@@ -2,8 +2,11 @@ import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
 
+import '../../utils/fonts/text_fonts_utils.dart';
+import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/textForm_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../../utils/validation/password_validations.dart';
 
 class LoginAuthScreen extends StatefulWidget {
   const LoginAuthScreen({super.key});
@@ -23,6 +26,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   //final LoginUserControllers _loginUserControllers = LoginUserControllers();
 
   bool _obscureText = true;
+  bool hasMinLength = false;
 
   final List<String> mailDomains = [
     'gmail.com',
@@ -227,6 +231,68 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 ),
               ],
             ),
+          ),
+          sizedBoxH10(),
+          PasswordValidations(hasMinLength: hasMinLength),
+          sizedBoxH10(),
+          Align(
+            alignment: Alignment.topRight,
+            child: GestureDetector(
+              onTap: () {
+                // materialRouteNavigator(
+                //   context,
+                //   ForgetPasswordScreen(),
+                // );
+              },
+              child: RichText(
+                textAlign: TextAlign.center,
+                text: TextSpan(
+                  children: [
+                    textSpan(
+                      'Forget Password?',
+                      fontSize: 14,
+                      color: ColorTheme.color.warehouseBackgroundColor,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          sizedBoxH10(),
+          AppTextButton(
+            buttonText: "Login ",
+            onPressed: () async {
+              //context.go('/sellerLoginPage');
+            },
+          ),
+          sizedBoxH15(),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: GestureDetector(
+                  onTap: () {
+                    // isLargeScreenWeb
+                    //     ? context.go('/registerPage')
+                    //     : context.push('/registerPage');
+                  },
+                  child: RichText(
+                    textAlign: TextAlign.center,
+                    text: TextSpan(
+                      children: [
+                        textSpan('Don\'t Have An Account?', fontSize: 14),
+                        textSpan(
+                          ' Create Account',
+                          fontSize: 14,
+                          color: ColorTheme.color.warehouseBackgroundColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Divider(),
+            ],
           ),
         ],
       ),
