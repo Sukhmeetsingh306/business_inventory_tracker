@@ -50,7 +50,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
           height: 80,
           decoration: BoxDecoration(
             color: Colors.transparent.withAlpha(50),
-            borderRadius: BorderRadius.circular(16), // rounded corners
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
                 color: Colors.white.withAlpha(20),
@@ -60,7 +60,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(12),
             child: Image.asset(
               'assets/icon/warehouse.png',
               color: Colors.white,
