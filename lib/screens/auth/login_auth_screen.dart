@@ -85,7 +85,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
           fontSize: 16,
           fontWeight: FontWeight.w400,
         ),
-        sizedBoxH10(),
+        sizedBoxH15(),
         loginDetails(isLargeScreenWeb),
       ],
     );
@@ -134,7 +134,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
           SizedBox(height: 4),
           googleInterText(
             'Access your DashBoard',
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: FontWeight.w500,
           ),
           sizedBoxH15(),
@@ -142,7 +142,15 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
             key: _formKey,
             child: Column(
               children: [
-                Row(children: [googleInterText('Email Address', fontSize: 16)]),
+                Row(
+                  children: [
+                    googleInterText(
+                      'Email Address',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ],
+                ),
                 SizedBox(height: 4),
                 textFormField(
                   _mailController,
@@ -196,7 +204,15 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                   },
                 ),
                 SizedBox(height: 15),
-                Row(children: [googleInterText('Password', fontSize: 16)]),
+                Row(
+                  children: [
+                    googleInterText(
+                      'Password',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ],
+                ),
                 SizedBox(height: 4),
                 textFormField(
                   _passwordController,
