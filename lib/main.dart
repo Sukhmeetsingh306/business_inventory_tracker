@@ -7,6 +7,8 @@ void main() {
 }
 
 class BusinessInventoryApp extends StatelessWidget {
+  const BusinessInventoryApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
