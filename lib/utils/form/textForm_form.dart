@@ -71,10 +71,11 @@ import 'package:intl_phone_field/phone_number.dart';
 
 Widget textFormField(
   TextEditingController controller,
-  String labelText,
   FormFieldValidator<String> validator, {
+  String? labelText,
   String? hintText,
   Widget? suffixIcon,
+  Widget? prefixIcon,
   TextInputType? keyboardType,
   Iterable<String>? autofillHints,
   void Function(String)? onChanged,
@@ -95,6 +96,7 @@ Widget textFormField(
     controller: controller,
     decoration: InputDecoration(
       hintText: hintText,
+      prefixIcon: prefixIcon,
       hintStyle: GoogleFonts.getFont(
         'Inter',
         color: Colors.grey,
@@ -103,6 +105,7 @@ Widget textFormField(
       ),
       labelText: labelText,
       suffixIcon: suffixIcon,
+      floatingLabelBehavior: FloatingLabelBehavior.never,
       border: OutlineInputBorder(
         borderSide: BorderSide(color: Colors.grey),
         borderRadius: BorderRadius.circular(10.0),
