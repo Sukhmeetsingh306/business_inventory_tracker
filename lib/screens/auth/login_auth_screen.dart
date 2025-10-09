@@ -2,6 +2,7 @@ import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
 
+import '../../utils/form/textForm_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 
 class LoginAuthScreen extends StatefulWidget {
@@ -15,6 +16,30 @@ class LoginAuthScreen extends StatefulWidget {
 }
 
 class _LoginAuthScreenState extends State<LoginAuthScreen> {
+  final _formKey = GlobalKey<FormState>();
+
+  final TextEditingController _mailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  //final LoginUserControllers _loginUserControllers = LoginUserControllers();
+
+  bool _obscureText = true;
+
+  final List<String> mailDomains = [
+    'gmail.com',
+    'yahoo.com',
+    'icloud.com',
+    'outlook.com',
+  ];
+  String selectedDomain = 'gmail.com';
+
+  void _updateMail() {
+    String mail = _mailController.text.split('@')[0];
+    _mailController.text = '$mail@$selectedDomain';
+    _mailController.selection = TextSelection.fromPosition(
+      TextPosition(offset: mail.length),
+    );
+  }
+
   Widget pageCode(bool isLargeScreen, bool isLargeScreenWeb) {
     return Column(
       children: [
@@ -56,13 +81,156 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
           fontWeight: FontWeight.w400,
         ),
         sizedBoxH10(),
+        loginDetails(),
       ],
+    );
+  }
+
+  Widget loginDetails() {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(50),
+              ),
+              width: 45,
+              height: 45,
+              child: ShaderMask(
+                shaderCallback: (Rect bounds) {
+                  return const LinearGradient(
+                    colors: [Color.fromARGB(255, 2, 70, 166), Colors.white],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: [0.5, 0.5],
+                  ).createShader(bounds);
+                },
+                child: Icon(
+                  Icons.shield_sharp,
+                  size: 26,
+                  color: Colors.white, // base color, masked by shader colors
+                ),
+              ),
+            ),
+          ),
+          googleInterText(
+            'Login to your account',
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+          SizedBox(height: 4),
+          googleInterText(
+            'Access your DashBoard',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+          sizedBoxH15(),
+          Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                textFormField(
+                  _mailController,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  'mail',
+                  (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your mail';
+                    } else if (!RegExp(
+                      r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
+                    ).hasMatch(value)) {
+                      return 'Please enter a valid mail';
+                    }
+                    return null;
+                  },
+                  suffixIcon: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: selectedDomain,
+                      alignment: Alignment.centerRight,
+                      onChanged: (String? newValue) {
+                        if (newValue != null) {
+                          setState(() {
+                            selectedDomain = newValue;
+                            _updateMail();
+                          });
+                        }
+                      },
+                      items: mailDomains.map<DropdownMenuItem<String>>((
+                        String domain,
+                      ) {
+                        return DropdownMenuItem<String>(
+                          value: domain,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                "@$domain",
+                                style: TextStyle(fontSize: 14),
+                              ), // Smaller dropdown icon
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: [AutofillHints.email],
+                  onChanged: (value) {
+                    _updateMail();
+                  },
+                ),
+                SizedBox(height: 15),
+                textFormField(
+                  _passwordController,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  'Password',
+                  (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter a password';
+                    }
+                    if (value.length < 8) {
+                      return 'Password must be at least 8 characters long';
+                    }
+                    RegExp regex = RegExp(
+                      r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
+                    );
+                    if (!regex.hasMatch(value)) {
+                      return 'Password must contain at least one uppercase letter, one number, and one special character';
+                    }
+                    return null;
+                  },
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureText ? Icons.visibility_off : Icons.visibility,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscureText = !_obscureText;
+                      });
+                    },
+                  ),
+                  obscureText: _obscureText,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -82,7 +250,9 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                           horizontal: 30,
                           vertical: 15,
                         ),
-                        child: pageCode(isLargeScreen, isLargeScreenWeb),
+                        child: SingleChildScrollView(
+                          child: pageCode(isLargeScreen, isLargeScreenWeb),
+                        ),
                       ),
                     );
             },
