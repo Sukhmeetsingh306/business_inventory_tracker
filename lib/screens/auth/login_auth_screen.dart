@@ -156,7 +156,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                   _mailController,
                   prefixIcon: Icon(Icons.email_rounded),
                   autovalidateMode: AutovalidateMode.onUserInteraction,
-                  hintText: 'example@$selectedDomain',
+                  hintText: 'companyMail@$selectedDomain',
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your mail';
