@@ -61,7 +61,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Image.asset(
-              'assets/images/warehouse.png',
+              'assets/icon/warehouse.png',
               color: Colors.white,
             ),
           ),
@@ -137,10 +137,13 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
             key: _formKey,
             child: Column(
               children: [
+                Row(children: [googleInterText('Email Address', fontSize: 16)]),
+                SizedBox(height: 4),
                 textFormField(
                   _mailController,
+                  prefixIcon: Icon(Icons.email_rounded),
                   autovalidateMode: AutovalidateMode.onUserInteraction,
-                  'mail',
+                  hintText: 'example@$selectedDomain',
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your mail';
@@ -188,10 +191,13 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                   },
                 ),
                 SizedBox(height: 15),
+                Row(children: [googleInterText('Password', fontSize: 16)]),
+                SizedBox(height: 4),
                 textFormField(
                   _passwordController,
+                  prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
                   autovalidateMode: AutovalidateMode.onUserInteraction,
-                  'Password',
+                  hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter a password';
