@@ -150,16 +150,6 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                   ],
                 ),
                 SizedBox(height: 4),
-                Row(
-                  children: [
-                    googleInterText(
-                      'Email Otp',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4),
                 MailForm(
                   mailController: _mailController,
                   isLargeScreen: isLargeScreen,

@@ -115,6 +115,16 @@ class _MailFormState extends State<MailForm> {
         ),
         sizedBoxH15(),
         Row(
+          children: [
+            googleInterText(
+              'Email Otp',
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          ],
+        ),
+        SizedBox(height: 4),
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start, // important!
           children: [
             Expanded(
