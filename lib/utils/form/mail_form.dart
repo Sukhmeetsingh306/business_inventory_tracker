@@ -66,8 +66,9 @@ class _MailFormState extends State<MailForm> {
       children: [
         textFormField(
           widget.mailController,
+          prefixIcon: Icon(Icons.email_rounded),
           autovalidateMode: AutovalidateMode.onUserInteraction,
-          hintText: 'Eg: abc@gmail.com',
+          hintText: 'companyMail@$selectedDomain',
           (value) {
             if (value == null || value.isEmpty) {
               return 'Please enter your mail';
@@ -78,7 +79,6 @@ class _MailFormState extends State<MailForm> {
             }
             return null;
           },
-          labelText: '${widget.name} mail',
           suffixIcon: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: selectedDomain,
@@ -122,9 +122,12 @@ class _MailFormState extends State<MailForm> {
                 children: [
                   textFormField(
                     widget.otpMailController,
-                    hintText: 'Eg: 12345',
+                    prefixIcon: Image.asset(
+                      'assets/icon/mail_otp.png',
+                      scale: 19,
+                    ),
+                    hintText: 'Eg: 865227',
                     autovalidateMode: AutovalidateMode.onUserInteraction,
-                    labelText: '${widget.name} mail OTP',
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     (value) {
