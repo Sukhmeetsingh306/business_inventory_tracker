@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../fonts/google_fonts_utils.dart';
+import '../theme/color/color_theme.dart';
 
 class AppTextButton extends StatelessWidget {
   final double? borderRadius;
@@ -43,7 +44,7 @@ class AppTextButton extends StatelessWidget {
               )
             : null,
         color: gradientColors == null
-            ? const Color.fromRGBO(36, 124, 255, 1)
+            ? ColorTheme.color.warehouseBackgroundColor
             : null,
       ),
       child: TextButton(
