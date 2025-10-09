@@ -1,5 +1,6 @@
 import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/fonts/text_fonts_utils.dart';
@@ -85,12 +86,12 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
           fontWeight: FontWeight.w400,
         ),
         sizedBoxH10(),
-        loginDetails(),
+        loginDetails(isLargeScreenWeb),
       ],
     );
   }
 
-  Widget loginDetails() {
+  Widget loginDetails(bool isLargeScreenWeb) {
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
@@ -272,9 +273,9 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
               Center(
                 child: GestureDetector(
                   onTap: () {
-                    // isLargeScreenWeb
-                    //     ? context.go('/registerPage')
-                    //     : context.push('/registerPage');
+                    isLargeScreenWeb
+                        ? context.go('/registration')
+                        : context.push('/registration');
                   },
                   child: RichText(
                     textAlign: TextAlign.center,
