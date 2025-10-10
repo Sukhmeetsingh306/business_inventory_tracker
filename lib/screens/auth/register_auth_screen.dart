@@ -266,6 +266,9 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                         AppTextButton(
                           buttonText: "Create Account",
                           onPressed: () async {
+                            isLargeScreenWeb
+                                ? context.go('/company-auth-info')
+                                : context.push('/company-auth-info');
                             // if (_formKey.currentState!.validate()) {
                             //   // materialRouteNavigator(
                             //   //   context,

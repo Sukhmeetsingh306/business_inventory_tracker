@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
 
+import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
 
 class AppRoutes {
@@ -21,6 +22,14 @@ class AppRoutes {
           return state.extra is! RegisterAuthScreen
               ? const RegisterAuthScreen()
               : state.extra as RegisterAuthScreen;
+        },
+      ),
+      GoRoute(
+        path: '/company-auth-info',
+        builder: (context, state) {
+          return state.extra is! CompanyAuthInfoScreen
+              ? const CompanyAuthInfoScreen()
+              : state.extra as CompanyAuthInfoScreen;
         },
       ),
     ],
