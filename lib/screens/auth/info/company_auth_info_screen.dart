@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../utils/code/upper_part_code.dart';
+import '../../../utils/theme/color/color_theme.dart';
+
 class CompanyAuthInfoScreen extends StatefulWidget {
   const CompanyAuthInfoScreen({super.key});
 
@@ -11,11 +14,52 @@ class CompanyAuthInfoScreen extends StatefulWidget {
 }
 
 class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
+  Widget companyDetail(bool isLargeScreen, bool isLargeScreenWeb) {
+    return Center();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Company Auth Info')),
-      body: const Center(child: Text('Company Auth Info Screen')),
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/images/background_image.jpg', fit: BoxFit.cover),
+          Container(
+            color: ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              bool isLargeScreen = constraints.maxWidth > 900;
+              bool isLargeScreenWeb = constraints.maxWidth > 450;
+              return isLargeScreen
+                  ? Center(
+                      child: pageCode(
+                        isLargeScreen,
+                        isLargeScreenWeb,
+                        companyDetail(isLargeScreen, isLargeScreenWeb),
+                      ),
+                    )
+                  : SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 30,
+                          vertical: 15,
+                        ),
+                        child: SingleChildScrollView(
+                          child: pageCode(
+                            isLargeScreen,
+                            isLargeScreenWeb,
+                            companyDetail(isLargeScreen, isLargeScreenWeb),
+                          ),
+                        ),
+                      ),
+                    );
+            },
+          ),
+        ],
+      ),
     );
   }
 }
