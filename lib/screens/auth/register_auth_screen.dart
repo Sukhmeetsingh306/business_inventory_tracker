@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../utils/code/upper_part_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
@@ -41,52 +42,6 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
   final passwordConfirmationFocusNode = FocusNode();
 
   String? fullPhoneNumber;
-
-  Widget pageCode(bool isLargeScreen, bool isLargeScreenWeb) {
-    return Column(
-      children: [
-        sizedBoxH15(),
-        Container(
-          width: 80,
-          height: 80,
-          decoration: BoxDecoration(
-            color: Colors.transparent.withAlpha(50),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.white.withAlpha(20),
-                blurRadius: 6,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(12),
-            child: Image.asset(
-              'assets/icon/warehouse.png',
-              color: Colors.white,
-            ),
-          ),
-        ),
-        sizedBoxH15(),
-        googleInterTextWeight4Font16(
-          'Inventory Management',
-          color: ColorTheme.color.textWhiteColor,
-          fontSize: 28,
-          fontWeight: FontWeight.w600,
-        ),
-        sizedBoxH5(),
-        googleInterTextWeight4Font16(
-          'Manage your inventory efficiently',
-          color: ColorTheme.color.textWhiteColor,
-          fontSize: 16,
-          fontWeight: FontWeight.w400,
-        ),
-        sizedBoxH15(),
-        registerCode(isLargeScreen, isLargeScreenWeb),
-      ],
-    );
-  }
 
   Widget registerCode(bool isLargeScreen, bool isLargeScreenWeb) {
     return Container(
@@ -343,12 +298,22 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               bool isLargeScreen = constraints.maxWidth > 900;
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
-                  ? Center(child: pageCode(isLargeScreen, isLargeScreenWeb))
+                  ? Center(
+                      child: pageCode(
+                        isLargeScreen,
+                        isLargeScreenWeb,
+                        registerCode(isLargeScreen, isLargeScreenWeb),
+                      ),
+                    )
                   : SafeArea(
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(30, 15, 30, 0),
                         child: SingleChildScrollView(
-                          child: pageCode(isLargeScreen, isLargeScreenWeb),
+                          child: pageCode(
+                            isLargeScreen,
+                            isLargeScreenWeb,
+                            registerCode(isLargeScreen, isLargeScreenWeb),
+                          ),
                         ),
                       ),
                     );

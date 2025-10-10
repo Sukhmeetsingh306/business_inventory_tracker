@@ -3,6 +3,7 @@ import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
+import '../../utils/code/upper_part_code.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/textForm_form.dart';
@@ -42,52 +43,6 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
     _mailController.text = '$mail@$selectedDomain';
     _mailController.selection = TextSelection.fromPosition(
       TextPosition(offset: mail.length),
-    );
-  }
-
-  Widget pageCode(bool isLargeScreen, bool isLargeScreenWeb) {
-    return Column(
-      children: [
-        sizedBoxH15(),
-        Container(
-          width: 80,
-          height: 80,
-          decoration: BoxDecoration(
-            color: Colors.transparent.withAlpha(50),
-            borderRadius: BorderRadius.circular(16), // rounded corners
-            boxShadow: [
-              BoxShadow(
-                color: Colors.white.withAlpha(20),
-                blurRadius: 6,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Image.asset(
-              'assets/icon/warehouse.png',
-              color: Colors.white,
-            ),
-          ),
-        ),
-        sizedBoxH15(),
-        googleInterTextWeight4Font16(
-          'Inventory Management',
-          color: ColorTheme.color.textWhiteColor,
-          fontSize: 28,
-          fontWeight: FontWeight.w600,
-        ),
-        sizedBoxH5(),
-        googleInterTextWeight4Font16(
-          'Manage your inventory efficiently',
-          color: ColorTheme.color.textWhiteColor,
-          fontSize: 16,
-          fontWeight: FontWeight.w400,
-        ),
-        sizedBoxH15(),
-        loginDetails(isLargeScreenWeb),
-      ],
     );
   }
 
@@ -332,7 +287,13 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
               bool isLargeScreen = constraints.maxWidth > 900;
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
-                  ? Center(child: pageCode(isLargeScreen, isLargeScreenWeb))
+                  ? Center(
+                      child: pageCode(
+                        isLargeScreen,
+                        isLargeScreenWeb,
+                        loginDetails(isLargeScreenWeb),
+                      ),
+                    )
                   : SafeArea(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -340,7 +301,11 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                           vertical: 15,
                         ),
                         child: SingleChildScrollView(
-                          child: pageCode(isLargeScreen, isLargeScreenWeb),
+                          child: pageCode(
+                            isLargeScreen,
+                            isLargeScreenWeb,
+                            loginDetails(isLargeScreenWeb),
+                          ),
                         ),
                       ),
                     );
