@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
@@ -265,15 +266,15 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                         AppTextButton(
                           buttonText: "Create Account",
                           onPressed: () async {
-                            if (_formKey.currentState!.validate()) {
-                              // materialRouteNavigator(
-                              //   context,
-                              //   RegisterDetailAuthScreen(
-                              //     email: _mailController.text,
-                              //     password: _passwordController.text,
-                              //   ),
-                              // );
-                            }
+                            // if (_formKey.currentState!.validate()) {
+                            //   // materialRouteNavigator(
+                            //   //   context,
+                            //   //   RegisterDetailAuthScreen(
+                            //   //     email: _mailController.text,
+                            //   //     password: _passwordController.text,
+                            //   //   ),
+                            //   // );
+                            // }
                           },
                         ),
                       ],
@@ -284,7 +285,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                         Center(
                           child: GestureDetector(
                             onTap: () {
-                              // context.go('/loginPage');
+                              context.go('/login-user');
                             },
                             child: RichText(
                               textAlign: TextAlign.center,
