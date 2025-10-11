@@ -123,7 +123,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                     });
                   },
                 ),
-                textFieldHighLight('Company Business Number'),
+                textFieldHighLight('Company Number'),
                 FormField<PhoneNumber>(
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   validator: (phone) {
