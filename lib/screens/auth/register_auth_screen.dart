@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../utils/code/icons_code.dart';
 import '../../utils/code/upper_part_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
@@ -53,31 +54,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Center(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(50),
-              ),
-              width: 45,
-              height: 45,
-              child: ShaderMask(
-                shaderCallback: (Rect bounds) {
-                  return const LinearGradient(
-                    colors: [Color.fromARGB(255, 2, 70, 166), Colors.white],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    stops: [0.5, 0.5],
-                  ).createShader(bounds);
-                },
-                child: Icon(
-                  Icons.shield_sharp,
-                  size: 26,
-                  color: Colors.white, // base color, masked by shader colors
-                ),
-              ),
-            ),
-          ),
+          shieldIcon(),
           googleInterText(
             'Create Company Account',
             fontSize: 20,
@@ -236,6 +213,15 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                                       'password': _passwordController.text,
                                     },
                                   );
+                            /**
+                                    materialRouteNavigator(
+                        context,
+                        RegisterDetailAuthScreen(
+                          email: _mailController.text,
+                          password: _passwordController.text,
+                        ),
+                    );
+                                   */
 
                             // if (_formKey.currentState!.validate()) {
                             //   // materialRouteNavigator(
