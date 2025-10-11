@@ -1,6 +1,8 @@
+import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../utils/code/icons_code.dart';
 import '../../utils/code/upper_part_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
@@ -23,7 +25,7 @@ class RegisterAuthScreen extends StatefulWidget {
 }
 
 class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
-  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _mailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -53,31 +55,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Center(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(50),
-              ),
-              width: 45,
-              height: 45,
-              child: ShaderMask(
-                shaderCallback: (Rect bounds) {
-                  return const LinearGradient(
-                    colors: [Color.fromARGB(255, 2, 70, 166), Colors.white],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    stops: [0.5, 0.5],
-                  ).createShader(bounds);
-                },
-                child: Icon(
-                  Icons.shield_sharp,
-                  size: 26,
-                  color: Colors.white, // base color, masked by shader colors
-                ),
-              ),
-            ),
-          ),
+          shieldIcon(),
           googleInterText(
             'Create Company Account',
             fontSize: 20,
@@ -96,15 +74,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 sizedBoxH10(),
-                Row(
-                  children: [
-                    googleInterText(
-                      'Email Address',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ],
-                ),
+                textFieldHighLight('Email Address'),
                 SizedBox(height: 4),
                 MailForm(
                   mailController: _mailController,
@@ -113,15 +83,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                   otpMailController: _otpMailController,
                 ),
                 sizedBoxH15(),
-                Row(
-                  children: [
-                    googleInterText(
-                      'Password',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ],
-                ),
+                textFieldHighLight('Password'),
                 SizedBox(height: 4),
                 textFormField(
                   _passwordController,
@@ -156,15 +118,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                   obscureText: _obscureText,
                 ),
                 sizedBoxH15(),
-                Row(
-                  children: [
-                    googleInterText(
-                      'Confirm Password',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ],
-                ),
+                textFieldHighLight('Confirm Password'),
                 SizedBox(height: 4),
                 textFormField(
                   _confirmPasswordController,
@@ -222,8 +176,30 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                           buttonText: "Create Account",
                           onPressed: () async {
                             isLargeScreenWeb
-                                ? context.go('/company-auth-info')
-                                : context.push('/company-auth-info');
+                                ? GoRouter.of(context).go(
+                                    '/registration/company-info',
+                                    extra: {
+                                      'email': _mailController.text,
+                                      'password': _passwordController.text,
+                                    },
+                                  )
+                                : GoRouter.of(context).push(
+                                    '/registration/company-info',
+                                    extra: {
+                                      'email': _mailController.text,
+                                      'password': _passwordController.text,
+                                    },
+                                  );
+                            /**
+                                    materialRouteNavigator(
+                        context,
+                        RegisterDetailAuthScreen(
+                          email: _mailController.text,
+                          password: _passwordController.text,
+                        ),
+                    );
+                                   */
+
                             // if (_formKey.currentState!.validate()) {
                             //   // materialRouteNavigator(
                             //   //   context,
@@ -256,12 +232,9 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                                   textSpan(
                                     ' Login',
                                     fontSize: 14,
-                                    color: const Color.fromRGBO(
-                                      36,
-                                      124,
-                                      255,
-                                      1,
-                                    ),
+                                    color: ColorTheme
+                                        .color
+                                        .warehouseBackgroundColor,
                                   ),
                                 ],
                               ),
@@ -299,10 +272,12 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
                   ? Center(
-                      child: pageCode(
-                        isLargeScreen,
-                        isLargeScreenWeb,
-                        registerCode(isLargeScreen, isLargeScreenWeb),
+                      child: SingleChildScrollView(
+                        child: pageCode(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                          registerCode(isLargeScreen, isLargeScreenWeb),
+                        ),
                       ),
                     )
                   : SafeArea(

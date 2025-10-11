@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
 
+import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
 
@@ -25,11 +26,24 @@ class AppRoutes {
         },
       ),
       GoRoute(
-        path: '/company-auth-info',
+        path: '/registration/company-info',
         builder: (context, state) {
-          return state.extra is! CompanyAuthInfoScreen
-              ? const CompanyAuthInfoScreen()
-              : state.extra as CompanyAuthInfoScreen;
+          final extra = state.extra as Map<String, dynamic>?;
+          return CompanyAuthInfoScreen(
+            email: extra?['email'] ?? '',
+            password: extra?['password'] ?? '',
+          );
+        },
+      ),
+      GoRoute(
+        path: '/registration/company-info/bank-tax-info',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return BankTaxInfoScreen(
+            companyName: extra?['companyName'] ?? '',
+            companyDescription: extra?['companyDescription'] ?? '',
+            companyPhone: extra?['companyPhone'] ?? '',
+          );
         },
       ),
     ],

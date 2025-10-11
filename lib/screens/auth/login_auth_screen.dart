@@ -3,6 +3,7 @@ import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
+import '../../utils/code/icons_code.dart';
 import '../../utils/code/upper_part_code.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
@@ -56,31 +57,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Center(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(50),
-              ),
-              width: 45,
-              height: 45,
-              child: ShaderMask(
-                shaderCallback: (Rect bounds) {
-                  return const LinearGradient(
-                    colors: [Color.fromARGB(255, 2, 70, 166), Colors.white],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    stops: [0.5, 0.5],
-                  ).createShader(bounds);
-                },
-                child: Icon(
-                  Icons.shield_sharp,
-                  size: 26,
-                  color: Colors.white, // base color, masked by shader colors
-                ),
-              ),
-            ),
-          ),
+          shieldIcon(),
           googleInterText(
             'Login to your account',
             fontSize: 20,
