@@ -142,15 +142,17 @@ Widget textFormField(
 
 Widget phoneNumber(
   TextEditingController controller,
-  String labelText,
   String hintText, {
   ValueChanged<PhoneNumber>? onChanged,
+  String? labelText,
   String? errorText,
+  Widget? prefixIcon,
 }) {
   return IntlPhoneField(
     controller: controller,
     decoration: InputDecoration(
       labelText: labelText,
+      prefixIcon: prefixIcon,
       labelStyle: GoogleFonts.getFont(
         'Inter',
         color: Colors.black,
