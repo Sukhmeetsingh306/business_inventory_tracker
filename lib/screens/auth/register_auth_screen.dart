@@ -222,8 +222,21 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                           buttonText: "Create Account",
                           onPressed: () async {
                             isLargeScreenWeb
-                                ? context.go('/company-auth-info')
-                                : context.push('/company-auth-info');
+                                ? GoRouter.of(context).go(
+                                    '/registration/company-info',
+                                    extra: {
+                                      'email': _mailController.text,
+                                      'password': _passwordController.text,
+                                    },
+                                  )
+                                : GoRouter.of(context).push(
+                                    '/registration/company-info',
+                                    extra: {
+                                      'email': _mailController.text,
+                                      'password': _passwordController.text,
+                                    },
+                                  );
+
                             // if (_formKey.currentState!.validate()) {
                             //   // materialRouteNavigator(
                             //   //   context,
@@ -299,10 +312,12 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
                   ? Center(
-                      child: pageCode(
-                        isLargeScreen,
-                        isLargeScreenWeb,
-                        registerCode(isLargeScreen, isLargeScreenWeb),
+                      child: SingleChildScrollView(
+                        child: pageCode(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                          registerCode(isLargeScreen, isLargeScreenWeb),
+                        ),
                       ),
                     )
                   : SafeArea(

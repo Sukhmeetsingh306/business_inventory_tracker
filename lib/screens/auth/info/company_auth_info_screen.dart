@@ -4,10 +4,16 @@ import '../../../utils/code/upper_part_code.dart';
 import '../../../utils/theme/color/color_theme.dart';
 
 class CompanyAuthInfoScreen extends StatefulWidget {
-  const CompanyAuthInfoScreen({super.key});
+  const CompanyAuthInfoScreen({
+    super.key,
+    required this.email,
+    required this.password,
+  });
+  final String email;
+  final String password;
 
-  static const String routeName = '/company-auth-info';
-  static const String routePath = '/company-auth-info';
+  static const String routeName = '/registration/company-info';
+  static const String routePath = '/registration/company-info';
 
   @override
   State<CompanyAuthInfoScreen> createState() => _CompanyAuthInfoScreenState();

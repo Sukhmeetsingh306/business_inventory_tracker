@@ -25,11 +25,13 @@ class AppRoutes {
         },
       ),
       GoRoute(
-        path: '/company-auth-info',
+        path: '/registration/company-info',
         builder: (context, state) {
-          return state.extra is! CompanyAuthInfoScreen
-              ? const CompanyAuthInfoScreen()
-              : state.extra as CompanyAuthInfoScreen;
+          final extra = state.extra as Map<String, dynamic>?;
+          return CompanyAuthInfoScreen(
+            email: extra?['email'] ?? '',
+            password: extra?['password'] ?? '',
+          );
         },
       ),
     ],
