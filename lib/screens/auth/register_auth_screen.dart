@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,7 +25,7 @@ class RegisterAuthScreen extends StatefulWidget {
 }
 
 class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
-  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _mailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -73,15 +74,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 sizedBoxH10(),
-                Row(
-                  children: [
-                    googleInterText(
-                      'Email Address',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ],
-                ),
+                textFieldHighLight('Email Address'),
                 SizedBox(height: 4),
                 MailForm(
                   mailController: _mailController,
@@ -90,15 +83,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                   otpMailController: _otpMailController,
                 ),
                 sizedBoxH15(),
-                Row(
-                  children: [
-                    googleInterText(
-                      'Password',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ],
-                ),
+                textFieldHighLight('Password'),
                 SizedBox(height: 4),
                 textFormField(
                   _passwordController,
@@ -133,15 +118,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                   obscureText: _obscureText,
                 ),
                 sizedBoxH15(),
-                Row(
-                  children: [
-                    googleInterText(
-                      'Confirm Password',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ],
-                ),
+                textFieldHighLight('Confirm Password'),
                 SizedBox(height: 4),
                 textFormField(
                   _confirmPasswordController,
