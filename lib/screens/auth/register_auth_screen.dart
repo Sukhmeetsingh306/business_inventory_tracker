@@ -232,12 +232,9 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                                   textSpan(
                                     ' Login',
                                     fontSize: 14,
-                                    color: const Color.fromRGBO(
-                                      36,
-                                      124,
-                                      255,
-                                      1,
-                                    ),
+                                    color: ColorTheme
+                                        .color
+                                        .warehouseBackgroundColor,
                                   ),
                                 ],
                               ),
