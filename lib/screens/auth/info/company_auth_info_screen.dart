@@ -213,8 +213,22 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                 buttonText: 'Create Account',
                 onPressed: () async {
                   isLargeScreenWeb
-                      ? context.go('/sellerTaxDetailPage')
-                      : context.push('/sellerTaxDetailPage');
+                      ? GoRouter.of(context).go(
+                          '/registration/company-info/bank-tax-info',
+                          extra: {
+                            'companyName': _companyController.text,
+                            'companyDescription': _descriptionController.text,
+                            'companyPhone': _phoneController.text,
+                          },
+                        )
+                      : GoRouter.of(context).push(
+                          '/registration/company-info/bank-tax-info',
+                          extra: {
+                            'companyName': _companyController.text,
+                            'companyDescription': _descriptionController.text,
+                            'companyPhone': _phoneController.text,
+                          },
+                        );
                   //if (_formKey.currentState!.validate()) {
                   // if (isSeller) {
                   //   Navigator.pushNamed(context, '/sellerPage');
