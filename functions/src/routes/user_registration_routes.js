@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import { UserRegistration } from "../models/user_registration_model.js";
 
 const routerRegister = express();
-routerRegister.post("/register", async (req, res) => {
+routerRegister.post("/owner/register", async (req, res) => {
   try {
     const {
       email,
@@ -11,6 +11,7 @@ routerRegister.post("/register", async (req, res) => {
       companyName,
       companyDescription,
       companyNumber,
+      bankName,
       bankAccountNumber,
       ifsCode,
       companyType,
@@ -23,6 +24,7 @@ routerRegister.post("/register", async (req, res) => {
       !password ||
       !companyName ||
       !companyNumber ||
+      !bankName ||
       !bankAccountNumber ||
       !ifsCode ||
       !companyType
@@ -52,6 +54,7 @@ routerRegister.post("/register", async (req, res) => {
       companyName,
       companyDescription: companyDescription || null,
       companyNumber,
+      bankName,
       bankAccountNumber,
       ifsCode,
       companyType,
@@ -69,6 +72,7 @@ routerRegister.post("/register", async (req, res) => {
         companyName: newUser.companyName,
         companyDescription: newUser.companyDescription,
         companyNumber: newUser.companyNumber,
+        bankName: newUser.bankName,
         bankAccountNumber: newUser.bankAccountNumber,
         ifsCode: newUser.ifsCode,
         companyType: newUser.companyType,

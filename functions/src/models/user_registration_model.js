@@ -27,6 +27,11 @@ const UserRegistrationSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    bankName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     bankAccountNumber: {
       type: String,
       required: true,
