@@ -39,7 +39,8 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
 
   SingingCharacter? _character = SingingCharacter.proprietorship;
 
-  String? _selectedType;
+  //String? _selectedType;
+
   Widget bankTaxDetail(bool isLargeScreen, bool isLargeScreenWeb) {
     return Container(
       padding: const EdgeInsets.all(28),
@@ -66,6 +67,19 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
             key: _formKey,
             child: Column(
               children: [
+                textFieldHighLight('Bank Name'),
+                textFormField(
+                  _bankAccountController,
+                  hintText: 'Enter your bank name',
+                  prefixIcon: Image.asset('assets/icon/bank.png', scale: 19),
+                  (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your bank name';
+                    }
+                    return null;
+                  },
+                ),
+                sizedBoxH15(),
                 textFieldHighLight('Bank Account Number'),
                 textFormField(
                   _bankAccountController,
