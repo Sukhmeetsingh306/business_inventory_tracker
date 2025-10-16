@@ -1,6 +1,10 @@
 import express from "express";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import dotenv from "dotenv";
 import { UserRegistration } from "../models/user_registration_model.js";
+
+dotenv.config();
 
 const routerRegister = express();
 routerRegister.post("/owner/register", async (req, res) => {
@@ -59,6 +63,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       ifsCode,
       companyType,
       gstNumber: gstNumber || null,
+      roles: ["employer"],
     });
 
     // Save to DB
@@ -77,11 +82,67 @@ routerRegister.post("/owner/register", async (req, res) => {
         ifsCode: newUser.ifsCode,
         companyType: newUser.companyType,
         gstNumber: newUser.gstNumber,
+        roles: newUser.roles,
       },
     });
   } catch (error) {
     console.error("Error in /register:", error);
     res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+routerRegister.post("/owner/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // 1. Check if email and password are provided
+    if (!email || !password) {
+      return res
+        .status(400)
+        .json({ message: "Email and password are required." });
+    }
+
+    // 2. Find user in database
+    const findUser = await UserRegistration.findOne({ email });
+    if (!findUser) {
+      return res.status(400).json({ message: "Invalid email or password." });
+    }
+
+    // 3. Validate password
+    const isMatch = await bcrypt.compare(password, findUser.password);
+    if (!isMatch) {
+      return res.status(400).json({ message: "Invalid email or password." });
+    }
+
+    // 4. Get roles (default = employer if missing)
+    let roles = findUser.roles || [];
+    if (!roles.includes("employer")) {
+      roles.push("employer");
+    }
+
+    // 5. Generate JWT Token
+    console.log("JWT_SECRET =", process.env.JWT_SECRET);
+    const token = jwt.sign(
+      { id: findUser._id, roles },
+      process.env.JWT_SECRET,
+      { expiresIn: "3h" } // Token validity - adjust as needed
+    );
+
+    // 6. Remove password before sending response
+    const { password: _, ...userWithoutPassword } = findUser._doc;
+
+    // 7. Respond with user info and token
+    return res.status(200).json({
+      message: "Login successful.",
+      token,
+      user: {
+        ...userWithoutPassword,
+        roles,
+      },
+    });
+  } catch (error) {
+    console.error("Error in /owner/login:", error);
+    return res.status(500).json({ message: "Internal server error." });
   }
 });
 
