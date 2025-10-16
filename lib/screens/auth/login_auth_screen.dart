@@ -1,4 +1,8 @@
+import 'package:business_inventory_app/api/controllers/login_controllers_api.dart'
+    show BusinessLoginController;
+import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
+import 'package:business_inventory_app/utils/routes/navigation_routes.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +30,8 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
 
   final TextEditingController _mailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  //final LoginUserControllers _loginUserControllers = LoginUserControllers();
+  final BusinessLoginController _loginUserControllers =
+      BusinessLoginController();
 
   bool _obscureText = true;
   bool hasMinLength = false;
@@ -212,6 +217,18 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
             buttonText: "Login ",
             onPressed: () async {
               //context.go('/sellerLoginPage');
+              if (_formKey.currentState!.validate()) {
+                await _loginUserControllers.loginUser(
+                  context: context,
+                  email: _mailController.text,
+                  password: _passwordController.text,
+                );
+                setState(() {
+                  _formKey.currentState!.reset();
+                });
+              }
+              if (!context.mounted) return;
+              materialRouteNavigator(context, UserInfoCard());
             },
           ),
           sizedBoxH15(),
