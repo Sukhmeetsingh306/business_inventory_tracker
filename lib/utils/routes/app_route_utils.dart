@@ -43,6 +43,8 @@ class AppRoutes {
             companyName: extra?['companyName'] ?? '',
             companyDescription: extra?['companyDescription'] ?? '',
             companyPhone: extra?['companyPhone'] ?? '',
+            email: extra?['email'] ?? '',
+            password: extra?['password'] ?? '',
           );
         },
       ),
