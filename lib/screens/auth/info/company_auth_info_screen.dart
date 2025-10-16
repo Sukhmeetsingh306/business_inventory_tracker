@@ -144,7 +144,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                     );
                   },
                 ),
-                textFieldHighLight('Business Number OTP'),
+                textFieldHighLight('Number OTP'),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start, // important!
                   children: [
@@ -211,31 +211,58 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
               sizedBoxH15(),
               AppTextButton(
                 buttonText: 'Create Account',
-                onPressed: () async {
-                  isLargeScreenWeb
-                      ? GoRouter.of(context).go(
-                          '/registration/company-info/bank-tax-info',
-                          extra: {
-                            'companyName': _companyController.text,
-                            'companyDescription': _descriptionController.text,
-                            'companyPhone': _phoneController.text,
-                          },
-                        )
-                      : GoRouter.of(context).push(
-                          '/registration/company-info/bank-tax-info',
-                          extra: {
-                            'companyName': _companyController.text,
-                            'companyDescription': _descriptionController.text,
-                            'companyPhone': _phoneController.text,
-                          },
-                        );
-                  //if (_formKey.currentState!.validate()) {
-                  // if (isSeller) {
-                  //   Navigator.pushNamed(context, '/sellerPage');
-                  // } else {
-                  //   Navigator.pushReplacementNamed(context, '/loginPage');
-                  // }
-                  //}
+                onPressed: () {
+                  if (!_formKey.currentState!.validate()) {
+                    return; // Don't proceed if form validation fails
+                  }
+
+                  if (widget.email.isEmpty || widget.password.isEmpty) {
+                    print("❗ Mail or password is missing.");
+                    return;
+                  }
+
+                  final companyName = _companyController.text.trim();
+                  final companyDescription = _descriptionController.text.trim();
+                  final companyPhone = _phoneController.text.trim();
+
+                  print(widget.email);
+                  print(widget.password);
+                  print(companyName);
+                  print(companyDescription);
+                  print(companyPhone);
+
+                  // Navigate using GoRouter with extra parameters to preserve all data
+                  final extraParams = {
+                    'email': widget.email,
+                    'password': widget.password,
+                    'companyName': companyName,
+                    'companyDescription': companyDescription,
+                    'companyPhone': companyPhone,
+                  };
+
+                  if (isLargeScreenWeb) {
+                    GoRouter.of(context).go(
+                      '/registration/company-info/bank-tax-info',
+                      extra: extraParams,
+                    );
+                  } else {
+                    GoRouter.of(context).push(
+                      '/registration/company-info/bank-tax-info',
+                      extra: extraParams,
+                    );
+                  }
+
+                  // Alternatively, MaterialPageRoute navigation:
+                  // materialRouteNavigator(
+                  //   context,
+                  //   BankTaxInfoScreen(
+                  //     companyName: companyName,
+                  //     companyDescription: companyDescription,
+                  //     companyPhone: companyPhone,
+                  //     email: widget.email,
+                  //     password: widget.password,
+                  //   ),
+                  // );
                 },
               ),
             ],

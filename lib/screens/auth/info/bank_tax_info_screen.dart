@@ -1,11 +1,15 @@
+import 'package:business_inventory_app/api/controllers/login_controllers_api.dart';
 import 'package:business_inventory_app/utils/code/icons_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../utils/code/upper_part_code.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
+import '../../../utils/fonts/text_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
 import '../../../utils/form/textForm_form.dart';
+import '../../../utils/routes/navigation_routes.dart';
 import '../../../utils/space_widget_utils.dart';
 import '../../../utils/theme/color/color_theme.dart';
 import '../../../utils/validation/termsAndConditions_core.dart';
@@ -18,8 +22,12 @@ class BankTaxInfoScreen extends StatefulWidget {
     required this.companyName,
     required this.companyDescription,
     required this.companyPhone,
+    required this.email,
+    required this.password,
   });
 
+  final String email;
+  final String password;
   final String companyName;
   final String companyDescription;
   final String companyPhone;
@@ -34,8 +42,12 @@ class BankTaxInfoScreen extends StatefulWidget {
 class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  final TextEditingController _bankNameController = TextEditingController();
   final TextEditingController _bankAccountController = TextEditingController();
+  final TextEditingController _ifsCodeController = TextEditingController();
   final TextEditingController _gstNumberController = TextEditingController();
+
+  final BusinessLoginController _loginController = BusinessLoginController();
 
   SingingCharacter? _character = SingingCharacter.proprietorship;
 
@@ -69,7 +81,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
               children: [
                 textFieldHighLight('Bank Name'),
                 textFormField(
-                  _bankAccountController,
+                  _bankNameController,
                   hintText: 'Enter your bank name',
                   prefixIcon: Image.asset('assets/icon/bank.png', scale: 19),
                   (value) {
@@ -96,7 +108,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                 sizedBoxH15(),
                 textFieldHighLight('IFS Code'),
                 textFormField(
-                  _gstNumberController,
+                  _ifsCodeController,
                   hintText: 'IFCCo5985501',
                   prefixIcon: Icon(Icons.code),
                   (value) {
@@ -118,7 +130,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                   child: Column(
                     children: <Widget>[
                       ListTile(
-                        title: Text("Proprietorship"),
+                        title: googleInterText("Proprietorship", fontSize: 15),
                         leading: Radio<SingingCharacter>(
                           value: SingingCharacter.proprietorship,
                           fillColor: WidgetStateColor.resolveWith((
@@ -133,7 +145,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                         ),
                       ),
                       ListTile(
-                        title: Text("Partnership"),
+                        title: googleInterText("Partnership", fontSize: 15),
                         selectedColor:
                             ColorTheme.color.warehouseBackgroundColor,
                         leading: Radio<SingingCharacter>(
@@ -185,18 +197,102 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                     AppTextButton(
                       buttonText: 'Create Account',
                       onPressed: () async {
-                        //if (_formKey.currentState!.validate()) {
-                        // if (isSeller) {
-                        //   Navigator.pushNamed(context, '/sellerPage');
-                        // } else {
-                        //   Navigator.pushReplacementNamed(context, '/loginPage');
-                        // }
-                        //}
+                        if (_formKey.currentState!.validate()) {
+                          if (widget.companyName.isEmpty ||
+                              widget.companyDescription.isEmpty ||
+                              widget.companyPhone.isEmpty) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    "Some fields are missing from previous step.",
+                                  ),
+                                ),
+                              );
+                            }
+                            return;
+                          }
+
+                          print(widget.email);
+                          print(widget.password);
+                          print(widget.companyName);
+                          print(widget.companyDescription);
+                          print(widget.companyPhone);
+                          print(_bankNameController.text.trim());
+                          print(_bankAccountController.text.trim());
+                          print(_ifsCodeController.text.trim());
+                          print(
+                            _gstNumberController.text.trim().isEmpty
+                                ? null
+                                : _gstNumberController.text.trim(),
+                          );
+
+                          // Call your registerUser method with collected data
+                          await _loginController.registerUser(
+                            context: context,
+                            email: widget.email,
+                            password: widget.password,
+                            companyName: widget.companyName,
+                            companyDescription: widget.companyDescription,
+                            companyNumber: widget.companyPhone,
+                            bankName: _bankNameController.text.trim(),
+                            bankAccountNumber: _bankAccountController.text
+                                .trim(),
+                            ifsCode: _ifsCodeController.text.trim(),
+                            companyType: _character
+                                .toString()
+                                .split('.')
+                                .last
+                                .toLowerCase(),
+                            gst: _gstNumberController.text.trim().isEmpty
+                                ? null
+                                : _gstNumberController.text.trim(),
+                          );
+
+                          if (mounted) {
+                            setState(() {
+                              _formKey.currentState!.reset();
+                            });
+
+                            context.go('/login-user');
+                          }
+                        }
                       },
                     ),
                   ],
                 ),
                 sizedBoxH10(),
+                Column(
+                  children: [
+                    InkWell(
+                      onTap: () async {
+                        if (Navigator.of(context).canPop()) {
+                          pop(context);
+                        } else {
+                          context.go('/registration');
+                        }
+                      },
+                      child: Center(
+                        child: RichText(
+                          textAlign: TextAlign.center,
+                          text: TextSpan(
+                            children: [
+                              textSpan('Preview Details?', fontSize: 14),
+                              textSpan(
+                                ' Preview',
+                                fontSize: 14,
+                                color:
+                                    ColorTheme.color.warehouseBackgroundColor,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    sizedBoxH5(),
+                    Divider(),
+                  ],
+                ),
               ],
             ),
           ),
