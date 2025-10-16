@@ -52,6 +52,11 @@ const UserRegistrationSchema = new mongoose.Schema(
       default: null,
       trim: true,
     },
+    roles: {
+      type: [String],
+      default: ["employer"],
+      enum: ["employer", "employee", "admin"],
+    },
   },
   { timestamps: true }
 );
