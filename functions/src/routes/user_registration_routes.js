@@ -51,7 +51,11 @@ routerRegister.post("/owner/register", async (req, res) => {
     const salt = await bcrypt.genSalt(15);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Create user document
+    const capitalize = (str) =>
+      str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+
+    const normalizedCompanyType = capitalize(companyType);
+
     const newUser = new UserRegistration({
       email,
       password: hashedPassword,
@@ -61,7 +65,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       bankName,
       bankAccountNumber,
       ifsCode,
-      companyType,
+      companyType: normalizedCompanyType,
       gstNumber: gstNumber || null,
       roles: ["employer"],
     });
@@ -86,8 +90,14 @@ routerRegister.post("/owner/register", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error in /register:", error);
-    res.status(500).json({ message: "Internal server error" });
+    if (console.error("Error in /register:", error))
+      res.status(500).json({ message: "Internal server error" });
+
+    if (error.code === 11000) {
+      return res
+        .status(400)
+        .json({ message: "User with this email already exists." });
+    }
   }
 });
 
