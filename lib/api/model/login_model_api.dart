@@ -62,20 +62,20 @@ class LoginModelApi {
   factory LoginModelApi.fromLogin(Map<String, dynamic> json) {
     final rolesList = List<String>.from(json['roles'] ?? ["employer"]);
     return LoginModelApi(
-      id: json['id'],
-      email: json['email'],
-      password: json['password'],
-      companyName: json['companyName'],
-      companyDescription: json['companyDescription'],
-      companyNumber: json['companyNumber'],
-      bankName: json['bankName'],
-      bankAccountNumber: json['bankAccountNumber'],
-      ifsCode: json['ifsCode'],
-      companyType: json['companyType'],
-      gst: json['gst'],
-      token: json['token'] ?? "",
+      id: json['id'] ?? '',
+      email: json['email'] ?? '',
+      password: json['password'] ?? '',
+      companyName: json['companyName'] ?? '',
+      companyDescription: json['companyDescription'] ?? '',
+      companyNumber: json['companyNumber'] ?? '',
+      bankName: json['bankName'] ?? '',
+      bankAccountNumber: json['bankAccountNumber'] ?? '',
+      ifsCode: json['ifsCode'] ?? '',
+      companyType: json['companyType'] ?? '',
+      gst: json['gst'], // nullable already handled
+      token: json['token'] ?? '',
       roles: rolesList,
-      primaryRole: json['primaryRole'],
+      primaryRole: json['primaryRole'] ?? '',
     );
   }
 
