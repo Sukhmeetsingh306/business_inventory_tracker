@@ -51,6 +51,8 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
 
   SingingCharacter? _character = SingingCharacter.proprietorship;
 
+  bool _isLoading = false;
+
   //String? _selectedType;
 
   Widget bankTaxDetail(bool isLargeScreen, bool isLargeScreenWeb) {
@@ -195,69 +197,69 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                     Center(child: TermsAndConditionsText()),
                     sizedBoxH15(),
                     AppTextButton(
-                      buttonText: 'Create Account',
-                      onPressed: () async {
-                        if (_formKey.currentState!.validate()) {
-                          if (widget.companyName.isEmpty ||
-                              widget.companyDescription.isEmpty ||
-                              widget.companyPhone.isEmpty) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    "Some fields are missing from previous step.",
-                                  ),
-                                ),
-                              );
-                            }
-                            return;
-                          }
+                      buttonText: _isLoading ? 'Creating...' : 'Create Account',
+                      onPressed: _isLoading
+                          ? null
+                          : () async {
+                              if (_formKey.currentState!.validate()) {
+                                if (widget.companyName.isEmpty ||
+                                    widget.companyDescription.isEmpty ||
+                                    widget.companyPhone.isEmpty) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          "Some fields are missing from previous step.",
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return;
+                                }
 
-                          print(widget.email);
-                          print(widget.password);
-                          print(widget.companyName);
-                          print(widget.companyDescription);
-                          print(widget.companyPhone);
-                          print(_bankNameController.text.trim());
-                          print(_bankAccountController.text.trim());
-                          print(_ifsCodeController.text.trim());
-                          print(
-                            _gstNumberController.text.trim().isEmpty
-                                ? null
-                                : _gstNumberController.text.trim(),
-                          );
+                                print(widget.email);
+                                print(widget.password);
+                                print(widget.companyName);
+                                print(widget.companyDescription);
+                                print(widget.companyPhone);
+                                print(_bankNameController.text.trim());
+                                print(_bankAccountController.text.trim());
+                                print(_ifsCodeController.text.trim());
+                                print(
+                                  _gstNumberController.text.trim().isEmpty
+                                      ? null
+                                      : _gstNumberController.text.trim(),
+                                );
 
-                          // Call your registerUser method with collected data
-                          await _loginController.registerUser(
-                            context: context,
-                            email: widget.email,
-                            password: widget.password,
-                            companyName: widget.companyName,
-                            companyDescription: widget.companyDescription,
-                            companyNumber: widget.companyPhone,
-                            bankName: _bankNameController.text.trim(),
-                            bankAccountNumber: _bankAccountController.text
-                                .trim(),
-                            ifsCode: _ifsCodeController.text.trim(),
-                            companyType: _character
-                                .toString()
-                                .split('.')
-                                .last
-                                .toLowerCase(),
-                            gst: _gstNumberController.text.trim().isEmpty
-                                ? null
-                                : _gstNumberController.text.trim(),
-                          );
+                                // Call your registerUser method with collected data
+                                await _loginController.registerUser(
+                                  context: context,
+                                  email: widget.email,
+                                  password: widget.password,
+                                  companyName: widget.companyName,
+                                  companyDescription: widget.companyDescription,
+                                  companyNumber: widget.companyPhone,
+                                  bankName: _bankNameController.text.trim(),
+                                  bankAccountNumber: _bankAccountController.text
+                                      .trim(),
+                                  ifsCode: _ifsCodeController.text.trim(),
+                                  companyType: _character
+                                      .toString()
+                                      .split('.')
+                                      .last
+                                      .toLowerCase(),
+                                  gstNumber: _gstNumberController.text.trim(),
+                                );
 
-                          if (mounted) {
-                            setState(() {
-                              _formKey.currentState!.reset();
-                            });
+                                if (mounted) {
+                                  setState(() {
+                                    _formKey.currentState!.reset();
+                                  });
 
-                            context.go('/login-user');
-                          }
-                        }
-                      },
+                                  context.go('/login-user');
+                                }
+                              }
+                            },
                     ),
                   ],
                 ),
