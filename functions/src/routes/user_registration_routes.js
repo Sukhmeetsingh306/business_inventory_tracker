@@ -112,36 +112,35 @@ routerRegister.post("/owner/login", async (req, res) => {
         .json({ message: "Email and password are required." });
     }
 
-    // 2. Find user in database
+    // 2. Find user in database by email
     const findUser = await UserRegistration.findOne({ email });
     if (!findUser) {
-      return res.status(400).json({ message: "Invalid email or password." });
+      return res.status(400).json({ message: "Invalid email or password!." });
     }
 
-    // 3. Validate password
+    // 3. Validate password hash match
     const isMatch = await bcrypt.compare(password, findUser.password);
     if (!isMatch) {
-      return res.status(400).json({ message: "Invalid email or password." });
+      return res.status(400).json({ message: "Invalid email or password!." });
     }
 
-    // 4. Get roles (default = employer if missing)
+    // 4. Get roles (default employer if missing)
     let roles = findUser.roles || [];
     if (!roles.includes("employer")) {
       roles.push("employer");
     }
 
     // 5. Generate JWT Token
-    console.log("JWT_SECRET =", process.env.JWT_SECRET);
     const token = jwt.sign(
       { id: findUser._id, roles },
       process.env.JWT_SECRET,
-      { expiresIn: "3h" } // Token validity - adjust as needed
+      { expiresIn: "3h" }
     );
 
     // 6. Remove password before sending response
     const { password: _, ...userWithoutPassword } = findUser._doc;
 
-    // 7. Respond with user info and token
+    // 7. Send success response with token and user details
     return res.status(200).json({
       message: "Login successful.",
       token,
