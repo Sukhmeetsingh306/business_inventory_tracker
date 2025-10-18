@@ -1,0 +1,178 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../globals_variables.dart' show webUri;
+import '../model/login_model_api.dart';
+
+class BusinessLoginController {
+  // Register new user
+  Future<void> registerUser({
+    required BuildContext context,
+    required String email,
+    required String password,
+    required String companyName,
+    required String companyDescription,
+    required String companyNumber,
+    required String bankName,
+    required String bankAccountNumber,
+    required String ifsCode,
+    required String companyType,
+    String? gstNumber,
+  }) async {
+    try {
+      final LoginModelApi user = LoginModelApi(
+        id: "",
+        email: email,
+        password: password,
+        companyName: companyName,
+        companyDescription: companyDescription,
+        companyNumber: companyNumber,
+        bankName: bankName,
+        bankAccountNumber: bankAccountNumber,
+        ifsCode: ifsCode,
+        companyType: companyType,
+        gstNumber: gstNumber,
+        token: "",
+        roles: [
+          companyType == "admin" ? "admin" : companyType.toLowerCase(),
+        ], // sample roles logic
+      );
+
+      final response = await http
+          .post(
+            Uri.parse('$webUri/owner/register'), // Replace with your URI
+            headers: {'Content-Type': 'application/json'},
+            body: user.toJson(),
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              throw Exception('Request timed out');
+            },
+          );
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 201) {
+        // Show success message
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Account successfully created!")),
+          );
+        }
+        // Optionally: Save info, go to next screen, etc.
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(responseData['message'] ?? 'Signup failed')),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Register error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Something went wrong. Please try again.'),
+          ),
+        );
+      }
+    }
+  }
+
+  // Login user
+  Future<bool> loginUser({
+    required BuildContext context,
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$webUri/owner/login'),
+            body: jsonEncode({'email': email, 'password': password}),
+            headers: {'Content-Type': 'application/json'},
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              throw Exception('Request timed out');
+            },
+          );
+
+      final responseData = jsonDecode(response.body);
+
+      final String token = responseData['token'] ?? '';
+      final Map<String, dynamic> userMap = responseData['user'] ?? {};
+
+      if (response.statusCode == 200) {
+        if (token.isEmpty || userMap.isEmpty) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Login failed due to missing data')),
+            );
+          }
+          return false;
+        }
+
+        final user = LoginModelApi.fromLogin(userMap);
+
+        if (!(user.roles.contains("employer") ||
+            user.roles.contains("admin"))) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('You do not have access to login.')),
+            );
+          }
+          return false;
+        }
+
+        final SharedPreferences pref = await SharedPreferences.getInstance();
+        await pref.setString('auth_token', token);
+        await pref.setString('user', jsonEncode(userMap));
+
+        if (context.mounted) context.go('/homePage');
+
+        return true;
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(responseData['message'] ?? 'Login failed')),
+          );
+        }
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Login error: ${e.toString()}');
+      // if (context.mounted) {
+      //   ScaffoldMessenger.of(context).showSnackBar(
+      //     const SnackBar(
+      //       content: Text("Invalid email or password."),
+      //       duration: Duration(seconds: 2),
+      //       behavior: SnackBarBehavior.floating,
+      //     ),
+      //   );
+      // }
+      return false;
+    }
+  }
+
+  // Sign out user
+  Future<void> signOutUser(BuildContext context) async {
+    try {
+      SharedPreferences pref = await SharedPreferences.getInstance();
+      await pref.remove('auth_token');
+      await pref.remove('user');
+      // Optionally clear any state/provider
+
+      if (context.mounted) {
+        context.go('/login-user');
+      }
+    } catch (e) {
+      debugPrint('Sign out error: ${e.toString()}');
+    }
+  }
+}
