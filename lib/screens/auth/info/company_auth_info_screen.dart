@@ -106,16 +106,16 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Description is required';
-                    } else if (value.length < 50) {
+                    } else if (value.length < 10) {
                       return 'Minimum 50 characters required';
-                    } else if (value.length > 200) {
+                    } else if (value.length > 100) {
                       return 'Maximum 200 characters allowed';
                     }
                     return null;
                   },
                   minLines: 2,
-                  maxLines: 10,
-                  maxLength: 200,
+                  maxLines: 5,
+                  maxLength: 100,
                   keyboardType: TextInputType.multiline,
                   onChanged: (value) {
                     setState(() {
