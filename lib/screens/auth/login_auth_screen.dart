@@ -1,8 +1,6 @@
 import 'package:business_inventory_app/api/controllers/login_controllers_api.dart'
     show BusinessLoginController;
-import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
-import 'package:business_inventory_app/utils/routes/navigation_routes.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +33,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
 
   bool _obscureText = true;
   bool hasMinLength = false;
+  bool _isLoading = false;
 
   final List<String> mailDomains = [
     'gmail.com',
@@ -214,23 +213,45 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
           ),
           sizedBoxH10(),
           AppTextButton(
-            buttonText: "Login ",
-            onPressed: () async {
-              //context.go('/sellerLoginPage');
-              if (_formKey.currentState!.validate()) {
-                await _loginUserControllers.loginUser(
-                  context: context,
-                  email: _mailController.text,
-                  password: _passwordController.text,
-                );
-                setState(() {
-                  _formKey.currentState!.reset();
-                });
-              }
-              if (!context.mounted) return;
-              materialRouteNavigator(context, UserInfoCard());
-            },
+            buttonText: _isLoading ? 'Logging in...' : 'Login',
+            onPressed: _isLoading
+                ? null
+                : () async {
+                    if (!_formKey.currentState!.validate()) {
+                      print("⚠️ Form validation failed");
+                      return;
+                    }
+
+                    setState(() => _isLoading = true);
+                    try {
+                      if (_formKey.currentState!.validate()) {
+                        bool loginSuccess = await _loginUserControllers
+                            .loginUser(
+                              context: context,
+                              email: _mailController.text.trim(),
+                              password: _passwordController.text.trim(),
+                            );
+
+                        if (loginSuccess) {
+                          if (!mounted) return;
+
+                          setState(() {
+                            _formKey.currentState!.reset();
+                          });
+
+                          if (!mounted) return;
+                          context.go('/info-card');
+                          // materialRouteNavigator(context, UserInfoCard());
+                        }
+                      }
+                    } catch (e) {
+                      print("❌ Error during login: $e");
+                    } finally {
+                      if (mounted) setState(() => _isLoading = false);
+                    }
+                  },
           ),
+
           sizedBoxH15(),
           Column(
             mainAxisSize: MainAxisSize.min,
