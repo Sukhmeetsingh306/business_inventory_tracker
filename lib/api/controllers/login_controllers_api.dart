@@ -20,7 +20,7 @@ class BusinessLoginController {
     required String bankAccountNumber,
     required String ifsCode,
     required String companyType,
-    String? gst,
+    String? gstNumber,
   }) async {
     try {
       final LoginModelApi user = LoginModelApi(
@@ -34,7 +34,7 @@ class BusinessLoginController {
         bankAccountNumber: bankAccountNumber,
         ifsCode: ifsCode,
         companyType: companyType,
-        gst: gst,
+        gstNumber: gstNumber,
         token: "",
         roles: [
           companyType == "admin" ? "admin" : companyType.toLowerCase(),
@@ -169,7 +169,7 @@ class BusinessLoginController {
       // Optionally clear any state/provider
 
       if (context.mounted) {
-        context.go('/loginPage');
+        context.go('/login-user');
       }
     } catch (e) {
       debugPrint('Sign out error: ${e.toString()}');

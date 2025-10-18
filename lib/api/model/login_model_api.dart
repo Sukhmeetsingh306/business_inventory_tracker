@@ -11,7 +11,7 @@ class LoginModelApi {
   final String bankAccountNumber;
   final String ifsCode;
   final String companyType;
-  final String? gst;
+  final String? gstNumber;
   final String token;
   final List<String> roles;
   final String primaryRole;
@@ -29,7 +29,7 @@ class LoginModelApi {
     required this.companyType,
     required this.token,
     required this.roles,
-    this.gst,
+    this.gstNumber,
     String? primaryRole,
   }) : primaryRole = primaryRole ?? _determinePrimaryRole(roles);
 
@@ -52,7 +52,7 @@ class LoginModelApi {
       'bankAccountNumber': bankAccountNumber,
       'ifsCode': ifsCode,
       'companyType': companyType,
-      'gst': gst,
+      'gstNumber': gstNumber,
       'token': token,
       'roles': roles,
       'primaryRole': primaryRole,
@@ -72,7 +72,7 @@ class LoginModelApi {
       bankAccountNumber: json['bankAccountNumber'] ?? '',
       ifsCode: json['ifsCode'] ?? '',
       companyType: json['companyType'] ?? '',
-      gst: json['gst'], // nullable already handled
+      gstNumber: json['gstNumber'],
       token: json['token'] ?? '',
       roles: rolesList,
       primaryRole: json['primaryRole'] ?? '',
