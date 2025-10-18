@@ -5,6 +5,7 @@ import 'package:business_inventory_app/utils/theme/color/color_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../api/controllers/login_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 
 class UserInfoCard extends StatefulWidget {
@@ -20,6 +21,8 @@ class UserInfoCard extends StatefulWidget {
 class _UserInfoCardState extends State<UserInfoCard> {
   LoginModelApi? user;
   bool showDetails = false;
+  final BusinessLoginController _loginUserControllers =
+      BusinessLoginController();
 
   @override
   void initState() {
@@ -50,6 +53,13 @@ class _UserInfoCardState extends State<UserInfoCard> {
           fontWeight: FontWeight.w600,
         ),
         elevation: 4,
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: Icon(Icons.logout, color: Colors.white),
+            onPressed: () => _loginUserControllers.signOutUser(context),
+          ),
+        ],
       ),
       body: user == null
           ? const Center(child: CircularProgressIndicator())
@@ -93,10 +103,13 @@ class _UserInfoCardState extends State<UserInfoCard> {
                     ),
                     const SizedBox(height: 8),
                     Center(
-                      child: googleInterText(
-                        user!.companyDescription,
-                        fontSize: 14,
-                        color: Colors.white70,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        child: googleInterText(
+                          user!.companyDescription,
+                          fontSize: 14,
+                          color: Colors.white70,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -136,7 +149,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
                                 ),
                                 const SizedBox(height: 8),
                                 googleInterText(
-                                  "GST: ${user!.gst ?? 'N/A'}",
+                                  "GST: ${((user!.gstNumber != null && user!.gstNumber!.isNotEmpty) ? user!.gstNumber : 'N/A')}",
                                   fontSize: 16,
                                   color: ColorTheme.color.blackColor,
                                 ),
