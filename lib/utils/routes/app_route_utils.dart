@@ -5,6 +5,7 @@ import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
 import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
+import '../../screens/dashboard_screen.dart';
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -56,6 +57,15 @@ class AppRoutes {
           return state.extra is! UserInfoCard
               ? const UserInfoCard()
               : state.extra as UserInfoCard;
+        },
+      ),
+      GoRoute(
+        path: '/dashboard',
+        builder: (context, state) {
+          return DashboardScreen();
+          // return state.extra is! DashboardScreen
+          //     ? const DashboardScreen()
+          //     : state.extra as DashboardScreen;
         },
       ),
     ],
