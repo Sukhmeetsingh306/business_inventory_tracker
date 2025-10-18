@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
 
@@ -46,6 +47,15 @@ class AppRoutes {
             email: extra?['email'] ?? '',
             password: extra?['password'] ?? '',
           );
+        },
+      ),
+      GoRoute(
+        path: '/info-card',
+        builder: (context, state) {
+          //return UserInfoCard();
+          return state.extra is! UserInfoCard
+              ? const UserInfoCard()
+              : state.extra as UserInfoCard;
         },
       ),
     ],
