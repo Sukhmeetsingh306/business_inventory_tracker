@@ -48,7 +48,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
       appBar: AppBar(
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
         title: googleInterText(
-          "Business Dashboard",
+          "Company Info",
           color: ColorTheme.color.textWhiteColor,
           fontWeight: FontWeight.w600,
         ),
