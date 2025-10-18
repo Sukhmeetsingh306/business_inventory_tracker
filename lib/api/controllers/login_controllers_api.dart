@@ -104,10 +104,19 @@ class BusinessLoginController {
           );
 
       final responseData = jsonDecode(response.body);
+
+      final String token = responseData['token'] ?? '';
+      final Map<String, dynamic> userMap = responseData['user'] ?? {};
+
       if (response.statusCode == 200) {
-        final SharedPreferences pref = await SharedPreferences.getInstance();
-        final String token = responseData['token'];
-        final Map<String, dynamic> userMap = responseData['user'];
+        if (token.isEmpty || userMap.isEmpty) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Login failed due to missing data')),
+            );
+          }
+          return false;
+        }
 
         final user = LoginModelApi.fromLogin(userMap);
 
@@ -121,10 +130,9 @@ class BusinessLoginController {
           return false;
         }
 
+        final SharedPreferences pref = await SharedPreferences.getInstance();
         await pref.setString('auth_token', token);
         await pref.setString('user', jsonEncode(userMap));
-
-        // You may want to update your state/provider here, then navigate:
 
         if (context.mounted) context.go('/homePage');
 
@@ -139,13 +147,15 @@ class BusinessLoginController {
       }
     } catch (e) {
       debugPrint('Login error: ${e.toString()}');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-          ),
-        );
-      }
+      // if (context.mounted) {
+      //   ScaffoldMessenger.of(context).showSnackBar(
+      //     const SnackBar(
+      //       content: Text("Invalid email or password."),
+      //       duration: Duration(seconds: 2),
+      //       behavior: SnackBarBehavior.floating,
+      //     ),
+      //   );
+      // }
       return false;
     }
   }
