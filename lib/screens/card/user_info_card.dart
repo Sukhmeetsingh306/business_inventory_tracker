@@ -19,6 +19,7 @@ class UserInfoCard extends StatefulWidget {
 
 class _UserInfoCardState extends State<UserInfoCard> {
   LoginModelApi? user;
+  bool showDetails = false;
 
   @override
   void initState() {
@@ -100,7 +101,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
                     ),
                     const SizedBox(height: 20),
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      margin: const EdgeInsets.symmetric(horizontal: 22),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.white.withAlpha(500),
@@ -108,30 +109,109 @@ class _UserInfoCardState extends State<UserInfoCard> {
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [],
+                        children: [
+                          // COMPANY DETAILS SECTION
+                          googleInterText(
+                            "Company Information",
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: ColorTheme.color.blackColor,
+                          ),
+                          const SizedBox(height: 8),
+                          googleInterText(
+                            "Company Number: ${user!.companyNumber}",
+                            fontSize: 16,
+                            color: ColorTheme.color.blackColor,
+                          ),
+                          const SizedBox(height: 8),
+                          AnimatedCrossFade(
+                            firstChild: const SizedBox.shrink(),
+                            secondChild: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                googleInterText(
+                                  "Company Type: ${user!.companyType}",
+                                  fontSize: 16,
+                                  color: ColorTheme.color.blackColor,
+                                ),
+                                const SizedBox(height: 8),
+                                googleInterText(
+                                  "GST: ${user!.gst ?? 'N/A'}",
+                                  fontSize: 16,
+                                  color: ColorTheme.color.blackColor,
+                                ),
+                              ],
+                            ),
+                            crossFadeState: showDetails
+                                ? CrossFadeState.showSecond
+                                : CrossFadeState.showFirst,
+                            duration: const Duration(milliseconds: 300),
+                          ),
+
+                          const SizedBox(height: 16),
+                          Divider(color: Colors.grey.shade400, thickness: 1),
+                          const SizedBox(height: 16),
+
+                          // BANK DETAILS SECTION
+                          googleInterText(
+                            "Bank Details",
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: ColorTheme.color.blackColor,
+                          ),
+                          const SizedBox(height: 8),
+                          googleInterText(
+                            "Bank Name: ${user!.bankName}",
+                            fontSize: 16,
+                            color: ColorTheme.color.blackColor,
+                          ),
+                          const SizedBox(height: 8),
+                          AnimatedCrossFade(
+                            firstChild: const SizedBox.shrink(),
+                            secondChild: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                googleInterText(
+                                  "Bank Account Number: ${user!.bankAccountNumber}",
+                                  fontSize: 16,
+                                  color: ColorTheme.color.blackColor,
+                                ),
+                                const SizedBox(height: 8),
+                                googleInterText(
+                                  "IFSC Code: ${user!.ifsCode}",
+                                  fontSize: 16,
+                                  color: ColorTheme.color.blackColor,
+                                ),
+                              ],
+                            ),
+                            crossFadeState: showDetails
+                                ? CrossFadeState.showSecond
+                                : CrossFadeState.showFirst,
+                            duration: const Duration(milliseconds: 300),
+                          ),
+
+                          const SizedBox(height: 16),
+                          Divider(color: Colors.grey.shade400, thickness: 1),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 20),
                     Center(
                       child: ElevatedButton.icon(
                         onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                "Company Profile Viewed Successfully",
-                                style: TextStyle(color: Colors.white),
-                              ),
-                              backgroundColor: Colors.deepPurpleAccent.shade400,
-                              behavior: SnackBarBehavior.floating,
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
+                          setState(() => showDetails = !showDetails);
                         },
-                        icon: const Icon(Icons.visibility),
-                        label: const Text("View Details"),
+                        icon: Icon(
+                          showDetails ? Icons.visibility_off : Icons.visibility,
+                        ),
+                        label: googleInterText(
+                          showDetails ? "View Less" : "View Details",
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withOpacity(0.9),
-                          foregroundColor: Colors.deepPurpleAccent.shade400,
+                          backgroundColor: Colors.white.withAlpha(500),
+                          foregroundColor: ColorTheme.color.blackColor,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
