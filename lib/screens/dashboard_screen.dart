@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/model/login_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
+import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -75,12 +76,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         icon: Icons.inventory_2_outlined,
                         valueColor: Colors.blue,
                       ),
+                      SizedBox(width: 6),
                       DataStatCard(
                         title: 'Available Items',
                         value: availableItems.toString(),
                         icon: Icons.check_circle_outline,
                         valueColor: Colors.green,
                       ),
+                      SizedBox(width: 6),
                       DataStatCard(
                         title: 'Out of Stock',
                         value: outOfStock.toString(),
@@ -92,8 +95,67 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
             ),
+            sizedBoxH15(),
+            Card(
+              color: const Color.fromARGB(231, 255, 255, 255),
+              elevation: 5,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox(width: 4),
+                        googleReadexProText('Manage', fontSize: 28),
+                      ],
+                    ),
+                    const Divider(),
+                    sizedBoxH5(),
+                    _manage('Products'),
+                    const Divider(),
+                    _manage(
+                      'Employees',
+                      icon: Icon(Icons.group_outlined, color: Colors.green),
+                    ),
+                    const Divider(),
+                    _manage(
+                      'Settings',
+                      icon: Icon(
+                        Icons.settings,
+                        color: Colors.blueGrey.shade400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _manage(String name, {Icon? icon}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          icon ??
+              Image.asset(
+                'assets/icon/box.png',
+                scale: 19,
+                color: Colors.redAccent,
+              ),
+          SizedBox(width: 8),
+          googleInterText(name, fontWeight: FontWeight.w600, fontSize: 18),
+          Spacer(),
+          Icon(Icons.arrow_forward_ios, size: 16),
+          SizedBox(width: 5),
+        ],
       ),
     );
   }
@@ -184,6 +246,7 @@ class DataStatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = valueColor ?? Colors.grey.shade800;
     return Card(
+      color: const Color.fromARGB(231, 255, 255, 255),
       elevation: 5,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
