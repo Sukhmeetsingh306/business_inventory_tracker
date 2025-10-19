@@ -1,12 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../api/model/login_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/theme/color/color_theme.dart';
 
-class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+class DashboardScreen extends StatefulWidget {
+  final LoginModelApi? user;
+
+  const DashboardScreen({super.key, required this.user});
 
   static const String routeName = '/dashboard';
+  static String routePath = '/dashboard';
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  final int availableItems = 320;
+  final int outOfStock = 25;
+  late int totalProducts = availableItems + outOfStock;
 
   @override
   Widget build(BuildContext context) {
@@ -38,11 +51,12 @@ class DashboardScreen extends StatelessWidget {
         child: ListView(
           children: [
             googleInterText(
-              'Stats Overview',
+              widget.user?.companyName ?? 'Unknown Company',
               fontWeight: FontWeight.w700,
-              fontSize: 24,
+              fontSize: 25,
               color: Colors.black87,
             ),
+
             const SizedBox(height: 20),
             TotalValueCard(totalValue: '₹62,000'),
             const SizedBox(height: 30),
@@ -50,26 +64,26 @@ class DashboardScreen extends StatelessWidget {
             Wrap(
               spacing: 16,
               runSpacing: 16,
-              children: const [
+              children: [
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
                       DataStatCard(
                         title: 'Total Products',
-                        value: '1,500',
+                        value: totalProducts.toString(),
                         icon: Icons.inventory_2_outlined,
                         valueColor: Colors.blue,
                       ),
                       DataStatCard(
                         title: 'Available Items',
-                        value: '320',
+                        value: availableItems.toString(),
                         icon: Icons.check_circle_outline,
                         valueColor: Colors.green,
                       ),
                       DataStatCard(
                         title: 'Out of Stock',
-                        value: '25',
+                        value: outOfStock.toString(),
                         icon: Icons.error_outline,
                         valueColor: Colors.redAccent,
                       ),
