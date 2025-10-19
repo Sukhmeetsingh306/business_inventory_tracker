@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../api/controllers/login_controllers_api.dart';
 import '../api/model/login_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
@@ -25,6 +26,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final int outOfStock = 25;
   late int totalProducts = availableItems + outOfStock;
 
+  final BusinessLoginController _loginUserControllers =
+      BusinessLoginController();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -44,9 +48,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.white),
             tooltip: 'Logout',
-            onPressed: () {
-              // Implement logout functionality here
-            },
+            onPressed: () => _loginUserControllers.signOutUser(context),
           ),
         ],
       ),
