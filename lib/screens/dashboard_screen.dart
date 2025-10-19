@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../api/model/login_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
+import 'product/product_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final LoginModelApi? user;
@@ -123,7 +126,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         color: Colors.redAccent,
                       ),
                       onTap: () {
-                        // TODO: Handle Products tap
+                        if (kIsWeb) {
+                          context.go(
+                            ProductScreen.routeName(widget.user?.companyName),
+                            extra: widget.user,
+                          );
+                        } else {
+                          context.push(
+                            ProductScreen.routeName(widget.user?.companyName),
+                            extra: widget.user,
+                          );
+                        }
                       },
                     ),
                     const Divider(thickness: 1.2),
