@@ -103,7 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(8.0),
+                padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -113,21 +113,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         googleReadexProText('Manage', fontSize: 28),
                       ],
                     ),
-                    const Divider(),
-                    sizedBoxH5(),
-                    _manage('Products'),
-                    const Divider(),
+                    const Divider(thickness: 2),
+                    const SizedBox(height: 10),
+                    _manage(
+                      'Products',
+                      icon: Image.asset(
+                        'assets/icon/box.png',
+                        scale: 19,
+                        color: Colors.redAccent,
+                      ),
+                      onTap: () {
+                        // TODO: Handle Products tap
+                      },
+                    ),
+                    const Divider(thickness: 1.2),
                     _manage(
                       'Employees',
-                      icon: Icon(Icons.group_outlined, color: Colors.green),
+                      icon: const Icon(
+                        Icons.group_outlined,
+                        color: Colors.green,
+                      ),
+                      onTap: () {
+                        // TODO: Handle Employees tap
+                      },
                     ),
-                    const Divider(),
+                    const Divider(thickness: 1.2),
                     _manage(
                       'Settings',
                       icon: Icon(
                         Icons.settings,
                         color: Colors.blueGrey.shade400,
                       ),
+                      onTap: () {
+                        // TODO: Handle Settings tap
+                      },
                     ),
                   ],
                 ),
@@ -139,23 +158,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _manage(String name, {Icon? icon}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          icon ??
-              Image.asset(
-                'assets/icon/box.png',
-                scale: 19,
-                color: Colors.redAccent,
-              ),
-          SizedBox(width: 8),
-          googleInterText(name, fontWeight: FontWeight.w600, fontSize: 18),
-          Spacer(),
-          Icon(Icons.arrow_forward_ios, size: 16),
-          SizedBox(width: 5),
-        ],
+  Widget _manage(String title, {Widget? icon, VoidCallback? onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Row(
+          children: [
+            icon ??
+                const Icon(
+                  Icons.folder_open_outlined,
+                  color: Colors.redAccent,
+                  size: 24,
+                ),
+            const SizedBox(width: 12),
+            googleInterText(title, fontWeight: FontWeight.w600, fontSize: 18),
+            const Spacer(),
+            const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+          ],
+        ),
       ),
     );
   }
