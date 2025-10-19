@@ -7,7 +7,6 @@ class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
   static const String routeName = '/dashboard';
-  static const String routePath = '/dashboard';
 
   @override
   Widget build(BuildContext context) {
@@ -16,137 +15,195 @@ class DashboardScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
         title: googleInterText(
-          "DashBoard",
+          "Dashboard",
           color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
+          fontSize: 24,
         ),
         iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 4,
+        elevation: 6,
         centerTitle: true,
         actions: [
           IconButton(
-            icon: Icon(Icons.logout, color: Colors.white),
-            onPressed: () {},
+            icon: const Icon(Icons.logout, color: Colors.white),
+            tooltip: 'Logout',
+            onPressed: () {
+              // Implement logout functionality here
+            },
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.all(16),
+        child: ListView(
+          children: [
+            googleInterText(
+              'Stats Overview',
+              fontWeight: FontWeight.w700,
+              fontSize: 24,
+              color: Colors.black87,
+            ),
+            const SizedBox(height: 20),
+            TotalValueCard(totalValue: '₹62,000'),
+            const SizedBox(height: 30),
+
+            Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: const [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      DataStatCard(
+                        title: 'Total Products',
+                        value: '1,500',
+                        icon: Icons.inventory_2_outlined,
+                        valueColor: Colors.blue,
+                      ),
+                      DataStatCard(
+                        title: 'Available Items',
+                        value: '320',
+                        icon: Icons.check_circle_outline,
+                        valueColor: Colors.green,
+                      ),
+                      DataStatCard(
+                        title: 'Out of Stock',
+                        value: '25',
+                        icon: Icons.error_outline,
+                        valueColor: Colors.redAccent,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class TotalValueCard extends StatelessWidget {
+  final String totalValue;
+
+  const TotalValueCard({super.key, required this.totalValue});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 10,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [
+              ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
+              ColorTheme.color.warehouseBackgroundColor.withAlpha(500),
+              ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
+              ColorTheme.color.warehouseBackgroundColor,
+              Color(0xFF2575FC),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black26,
+              offset: Offset(0, 8),
+              blurRadius: 12,
+            ),
+          ],
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            googleInterText('Stats'),
-            const SizedBox(height: 10),
-            _buildStatCard(
-              title: 'Total Value',
-              value: '62000',
-              icon: '₹',
-              color: Colors.green,
+            googleTextSands(
+              'Total Value',
+              color: Colors.white70,
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                googleInterText(
+                  '₹',
+                  color: Colors.white,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                ),
+                const SizedBox(width: 6),
+                googleInterText(
+                  totalValue.replaceAll('₹', ''),
+                  color: Colors.white,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class DataStatCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color? valueColor;
+
+  const DataStatCard({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.icon,
+    this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = valueColor ?? Colors.grey.shade800;
+    return Card(
+      elevation: 5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          // TODO: Add tap behavior for details or navigation
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 28, color: color),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildDataStatCard(
-                    title: 'Total Products',
-                    value: '1500',
-                    color: Colors.blue,
+                  googleTextSands(
+                    title,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: color,
                   ),
-                  const SizedBox(width: 10),
-                  _buildDataStatCard(title: 'Items', value: '320'),
-                  const SizedBox(width: 10),
-                  _buildDataStatCard(
-                    title: 'Out Of Stock',
-                    value: '25',
-                    color: Colors.redAccent,
+                  const SizedBox(height: 4),
+                  googleInterText(
+                    value,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: color,
                   ),
                 ],
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatCard({
-    required String title,
-    required String value,
-    String? icon,
-    Color? color,
-  }) {
-    return Card(
-      elevation: 5,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleTextSands(
-              title,
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-            Row(
-              children: [
-                googleInterText(
-                  icon ?? '',
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                ),
-                SizedBox(width: 4),
-                googleInterText(
-                  value,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDataStatCard({
-    required String title,
-    required String value,
-    String? icon,
-    Color? color,
-  }) {
-    return Card(
-      elevation: 5,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleTextSands(
-              title,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-            Row(
-              children: [
-                googleInterText(
-                  icon ?? '',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-                SizedBox(width: 4),
-                googleInterText(
-                  value,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
