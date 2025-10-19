@@ -11,7 +11,9 @@ import '../../api/controllers/login_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 
 class UserInfoCard extends StatefulWidget {
-  const UserInfoCard({super.key});
+  final LoginModelApi? user;
+
+  const UserInfoCard({super.key, this.user});
 
   static const String routeName = '/info-card';
   static const String routePath = '/info-card';
@@ -21,7 +23,8 @@ class UserInfoCard extends StatefulWidget {
 }
 
 class _UserInfoCardState extends State<UserInfoCard> {
-  LoginModelApi? user;
+  LoginModelApi? _user;
+
   bool showDetails = false;
   final BusinessLoginController _loginUserControllers =
       BusinessLoginController();
@@ -30,6 +33,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
   void initState() {
     super.initState();
     _loadUserData();
+    _user = widget.user;
   }
 
   Future<void> _loadUserData() async {
@@ -38,7 +42,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
     if (userJson != null) {
       final decodedUser = jsonDecode(userJson);
       setState(() {
-        user = LoginModelApi.fromLogin(decodedUser);
+        _user = LoginModelApi.fromLogin(decodedUser);
       });
     }
   }
@@ -63,15 +67,15 @@ class _UserInfoCardState extends State<UserInfoCard> {
           ),
         ],
       ),
-      body: user == null
+      body: _user == null
           ? const Center(child: CircularProgressIndicator())
           : GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: () {
                 if (kIsWeb) {
-                  context.go('/dashboard');
+                  context.go('/dashboard', extra: _user);
                 } else {
-                  context.push('/dashboard');
+                  context.push('/dashboard', extra: _user);
                 }
               },
               child: Padding(
@@ -109,7 +113,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
                       const SizedBox(height: 20),
                       Center(
                         child: googleInterText(
-                          user!.companyName,
+                          _user!.companyName,
                           fontSize: 24,
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -121,7 +125,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8.0),
                           child: googleInterText(
-                            user!.companyDescription,
+                            _user!.companyDescription,
                             fontSize: 14,
                             color: Colors.white70,
                           ),
@@ -147,7 +151,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
                             ),
                             const SizedBox(height: 8),
                             googleInterText(
-                              "Company Number: ${user!.companyNumber}",
+                              "Company Number: ${_user!.companyNumber}",
                               fontSize: 16,
                               color: ColorTheme.color.blackColor,
                             ),
@@ -158,13 +162,13 @@ class _UserInfoCardState extends State<UserInfoCard> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   googleInterText(
-                                    "Company Type: ${user!.companyType}",
+                                    "Company Type: ${_user!.companyType}",
                                     fontSize: 16,
                                     color: ColorTheme.color.blackColor,
                                   ),
                                   const SizedBox(height: 8),
                                   googleInterText(
-                                    "GST: ${((user!.gstNumber != null && user!.gstNumber!.isNotEmpty) ? user!.gstNumber : 'N/A')}",
+                                    "GST: ${((_user!.gstNumber != null && _user!.gstNumber!.isNotEmpty) ? _user!.gstNumber : 'N/A')}",
                                     fontSize: 16,
                                     color: ColorTheme.color.blackColor,
                                   ),
@@ -189,7 +193,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
                             ),
                             const SizedBox(height: 8),
                             googleInterText(
-                              "Bank Name: ${user!.bankName}",
+                              "Bank Name: ${_user!.bankName}",
                               fontSize: 16,
                               color: ColorTheme.color.blackColor,
                             ),
@@ -200,13 +204,13 @@ class _UserInfoCardState extends State<UserInfoCard> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   googleInterText(
-                                    "Bank Account Number: ${user!.bankAccountNumber}",
+                                    "Bank Account Number: ${_user!.bankAccountNumber}",
                                     fontSize: 16,
                                     color: ColorTheme.color.blackColor,
                                   ),
                                   const SizedBox(height: 8),
                                   googleInterText(
-                                    "IFSC Code: ${user!.ifsCode}",
+                                    "IFSC Code: ${_user!.ifsCode}",
                                     fontSize: 16,
                                     color: ColorTheme.color.blackColor,
                                   ),

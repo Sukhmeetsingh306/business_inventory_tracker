@@ -2,6 +2,7 @@ import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
 
+import '../../api/model/login_model_api.dart';
 import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
@@ -62,7 +63,8 @@ class AppRoutes {
       GoRoute(
         path: '/dashboard',
         builder: (context, state) {
-          return DashboardScreen();
+          final user = state.extra as LoginModelApi;
+          return DashboardScreen(user: user);
           // return state.extra is! DashboardScreen
           //     ? const DashboardScreen()
           //     : state.extra as DashboardScreen;
