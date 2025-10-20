@@ -5,13 +5,12 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
 class ProductScreen extends StatelessWidget {
-  final LoginModelApi? user;
+  final LoginModelApi user;
+
   const ProductScreen({super.key, required this.user});
 
-  static String routeName(String? companyName) =>
-      '/${companyName ?? 'default'}/product';
-  static String routePath(String? companyName) =>
-      '/${companyName ?? 'default'}/product';
+  static String routeName(String companyName) => '/$companyName/product';
+  static String routePath(String companyName) => '/$companyName/product';
 
   @override
   Widget build(BuildContext context) {
@@ -28,15 +27,6 @@ class ProductScreen extends StatelessWidget {
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 6,
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add, color: Colors.white),
-            tooltip: 'Add Product',
-            onPressed: () {
-              // Implement logout functionality here
-            },
-          ),
-        ],
       ),
     );
   }
