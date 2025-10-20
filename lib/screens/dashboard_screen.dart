@@ -1,9 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/controllers/login_controllers_api.dart';
 import '../api/model/login_model_api.dart';
@@ -138,10 +135,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         color: Colors.redAccent,
                       ),
                       onTap: () {
-                        context.go(
-                          ProductScreen.routeName(_user.companyName),
-                          extra: _user,
-                        );
+                        if (kIsWeb) {
+                          context.go(
+                            ProductScreen.routeName(_user.companyName),
+                            extra: _user,
+                          );
+                        } else {
+                          context.push(
+                            ProductScreen.routeName(_user.companyName),
+                            extra: _user,
+                          );
+                        }
                       },
                     ),
                     const Divider(thickness: 1.2),
