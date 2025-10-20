@@ -84,7 +84,7 @@ class AppRoutes {
               print('Failed to decode user from state.extra: $e');
             }
           }
-          Future<LoginModelApi?> _loadUserFromPrefs() async {
+          Future<LoginModelApi?> loadUserFromPref() async {
             final pref = await SharedPreferences.getInstance();
             final userJson = pref.getString('user');
             if (userJson == null) return null;
@@ -93,14 +93,14 @@ class AppRoutes {
               final decodedUser = jsonDecode(userJson);
               return LoginModelApi.fromLogin(decodedUser);
             } catch (e) {
-              print('Failed to parse user from prefs: $e');
+              print('Failed to parse user from pref: $e');
               return null;
             }
           }
 
           // 3. If no extra is passed, try loading from SharedPreferences
           return FutureBuilder<LoginModelApi?>(
-            future: _loadUserFromPrefs(),
+            future: loadUserFromPref(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Scaffold(
@@ -123,13 +123,55 @@ class AppRoutes {
       GoRoute(
         path: '/:company/product',
         builder: (context, state) {
-          final user = state.extra;
-          if (user is! LoginModelApi) {
-            return const Scaffold(
-              body: Center(child: Text('User not found. Please login again')),
-            );
+          // 1. If state.extra is already LoginModelApi, use it
+          if (state.extra is LoginModelApi) {
+            return ProductScreen(user: state.extra as LoginModelApi);
           }
-          return ProductScreen(user: user);
+
+          // 2. If state.extra is a String (JSON), decode it
+          if (state.extra is String) {
+            try {
+              final decoded = jsonDecode(state.extra as String);
+              final user = LoginModelApi.fromLogin(decoded);
+              return ProductScreen(user: user);
+            } catch (e) {
+              print('Failed to decode user from state.extra: $e');
+            }
+          }
+
+          // 3. If no extra is passed, try loading from SharedPreferences
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              print('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+              return ProductScreen(user: snapshot.data!);
+            },
+          );
         },
       ),
     ],
