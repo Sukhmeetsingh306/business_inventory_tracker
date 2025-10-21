@@ -34,7 +34,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _user = widget.user; // safe assignment
+    _user = widget.user;
   }
 
   @override
