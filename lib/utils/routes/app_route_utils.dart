@@ -11,6 +11,7 @@ import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
 import '../../screens/dashboard_screen.dart';
+import '../../screens/product/add_new_product.dart';
 import '../../screens/product/product_screen.dart';
 
 class AppRoutes {
@@ -115,6 +116,61 @@ class AppRoutes {
                 );
               }
               return DashboardScreen(user: snapshot.data!);
+            },
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/product/add-product',
+        builder: (context, state) {
+          // 1. If state.extra is already LoginModelApi, use it
+          if (state.extra is LoginModelApi) {
+            return AddNewProduct(user: state.extra as LoginModelApi);
+          }
+
+          // 2. If state.extra is a String (JSON), decode it
+          if (state.extra is String) {
+            try {
+              final decoded = jsonDecode(state.extra as String);
+              final user = LoginModelApi.fromLogin(decoded);
+              return AddNewProduct(user: user);
+            } catch (e) {
+              print('Failed to decode user from state.extra: $e');
+            }
+          }
+
+          // 3. If no extra is passed, try loading from SharedPreferences
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              print('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+              return AddNewProduct(user: snapshot.data!);
             },
           );
         },
