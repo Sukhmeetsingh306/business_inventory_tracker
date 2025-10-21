@@ -1,10 +1,16 @@
+import 'dart:convert';
+
+import 'package:business_inventory_app/utils/code/text_code.dart';
+import 'package:business_inventory_app/utils/form/textForm_form.dart';
+import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
-class AddNewProduct extends StatelessWidget {
+class AddNewProduct extends StatefulWidget {
   final LoginModelApi user;
 
   const AddNewProduct({super.key, required this.user});
@@ -13,6 +19,38 @@ class AddNewProduct extends StatelessWidget {
       '/$companyName/product/add-product';
   static String routePath(String companyName) =>
       '/$companyName/product/add-product';
+
+  @override
+  State<AddNewProduct> createState() => _AddNewProductState();
+}
+
+class _AddNewProductState extends State<AddNewProduct> {
+  LoginModelApi? _user;
+
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
+
+  int descriptionCharCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+    _user = widget.user;
+  }
+
+  Future<void> _loadUserData() async {
+    final pref = await SharedPreferences.getInstance();
+    final userJson = pref.getString('user');
+    if (userJson != null) {
+      final decodedUser = jsonDecode(userJson);
+      setState(() {
+        _user = LoginModelApi.fromLogin(decodedUser);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +69,122 @@ class AddNewProduct extends StatelessWidget {
         centerTitle: true,
         actions: [],
       ),
-      body: Center(child: googleInterText('adding Products')),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              colors: [
+                ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
+                ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
+                ColorTheme.color.warehouseBackgroundColor,
+                Color(0xFF2575FC),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black26,
+                blurRadius: 10,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 20),
+              Center(
+                child: googleInterText(
+                  _user!.companyName,
+                  fontSize: 24,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                  child: googleInterText(
+                    'Add Product in Company',
+                    fontSize: 14,
+                    color: Colors.white70,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Card(
+                  color: const Color.fromARGB(231, 255, 255, 255),
+                  elevation: 5,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(height: 5),
+                          textFieldHighLight('Product Name'),
+                          textFormField(
+                            _nameController,
+                            prefixIcon: Icon(Icons.label),
+                            hintText: 'Eg: Tap',
+                            autovalidateMode:
+                                AutovalidateMode.onUserInteraction,
+                            (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please enter your Product name';
+                              }
+                              return null;
+                            },
+                          ),
+                          sizedBoxH15(),
+                          textFieldHighLight('Product Description'),
+                          textFormField(
+                            _descriptionController,
+                            prefixIcon: Icon(Icons.description_rounded),
+                            hintText: 'Product Description',
+                            (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Description is required';
+                              } else if (value.length < 10) {
+                                return 'Minimum 50 characters required';
+                              } else if (value.length > 100) {
+                                return 'Maximum 200 characters allowed';
+                              }
+                              return null;
+                            },
+                            minLines: 2,
+                            maxLines: 5,
+                            maxLength: 100,
+                            keyboardType: TextInputType.multiline,
+                            onChanged: (value) {
+                              setState(() {
+                                descriptionCharCount = value.length;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
