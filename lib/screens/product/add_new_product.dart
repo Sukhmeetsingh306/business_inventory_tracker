@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:business_inventory_app/utils/code/text_code.dart';
+import 'package:business_inventory_app/utils/form/drop_down_button_form.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
@@ -37,18 +38,18 @@ class _AddNewProductState extends State<AddNewProduct> {
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _stockController = TextEditingController();
-  final TextEditingController _selfController = TextEditingController();
+  final TextEditingController _shelfController = TextEditingController();
 
   int currentStock = 0;
   int descriptionCharCount = 0;
 
   String? _selectedType;
   String? _selectedCode;
-  String? _selfCode;
+  String? _shelfCode;
 
   List<String> productTypes = ['Electronics', 'Clothing', 'Furniture'];
   List<String> productCodes = ['A123', 'B456', 'C789'];
-  List<String> selfCode = ['A123', 'B456', 'C789'];
+  List<String> shelfCode = ['A123', 'B456', 'C789'];
 
   @override
   void initState() {
@@ -330,40 +331,12 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 });
                               },
                             ),
-                            textFieldHighLight('Product Type'),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              decoration: InputDecoration(
-                                hintText: 'Select Product Type',
-                                hintStyle: GoogleFonts.getFont(
-                                  'Inter',
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.w400,
-                                  fontSize: 16,
-                                ),
-                                floatingLabelBehavior:
-                                    FloatingLabelBehavior.never,
-                                border: OutlineInputBorder(
-                                  borderSide: BorderSide(color: Colors.grey),
-                                  borderRadius: BorderRadius.circular(10.0),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderSide: BorderSide(color: Colors.grey),
-                                  borderRadius: BorderRadius.circular(10.0),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderSide: BorderSide(color: Colors.grey),
-                                  borderRadius: BorderRadius.circular(10.0),
-                                ),
-                                alignLabelWithHint: true,
-                                prefixIcon: Icon(Icons.category_outlined),
-                              ),
-                              initialValue: _selectedType,
-                              items: _buildDropdownItems(
-                                'Product Type',
-                                productTypes,
-                              ),
-                              onChanged: (value) async {
+                            DropDownButtonForm(
+                              selectedCode: _selectedType,
+                              productCodes: productTypes,
+                              name: 'Product Type',
+                              hintText: 'Select Product Type',
+                              onPressed: (value) async {
                                 if (value == 'create_new') {
                                   final previousValue = _selectedType;
                                   await _showCreateNewDialog(
@@ -386,54 +359,12 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 Expanded(
                                   child: Column(
                                     children: [
-                                      textFieldHighLight('Product Code'),
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true, // Prevent overflow
-                                        decoration: InputDecoration(
-                                          hintText: 'Select Product Code',
-                                          hintStyle: GoogleFonts.getFont(
-                                            'Inter',
-                                            color: Colors.grey,
-                                            fontWeight: FontWeight.w400,
-                                            fontSize: 16,
-                                          ),
-                                          floatingLabelBehavior:
-                                              FloatingLabelBehavior.never,
-                                          border: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          focusedBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          alignLabelWithHint: true,
-                                          prefixIcon: Icon(
-                                            Icons.category_outlined,
-                                          ),
-                                        ),
-                                        initialValue: _selectedCode,
-                                        items: _buildDropdownItems(
-                                          'Product Code',
-                                          productCodes,
-                                        ),
-                                        onChanged: (value) async {
+                                      DropDownButtonForm(
+                                        selectedCode: _selectedCode,
+                                        productCodes: productCodes,
+                                        name: 'Product Code',
+                                        hintText: 'Select Product Code',
+                                        onPressed: (value) async {
                                           if (value == 'create_new') {
                                             final previousValue = _selectedCode;
                                             await _showCreateNewDialog(
@@ -476,8 +407,28 @@ class _AddNewProductState extends State<AddNewProduct> {
                               ],
                             ),
                             const SizedBox(height: 15),
-                            textFieldHighLight('Self Code'),
-                            textFormField(_selfController, validator),
+                            DropDownButtonForm(
+                              selectedCode: _shelfCode,
+                              productCodes: shelfCode,
+                              name: "Shelf Code",
+                              hintText: "Location of Product",
+                              onPressed: (value) async {
+                                if (value == 'create_new') {
+                                  final previousValue = _shelfCode;
+                                  await _showCreateNewDialog(
+                                    'Shelf Code',
+                                    shelfCode,
+                                  );
+                                  setState(() {
+                                    _selectedCode = previousValue;
+                                  });
+                                } else {
+                                  setState(() {
+                                    _selectedCode = value;
+                                  });
+                                }
+                              },
+                            ),
                             sizedBoxH15(),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
