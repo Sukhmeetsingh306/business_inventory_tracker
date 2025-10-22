@@ -1,0 +1,120 @@
+import 'dart:convert';
+
+import 'package:business_inventory_app/api/model/product_model_api.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+
+import '../../globals_variables.dart';
+
+class ProductControllersApi {
+  Future<void> addProduct({
+    required BuildContext context,
+    required String productName,
+    required String productDescription,
+    required String productType,
+    required String productCode,
+    required double productPrice,
+    String? productSelfCode,
+    required int productStock,
+  }) async {
+    try {
+      final ProductModelApi product = ProductModelApi(
+        id: "",
+        name: productName,
+        description: productDescription,
+        type: productType,
+        code: productCode,
+        price: productPrice,
+        stock: productStock,
+        shelfCode: productSelfCode,
+      );
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final response = await http
+          .post(
+            Uri.parse('$webUri/product/add-product'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(product.toJson()),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 201) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Product added successfully!")),
+          );
+        }
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(responseData['message'] ?? 'Add product failed'),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Add product error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Something went wrong. Please try again.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<List<ProductModelApi>> fetchProducts(BuildContext context) async {
+    try {
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final response = await http
+          .get(
+            Uri.parse('$webUri/product'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        List<dynamic> data = jsonDecode(response.body);
+        return data.map((json) => ProductModelApi.fromJson(json)).toList();
+      } else {
+        if (context.mounted) {
+          final responseData = jsonDecode(response.body);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                responseData['message'] ?? 'Failed to fetch products',
+              ),
+            ),
+          );
+        }
+        return [];
+      }
+    } catch (e) {
+      debugPrint('Fetch products error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to connect to server')),
+        );
+      }
+      return [];
+    }
+  }
+}
