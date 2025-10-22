@@ -4,10 +4,12 @@ import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 
 class AddNewProduct extends StatefulWidget {
@@ -59,40 +61,69 @@ class _AddNewProductState extends State<AddNewProduct> {
     }
   }
 
-  void _showCreateNewDialog(String title, List<String> targetList) {
+  Future<void> _showCreateNewDialog(
+    String title,
+    List<String> targetList,
+  ) async {
     final TextEditingController controller = TextEditingController();
 
-    showDialog(
+    final newValue = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Create New $title'),
+        title: googleInterText('New $title'),
         content: TextField(
           controller: controller,
           decoration: InputDecoration(
-            labelText: 'Enter new $title name',
-            border: const OutlineInputBorder(),
+            labelText: 'New $title name',
+            border: OutlineInputBorder(
+              borderSide: BorderSide(color: Colors.grey),
+              borderRadius: BorderRadius.circular(10.0),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: Colors.grey),
+              borderRadius: BorderRadius.circular(10.0),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: Colors.grey),
+              borderRadius: BorderRadius.circular(10.0),
+            ),
+            alignLabelWithHint: true,
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (controller.text.isNotEmpty) {
-                setState(() {
-                  targetList.add(controller.text);
-                });
-                Navigator.pop(context);
-              }
-            },
-            child: const Text('Add'),
+          Column(
+            children: [
+              AppTextButton(
+                buttonText: 'Cancel',
+                onPressed: () {
+                  Navigator.pop(context, null);
+                },
+              ),
+              const SizedBox(height: 5),
+              AppTextButton(
+                buttonText: 'Add',
+                onPressed: () {
+                  if (controller.text.isNotEmpty) {
+                    Navigator.pop(
+                      context,
+                      controller.text,
+                    ); // return the new value
+                  }
+                },
+              ),
+            ],
           ),
         ],
       ),
     );
+
+    // Only update dropdown list when user adds something
+    if (newValue != null && newValue.isNotEmpty) {
+      setState(() {
+        targetList.add(newValue);
+      });
+    }
   }
 
   List<DropdownMenuItem<String>> _buildDropdownItems(
@@ -100,9 +131,12 @@ class _AddNewProductState extends State<AddNewProduct> {
     List<String> options,
   ) {
     List<DropdownMenuItem<String>> items = [
-      const DropdownMenuItem<String>(
+      DropdownMenuItem<String>(
         value: 'create_new',
-        child: Text('+ Create New', style: TextStyle(color: Colors.blue)),
+        child: Text(
+          '+ Create New',
+          style: TextStyle(color: ColorTheme.color.warehouseBackgroundColor),
+        ),
       ),
     ];
 
@@ -239,49 +273,170 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 });
                               },
                             ),
-                            Row(
-                              children: [Expanded(child: Column(children: [
-                                      
-                                    ],
-                                  ))],
-                            ),
+                            textFieldHighLight('Product Type'),
                             DropdownButtonFormField<String>(
-                              decoration: const InputDecoration(
-                                labelText: 'Product Type',
-                                border: OutlineInputBorder(),
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                hintText: 'Select Product Type',
+                                hintStyle: GoogleFonts.getFont(
+                                  'Inter',
+                                  color: Colors.grey,
+                                  fontWeight: FontWeight.w400,
+                                  fontSize: 16,
+                                ),
+                                floatingLabelBehavior:
+                                    FloatingLabelBehavior.never,
+                                border: OutlineInputBorder(
+                                  borderSide: BorderSide(color: Colors.grey),
+                                  borderRadius: BorderRadius.circular(10.0),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(color: Colors.grey),
+                                  borderRadius: BorderRadius.circular(10.0),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(color: Colors.grey),
+                                  borderRadius: BorderRadius.circular(10.0),
+                                ),
+                                alignLabelWithHint: true,
                                 prefixIcon: Icon(Icons.category_outlined),
                               ),
-                              value: _selectedType,
-                              items: _buildDropdownItems('Type', _productTypes),
-                              onChanged: (value) {
-                                if (value == 'create_new') {
-                                  _showCreateNewDialog('Type', _productTypes);
-                                } else {
-                                  setState(() => _selectedType = value);
-                                }
-                              },
-                            ),
-                            const SizedBox(height: 20),
-                            DropdownButtonFormField<String>(
-                              decoration: const InputDecoration(
-                                labelText: 'Product Code',
-                                border: OutlineInputBorder(),
-                                prefixIcon: Icon(
-                                  Icons.confirmation_number_outlined,
-                                ),
+                              initialValue: _selectedType,
+                              items: _buildDropdownItems(
+                                'Product Type',
+                                _productTypes,
                               ),
-                              value: _selectedCode,
-                              items: _buildDropdownItems('Code', _productCodes),
-                              onChanged: (value) {
+                              onChanged: (value) async {
                                 if (value == 'create_new') {
-                                  _showCreateNewDialog('Code', _productCodes);
+                                  final previousValue = _selectedType;
+                                  await _showCreateNewDialog(
+                                    'Product Type',
+                                    _productTypes,
+                                  );
+                                  setState(() {
+                                    _selectedType = previousValue;
+                                  });
                                 } else {
-                                  setState(() => _selectedCode = value);
+                                  setState(() {
+                                    _selectedType = value;
+                                  });
                                 }
                               },
                             ),
-                            const SizedBox(height: 40),
-                            ElevatedButton.icon(
+                            sizedBoxH15(),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      textFieldHighLight('Product Code'),
+                                      DropdownButtonFormField<String>(
+                                        isExpanded: true, // Prevent overflow
+                                        decoration: InputDecoration(
+                                          hintText: 'Select Product Code',
+                                          hintStyle: GoogleFonts.getFont(
+                                            'Inter',
+                                            color: Colors.grey,
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 16,
+                                          ),
+                                          floatingLabelBehavior:
+                                              FloatingLabelBehavior.never,
+                                          border: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
+                                          ),
+                                          enabledBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
+                                          ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
+                                          ),
+                                          alignLabelWithHint: true,
+                                          prefixIcon: Icon(
+                                            Icons.category_outlined,
+                                          ),
+                                        ),
+                                        initialValue: _selectedCode,
+                                        items: _buildDropdownItems(
+                                          'Product Code',
+                                          _productCodes,
+                                        ),
+                                        onChanged: (value) async {
+                                          if (value == 'create_new') {
+                                            final previousValue = _selectedCode;
+                                            await _showCreateNewDialog(
+                                              'Product Code',
+                                              _productCodes,
+                                            );
+                                            setState(() {
+                                              _selectedCode = previousValue;
+                                            });
+                                          } else {
+                                            setState(() {
+                                              _selectedCode = value;
+                                            });
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      textFieldHighLight('Price'),
+                                      textFormField(
+                                        _priceController,
+                                        prefixIcon: Icon(
+                                          Icons.currency_rupee_outlined,
+                                          size: 22,
+                                        ),
+                                        keyboardType: TextInputType.number,
+                                        (value) => value!.isEmpty
+                                            ? 'Enter product price'
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 15),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/**
+
+ ElevatedButton.icon(
                               icon: const Icon(Icons.save),
                               label: const Text('Save Product'),
                               style: ElevatedButton.styleFrom(
@@ -307,29 +462,4 @@ class _AddNewProductState extends State<AddNewProduct> {
                                   ),
                                 );
                               },
-                            ),
-                            textFieldHighLight('Price'),
-                            textFormField(
-                              _priceController,
-                              prefixIcon: Icon(
-                                Icons.currency_rupee_outlined,
-                                size: 22,
-                              ),
-                              keyboardType: TextInputType.number,
-                              (value) =>
-                                  value!.isEmpty ? 'Enter product price' : null,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+                            ), */
