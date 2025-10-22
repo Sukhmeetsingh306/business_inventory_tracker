@@ -15,7 +15,7 @@ const uri = process.env.MONGODB_URI;
 app.use(express.json());
 app.use(cors());
 app.use(routerRegister);
-app.use(productRouter);
+app.use("/product", productRouter);
 
 if (!uri) {
   console.error("MongoDB URI is not defined. Please check your .env file.");
