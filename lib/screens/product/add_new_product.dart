@@ -11,6 +11,7 @@ import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'stock_product.dart';
 
 class AddNewProduct extends StatefulWidget {
   final LoginModelApi user;
@@ -36,18 +37,23 @@ class _AddNewProductState extends State<AddNewProduct> {
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _stockController = TextEditingController();
 
+  int currentStock = 0;
   int descriptionCharCount = 0;
+
   String? _selectedType;
   String? _selectedCode;
+  String? _selfCode;
 
-  List<String> _productTypes = ['Electronics', 'Clothing', 'Furniture'];
-  List<String> _productCodes = ['A123', 'B456', 'C789'];
+  List<String> productTypes = ['Electronics', 'Clothing', 'Furniture'];
+  List<String> productCodes = ['A123', 'B456', 'C789'];
+  List<String> selfCode = ['A123', 'B456', 'C789'];
 
   @override
   void initState() {
     super.initState();
     _loadUserData();
     _user = widget.user;
+    currentStock = int.tryParse(_stockController.text) ?? 0;
   }
 
   Future<void> _loadUserData() async {
@@ -304,14 +310,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                               initialValue: _selectedType,
                               items: _buildDropdownItems(
                                 'Product Type',
-                                _productTypes,
+                                productTypes,
                               ),
                               onChanged: (value) async {
                                 if (value == 'create_new') {
                                   final previousValue = _selectedType;
                                   await _showCreateNewDialog(
                                     'Product Type',
-                                    _productTypes,
+                                    productTypes,
                                   );
                                   setState(() {
                                     _selectedType = previousValue;
@@ -374,14 +380,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                                         initialValue: _selectedCode,
                                         items: _buildDropdownItems(
                                           'Product Code',
-                                          _productCodes,
+                                          productCodes,
                                         ),
                                         onChanged: (value) async {
                                           if (value == 'create_new') {
                                             final previousValue = _selectedCode;
                                             await _showCreateNewDialog(
                                               'Product Code',
-                                              _productCodes,
+                                              productCodes,
                                             );
                                             setState(() {
                                               _selectedCode = previousValue;
@@ -403,6 +409,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                                       textFieldHighLight('Price'),
                                       textFormField(
                                         _priceController,
+                                        hintText: '6000',
                                         prefixIcon: Icon(
                                           Icons.currency_rupee_outlined,
                                           size: 22,
@@ -417,8 +424,22 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 ),
                               ],
                             ),
-
                             const SizedBox(height: 15),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                textFieldHighLight('Stock'),
+                                StockQuantityField(
+                                  controller: _stockController,
+                                  onChanged: (val) {
+                                    setState(() {
+                                      currentStock = val;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                            sizedBoxH20(),
                           ],
                         ),
                       ),
