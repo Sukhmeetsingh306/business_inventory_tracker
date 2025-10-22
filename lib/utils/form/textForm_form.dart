@@ -74,6 +74,7 @@ Widget textFormField(
   FormFieldValidator<String> validator, {
   String? labelText,
   String? hintText,
+  String? prefixText,
   Widget? suffixIcon,
   Widget? prefixIcon,
   TextInputType? keyboardType,
@@ -97,6 +98,7 @@ Widget textFormField(
     decoration: InputDecoration(
       hintText: hintText,
       prefixIcon: prefixIcon,
+      prefixText: prefixText,
       hintStyle: GoogleFonts.getFont(
         'Inter',
         color: Colors.grey,
