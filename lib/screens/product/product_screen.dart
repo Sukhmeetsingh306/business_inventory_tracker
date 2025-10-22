@@ -1,17 +1,32 @@
 import 'package:business_inventory_app/api/model/login_model_api.dart';
+import 'package:business_inventory_app/screens/product/add_new_product.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
-class ProductScreen extends StatelessWidget {
-  final LoginModelApi? user;
+class ProductScreen extends StatefulWidget {
+  final LoginModelApi user;
+
   const ProductScreen({super.key, required this.user});
 
-  static String routeName(String? companyName) =>
-      '/${companyName ?? 'default'}/product';
-  static String routePath(String? companyName) =>
-      '/${companyName ?? 'default'}/product';
+  static String routeName(String companyName) => '/$companyName/product';
+  static String routePath(String companyName) => '/$companyName/product';
+
+  @override
+  State<ProductScreen> createState() => _ProductScreenState();
+}
+
+class _ProductScreenState extends State<ProductScreen> {
+  late LoginModelApi _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _user = widget.user;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,11 +48,16 @@ class ProductScreen extends StatelessWidget {
             icon: const Icon(Icons.add, color: Colors.white),
             tooltip: 'Add Product',
             onPressed: () {
-              // Implement logout functionality here
+              if (kIsWeb) {
+                context.go(AddNewProduct.routeName(_user.companyName));
+              } else {
+                context.push(AddNewProduct.routeName(_user.companyName));
+              }
             },
           ),
         ],
       ),
+      body: Center(child: googleInterText('Products')),
     );
   }
 }

@@ -10,7 +10,7 @@ import '../utils/theme/color/color_theme.dart';
 import 'product/product_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  final LoginModelApi? user;
+  final LoginModelApi user; // non-nullable
 
   const DashboardScreen({super.key, required this.user});
 
@@ -22,12 +22,20 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  late LoginModelApi _user;
+
   final int availableItems = 320;
   final int outOfStock = 25;
   late int totalProducts = availableItems + outOfStock;
 
   final BusinessLoginController _loginUserControllers =
       BusinessLoginController();
+
+  @override
+  void initState() {
+    super.initState();
+    _user = widget.user;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,16 +65,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: ListView(
           children: [
             googleInterText(
-              widget.user?.companyName ?? 'Unknown Company',
+              _user.companyName,
               fontWeight: FontWeight.w700,
               fontSize: 25,
               color: Colors.black87,
+              letterSpacing: 1.2,
             ),
-
             const SizedBox(height: 20),
             TotalValueCard(totalValue: '₹62,000'),
             const SizedBox(height: 30),
-
             Wrap(
               spacing: 16,
               runSpacing: 16,
@@ -130,13 +137,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onTap: () {
                         if (kIsWeb) {
                           context.go(
-                            ProductScreen.routeName(widget.user?.companyName),
-                            extra: widget.user,
+                            ProductScreen.routeName(_user.companyName),
+                            extra: _user,
                           );
                         } else {
                           context.push(
-                            ProductScreen.routeName(widget.user?.companyName),
-                            extra: widget.user,
+                            ProductScreen.routeName(_user.companyName),
+                            extra: _user,
                           );
                         }
                       },
@@ -148,9 +155,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Icons.group_outlined,
                         color: Colors.green,
                       ),
-                      onTap: () {
-                        // TODO: Handle Employees tap
-                      },
+                      onTap: () {},
                     ),
                     const Divider(thickness: 1.2),
                     _manage(
@@ -159,9 +164,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Icons.settings,
                         color: Colors.blueGrey.shade400,
                       ),
-                      onTap: () {
-                        // TODO: Handle Settings tap
-                      },
+                      onTap: () {},
                     ),
                   ],
                 ),
