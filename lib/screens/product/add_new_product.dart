@@ -29,6 +29,7 @@ class AddNewProduct extends StatefulWidget {
 
 class _AddNewProductState extends State<AddNewProduct> {
   LoginModelApi? _user;
+  List<Map<String, dynamic>> _savedProducts = [];
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
@@ -36,6 +37,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _stockController = TextEditingController();
+  final TextEditingController _selfController = TextEditingController();
 
   int currentStock = 0;
   int descriptionCharCount = 0;
@@ -153,6 +155,55 @@ class _AddNewProductState extends State<AddNewProduct> {
     );
 
     return items;
+  }
+
+  void _saveProduct() {
+    if (_formKey.currentState!.validate()) {
+      // Prepare product map
+      final Map<String, dynamic> newProduct = {
+        'name': _nameController.text.trim(),
+        'description': _descriptionController.text.trim(),
+        'type': _selectedType,
+        'code': _selectedCode,
+        'price': double.tryParse(_priceController.text) ?? 0,
+        'stock': currentStock,
+      };
+
+      setState(() {
+        _savedProducts.add(newProduct);
+
+        // Clear all inputs
+        _nameController.clear();
+        _descriptionController.clear();
+        _priceController.clear();
+        _stockController.text = '0'; // reset stock quantity also
+        _selectedType = null;
+        _selectedCode = null;
+        currentStock = 0;
+      });
+
+      // Show snackbar confirmation
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Product added successfully!'),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  void _clearForm() {
+    setState(() {
+      _nameController.clear();
+      _descriptionController.clear();
+      _priceController.clear();
+      _stockController.text = '0'; // Reset stock quantity controller
+      _selectedType = null;
+      _selectedCode = null;
+      currentStock = 0;
+      // If you have other state variables, reset them here as well
+    });
   }
 
   @override
@@ -406,7 +457,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 Expanded(
                                   child: Column(
                                     children: [
-                                      textFieldHighLight('Price'),
+                                      textFieldHighLight('Price (Per Piece)'),
                                       textFormField(
                                         _priceController,
                                         hintText: '6000',
@@ -425,10 +476,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                               ],
                             ),
                             const SizedBox(height: 15),
+                            textFieldHighLight('Self Code'),
+                            textFormField(_selfController, validator),
+                            sizedBoxH15(),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 textFieldHighLight('Stock'),
+                                const SizedBox(width: 10),
                                 StockQuantityField(
                                   controller: _stockController,
                                   onChanged: (val) {
@@ -439,7 +494,24 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 ),
                               ],
                             ),
-                            sizedBoxH20(),
+                            const SizedBox(height: 25),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: AppTextButton(
+                                    buttonText: 'Clear',
+                                    onPressed: _clearForm,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: AppTextButton(
+                                    buttonText: 'Add Product',
+                                    onPressed: _saveProduct,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
