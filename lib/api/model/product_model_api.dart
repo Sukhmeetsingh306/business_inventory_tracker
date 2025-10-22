@@ -9,9 +9,9 @@ class ProductModelApi {
   final double price;
   final String? shelfCode;
   final int stock;
-  final String createdBy;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  // final String createdBy;
+  // final DateTime createdAt;
+  // final DateTime updatedAt;
 
   ProductModelApi({
     required this.id,
@@ -22,9 +22,9 @@ class ProductModelApi {
     required this.price,
     this.shelfCode,
     required this.stock,
-    required this.createdBy,
-    required this.createdAt,
-    required this.updatedAt,
+    // required this.createdBy,
+    // required this.createdAt,
+    // required this.updatedAt,
   });
 
   factory ProductModelApi.fromProduct(Map<String, dynamic> json) {
@@ -37,9 +37,9 @@ class ProductModelApi {
       price: (json['price'] ?? 0).toDouble(),
       shelfCode: json['shelfCode'],
       stock: json['stock'] ?? 0,
-      createdBy: json['createdBy'] ?? '',
-      createdAt: DateTime.parse(json['createdAt']),
-      updatedAt: DateTime.parse(json['updatedAt']),
+      // createdBy: json['createdBy'] ?? '',
+      // createdAt: DateTime.parse(json['createdAt']),
+      // updatedAt: DateTime.parse(json['updatedAt']),
     );
   }
 
@@ -53,9 +53,9 @@ class ProductModelApi {
       'price': price,
       'shelfCode': shelfCode,
       'stock': stock,
-      'createdBy': createdBy,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
+      // 'createdBy': createdBy,
+      // 'createdAt': createdAt.toIso8601String(),
+      // 'updatedAt': updatedAt.toIso8601String(),
     };
   }
 
