@@ -5,7 +5,6 @@ import 'package:business_inventory_app/utils/form/drop_down_button_form.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/model/login_model_api.dart';
@@ -30,7 +29,7 @@ class AddNewProduct extends StatefulWidget {
 
 class _AddNewProductState extends State<AddNewProduct> {
   LoginModelApi? _user;
-  List<Map<String, dynamic>> _savedProducts = [];
+  final List<Map<String, dynamic>> _savedProducts = [];
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
@@ -38,7 +37,6 @@ class _AddNewProductState extends State<AddNewProduct> {
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _stockController = TextEditingController();
-  final TextEditingController _shelfController = TextEditingController();
 
   int currentStock = 0;
   int descriptionCharCount = 0;
@@ -133,29 +131,6 @@ class _AddNewProductState extends State<AddNewProduct> {
         targetList.add(newValue);
       });
     }
-  }
-
-  List<DropdownMenuItem<String>> _buildDropdownItems(
-    String label,
-    List<String> options,
-  ) {
-    List<DropdownMenuItem<String>> items = [
-      DropdownMenuItem<String>(
-        value: 'create_new',
-        child: Text(
-          '+ Create New',
-          style: TextStyle(color: ColorTheme.color.warehouseBackgroundColor),
-        ),
-      ),
-    ];
-
-    items.addAll(
-      options.map((opt) {
-        return DropdownMenuItem<String>(value: opt, child: Text(opt));
-      }).toList(),
-    );
-
-    return items;
   }
 
   void _saveProduct() {
