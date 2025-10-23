@@ -130,9 +130,14 @@ class BusinessLoginController {
           return false;
         }
 
+        // Store token and user data in SharedPreferences securely
         final SharedPreferences pref = await SharedPreferences.getInstance();
         await pref.setString('auth_token', token);
         await pref.setString('user', jsonEncode(userMap));
+
+        // Debug: validate store operation
+        final storedToken = pref.getString('auth_token');
+        debugPrint('Stored token after login: $storedToken');
 
         if (context.mounted) context.go('/homePage');
 
@@ -147,27 +152,24 @@ class BusinessLoginController {
       }
     } catch (e) {
       debugPrint('Login error: ${e.toString()}');
-      // if (context.mounted) {
-      //   ScaffoldMessenger.of(context).showSnackBar(
-      //     const SnackBar(
-      //       content: Text("Invalid email or password."),
-      //       duration: Duration(seconds: 2),
-      //       behavior: SnackBarBehavior.floating,
-      //     ),
-      //   );
-      // }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Invalid email or password."),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
       return false;
     }
   }
 
-  // Sign out user
   Future<void> signOutUser(BuildContext context) async {
     try {
-      SharedPreferences pref = await SharedPreferences.getInstance();
+      final SharedPreferences pref = await SharedPreferences.getInstance();
       await pref.remove('auth_token');
       await pref.remove('user');
-      // Optionally clear any state/provider
-
       if (context.mounted) {
         context.go('/login-user');
       }
