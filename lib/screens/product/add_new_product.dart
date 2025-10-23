@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:business_inventory_app/api/controllers/product_controllers_api.dart';
+import 'package:business_inventory_app/globals_variables.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/drop_down_button_form.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
@@ -37,6 +39,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _stockController = TextEditingController();
+  final ProductControllersApi _productControllerApi = ProductControllersApi();
 
   int currentStock = 0;
   int descriptionCharCount = 0;
@@ -133,39 +136,62 @@ class _AddNewProductState extends State<AddNewProduct> {
     }
   }
 
-  void _saveProduct() {
+  void _saveProduct() async {
     if (_formKey.currentState!.validate()) {
-      // Prepare product map
-      final Map<String, dynamic> newProduct = {
-        'name': _nameController.text.trim(),
-        'description': _descriptionController.text.trim(),
-        'type': _selectedType,
-        'code': _selectedCode,
-        'price': double.tryParse(_priceController.text) ?? 0,
-        'stock': currentStock,
-      };
+      try {
+        // Step 1: Call API to save in backend
+        await _productControllerApi.addProduct(
+          context: context,
+          productName: _nameController.text.trim(),
+          productDescription: _descriptionController.text.trim(),
+          productType: _selectedType ?? "",
+          productCode: _selectedCode ?? "",
+          productPrice: double.tryParse(_priceController.text) ?? 0,
+          productSelfCode:
+              _shelfCode ?? "", // optional field if you have shelf code
+          productStock: currentStock,
+          webUri: webUri,
+        );
 
-      setState(() {
-        _savedProducts.add(newProduct);
+        // Step 2: Save locally (if you still want local reference)
+        final Map<String, dynamic> newProduct = {
+          'name': _nameController.text.trim(),
+          'description': _descriptionController.text.trim(),
+          'type': _selectedType,
+          'code': _selectedCode,
+          'price': double.tryParse(_priceController.text) ?? 0,
+          'stock': currentStock,
+        };
 
-        // Clear all inputs
-        _nameController.clear();
-        _descriptionController.clear();
-        _priceController.clear();
-        _stockController.text = '0'; // reset stock quantity also
-        _selectedType = null;
-        _selectedCode = null;
-        currentStock = 0;
-      });
+        setState(() {
+          _savedProducts.add(newProduct);
+          _nameController.clear();
+          _descriptionController.clear();
+          _priceController.clear();
+          _stockController.text = '0';
+          _selectedType = null;
+          _selectedCode = null;
+          currentStock = 0;
+        });
 
-      // Show snackbar confirmation
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Product added successfully!'),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+        // Step 4: Show confirmation
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Product added successfully!'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } catch (error) {
+        debugPrint("Save Product Error: $error");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to save product. Please try again.'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
