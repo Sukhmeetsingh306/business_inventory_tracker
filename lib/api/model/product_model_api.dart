@@ -43,19 +43,32 @@ class ProductModelApi {
     );
   }
 
+  // Map<String, dynamic> toProduct() {
+  //   return {
+  //     '_id': id,
+  //     'name': name,
+  //     'description': description,
+  //     'type': type,
+  //     'code': code,
+  //     'price': price,
+  //     'shelfCode': shelfCode,
+  //     'stock': stock,
+  //     // 'createdBy': createdBy,
+  //     // 'createdAt': createdAt.toIso8601String(),
+  //     // 'updatedAt': updatedAt.toIso8601String(),
+  //   };
+  // }
+
   Map<String, dynamic> toProduct() {
     return {
-      '_id': id,
+      'id': id,
       'name': name,
       'description': description,
       'type': type,
       'code': code,
       'price': price,
-      'shelfCode': shelfCode,
       'stock': stock,
-      // 'createdBy': createdBy,
-      // 'createdAt': createdAt.toIso8601String(),
-      // 'updatedAt': updatedAt.toIso8601String(),
+      'shelfCode': shelfCode,
     };
   }
 
