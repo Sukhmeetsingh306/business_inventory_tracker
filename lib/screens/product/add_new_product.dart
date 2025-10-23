@@ -9,6 +9,7 @@ import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../api/controllers/code_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
@@ -39,6 +40,8 @@ class _AddNewProductState extends State<AddNewProduct> {
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _stockController = TextEditingController();
+  final TextEditingController newCodeController = TextEditingController();
+  final userCodesController = UserCodesController(webUri: webUri);
   final ProductControllersApi _productControllerApi = ProductControllersApi();
 
   int currentStock = 0;
@@ -50,9 +53,9 @@ class _AddNewProductState extends State<AddNewProduct> {
 
   bool _isAdding = false;
 
-  List<String> productTypes = ['Electronics', 'Clothing', 'Furniture'];
-  List<String> productCodes = ['A123', 'B456', 'C789'];
-  List<String> shelfCode = ['A123', 'B456', 'C789'];
+  List<String> productTypes = [];
+  List<String> productCodes = [];
+  List<String> shelfCode = [];
 
   @override
   void initState() {
@@ -60,6 +63,21 @@ class _AddNewProductState extends State<AddNewProduct> {
     _loadUserData();
     _user = widget.user;
     currentStock = int.tryParse(_stockController.text) ?? 0;
+    _loadCodes();
+  }
+
+  Future<void> _loadCodes() async {
+    final userCodesController = UserCodesController(webUri: webUri);
+    try {
+      final codes = await userCodesController.fetchCodes(context);
+      setState(() {
+        productTypes = codes['productTypes'] ?? [];
+        productCodes = codes['productCodes'] ?? [];
+        shelfCode = codes['shelfCodes'] ?? [];
+      });
+    } catch (e) {
+      // handle error, show snackbar etc.
+    }
   }
 
   Future<void> _loadUserData() async {
@@ -74,7 +92,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   }
 
   Future<void> _showCreateNewDialog(
-    String title,
+    String category,
     List<String> targetList,
   ) async {
     final TextEditingController controller = TextEditingController();
@@ -83,11 +101,11 @@ class _AddNewProductState extends State<AddNewProduct> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: googleInterText('New $title'),
+        title: googleInterText('New $category'),
         content: TextField(
           controller: controller,
           decoration: InputDecoration(
-            labelText: 'New $title name',
+            labelText: 'New $category name',
             border: OutlineInputBorder(
               borderSide: BorderSide(color: Colors.grey),
               borderRadius: BorderRadius.circular(10.0),
@@ -115,13 +133,28 @@ class _AddNewProductState extends State<AddNewProduct> {
               const SizedBox(height: 5),
               AppTextButton(
                 buttonText: 'Add',
-                onPressed: () {
-                  if (controller.text.isNotEmpty) {
-                    Navigator.pop(
-                      context,
-                      controller.text,
-                    ); // return the new value
+                onPressed: () async {
+                  final newValue = controller.text.trim();
+                  if (newValue.isEmpty) return;
+
+                  bool success = await userCodesController.addNewCode(
+                    context: context,
+                    category: category == 'Product Type'
+                        ? 'productTypes'
+                        : category == 'Product Code'
+                        ? 'productCodes'
+                        : 'shelfCodes',
+                    value: newValue,
+                  );
+
+                  if (success) {
+                    if (!targetList.contains(newValue)) {
+                      setState(() {
+                        targetList.add(newValue);
+                      });
+                    }
                   }
+                  if (context.mounted) Navigator.pop(context);
                 },
               ),
             ],
@@ -149,8 +182,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           productType: _selectedType ?? "",
           productCode: _selectedCode ?? "",
           productPrice: double.tryParse(_priceController.text) ?? 0,
-          productSelfCode:
-              _shelfCode ?? "", // optional field if you have shelf code
+          productSelfCode: _shelfCode ?? "",
           productStock: currentStock,
           webUri: webUri,
         );
@@ -203,11 +235,11 @@ class _AddNewProductState extends State<AddNewProduct> {
       _nameController.clear();
       _descriptionController.clear();
       _priceController.clear();
-      _stockController.text = '0'; // Reset stock quantity controller
+      _stockController.text = '0';
       _selectedType = null;
       _selectedCode = null;
+      _shelfCode = null;
       currentStock = 0;
-      // If you have other state variables, reset them here as well
     });
   }
 
