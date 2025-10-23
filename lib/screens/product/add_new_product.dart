@@ -48,6 +48,8 @@ class _AddNewProductState extends State<AddNewProduct> {
   String? _selectedCode;
   String? _shelfCode;
 
+  bool _isAdding = false;
+
   List<String> productTypes = ['Electronics', 'Clothing', 'Furniture'];
   List<String> productCodes = ['A123', 'B456', 'C789'];
   List<String> shelfCode = ['A123', 'B456', 'C789'];
@@ -171,6 +173,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           _stockController.text = '0';
           _selectedType = null;
           _selectedCode = null;
+          _shelfCode = null;
           currentStock = 0;
         });
 
@@ -458,8 +461,10 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: AppTextButton(
-                                    buttonText: 'Add Product',
-                                    onPressed: _saveProduct,
+                                    buttonText: _isAdding
+                                        ? 'Adding..'
+                                        : 'Add Product',
+                                    onPressed: _isAdding ? null : _saveProduct,
                                   ),
                                 ),
                               ],
