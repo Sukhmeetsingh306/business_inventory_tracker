@@ -95,8 +95,9 @@ class ProductControllersApi {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        List<dynamic> data = jsonDecode(response.body);
-        return data.map((json) => ProductModelApi.fromJson(json)).toList();
+        final List<dynamic> data = jsonDecode(response.body);
+
+        return data.map((json) => ProductModelApi.fromProduct(json)).toList();
       } else {
         if (context.mounted) {
           final responseData = jsonDecode(response.body);
