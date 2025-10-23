@@ -351,7 +351,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Description is required';
                                 } else if (value.length < 10) {
-                                  return 'Minimum 50 characters required';
+                                  return 'Minimum 10 characters required';
                                 } else if (value.length > 100) {
                                   return 'Maximum 200 characters allowed';
                                 }
