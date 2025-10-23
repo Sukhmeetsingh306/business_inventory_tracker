@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../api/controllers/product_controllers_api.dart';
+import '../../api/model/product_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
@@ -22,10 +24,25 @@ class ProductScreen extends StatefulWidget {
 class _ProductScreenState extends State<ProductScreen> {
   late LoginModelApi _user;
 
+  final ProductControllersApi _productControllerApi = ProductControllersApi();
+  List<ProductModelApi> _products = [];
+
+  bool _isLoading = false;
+
   @override
   void initState() {
     super.initState();
     _user = widget.user;
+    _loadProducts();
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() => _isLoading = true);
+    final products = await _productControllerApi.fetchProducts(context);
+    setState(() {
+      _products = products;
+      _isLoading = false;
+    });
   }
 
   @override
@@ -57,7 +74,30 @@ class _ProductScreenState extends State<ProductScreen> {
           ),
         ],
       ),
-      body: Center(child: googleInterText('Products')),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _products.isEmpty
+          ? const Center(child: Text('No products found'))
+          : RefreshIndicator(
+              onRefresh: _loadProducts,
+              child: ListView.builder(
+                itemCount: _products.length,
+                itemBuilder: (context, index) {
+                  final product = _products[index];
+                  return Card(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: ListTile(
+                      title: Text(product.name),
+                      subtitle: Text('${product.type} | ${product.code}'),
+                      trailing: Text('₹${product.price.toStringAsFixed(2)}'),
+                    ),
+                  );
+                },
+              ),
+            ),
     );
   }
 }

@@ -17,6 +17,7 @@ class ProductControllersApi {
     required double productPrice,
     String? productSelfCode,
     required int productStock,
+    required String webUri,
   }) async {
     try {
       final ProductModelApi product = ProductModelApi(
@@ -32,6 +33,8 @@ class ProductControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
+      debugPrint('Using token for addProduct API call: $token');
+
       if (token == null) throw Exception('User not authenticated');
 
       final response = await http
@@ -41,7 +44,7 @@ class ProductControllersApi {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $token',
             },
-            body: jsonEncode(product.toJson()),
+            body: jsonEncode(product.toProduct()),
           )
           .timeout(const Duration(seconds: 10));
 
@@ -92,8 +95,9 @@ class ProductControllersApi {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        List<dynamic> data = jsonDecode(response.body);
-        return data.map((json) => ProductModelApi.fromJson(json)).toList();
+        final List<dynamic> data = jsonDecode(response.body);
+
+        return data.map((json) => ProductModelApi.fromProduct(json)).toList();
       } else {
         if (context.mounted) {
           final responseData = jsonDecode(response.body);

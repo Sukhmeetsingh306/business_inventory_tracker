@@ -3,14 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../code/text_code.dart';
 
-import '../theme/color/color_theme.dart';
-
 class DropDownButtonForm extends StatefulWidget {
   final String? selectedCode;
   final List<String> productCodes;
   final String name;
   final String hintText;
-  final ValueChanged onPressed;
+  final ValueChanged<String?> onPressed;
 
   const DropDownButtonForm({
     super.key,
@@ -30,18 +28,18 @@ class _DropDownButtonState extends State<DropDownButtonForm> {
     String label,
     List<String> options,
   ) {
+    // Remove duplicates preserving order
+    final uniqueOptions = options.toSet().toList();
+
     List<DropdownMenuItem<String>> items = [
       DropdownMenuItem<String>(
         value: 'create_new',
-        child: Text(
-          '+ Create New',
-          style: TextStyle(color: ColorTheme.color.warehouseBackgroundColor),
-        ),
+        child: Text('+ Create New'),
       ),
     ];
 
     items.addAll(
-      options.map((opt) {
+      uniqueOptions.map((opt) {
         return DropdownMenuItem<String>(value: opt, child: Text(opt));
       }).toList(),
     );
@@ -51,6 +49,13 @@ class _DropDownButtonState extends State<DropDownButtonForm> {
 
   @override
   Widget build(BuildContext context) {
+    final uniqueOptions = widget.productCodes.toSet().toList();
+    String? selectedValue = widget.selectedCode;
+
+    if (!uniqueOptions.contains(selectedValue)) {
+      selectedValue = null;
+    }
+
     return Column(
       children: [
         textFieldHighLight(widget.name),
@@ -80,8 +85,8 @@ class _DropDownButtonState extends State<DropDownButtonForm> {
             alignLabelWithHint: true,
             prefixIcon: Icon(Icons.category_outlined),
           ),
-          initialValue: widget.selectedCode,
-          items: _buildDropdownItems(widget.name, widget.productCodes),
+          initialValue: selectedValue,
+          items: _buildDropdownItems(widget.name, uniqueOptions),
           onChanged: widget.onPressed,
         ),
       ],
