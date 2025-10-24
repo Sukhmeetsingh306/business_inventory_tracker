@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
+import '../../utils/fonts/google_fonts_utils.dart';
+
 class StockQuantityField extends StatefulWidget {
   final TextEditingController controller;
   final ValueChanged<int>? onChanged;
@@ -56,43 +58,49 @@ class _StockQuantityFieldState extends State<StockQuantityField> {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
-        IconButton(
-          icon: const Icon(Icons.remove_circle_outline),
-          onPressed: _decrement,
-        ),
-        SizedBox(
-          width: 70,
-          height: 45,
-          child: TextFormField(
-            controller: widget.controller,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            textAlign: TextAlign.center,
-            decoration: const InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(vertical: 12),
-              border: OutlineInputBorder(),
+        googleInterText('Pieces', fontSize: 18, fontWeight: FontWeight.w600),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.remove_circle_outline),
+              onPressed: _decrement,
             ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Enter quantity';
-              }
-              final num? val = int.tryParse(value);
-              if (val == null) {
-                return 'Invalid number';
-              }
-              if (val < 0) {
-                return 'Cannot be negative';
-              }
-              return null;
-            },
-          ),
-        ),
-        IconButton(
-          icon: const Icon(Icons.add_circle_outline),
-          onPressed: _increment,
+            SizedBox(
+              width: 70,
+              height: 45,
+              child: TextFormField(
+                controller: widget.controller,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textAlign: TextAlign.center,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(vertical: 12),
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Enter quantity';
+                  }
+                  final num? val = int.tryParse(value);
+                  if (val == null) {
+                    return 'Invalid number';
+                  }
+                  if (val < 0) {
+                    return 'Cannot be negative';
+                  }
+                  return null;
+                },
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.add_circle_outline),
+              onPressed: _increment,
+            ),
+          ],
         ),
       ],
     );
