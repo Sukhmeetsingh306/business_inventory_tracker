@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class WeightInputField extends StatefulWidget {
-  final ValueChanged<double> onWeightChanged;
+  final ValueChanged<int> onWeightChanged;
   final ValueChanged<String> onUnitChanged;
 
   const WeightInputField({
@@ -36,7 +36,7 @@ class _WeightInputFieldState extends State<WeightInputField> {
   }
 
   void _onWeightChanged(String value) {
-    final val = double.tryParse(value) ?? 0;
+    final val = int.tryParse(value) ?? 0;
     widget.onWeightChanged(val);
   }
 
@@ -44,14 +44,12 @@ class _WeightInputFieldState extends State<WeightInputField> {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // Weight input field
+        // Weight input field restricted to digits only
         Expanded(
           child: TextFormField(
             controller: _weightController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}')),
-            ],
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
               labelText: 'Enter weight ($_selectedUnit)',
               border: const OutlineInputBorder(),
@@ -65,7 +63,7 @@ class _WeightInputFieldState extends State<WeightInputField> {
         ),
         const SizedBox(width: 10),
 
-        // Dropdown for selecting unit
+        // Dropdown for unit selection
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -75,9 +73,12 @@ class _WeightInputFieldState extends State<WeightInputField> {
           child: DropdownButton<String>(
             value: _selectedUnit,
             underline: const SizedBox.shrink(),
-            items: weightUnits.map((unit) {
-              return DropdownMenuItem<String>(value: unit, child: Text(unit));
-            }).toList(),
+            items: weightUnits
+                .map(
+                  (unit) =>
+                      DropdownMenuItem<String>(value: unit, child: Text(unit)),
+                )
+                .toList(),
             onChanged: _onUnitChanged,
           ),
         ),
