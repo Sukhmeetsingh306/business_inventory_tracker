@@ -1,11 +1,13 @@
-import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
-import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/code/text_code.dart';
+import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/form/textForm_form.dart';
 
 class GstFields extends StatefulWidget {
-  const GstFields({super.key});
+  final Function(double) onGstChanged;
+
+  const GstFields({super.key, required this.onGstChanged});
 
   @override
   State<GstFields> createState() => _GstFieldsState();
@@ -22,6 +24,7 @@ class _GstFieldsState extends State<GstFields> {
     setState(() {
       totalGST = cgst + sgst;
     });
+    widget.onGstChanged(totalGST); // send to parent
   }
 
   @override

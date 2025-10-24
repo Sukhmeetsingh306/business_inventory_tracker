@@ -59,6 +59,9 @@ class _AddNewProductState extends State<AddNewProduct> {
   List<String> productCodes = [];
   List<String> shelfCode = [];
 
+  double totalGST = 0.0;
+  double finalPrice = 0.0;
+
   @override
   void initState() {
     super.initState();
@@ -91,6 +94,20 @@ class _AddNewProductState extends State<AddNewProduct> {
         _user = LoginModelApi.fromLogin(decodedUser);
       });
     }
+  }
+
+  void _updateGST(double gstValue) {
+    setState(() {
+      totalGST = gstValue;
+      _calculatePriceWithGST();
+    });
+  }
+
+  void _calculatePriceWithGST() {
+    double basePrice = double.tryParse(_priceController.text) ?? 0.0;
+    setState(() {
+      finalPrice = basePrice + (basePrice * totalGST / 100);
+    });
   }
 
   Future<void> _showCreateNewDialog(
@@ -442,6 +459,8 @@ class _AddNewProductState extends State<AddNewProduct> {
                                         (value) => value!.isEmpty
                                             ? 'Enter product price'
                                             : null,
+                                        onChanged: (value) =>
+                                            _calculatePriceWithGST(),
                                       ),
                                     ],
                                   ),
@@ -472,7 +491,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                               },
                             ),
                             sizedBoxH15(),
-                            GstFields(),
+                            GstFields(onGstChanged: _updateGST),
+                            sizedBoxH15(),
+                            Center(
+                              child: googleInterText(
+                                "Price (including GST): ₹${finalPrice.toStringAsFixed(2)}",
+                                fontSize: 16,
+                              ),
+                            ),
                             sizedBoxH15(),
                             StockInputWidget(
                               onStockChanged: (val) {
