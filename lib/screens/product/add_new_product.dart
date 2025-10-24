@@ -14,7 +14,7 @@ import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
-import 'stock_product.dart';
+import 'stock_input_product.dart';
 
 class AddNewProduct extends StatefulWidget {
   final LoginModelApi user;
@@ -47,6 +47,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   int currentStock = 0;
   int descriptionCharCount = 0;
 
+  String currentUnit = 'kg';
   String? _selectedType;
   String? _selectedCode;
   String? _shelfCode;
@@ -149,8 +150,11 @@ class _AddNewProductState extends State<AddNewProduct> {
 
                   if (success) {
                     if (!targetList.contains(newValue)) {
-                      setState(() {
-                        targetList.add(newValue);
+                      // Schedule setState after frame
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        setState(() {
+                          targetList.add(newValue);
+                        });
                       });
                     }
                   }
@@ -163,10 +167,11 @@ class _AddNewProductState extends State<AddNewProduct> {
       ),
     );
 
-    // Only update dropdown list when user adds something
     if (newValue != null && newValue.isNotEmpty) {
-      setState(() {
-        targetList.add(newValue);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        setState(() {
+          targetList.add(newValue);
+        });
       });
     }
   }
@@ -466,20 +471,27 @@ class _AddNewProductState extends State<AddNewProduct> {
                               },
                             ),
                             sizedBoxH15(),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                textFieldHighLight('Stock'),
-                                const SizedBox(width: 10),
-                                StockQuantityField(
-                                  controller: _stockController,
-                                  onChanged: (val) {
-                                    setState(() {
-                                      currentStock = val;
-                                    });
-                                  },
-                                ),
-                              ],
+                            StockInputWidget(
+                              onStockChanged: (val) {
+                                WidgetsBinding.instance.addPostFrameCallback((
+                                  _,
+                                ) {
+                                  if (!mounted) return;
+                                  setState(() {
+                                    currentStock = val;
+                                  });
+                                });
+                              },
+                              onUnitChanged: (unit) {
+                                WidgetsBinding.instance.addPostFrameCallback((
+                                  _,
+                                ) {
+                                  if (!mounted) return;
+                                  setState(() {
+                                    currentUnit = unit;
+                                  });
+                                });
+                              },
                             ),
                             const SizedBox(height: 25),
                             Row(
