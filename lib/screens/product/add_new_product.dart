@@ -14,6 +14,7 @@ import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'gst_fields.dart';
 import 'stock_input_product.dart';
 
 class AddNewProduct extends StatefulWidget {
@@ -470,6 +471,8 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 }
                               },
                             ),
+                            sizedBoxH15(),
+                            GstFields(),
                             sizedBoxH15(),
                             StockInputWidget(
                               onStockChanged: (val) {
