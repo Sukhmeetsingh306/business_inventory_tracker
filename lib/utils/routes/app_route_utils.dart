@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:business_inventory_app/api/model/product_model_api.dart';
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
+import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
@@ -226,6 +228,81 @@ class AppRoutes {
                 );
               }
               return ProductScreen(user: snapshot.data!);
+            },
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/product/:productId',
+        builder: (context, state) {
+          // Check if extra contains both user and product
+          if (state.extra is Map) {
+            final data = state.extra as Map;
+            final user = data['user'] as LoginModelApi;
+            final product = data['product'] as ProductModelApi;
+
+            return ProductDetailScreen(user: user, product: product);
+          }
+
+          // Fallback: Load from SharedPreferences
+          Future<Map<String, dynamic>?> loadData() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+
+            try {
+              final decodedUser = jsonDecode(userJson);
+              final user = LoginModelApi.fromLogin(decodedUser);
+
+              // TODO: Fetch product by ID from API
+              // For now, return null to show error
+              return {'user': user, 'product': null};
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<Map<String, dynamic>?>(
+            future: loadData(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+
+              if (!snapshot.hasData ||
+                  snapshot.data == null ||
+                  snapshot.data!['product'] == null) {
+                return Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red,
+                        ),
+                        const SizedBox(height: 16),
+                        const Text('Product not found'),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () => context.go('/'),
+                          child: const Text('Go Back'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              return ProductDetailScreen(
+                user: snapshot.data!['user'],
+                product: snapshot.data!['product'],
+              );
             },
           );
         },
