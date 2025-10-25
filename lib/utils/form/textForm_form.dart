@@ -86,6 +86,7 @@ Widget textFormField(
   int? maxLines,
   int? maxLength,
   int? minLines,
+  bool? enabled,
 }) {
   final bool isObscured = obscureText ?? false;
 
@@ -138,6 +139,7 @@ Widget textFormField(
     maxLength: maxLength,
     minLines: safeMinLines,
     maxLines: safeMaxLines,
+    enabled: enabled,
     textAlignVertical: TextAlignVertical.top,
   );
 }
