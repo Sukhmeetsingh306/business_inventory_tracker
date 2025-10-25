@@ -1,6 +1,8 @@
 // product_model_api.dart
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+
 class ProductModelApi {
   final String id;
   final String name;
@@ -31,23 +33,30 @@ class ProductModelApi {
     required this.stock,
     this.unit = 'pieces',
   });
-
   factory ProductModelApi.fromProduct(Map<String, dynamic> json) {
-    return ProductModelApi(
-      id: json['_id'] ?? '',
-      name: json['name'] ?? '',
-      description: json['description'] ?? '',
-      type: json['type'] ?? '',
-      code: json['code'] ?? '',
-      price: (json['price'] ?? 0).toDouble(),
-      cgst: (json['cgst'] ?? 0).toDouble(),
-      sgst: (json['sgst'] ?? 0).toDouble(),
-      totalGst: (json['totalGst'] ?? 0).toDouble(),
-      priceWithGst: (json['priceWithGst'] ?? json['price'] ?? 0).toDouble(),
-      shelfCode: json['shelfCode'],
-      stock: json['stock'] ?? 0,
-      unit: json['unit'] ?? 'pieces',
-    );
+    try {
+      debugPrint('Parsing product JSON: $json');
+
+      return ProductModelApi(
+        id: json['_id'] ?? '',
+        name: json['name'] ?? '',
+        description: json['description'] ?? '',
+        type: json['type'] ?? '',
+        code: json['code'] ?? '',
+        price: (json['price'] ?? 0).toDouble(),
+        cgst: (json['cgst'] ?? 0).toDouble(),
+        sgst: (json['sgst'] ?? 0).toDouble(),
+        totalGst: (json['totalGst'] ?? 0).toDouble(),
+        priceWithGst: (json['priceWithGst'] ?? json['price'] ?? 0).toDouble(),
+        shelfCode: json['shelfCode'],
+        stock: (json['stock'] ?? 0).toDouble(),
+        unit: json['unit'] ?? 'pieces',
+      );
+    } catch (e) {
+      debugPrint('❌ Error parsing product: $e');
+      debugPrint('JSON was: $json');
+      rethrow;
+    }
   }
 
   Map<String, dynamic> toProduct() {

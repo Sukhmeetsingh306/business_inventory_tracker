@@ -95,11 +95,17 @@ class ProductControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
+      debugPrint('🔍 Fetching products...');
+      debugPrint('Token: ${token != null ? "Present" : "Missing"}');
+
       if (token == null) throw Exception('User not authenticated');
+
+      final uri = Uri.parse('$webUri/product');
+      debugPrint('Request URL: $uri');
 
       final response = await http
           .get(
-            Uri.parse('$webUri/product'),
+            uri,
             headers: {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $token',
@@ -107,11 +113,27 @@ class ProductControllersApi {
           )
           .timeout(const Duration(seconds: 10));
 
+      debugPrint('Response status: ${response.statusCode}');
+      debugPrint('Response body: ${response.body}');
+
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
+        debugPrint('Products count: ${data.length}');
 
-        return data.map((json) => ProductModelApi.fromProduct(json)).toList();
+        if (data.isEmpty) {
+          debugPrint('⚠️ No products found in database');
+          return [];
+        }
+
+        final products = data.map((json) {
+          debugPrint('Parsing product: ${json['name']}');
+          return ProductModelApi.fromProduct(json);
+        }).toList();
+
+        debugPrint('✅ Successfully fetched ${products.length} products');
+        return products;
       } else {
+        debugPrint('❌ Error response: ${response.statusCode}');
         if (context.mounted) {
           final responseData = jsonDecode(response.body);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -125,10 +147,13 @@ class ProductControllersApi {
         return [];
       }
     } catch (e) {
-      debugPrint('Fetch products error: ${e.toString()}');
+      debugPrint('❌ Fetch products error: ${e.toString()}');
+      debugPrint('Stack trace: ${StackTrace.current}');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to connect to server')),
+          SnackBar(
+            content: Text('Failed to connect to server: ${e.toString()}'),
+          ),
         );
       }
       return [];

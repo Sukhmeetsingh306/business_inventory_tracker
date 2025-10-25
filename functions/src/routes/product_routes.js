@@ -53,13 +53,19 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
 
 productRouter.get("/", authMiddleware, async (req, res) => {
   try {
+    console.log("📦 Fetching products for user:", req.user.id);
+
     const userId = req.user.id;
     const products = await Product.find({ createdBy: userId }).sort({
       createdAt: -1,
     });
+
+    console.log(`✅ Found ${products.length} products`);
+    console.log("Products:", JSON.stringify(products, null, 2));
+
     res.json(products);
   } catch (err) {
-    console.error(err);
+    console.error("❌ Error fetching products:", err);
     res.status(500).json({ message: "Internal server error" });
   }
 });
