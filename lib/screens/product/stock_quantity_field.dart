@@ -19,40 +19,54 @@ class StockQuantityField extends StatefulWidget {
 
 class _StockQuantityFieldState extends State<StockQuantityField> {
   late int _quantity;
+  bool _isDisposed = false;
 
   @override
   void initState() {
     super.initState();
     _quantity = int.tryParse(widget.controller.text) ?? 0;
+    widget.controller.addListener(_onControllerChanged);
+  }
 
-    widget.controller.addListener(() {
-      final newVal = int.tryParse(widget.controller.text) ?? 0;
-      if (newVal != _quantity) {
-        setState(() {
-          _quantity = newVal;
-          // Callback for outside updates
-          if (widget.onChanged != null) widget.onChanged!(_quantity);
-        });
-      }
-    });
+  void _onControllerChanged() {
+    if (_isDisposed || !mounted) return;
+
+    final newVal = int.tryParse(widget.controller.text) ?? 0;
+    if (newVal != _quantity) {
+      setState(() {
+        _quantity = newVal;
+      });
+      widget.onChanged?.call(_quantity);
+    }
   }
 
   void _increment() {
+    if (_isDisposed || !mounted) return;
+
     setState(() {
       _quantity++;
       widget.controller.text = _quantity.toString();
-      if (widget.onChanged != null) widget.onChanged!(_quantity);
     });
+    widget.onChanged?.call(_quantity);
   }
 
   void _decrement() {
+    if (_isDisposed || !mounted) return;
+
     if (_quantity > 0) {
       setState(() {
         _quantity--;
         widget.controller.text = _quantity.toString();
-        if (widget.onChanged != null) widget.onChanged!(_quantity);
       });
+      widget.onChanged?.call(_quantity);
     }
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    widget.controller.removeListener(_onControllerChanged);
+    super.dispose();
   }
 
   @override
@@ -81,6 +95,16 @@ class _StockQuantityFieldState extends State<StockQuantityField> {
                   contentPadding: EdgeInsets.symmetric(vertical: 12),
                   border: OutlineInputBorder(),
                 ),
+                onChanged: (value) {
+                  // Handle manual text input
+                  final newVal = int.tryParse(value) ?? 0;
+                  if (newVal != _quantity && mounted) {
+                    setState(() {
+                      _quantity = newVal;
+                    });
+                    widget.onChanged?.call(_quantity);
+                  }
+                },
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Enter quantity';
