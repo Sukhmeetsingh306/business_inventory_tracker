@@ -70,4 +70,61 @@ productRouter.get("/", authMiddleware, async (req, res) => {
   }
 });
 
+productRouter.put("/:id", authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    console.log(`📝 Updating product ${id} for user ${userId}`);
+
+    // Find product and verify ownership
+    const product = await Product.findOne({ _id: id, createdBy: userId });
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    // Update fields
+    const {
+      name,
+      description,
+      type,
+      code,
+      price,
+      cgst,
+      sgst,
+      totalGst,
+      priceWithGst,
+      shelfCode,
+      stock,
+      unit,
+    } = req.body;
+
+    if (name) product.name = name;
+    if (description) product.description = description;
+    if (type) product.type = type;
+    if (code) product.code = code;
+    if (price !== undefined) product.price = price;
+    if (cgst !== undefined) product.cgst = cgst;
+    if (sgst !== undefined) product.sgst = sgst;
+    if (totalGst !== undefined) product.totalGst = totalGst;
+    if (priceWithGst !== undefined) product.priceWithGst = priceWithGst;
+    if (shelfCode !== undefined) product.shelfCode = shelfCode;
+    if (stock !== undefined) product.stock = stock;
+    if (unit) product.unit = unit;
+
+    const updatedProduct = await product.save();
+
+    console.log(`✅ Product updated successfully:`, updatedProduct);
+
+    res.json({
+      message: "Product updated successfully",
+      product: updatedProduct,
+    });
+  } catch (err) {
+    console.error("❌ Error updating product:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 export { productRouter };
