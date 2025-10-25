@@ -15,8 +15,13 @@ class ProductControllersApi {
     required String productType,
     required String productCode,
     required double productPrice,
+    required double cgst,
+    required double sgst,
+    required double totalGst,
+    required double priceWithGst,
     String? productSelfCode,
     required int productStock,
+    required String unit,
     required String webUri,
   }) async {
     try {
@@ -27,9 +32,15 @@ class ProductControllersApi {
         type: productType,
         code: productCode,
         price: productPrice,
+        cgst: cgst,
+        sgst: sgst,
+        totalGst: totalGst,
+        priceWithGst: priceWithGst,
         stock: productStock,
+        unit: unit,
         shelfCode: productSelfCode,
       );
+
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
