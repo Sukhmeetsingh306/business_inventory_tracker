@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../api/controllers/product_controllers_api.dart';
+import '../../api/model/product_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
@@ -22,10 +24,45 @@ class ProductScreen extends StatefulWidget {
 class _ProductScreenState extends State<ProductScreen> {
   late LoginModelApi _user;
 
+  final ProductControllersApi _productControllerApi = ProductControllersApi();
+  List<ProductModelApi> _products = [];
+
+  bool _isLoading = false;
+  String? _errorMessage;
+
   @override
   void initState() {
     super.initState();
     _user = widget.user;
+    _loadProducts();
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // debugPrint('🔄 Loading products...');
+      final products = await _productControllerApi.fetchProducts(context);
+      // debugPrint('✅ Loaded ${products.length} products');
+
+      if (mounted) {
+        setState(() {
+          _products = products;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      // debugPrint('❌ Error loading products: $e');
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString();
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -45,6 +82,11 @@ class _ProductScreenState extends State<ProductScreen> {
         centerTitle: true,
         actions: [
           IconButton(
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: 'Refresh',
+            onPressed: _loadProducts,
+          ),
+          IconButton(
             icon: const Icon(Icons.add, color: Colors.white),
             tooltip: 'Add Product',
             onPressed: () {
@@ -57,7 +99,346 @@ class _ProductScreenState extends State<ProductScreen> {
           ),
         ],
       ),
-      body: Center(child: googleInterText('Products')),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text('Loading products...'),
+          ],
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
+            const SizedBox(height: 16),
+            Text(
+              'Error loading products',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.red.shade700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.grey),
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: _loadProducts,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_products.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.inventory_2_outlined,
+              size: 80,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 16),
+            googleInterText(
+              'No products yet',
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade700,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Add your first product to get started',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () {
+                if (kIsWeb) {
+                  context.go(AddNewProduct.routeName(_user.companyName));
+                } else {
+                  context.push(AddNewProduct.routeName(_user.companyName));
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Add Product'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadProducts,
+      child: Column(
+        children: [
+          // Product count header
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            color: Colors.white,
+            child: googleInterText(
+              '${_products.length} Product${_products.length != 1 ? 's' : ''} Found',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          // Product list
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: _products.length,
+              itemBuilder: (context, index) {
+                final product = _products[index];
+                return _buildProductCard(product);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProductCard(ProductModelApi product) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        onTap: () {
+          debugPrint('Tapped on product: ${product.name}');
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header row with name and price
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Product initial avatar
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: ColorTheme.color.warehouseBackgroundColor
+                          .withAlpha(32),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Center(
+                      child: googleInterText(
+                        product.name.isNotEmpty
+                            ? product.name[0].toUpperCase()
+                            : 'P',
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: ColorTheme.color.warehouseBackgroundColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Product name and type
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        googleInterText(
+                          product.name,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.shade50,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                product.type,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.blue.shade700,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              product.code,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Price with GST
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      googleInterText(
+                        '₹${product.priceWithGst.toStringAsFixed(2)}',
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: ColorTheme.color.warehouseBackgroundColor,
+                      ),
+                      if (product.totalGst > 0)
+                        Text(
+                          'incl. ${product.totalGst.toStringAsFixed(1)}% GST',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Description
+              Text(
+                product.description,
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+
+              // Bottom info row
+              Row(
+                children: [
+                  // Stock
+                  Expanded(
+                    child: _buildInfoChip(
+                      icon: Icons.inventory_2_outlined,
+                      label: 'Stock',
+                      value:
+                          '${product.stock.toStringAsFixed(product.stock % 1 == 0 ? 0 : 2)} ${product.unit}',
+                      color: Colors.green,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Base Price
+                  Expanded(
+                    child: _buildInfoChip(
+                      icon: Icons.currency_rupee,
+                      label: 'Base',
+                      value: '₹${product.price.toStringAsFixed(2)}',
+                      color: Colors.orange,
+                    ),
+                  ),
+                  if (product.shelfCode != null &&
+                      product.shelfCode!.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    // Shelf code
+                    Expanded(
+                      child: _buildInfoChip(
+                        icon: Icons.location_on_outlined,
+                        label: 'Shelf',
+                        value: product.shelfCode!,
+                        color: Colors.purple,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoChip({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withAlpha(45),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withAlpha(250)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                googleInterText(
+                  label,
+                  fontSize: 9,
+                  color: color.withAlpha(250),
+                  fontWeight: FontWeight.w500,
+                ),
+                googleInterText(
+                  value,
+
+                  fontSize: 11,
+                  color: color,
+                  fontWeight: FontWeight.w600,
+
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

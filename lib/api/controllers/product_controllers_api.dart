@@ -1,0 +1,162 @@
+import 'dart:convert';
+
+import 'package:business_inventory_app/api/model/product_model_api.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+
+import '../../globals_variables.dart';
+
+class ProductControllersApi {
+  // product_controllers_api.dart
+  Future<void> addProduct({
+    required BuildContext context,
+    required String productName,
+    required String productDescription,
+    required String productType,
+    required String productCode,
+    required double productPrice,
+    required double cgst,
+    required double sgst,
+    required double totalGst,
+    required double priceWithGst,
+    String? productSelfCode,
+    required double productStock, // Changed to double
+    required String unit,
+    required String webUri,
+  }) async {
+    try {
+      final ProductModelApi product = ProductModelApi(
+        id: "",
+        name: productName,
+        description: productDescription,
+        type: productType,
+        code: productCode,
+        price: productPrice,
+        cgst: cgst,
+        sgst: sgst,
+        totalGst: totalGst,
+        priceWithGst: priceWithGst,
+        stock: productStock, // Now double
+        unit: unit,
+        shelfCode: productSelfCode,
+      );
+
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      debugPrint('Adding product with stock: $productStock $unit');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final response = await http
+          .post(
+            Uri.parse('$webUri/product/add-product'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(product.toProduct()),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 201) {
+        debugPrint('Product saved successfully: ${responseData['product']}');
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Product added successfully!")),
+          );
+        }
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(responseData['message'] ?? 'Add product failed'),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Add product error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Something went wrong. Please try again.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<List<ProductModelApi>> fetchProducts(BuildContext context) async {
+    try {
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      debugPrint('🔍 Fetching products...');
+      debugPrint('Token: ${token != null ? "Present" : "Missing"}');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final uri = Uri.parse('$webUri/product');
+      debugPrint('Request URL: $uri');
+
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      debugPrint('Response status: ${response.statusCode}');
+      debugPrint('Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        debugPrint('Products count: ${data.length}');
+
+        if (data.isEmpty) {
+          debugPrint('⚠️ No products found in database');
+          return [];
+        }
+
+        final products = data.map((json) {
+          debugPrint('Parsing product: ${json['name']}');
+          return ProductModelApi.fromProduct(json);
+        }).toList();
+
+        debugPrint('✅ Successfully fetched ${products.length} products');
+        return products;
+      } else {
+        debugPrint('❌ Error response: ${response.statusCode}');
+        if (context.mounted) {
+          final responseData = jsonDecode(response.body);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                responseData['message'] ?? 'Failed to fetch products',
+              ),
+            ),
+          );
+        }
+        return [];
+      }
+    } catch (e) {
+      debugPrint('❌ Fetch products error: ${e.toString()}');
+      debugPrint('Stack trace: ${StackTrace.current}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to connect to server: ${e.toString()}'),
+          ),
+        );
+      }
+      return [];
+    }
+  }
+}
