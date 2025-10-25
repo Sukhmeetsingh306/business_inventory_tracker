@@ -1,4 +1,7 @@
+// product_model_api.dart
 import 'dart:convert';
+
+import 'package:flutter/material.dart';
 
 class ProductModelApi {
   final String id;
@@ -6,12 +9,14 @@ class ProductModelApi {
   final String description;
   final String type;
   final String code;
-  final double price;
+  final double price; // Base price
+  final double cgst;
+  final double sgst;
+  final double totalGst;
+  final double priceWithGst; // Final price with GST
   final String? shelfCode;
-  final int stock;
-  // final String createdBy;
-  // final DateTime createdAt;
-  // final DateTime updatedAt;
+  final double stock;
+  final String unit; // 'pieces', 'kg', 'g', 'mg'
 
   ProductModelApi({
     required this.id,
@@ -20,44 +25,39 @@ class ProductModelApi {
     required this.type,
     required this.code,
     required this.price,
+    this.cgst = 0.0,
+    this.sgst = 0.0,
+    this.totalGst = 0.0,
+    required this.priceWithGst,
     this.shelfCode,
     required this.stock,
-    // required this.createdBy,
-    // required this.createdAt,
-    // required this.updatedAt,
+    this.unit = 'pieces',
   });
-
   factory ProductModelApi.fromProduct(Map<String, dynamic> json) {
-    return ProductModelApi(
-      id: json['_id'] ?? '',
-      name: json['name'] ?? '',
-      description: json['description'] ?? '',
-      type: json['type'] ?? '',
-      code: json['code'] ?? '',
-      price: (json['price'] ?? 0).toDouble(),
-      shelfCode: json['shelfCode'],
-      stock: json['stock'] ?? 0,
-      // createdBy: json['createdBy'] ?? '',
-      // createdAt: DateTime.parse(json['createdAt']),
-      // updatedAt: DateTime.parse(json['updatedAt']),
-    );
-  }
+    try {
+      debugPrint('Parsing product JSON: $json');
 
-  // Map<String, dynamic> toProduct() {
-  //   return {
-  //     '_id': id,
-  //     'name': name,
-  //     'description': description,
-  //     'type': type,
-  //     'code': code,
-  //     'price': price,
-  //     'shelfCode': shelfCode,
-  //     'stock': stock,
-  //     // 'createdBy': createdBy,
-  //     // 'createdAt': createdAt.toIso8601String(),
-  //     // 'updatedAt': updatedAt.toIso8601String(),
-  //   };
-  // }
+      return ProductModelApi(
+        id: json['_id'] ?? '',
+        name: json['name'] ?? '',
+        description: json['description'] ?? '',
+        type: json['type'] ?? '',
+        code: json['code'] ?? '',
+        price: (json['price'] ?? 0).toDouble(),
+        cgst: (json['cgst'] ?? 0).toDouble(),
+        sgst: (json['sgst'] ?? 0).toDouble(),
+        totalGst: (json['totalGst'] ?? 0).toDouble(),
+        priceWithGst: (json['priceWithGst'] ?? json['price'] ?? 0).toDouble(),
+        shelfCode: json['shelfCode'],
+        stock: (json['stock'] ?? 0).toDouble(),
+        unit: json['unit'] ?? 'pieces',
+      );
+    } catch (e) {
+      debugPrint('❌ Error parsing product: $e');
+      debugPrint('JSON was: $json');
+      rethrow;
+    }
+  }
 
   Map<String, dynamic> toProduct() {
     return {
@@ -67,7 +67,12 @@ class ProductModelApi {
       'type': type,
       'code': code,
       'price': price,
+      'cgst': cgst,
+      'sgst': sgst,
+      'totalGst': totalGst,
+      'priceWithGst': priceWithGst,
       'stock': stock,
+      'unit': unit,
       'shelfCode': shelfCode,
     };
   }

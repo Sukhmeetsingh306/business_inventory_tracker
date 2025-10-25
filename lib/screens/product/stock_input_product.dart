@@ -5,10 +5,11 @@ import '../../utils/theme/color/color_theme.dart';
 import 'stock_quantity_field.dart';
 import 'weight_input_field.dart';
 
-enum SingingCharacter { weight, pieces }
+enum SingingCharacter { pieces, weight }
 
 class StockInputWidget extends StatefulWidget {
-  final ValueChanged<int> onStockChanged;
+  final ValueChanged<double>
+  onStockChanged; // Changed to double to handle weight
   final ValueChanged<String> onUnitChanged;
   final TextEditingController? controller;
 
@@ -26,11 +27,20 @@ class StockInputWidget extends StatefulWidget {
 class _StockInputWidgetState extends State<StockInputWidget> {
   SingingCharacter _character = SingingCharacter.pieces;
   String _selectedWeightUnit = 'kg';
-  int _pieceCount = 0;
+  double _stockValue = 0.0;
 
   final TextEditingController _pieceController = TextEditingController();
 
-  final List<String> weightUnits = ['mg', 'g', 'kg'];
+  @override
+  void initState() {
+    super.initState();
+    _pieceController.text = '0';
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.onUnitChanged('pieces');
+      widget.onStockChanged(0.0);
+    });
+  }
 
   void _onRadioChanged(SingingCharacter? value) {
     if (value == null) return;
@@ -39,27 +49,34 @@ class _StockInputWidgetState extends State<StockInputWidget> {
 
       if (_character == SingingCharacter.weight) {
         widget.onUnitChanged(_selectedWeightUnit);
-        widget.onStockChanged(0);
+        widget.onStockChanged(_stockValue); // Send current weight value
       } else {
         widget.onUnitChanged('pieces');
-        widget.onStockChanged(_pieceCount);
+        double pieceCount = double.tryParse(_pieceController.text) ?? 0.0;
+        widget.onStockChanged(pieceCount);
       }
     });
   }
 
   void _onPieceChanged(int value) {
     setState(() {
-      _pieceCount = value;
-      widget.onStockChanged(_pieceCount);
+      _stockValue = value.toDouble();
     });
+    widget.onStockChanged(_stockValue);
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _pieceController.text = _pieceCount.toString();
-    widget.onUnitChanged(_selectedWeightUnit);
-    widget.onStockChanged(0);
+  void _onWeightChanged(double value) {
+    setState(() {
+      _stockValue = value;
+    });
+    widget.onStockChanged(value);
+  }
+
+  void _onWeightUnitChanged(String unit) {
+    setState(() {
+      _selectedWeightUnit = unit;
+    });
+    widget.onUnitChanged(unit);
   }
 
   @override
@@ -77,71 +94,47 @@ class _StockInputWidgetState extends State<StockInputWidget> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             GestureDetector(
-              onTap: () => setState(() {
-                _character = SingingCharacter.pieces;
-                _onRadioChanged;
-              }),
+              onTap: () => _onRadioChanged(SingingCharacter.pieces),
               child: Row(
                 children: [
-                  RadioGroup<SingingCharacter>(
+                  Radio<SingingCharacter>(
+                    value: SingingCharacter.pieces,
                     groupValue: _character,
-                    onChanged: (SingingCharacter? value) {
-                      setState(() {
-                        _character = SingingCharacter.pieces;
-                        _onRadioChanged;
-                      });
-                    },
-                    child: Row(
-                      children: [
-                        GestureDetector(
-                          child: Row(
-                            children: [
-                              Radio<SingingCharacter>(
-                                value: SingingCharacter.pieces,
-                                fillColor: WidgetStateColor.resolveWith((
-                                  Set<WidgetState> states,
-                                ) {
-                                  if (states.contains(WidgetState.selected)) {
-                                    return ColorTheme
-                                        .color
-                                        .warehouseBackgroundColor;
-                                  } else {
-                                    return Colors.black;
-                                  }
-                                }),
-                              ),
-                              googleInterText('Pieces', fontSize: 15),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 20),
-                        GestureDetector(
-                          onTap: () => setState(() {
-                            _character = SingingCharacter.weight;
-                          }),
-                          child: Row(
-                            children: [
-                              Radio<SingingCharacter>(
-                                value: SingingCharacter.weight,
-                                fillColor: WidgetStateColor.resolveWith((
-                                  Set<WidgetState> states,
-                                ) {
-                                  if (states.contains(WidgetState.selected)) {
-                                    return ColorTheme
-                                        .color
-                                        .warehouseBackgroundColor;
-                                  } else {
-                                    return Colors.black;
-                                  }
-                                }),
-                              ),
-                              googleInterText('Weight', fontSize: 15),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    onChanged: _onRadioChanged,
+                    fillColor: WidgetStateColor.resolveWith((
+                      Set<WidgetState> states,
+                    ) {
+                      if (states.contains(WidgetState.selected)) {
+                        return ColorTheme.color.warehouseBackgroundColor;
+                      } else {
+                        return Colors.black;
+                      }
+                    }),
                   ),
+                  googleInterText('Pieces', fontSize: 15),
+                ],
+              ),
+            ),
+            const SizedBox(width: 20),
+            GestureDetector(
+              onTap: () => _onRadioChanged(SingingCharacter.weight),
+              child: Row(
+                children: [
+                  Radio<SingingCharacter>(
+                    value: SingingCharacter.weight,
+                    groupValue: _character,
+                    onChanged: _onRadioChanged,
+                    fillColor: WidgetStateColor.resolveWith((
+                      Set<WidgetState> states,
+                    ) {
+                      if (states.contains(WidgetState.selected)) {
+                        return ColorTheme.color.warehouseBackgroundColor;
+                      } else {
+                        return Colors.black;
+                      }
+                    }),
+                  ),
+                  googleInterText('Weight', fontSize: 15),
                 ],
               ),
             ),
@@ -152,7 +145,10 @@ class _StockInputWidgetState extends State<StockInputWidget> {
 
         // Conditional UI
         if (_character == SingingCharacter.weight)
-          WeightInputField(onWeightChanged: (val) {}, onUnitChanged: (unit) {})
+          WeightInputField(
+            onWeightChanged: _onWeightChanged,
+            onUnitChanged: _onWeightUnitChanged,
+          )
         else
           StockQuantityField(
             controller: _pieceController,
