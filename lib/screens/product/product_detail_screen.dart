@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/model/login_model_api.dart';
 import '../../api/model/product_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'edit_product_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -49,14 +51,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         elevation: 6,
         centerTitle: true,
         actions: [
+          // In product_detail_screen.dart, update the edit button:
           IconButton(
             icon: const Icon(Icons.edit, color: Colors.white),
             tooltip: 'Edit Product',
-            onPressed: () {
-              // TODO: Navigate to edit screen
-              debugPrint('Edit product: ${_product.name}');
+            onPressed: () async {
+              final result = await context.push(
+                EditProductScreen.routeName(
+                  widget.user.companyName,
+                  _product.id,
+                ),
+                extra: {'user': widget.user, 'product': _product},
+              );
+
+              // Refresh if updated
+              if (result == true && mounted) {
+                Navigator.pop(context, true);
+              }
             },
           ),
+
           IconButton(
             icon: const Icon(Icons.delete, color: Colors.white),
             tooltip: 'Delete Product',

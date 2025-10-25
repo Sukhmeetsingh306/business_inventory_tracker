@@ -24,7 +24,6 @@ class ProductScreen extends StatefulWidget {
 
 class _ProductScreenState extends State<ProductScreen> {
   late LoginModelApi _user;
-  late ProductModelApi _product;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   List<ProductModelApi> _products = [];
@@ -239,9 +238,7 @@ class _ProductScreenState extends State<ProductScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          debugPrint('Navigating to product detail: ${product.name}');
-
-          // Create a map with both user and product
+          //debugPrint('Navigating to product detail: ${product.name}');
           final data = {'user': _user, 'product': product};
 
           if (kIsWeb) {
