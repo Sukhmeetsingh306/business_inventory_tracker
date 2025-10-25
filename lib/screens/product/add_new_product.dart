@@ -37,6 +37,7 @@ class _AddNewProductState extends State<AddNewProduct> {
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   Key _gstFieldsKey = UniqueKey();
+  Key _stockInputKey = UniqueKey();
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
@@ -224,6 +225,9 @@ class _AddNewProductState extends State<AddNewProduct> {
   void _saveProduct() async {
     if (_formKey.currentState!.validate()) {
       try {
+        debugPrint('Saving product:');
+        debugPrint('Stock: $currentStock $currentUnit');
+
         // Step 1: Call API to save in backend
         await _productControllerApi.addProduct(
           context: context,
@@ -237,8 +241,8 @@ class _AddNewProductState extends State<AddNewProduct> {
           totalGst: totalGST,
           priceWithGst: finalPrice,
           productSelfCode: _shelfCode ?? "",
-          productStock: currentStock, // Now double
-          unit: currentUnit, // Current unit from widget
+          productStock: currentStock,
+          unit: currentUnit,
           webUri: webUri,
         );
 
@@ -260,7 +264,7 @@ class _AddNewProductState extends State<AddNewProduct> {
 
         setState(() {
           _savedProducts.add(newProduct);
-          _clearForm();
+          _clearForm(); // This now properly resets everything including stock widget
         });
 
         // Step 3: Show confirmation
@@ -292,12 +296,12 @@ class _AddNewProductState extends State<AddNewProduct> {
       _priceController.clear();
       _stockController.text = '0';
 
-      // Reset dropdown selections
+      // Reset ALL dropdown selections
       _selectedType = null;
       _selectedCode = null;
       _shelfCode = null;
 
-      // Reset stock and unit
+      // Reset stock and unit to defaults
       currentStock = 0.0;
       currentUnit = 'pieces';
 
@@ -307,9 +311,14 @@ class _AddNewProductState extends State<AddNewProduct> {
       totalGST = 0.0;
       finalPrice = 0.0;
 
-      // Force GstFields to rebuild
+      // Force GstFields to rebuild with fresh state
       _gstFieldsKey = UniqueKey();
+
+      // Force StockInputWidget to rebuild (resets to pieces)
+      _stockInputKey = UniqueKey();
     });
+
+    debugPrint('Form cleared - reset to pieces, stock = 0');
   }
 
   @override
@@ -562,6 +571,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                             ),
                             sizedBoxH15(),
                             StockInputWidget(
+                              key: _stockInputKey,
                               onStockChanged: (val) {
                                 setState(() {
                                   currentStock = val;

@@ -27,7 +27,7 @@ class StockInputWidget extends StatefulWidget {
 class _StockInputWidgetState extends State<StockInputWidget> {
   SingingCharacter _character = SingingCharacter.pieces;
   String _selectedWeightUnit = 'kg';
-  double _stockValue = 0.0; // Changed to double
+  double _stockValue = 0.0;
 
   final TextEditingController _pieceController = TextEditingController();
 
@@ -35,7 +35,7 @@ class _StockInputWidgetState extends State<StockInputWidget> {
   void initState() {
     super.initState();
     _pieceController.text = '0';
-    // Send initial values
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onUnitChanged('pieces');
       widget.onStockChanged(0.0);

@@ -25,7 +25,7 @@ class _WeightInputFieldState extends State<WeightInputField> {
   void initState() {
     super.initState();
     _weightController.text = '';
-    // Send initial unit to parent
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onUnitChanged(_selectedUnit);
     });
