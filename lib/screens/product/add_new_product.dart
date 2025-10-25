@@ -161,7 +161,12 @@ class _AddNewProductState extends State<AddNewProduct> {
                 buttonText: 'Add',
                 onPressed: () async {
                   final newValue = controller.text.trim();
-                  if (newValue.isEmpty) return;
+                  if (newValue.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Please enter a value')),
+                    );
+                    return;
+                  }
 
                   bool success = await userCodesController.addNewCode(
                     context: context,
@@ -174,16 +179,17 @@ class _AddNewProductState extends State<AddNewProduct> {
                   );
 
                   if (success) {
-                    if (!targetList.contains(newValue)) {
-                      // Schedule setState after frame
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        setState(() {
-                          targetList.add(newValue);
-                        });
-                      });
+                    debugPrint('Successfully added new $category: $newValue');
+                    // Return the new value to update the dropdown
+                    if (context.mounted) {
+                      Navigator.pop(context, newValue);
+                    }
+                  } else {
+                    debugPrint('Failed to add new $category');
+                    if (context.mounted) {
+                      Navigator.pop(context, null);
                     }
                   }
-                  if (context.mounted) Navigator.pop(context);
                 },
               ),
             ],
@@ -193,12 +199,26 @@ class _AddNewProductState extends State<AddNewProduct> {
     );
 
     if (newValue != null && newValue.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
         setState(() {
-          targetList.add(newValue);
+          if (!targetList.contains(newValue)) {
+            targetList.add(newValue);
+          }
+          if (category == 'Shelf Code') {
+            _shelfCode = newValue;
+            debugPrint('Set _shelfCode to: $_shelfCode');
+          } else if (category == 'Product Type') {
+            _selectedType = newValue;
+            debugPrint('Set _selectedType to: $_selectedType');
+          } else if (category == 'Product Code') {
+            _selectedCode = newValue;
+            debugPrint('Set _selectedCode to: $_selectedCode');
+          }
         });
-      });
+      }
     }
+
+    controller.dispose();
   }
 
   void _saveProduct() async {
@@ -240,7 +260,7 @@ class _AddNewProductState extends State<AddNewProduct> {
 
         setState(() {
           _savedProducts.add(newProduct);
-          _clearForm(); // Call clear method for cleaner code
+          _clearForm();
         });
 
         // Step 3: Show confirmation
@@ -503,6 +523,9 @@ class _AddNewProductState extends State<AddNewProduct> {
                               name: "Shelf Code",
                               hintText: "Location of Product",
                               onPressed: (value) async {
+                                debugPrint(
+                                  'Shelf Code dropdown value selected: $value',
+                                );
                                 if (value == 'create_new') {
                                   final previousValue = _shelfCode;
                                   await _showCreateNewDialog(
@@ -510,12 +533,18 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     shelfCode,
                                   );
                                   setState(() {
-                                    _selectedCode = previousValue;
+                                    _shelfCode = previousValue;
                                   });
+                                  debugPrint(
+                                    'After create new dialog, _shelfCode: $_shelfCode',
+                                  );
                                 } else {
                                   setState(() {
-                                    _selectedCode = value;
+                                    _shelfCode = value;
                                   });
+                                  debugPrint(
+                                    'Updated _shelfCode to: $_shelfCode',
+                                  );
                                 }
                               },
                             ),
