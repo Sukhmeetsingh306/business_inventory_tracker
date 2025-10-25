@@ -14,13 +14,23 @@ const productSchema = new mongoose.Schema(
     type: { type: String, required: true },
     code: { type: String, required: true },
     price: { type: Number, required: true, min: 0 },
+    cgst: { type: Number, default: 0, min: 0 },
+    sgst: { type: Number, default: 0, min: 0 },
+    totalGst: { type: Number, default: 0, min: 0 },
+    priceWithGst: { type: Number, required: true, min: 0 },
     shelfCode: { type: String },
     stock: { type: Number, required: true, min: 0, default: 0 },
+    unit: {
+      type: String,
+      required: true,
+      enum: ["pieces", "kg", "g", "mg"],
+      default: "pieces",
+    }, // Stock unit
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserRegistration",
       required: true,
-    }, // Reference to user
+    },
   },
   { timestamps: true }
 );
