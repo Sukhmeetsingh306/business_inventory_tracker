@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/controllers/product_controllers_api.dart';
@@ -6,7 +7,6 @@ import '../../api/model/product_model_api.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/textForm_form.dart';
-import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'gst_fields.dart';
 
@@ -51,15 +51,15 @@ class _EditProductScreenState extends State<EditProductScreen> {
   double sgst = 0.0;
   double totalGST = 0.0;
 
-  // Calculate finalPrice on demand instead of storing it
+  // Use getter to avoid setState during build
   double get finalPrice {
     double basePrice = double.tryParse(_priceController.text) ?? 0.0;
     return basePrice + (basePrice * totalGST / 100);
   }
 
   Key _gstFieldsKey = UniqueKey();
-
   bool _isLoading = false;
+  bool _isInitialized = false;
 
   @override
   void initState() {
@@ -85,6 +85,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
     cgst = product.cgst;
     sgst = product.sgst;
     totalGST = product.totalGst;
+
+    _isInitialized = true;
   }
 
   @override
@@ -97,13 +99,16 @@ class _EditProductScreenState extends State<EditProductScreen> {
   }
 
   void _updateGST(double cgstValue, double sgstValue, double totalGstValue) {
-    if (mounted) {
-      setState(() {
-        cgst = cgstValue;
-        sgst = sgstValue;
-        totalGST = totalGstValue;
-      });
-    }
+    // Schedule setState for after the current build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          cgst = cgstValue;
+          sgst = sgstValue;
+          totalGST = totalGstValue;
+        });
+      }
+    });
   }
 
   Future<void> _updateProduct() async {
@@ -124,7 +129,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
           cgst: cgst,
           sgst: sgst,
           totalGst: totalGST,
-          priceWithGst: finalPrice, // Uses the getter
+          priceWithGst: finalPrice,
           productSelfCode: _shelfCode,
           productStock: currentStock,
           unit: currentUnit,
@@ -150,26 +155,32 @@ class _EditProductScreenState extends State<EditProductScreen> {
   }
 
   void _incrementStock() {
-    if (mounted) {
-      setState(() {
-        currentStock += (currentUnit == 'pieces' ? 1 : 0.1);
-      });
-    }
+    setState(() {
+      currentStock += (currentUnit == 'pieces' ? 1 : 0.1);
+    });
   }
 
   void _decrementStock() {
-    if (mounted) {
-      setState(() {
-        if (currentStock > 0) {
-          currentStock -= (currentUnit == 'pieces' ? 1 : 0.1);
-          if (currentStock < 0) currentStock = 0;
-        }
-      });
-    }
+    setState(() {
+      if (currentStock > 0) {
+        currentStock -= (currentUnit == 'pieces' ? 1 : 0.1);
+        if (currentStock < 0) currentStock = 0;
+      }
+    });
+  }
+
+  void _changeUnit(String unit) {
+    setState(() {
+      currentUnit = unit;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_isInitialized) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
@@ -184,254 +195,274 @@ class _EditProductScreenState extends State<EditProductScreen> {
         elevation: 6,
         centerTitle: true,
       ),
-      body: Stack(
-        children: [
-          Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Product Name
+              textFieldHighLight('Product Name'),
+              textFormField(
+                _nameController,
+                hintText: 'Samsung Galaxy S24',
+                prefixIcon: const Icon(Icons.shopping_bag_outlined),
+                (value) => value!.isEmpty ? 'Enter product name' : null,
+              ),
+              sizedBoxH15(),
+
+              // Description
+              textFieldHighLight('Description'),
+              textFormField(
+                _descriptionController,
+                hintText: 'Product description',
+                prefixIcon: const Icon(Icons.description_outlined),
+                (value) => value!.isEmpty ? 'Enter description' : null,
+                maxLines: 3,
+              ),
+              sizedBoxH15(),
+
+              // Type and Code
+              Row(
                 children: [
-                  // Product Name
-                  textFieldHighLight('Product Name'),
-                  textFormField(
-                    _nameController,
-                    hintText: 'Samsung Galaxy S24',
-                    prefixIcon: const Icon(Icons.shopping_bag_outlined),
-                    (value) => value!.isEmpty ? 'Enter product name' : null,
-                  ),
-                  sizedBoxH15(),
-
-                  // Description
-                  textFieldHighLight('Description'),
-                  textFormField(
-                    _descriptionController,
-                    hintText: 'Product description',
-                    prefixIcon: const Icon(Icons.description_outlined),
-                    (value) => value!.isEmpty ? 'Enter description' : null,
-                    maxLines: 3,
-                  ),
-                  sizedBoxH15(),
-
-                  // Type and Code (you may want to add dropdowns here)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          children: [
-                            textFieldHighLight('Type'),
-                            textFormField(
-                              TextEditingController(text: _selectedType),
-                              hintText: 'Electronics',
-                              prefixIcon: const Icon(Icons.category_outlined),
-                              (value) => null,
-                              enabled: false,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            textFieldHighLight('Code'),
-                            textFormField(
-                              TextEditingController(text: _selectedCode),
-                              hintText: 'ELEC-001',
-                              prefixIcon: const Icon(Icons.qr_code),
-                              (value) => null,
-                              enabled: false,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  sizedBoxH15(),
-
-                  // Price
-                  textFieldHighLight('Price (Per Unit)'),
-                  textFormField(
-                    _priceController,
-                    hintText: '6000',
-                    prefixIcon: const Icon(
-                      Icons.currency_rupee_outlined,
-                      size: 22,
-                    ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    (value) => value!.isEmpty ? 'Enter product price' : null,
-                    onChanged: (value) {
-                      setState(() {});
-                    },
-                  ),
-                  sizedBoxH15(),
-
-                  // GST Fields
-                  GstFields(
-                    key: _gstFieldsKey,
-                    onGstChanged: _updateGST,
-                    initialCgst: cgst,
-                    initialSgst: sgst,
-                  ),
-                  sizedBoxH15(),
-
-                  // Price with GST
-                  Center(
-                    child: googleInterText(
-                      "Price (including GST): ₹${finalPrice.toStringAsFixed(2)}",
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  sizedBoxH20(),
-
-                  // Stock Management Section
-                  Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          googleInterText(
-                            'Stock Management',
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Column(
+                      children: [
+                        textFieldHighLight('Type'),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 16,
                           ),
-                          const SizedBox(height: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.grey.shade300),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.category_outlined, size: 20),
+                              const SizedBox(width: 8),
+                              Text(_selectedType ?? 'N/A'),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        textFieldHighLight('Code'),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 16,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.grey.shade300),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.qr_code, size: 20),
+                              const SizedBox(width: 8),
+                              Text(_selectedCode ?? 'N/A'),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              sizedBoxH15(),
 
-                          // Current Stock Display
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.blue.shade200),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Price
+              textFieldHighLight('Price (Per Unit)'),
+              textFormField(
+                _priceController,
+                hintText: '6000',
+                prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                (value) => value!.isEmpty ? 'Enter product price' : null,
+                onChanged: (value) {
+                  // Just rebuild to recalculate finalPrice
+                  setState(() {});
+                },
+              ),
+              sizedBoxH15(),
+
+              // GST Fields
+              GstFields(
+                key: _gstFieldsKey,
+                onGstChanged: _updateGST,
+                initialCgst: cgst,
+                initialSgst: sgst,
+              ),
+              sizedBoxH15(),
+
+              // Price with GST
+              Center(
+                child: googleInterText(
+                  "Price (including GST): ₹${finalPrice.toStringAsFixed(2)}",
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              sizedBoxH20(),
+
+              // Stock Management Section
+              Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      googleInterText(
+                        'Stock Management',
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Current Stock Display
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.blue.shade200),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Current Stock',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.blue.shade700,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    googleInterText(
-                                      '${currentStock.toStringAsFixed(currentStock % 1 == 0 ? 0 : 2)} $currentUnit',
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.blue.shade900,
-                                    ),
-                                  ],
+                                Text(
+                                  'Current Stock',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.blue.shade700,
+                                  ),
                                 ),
-                                Row(
-                                  children: [
-                                    IconButton(
-                                      onPressed: _decrementStock,
-                                      icon: const Icon(
-                                        Icons.remove_circle_outline,
-                                      ),
-                                      color: Colors.red.shade700,
-                                      iconSize: 32,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    IconButton(
-                                      onPressed: _incrementStock,
-                                      icon: const Icon(
-                                        Icons.add_circle_outline,
-                                      ),
-                                      color: Colors.green.shade700,
-                                      iconSize: 32,
-                                    ),
-                                  ],
+                                const SizedBox(height: 4),
+                                googleInterText(
+                                  '${currentStock.toStringAsFixed(currentStock % 1 == 0 ? 0 : 2)} $currentUnit',
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.blue.shade900,
                                 ),
                               ],
                             ),
-                          ),
-
-                          const SizedBox(height: 16),
-
-                          // Unit selector
-                          textFieldHighLight('Unit Type'),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              _buildUnitChip('pieces'),
-                              const SizedBox(width: 8),
-                              _buildUnitChip('kg'),
-                              const SizedBox(width: 8),
-                              _buildUnitChip('g'),
-                              const SizedBox(width: 8),
-                              _buildUnitChip('mg'),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  sizedBoxH20(),
-
-                  // Shelf Code
-                  if (_shelfCode != null && _shelfCode!.isNotEmpty) ...[
-                    textFieldHighLight('Shelf Location'),
-                    textFormField(
-                      TextEditingController(text: _shelfCode),
-                      hintText: 'A-12-3',
-                      prefixIcon: const Icon(Icons.location_on_outlined),
-                      (value) => null,
-                      enabled: false,
-                    ),
-                    sizedBoxH20(),
-                  ],
-
-                  // Update Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _updateProduct,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                            ColorTheme.color.warehouseBackgroundColor,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                            Row(
+                              children: [
+                                IconButton(
+                                  onPressed: _decrementStock,
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                  color: Colors.red.shade700,
+                                  iconSize: 32,
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  onPressed: _incrementStock,
+                                  icon: const Icon(Icons.add_circle_outline),
+                                  color: Colors.green.shade700,
+                                  iconSize: 32,
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : googleInterText(
-                              'Update Product',
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
+
+                      const SizedBox(height: 16),
+
+                      // Unit selector
+                      textFieldHighLight('Unit Type'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          _buildUnitChip('pieces'),
+                          _buildUnitChip('kg'),
+                          _buildUnitChip('g'),
+                          _buildUnitChip('mg'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              sizedBoxH20(),
+
+              // Shelf Code
+              if (_shelfCode != null && _shelfCode!.isNotEmpty) ...[
+                textFieldHighLight('Shelf Location'),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.location_on_outlined, size: 20),
+                      const SizedBox(width: 8),
+                      Text(_shelfCode!),
+                    ],
+                  ),
+                ),
+                sizedBoxH20(),
+              ],
+
+              // Update Button
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _updateProduct,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                ],
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : googleInterText(
+                          'Update Product',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                ),
               ),
-            ),
+              const SizedBox(height: 20),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -439,11 +470,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
   Widget _buildUnitChip(String unit) {
     final isSelected = currentUnit == unit;
     return InkWell(
-      onTap: () {
-        setState(() {
-          currentUnit = unit;
-        });
-      },
+      onTap: () => _changeUnit(unit),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
