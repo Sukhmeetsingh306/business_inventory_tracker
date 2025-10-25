@@ -14,6 +14,7 @@ import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
 import '../../screens/dashboard_screen.dart';
 import '../../screens/product/add_new_product.dart';
+import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
 
 class AppRoutes {
@@ -254,9 +255,6 @@ class AppRoutes {
             try {
               final decodedUser = jsonDecode(userJson);
               final user = LoginModelApi.fromLogin(decodedUser);
-
-              // TODO: Fetch product by ID from API
-              // For now, return null to show error
               return {'user': user, 'product': null};
             } catch (e) {
               debugPrint('Failed to parse user from pref: $e');
@@ -300,6 +298,78 @@ class AppRoutes {
               }
 
               return ProductDetailScreen(
+                user: snapshot.data!['user'],
+                product: snapshot.data!['product'],
+              );
+            },
+          );
+        },
+      ),
+      GoRoute(
+        path: '/:company/product/:productId/edit',
+        builder: (context, state) {
+          //final productId = state.pathParameters['productId'];
+
+          if (state.extra is Map) {
+            final data = state.extra as Map;
+            final user = data['user'] as LoginModelApi;
+            final product = data['product'] as ProductModelApi;
+
+            return EditProductScreen(user: user, product: product);
+          }
+
+          // Fallback: Load from SharedPreferences
+          Future<Map<String, dynamic>?> loadData() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+
+            try {
+              final decodedUser = jsonDecode(userJson);
+              final user = LoginModelApi.fromLogin(decodedUser);
+              return {'user': user, 'product': null};
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<Map<String, dynamic>?>(
+            future: loadData(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+
+              if (!snapshot.hasData ||
+                  snapshot.data == null ||
+                  snapshot.data!['product'] == null) {
+                return Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red,
+                        ),
+                        const SizedBox(height: 16),
+                        const Text('Product not found'),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () => context.go('/'),
+                          child: const Text('Go Back'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              return EditProductScreen(
                 user: snapshot.data!['user'],
                 product: snapshot.data!['product'],
               );
