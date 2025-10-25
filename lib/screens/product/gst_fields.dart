@@ -6,8 +6,15 @@ import '../../utils/form/textForm_form.dart';
 
 class GstFields extends StatefulWidget {
   final Function(double cgst, double sgst, double totalGst) onGstChanged;
+  final double? initialCgst;
+  final double? initialSgst;
 
-  const GstFields({super.key, required this.onGstChanged});
+  const GstFields({
+    super.key,
+    required this.onGstChanged,
+    this.initialCgst,
+    this.initialSgst,
+  });
 
   @override
   State<GstFields> createState() => _GstFieldsState();
@@ -23,23 +30,45 @@ class _GstFieldsState extends State<GstFields> {
   @override
   void initState() {
     super.initState();
-    // Initialize with zero values
-    _cgstController.text = '';
-    _sgstController.text = '';
+    _initializeValues();
+  }
+
+  void _initializeValues() {
+    // Set initial values if provided
+    if (widget.initialCgst != null && widget.initialCgst! > 0) {
+      cgst = widget.initialCgst!;
+      _cgstController.text = cgst.toString();
+    }
+    if (widget.initialSgst != null && widget.initialSgst! > 0) {
+      sgst = widget.initialSgst!;
+      _sgstController.text = sgst.toString();
+    }
+
+    // Calculate initial GST after frame is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _calculateGST();
+      }
+    });
   }
 
   void _calculateGST() {
     cgst = double.tryParse(_cgstController.text) ?? 0.0;
     sgst = double.tryParse(_sgstController.text) ?? 0.0;
-    setState(() {
-      totalGST = cgst + sgst;
+
+    // Schedule setState for after current frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          totalGST = cgst + sgst;
+        });
+        widget.onGstChanged(cgst, sgst, totalGST);
+      }
     });
-    widget.onGstChanged(cgst, sgst, totalGST); // send all values to parent
   }
 
   @override
   void dispose() {
-    // Clean up controllers when widget is disposed
     _cgstController.dispose();
     _sgstController.dispose();
     super.dispose();
