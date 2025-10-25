@@ -46,7 +46,6 @@ class _AddNewProductState extends State<AddNewProduct> {
   final userCodesController = UserCodesController(webUri: webUri);
   final ProductControllersApi _productControllerApi = ProductControllersApi();
 
-  int currentStock = 0;
   int descriptionCharCount = 0;
 
   // String currentUnit = 'kg';
@@ -60,6 +59,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   List<String> productCodes = [];
   List<String> shelfCode = [];
 
+  double currentStock = 0;
   double cgst = 0.0;
   double sgst = 0.0;
   double totalGST = 0.0;
@@ -71,7 +71,8 @@ class _AddNewProductState extends State<AddNewProduct> {
     super.initState();
     _loadUserData();
     _user = widget.user;
-    currentStock = int.tryParse(_stockController.text) ?? 0;
+    currentStock = 0.0;
+    currentUnit = 'pieces';
     _loadCodes();
   }
 
@@ -216,8 +217,8 @@ class _AddNewProductState extends State<AddNewProduct> {
           totalGst: totalGST,
           priceWithGst: finalPrice,
           productSelfCode: _shelfCode ?? "",
-          productStock: currentStock,
-          unit: currentUnit,
+          productStock: currentStock, // Now double
+          unit: currentUnit, // Current unit from widget
           webUri: webUri,
         );
 
@@ -277,7 +278,7 @@ class _AddNewProductState extends State<AddNewProduct> {
       _shelfCode = null;
 
       // Reset stock and unit
-      currentStock = 0;
+      currentStock = 0.0;
       currentUnit = 'pieces';
 
       // Reset GST values
@@ -286,6 +287,7 @@ class _AddNewProductState extends State<AddNewProduct> {
       totalGST = 0.0;
       finalPrice = 0.0;
 
+      // Force GstFields to rebuild
       _gstFieldsKey = UniqueKey();
     });
   }
@@ -479,7 +481,10 @@ class _AddNewProductState extends State<AddNewProduct> {
                                           Icons.currency_rupee_outlined,
                                           size: 22,
                                         ),
-                                        keyboardType: TextInputType.number,
+                                        keyboardType:
+                                            TextInputType.numberWithOptions(
+                                              decimal: true,
+                                            ),
                                         (value) => value!.isEmpty
                                             ? 'Enter product price'
                                             : null,
@@ -529,24 +534,16 @@ class _AddNewProductState extends State<AddNewProduct> {
                             sizedBoxH15(),
                             StockInputWidget(
                               onStockChanged: (val) {
-                                WidgetsBinding.instance.addPostFrameCallback((
-                                  _,
-                                ) {
-                                  if (!mounted) return;
-                                  setState(() {
-                                    currentStock = val;
-                                  });
+                                setState(() {
+                                  currentStock = val;
                                 });
+                                debugPrint('Stock updated: $currentStock');
                               },
                               onUnitChanged: (unit) {
-                                WidgetsBinding.instance.addPostFrameCallback((
-                                  _,
-                                ) {
-                                  if (!mounted) return;
-                                  setState(() {
-                                    currentUnit = unit;
-                                  });
+                                setState(() {
+                                  currentUnit = unit;
                                 });
+                                debugPrint('Unit updated: $currentUnit');
                               },
                             ),
                             const SizedBox(height: 25),
