@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../../globals_variables.dart';
 
 class ProductControllersApi {
+  // product_controllers_api.dart
   Future<void> addProduct({
     required BuildContext context,
     required String productName,
@@ -20,7 +21,7 @@ class ProductControllersApi {
     required double totalGst,
     required double priceWithGst,
     String? productSelfCode,
-    required int productStock,
+    required double productStock, // Changed to double
     required String unit,
     required String webUri,
   }) async {
@@ -36,7 +37,7 @@ class ProductControllersApi {
         sgst: sgst,
         totalGst: totalGst,
         priceWithGst: priceWithGst,
-        stock: productStock,
+        stock: productStock, // Now double
         unit: unit,
         shelfCode: productSelfCode,
       );
@@ -44,7 +45,7 @@ class ProductControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      debugPrint('Using token for addProduct API call: $token');
+      debugPrint('Adding product with stock: $productStock $unit');
 
       if (token == null) throw Exception('User not authenticated');
 
@@ -62,6 +63,7 @@ class ProductControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 201) {
+        debugPrint('Product saved successfully: ${responseData['product']}');
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text("Product added successfully!")),

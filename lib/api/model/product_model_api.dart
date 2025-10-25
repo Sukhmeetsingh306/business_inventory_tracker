@@ -13,7 +13,7 @@ class ProductModelApi {
   final double totalGst;
   final double priceWithGst; // Final price with GST
   final String? shelfCode;
-  final int stock;
+  final double stock;
   final String unit; // 'pieces', 'kg', 'g', 'mg'
 
   ProductModelApi({
