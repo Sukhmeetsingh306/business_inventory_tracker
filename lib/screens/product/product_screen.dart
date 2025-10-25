@@ -1,5 +1,6 @@
 import 'package:business_inventory_app/api/model/login_model_api.dart';
 import 'package:business_inventory_app/screens/product/add_new_product.dart';
+import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +24,7 @@ class ProductScreen extends StatefulWidget {
 
 class _ProductScreenState extends State<ProductScreen> {
   late LoginModelApi _user;
+  late ProductModelApi _product;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   List<ProductModelApi> _products = [];
@@ -237,8 +239,24 @@ class _ProductScreenState extends State<ProductScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          //debugPrint('Tapped on product: ${product.name}');
+          debugPrint('Navigating to product detail: ${product.name}');
+
+          // Create a map with both user and product
+          final data = {'user': _user, 'product': product};
+
+          if (kIsWeb) {
+            context.go(
+              ProductDetailScreen.routeName(_user.companyName, product.id),
+              extra: data,
+            );
+          } else {
+            context.push(
+              ProductDetailScreen.routeName(_user.companyName, product.id),
+              extra: data,
+            );
+          }
         },
+
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(16),
