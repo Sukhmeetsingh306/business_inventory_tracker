@@ -36,6 +36,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   final List<Map<String, dynamic>> _savedProducts = [];
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  Key _gstFieldsKey = UniqueKey();
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
@@ -48,7 +49,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   int currentStock = 0;
   int descriptionCharCount = 0;
 
-  String currentUnit = 'kg';
+  // String currentUnit = 'kg';
   String? _selectedType;
   String? _selectedCode;
   String? _shelfCode;
@@ -59,8 +60,11 @@ class _AddNewProductState extends State<AddNewProduct> {
   List<String> productCodes = [];
   List<String> shelfCode = [];
 
+  double cgst = 0.0;
+  double sgst = 0.0;
   double totalGST = 0.0;
   double finalPrice = 0.0;
+  String currentUnit = 'pieces';
 
   @override
   void initState() {
@@ -96,9 +100,11 @@ class _AddNewProductState extends State<AddNewProduct> {
     }
   }
 
-  void _updateGST(double gstValue) {
+  void _updateGST(double cgstValue, double sgstValue, double totalGstValue) {
     setState(() {
-      totalGST = gstValue;
+      cgst = cgstValue;
+      sgst = sgstValue;
+      totalGST = totalGstValue;
       _calculatePriceWithGST();
     });
   }
@@ -205,8 +211,13 @@ class _AddNewProductState extends State<AddNewProduct> {
           productType: _selectedType ?? "",
           productCode: _selectedCode ?? "",
           productPrice: double.tryParse(_priceController.text) ?? 0,
+          cgst: cgst,
+          sgst: sgst,
+          totalGst: totalGST,
+          priceWithGst: finalPrice,
           productSelfCode: _shelfCode ?? "",
           productStock: currentStock,
+          unit: currentUnit,
           webUri: webUri,
         );
 
@@ -217,22 +228,21 @@ class _AddNewProductState extends State<AddNewProduct> {
           'type': _selectedType,
           'code': _selectedCode,
           'price': double.tryParse(_priceController.text) ?? 0,
+          'cgst': cgst,
+          'sgst': sgst,
+          'totalGst': totalGST,
+          'priceWithGst': finalPrice,
           'stock': currentStock,
+          'unit': currentUnit,
+          'shelfCode': _shelfCode,
         };
 
         setState(() {
           _savedProducts.add(newProduct);
-          _nameController.clear();
-          _descriptionController.clear();
-          _priceController.clear();
-          _stockController.text = '0';
-          _selectedType = null;
-          _selectedCode = null;
-          _shelfCode = null;
-          currentStock = 0;
+          _clearForm(); // Call clear method for cleaner code
         });
 
-        // Step 4: Show confirmation
+        // Step 3: Show confirmation
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Product added successfully!'),
@@ -255,14 +265,28 @@ class _AddNewProductState extends State<AddNewProduct> {
 
   void _clearForm() {
     setState(() {
+      // Clear text controllers
       _nameController.clear();
       _descriptionController.clear();
       _priceController.clear();
       _stockController.text = '0';
+
+      // Reset dropdown selections
       _selectedType = null;
       _selectedCode = null;
       _shelfCode = null;
+
+      // Reset stock and unit
       currentStock = 0;
+      currentUnit = 'pieces';
+
+      // Reset GST values
+      cgst = 0.0;
+      sgst = 0.0;
+      totalGST = 0.0;
+      finalPrice = 0.0;
+
+      _gstFieldsKey = UniqueKey();
     });
   }
 
@@ -491,7 +515,10 @@ class _AddNewProductState extends State<AddNewProduct> {
                               },
                             ),
                             sizedBoxH15(),
-                            GstFields(onGstChanged: _updateGST),
+                            GstFields(
+                              key: _gstFieldsKey,
+                              onGstChanged: _updateGST,
+                            ),
                             sizedBoxH15(),
                             Center(
                               child: googleInterText(
