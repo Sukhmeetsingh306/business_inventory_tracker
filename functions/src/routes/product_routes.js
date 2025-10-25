@@ -1,3 +1,4 @@
+// routes/product_routes.js
 import express from "express";
 import { Product } from "../models/product_models.js";
 import authMiddleware from "../middleware/auth_middleware.js";
@@ -6,7 +7,21 @@ const productRouter = express.Router();
 
 productRouter.post("/add-product", authMiddleware, async (req, res) => {
   try {
-    const { name, description, type, code, price, shelfCode, stock } = req.body;
+    const {
+      name,
+      description,
+      type,
+      code,
+      price,
+      cgst,
+      sgst,
+      totalGst,
+      priceWithGst,
+      shelfCode,
+      stock,
+      unit,
+    } = req.body;
+
     const userId = req.user.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
@@ -16,8 +31,13 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
       type,
       code,
       price,
+      cgst: cgst || 0,
+      sgst: sgst || 0,
+      totalGst: totalGst || 0,
+      priceWithGst: priceWithGst || price,
       shelfCode,
       stock,
+      unit: unit || "pieces",
       createdBy: userId,
     });
 
