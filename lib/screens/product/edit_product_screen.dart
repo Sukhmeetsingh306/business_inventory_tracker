@@ -65,6 +65,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
   void initState() {
     super.initState();
     _initializeControllers();
+    _stockController.text = currentStock.toStringAsFixed(
+      currentStock % 1 == 0 ? 0 : 2,
+    );
   }
 
   void _initializeControllers() {
@@ -157,6 +160,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
   void _incrementStock() {
     setState(() {
       currentStock += (currentUnit == 'pieces' ? 1 : 0.1);
+      _stockController.text = currentStock.toStringAsFixed(
+        currentStock % 1 == 0 ? 0 : 2,
+      );
     });
   }
 
@@ -165,6 +171,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
       if (currentStock > 0) {
         currentStock -= (currentUnit == 'pieces' ? 1 : 0.1);
         if (currentStock < 0) currentStock = 0;
+        _stockController.text = currentStock.toStringAsFixed(
+          currentStock % 1 == 0 ? 0 : 2,
+        );
       }
     });
   }
@@ -342,50 +351,95 @@ class _EditProductScreenState extends State<EditProductScreen> {
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: Colors.blue.shade200),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Text(
+                              'Current Stock',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.blue.shade700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'Current Stock',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.blue.shade700,
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      // Decrement Button
+                                      IconButton(
+                                        onPressed: _decrementStock,
+                                        icon: const Icon(
+                                          Icons.remove_circle_outline,
+                                        ),
+                                        color: Colors.red.shade700,
+                                        iconSize: 28,
+                                      ),
+
+                                      // Editable Stock Field (Connected to Controller)
+                                      Expanded(
+                                        child: TextFormField(
+                                          controller: _stockController,
+                                          keyboardType:
+                                              const TextInputType.numberWithOptions(
+                                                decimal: true,
+                                              ),
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                          decoration: const InputDecoration(
+                                            isDense: true,
+                                            contentPadding:
+                                                EdgeInsets.symmetric(
+                                                  vertical: 8,
+                                                ),
+                                            border: InputBorder.none,
+                                            enabledBorder: InputBorder.none,
+                                            focusedBorder: InputBorder.none,
+                                            disabledBorder: InputBorder.none,
+                                          ),
+                                          onChanged: (value) {
+                                            final input =
+                                                double.tryParse(value) ?? 0.0;
+                                            setState(() {
+                                              currentStock = input;
+                                            });
+                                          },
+                                        ),
+                                      ),
+
+                                      // Increment Button
+                                      IconButton(
+                                        onPressed: _incrementStock,
+                                        icon: const Icon(
+                                          Icons.add_circle_outline,
+                                        ),
+                                        color: Colors.green.shade700,
+                                        iconSize: 28,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                googleInterText(
-                                  '${currentStock.toStringAsFixed(currentStock % 1 == 0 ? 0 : 2)} $currentUnit',
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.blue.shade900,
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  onPressed: _decrementStock,
-                                  icon: const Icon(Icons.remove_circle_outline),
-                                  color: Colors.red.shade700,
-                                  iconSize: 32,
-                                ),
-                                const SizedBox(width: 8),
-                                IconButton(
-                                  onPressed: _incrementStock,
-                                  icon: const Icon(Icons.add_circle_outline),
-                                  color: Colors.green.shade700,
-                                  iconSize: 32,
+                                const SizedBox(width: 10),
+
+                                // Display unit beside it
+                                Text(
+                                  currentUnit,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ],
                             ),
                           ],
                         ),
                       ),
-
-                      const SizedBox(height: 16),
 
                       // Unit selector
                       textFieldHighLight('Unit Type'),
