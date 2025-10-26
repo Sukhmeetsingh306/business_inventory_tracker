@@ -222,12 +222,6 @@ class _EditProductScreenState extends State<EditProductScreen> {
     });
   }
 
-  void _changeUnit(String unit) {
-    setState(() {
-      currentUnit = unit;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!_isInitialized) {
@@ -645,35 +639,6 @@ class _EditProductScreenState extends State<EditProductScreen> {
               ),
               const SizedBox(height: 20),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUnitChip(String unit) {
-    final isSelected = currentUnit == unit;
-    return InkWell(
-      onTap: () => _changeUnit(unit),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? ColorTheme.color.warehouseBackgroundColor
-              : Colors.grey.shade200,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? ColorTheme.color.warehouseBackgroundColor
-                : Colors.grey.shade400,
-          ),
-        ),
-        child: Text(
-          unit,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.grey.shade700,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            fontSize: 14,
           ),
         ),
       ),
