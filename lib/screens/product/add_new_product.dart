@@ -88,7 +88,7 @@ class _AddNewProductState extends State<AddNewProduct> {
         productTypes = codes['productTypes'] ?? [];
         productCodes = codes['productCodes'] ?? [];
         shelfCode = codes['shelfCodes'] ?? [];
-        companyNames = codes['companyName'] ?? [];
+        companyNames = codes['companyNames'] ?? [];
       });
     } catch (e) {
       // handle error, show snackbar etc.
@@ -128,111 +128,101 @@ class _AddNewProductState extends State<AddNewProduct> {
   ) async {
     final TextEditingController controller = TextEditingController();
 
-    // Wait for dialog to complete
-    final newValue = await showDialog<String>(
-      context: context,
-      barrierDismissible: false, // prevent accidental tap dismissal
-      builder: (context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: googleInterText('New $category'),
-          content: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              labelText: 'New $category name',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10.0),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: Colors.grey),
-                borderRadius: BorderRadius.circular(10.0),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: Colors.grey),
-                borderRadius: BorderRadius.circular(10.0),
+    try {
+      final newValue = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: googleInterText('New $category'),
+            content: TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                labelText: 'New $category name',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10.0),
+                ),
               ),
             ),
-          ),
-          actions: [
-            Column(
-              children: [
-                AppTextButton(
-                  buttonText: 'Cancel',
-                  onPressed: () {
-                    Navigator.pop(context, null);
-                  },
-                ),
-                const SizedBox(height: 5),
-                AppTextButton(
-                  buttonText: 'Add',
-                  onPressed: () async {
-                    final typedValue = controller.text.trim();
-
-                    if (typedValue.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please enter a value')),
+            actions: [
+              Column(
+                children: [
+                  AppTextButton(
+                    buttonText: 'Cancel',
+                    onPressed: () {
+                      Navigator.pop(context, null);
+                    },
+                  ),
+                  const SizedBox(height: 5),
+                  AppTextButton(
+                    buttonText: 'Add',
+                    onPressed: () async {
+                      final typedValue = controller.text.trim();
+                      if (typedValue.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Please enter a value')),
+                        );
+                        return;
+                      }
+                      bool success = await userCodesController.addNewCode(
+                        context: context,
+                        category: category == 'Product Type'
+                            ? 'productTypes'
+                            : category == 'Product Code'
+                            ? 'productCodes'
+                            : category == 'Shelf Code'
+                            ? 'shelfCodes'
+                            : category == 'Company Name'
+                            ? 'companyNames'
+                            : '',
+                        value: typedValue,
                       );
-                      return;
-                    }
+                      debugPrint(
+                        'Add code result for $category (${success ? "Success" : "Fail"})',
+                      );
+                      if (context.mounted) {
+                        Navigator.pop(context, success ? typedValue : null);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      );
 
-                    bool success = await userCodesController.addNewCode(
-                      context: context,
-                      category: category == 'Product Type'
-                          ? 'productTypes'
-                          : category == 'Product Code'
-                          ? 'productCodes'
-                          : 'shelfCodes',
-                      value: typedValue,
-                    );
-
-                    debugPrint(
-                      'Add code result for $category (${success ? "Success" : "Fail"})',
-                    );
-
-                    if (context.mounted) {
-                      Navigator.pop(context, success ? typedValue : null);
-                    }
-                  },
-                ),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-
-    // Safe cleanup AFTER the dialog fully completes
-    if (newValue != null && newValue.isNotEmpty) {
-      if (mounted) {
-        setState(() {
-          if (!targetList.contains(newValue)) {
-            targetList.add(newValue);
-          }
-
-          switch (category) {
-            case 'Shelf Code':
-              _shelfCode = newValue;
-              break;
-            case 'Product Type':
-              _selectedType = newValue;
-              break;
-            case 'Product Code':
-              _selectedCode = newValue;
-              break;
-            case 'Company Name':
-              _selectedCompany = newValue;
-              break;
-          }
-        });
+      if (newValue != null && newValue.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            if (!targetList.contains(newValue)) {
+              targetList.add(newValue);
+            }
+            switch (category) {
+              case 'Shelf Code':
+                _shelfCode = newValue;
+                break;
+              case 'Product Type':
+                _selectedType = newValue;
+                break;
+              case 'Product Code':
+                _selectedCode = newValue;
+                break;
+              case 'Company Name':
+                _selectedCompany = newValue;
+                break;
+            }
+          });
+        }
       }
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.dispose();
+      });
     }
-
-    // ✅ Dispose after the dialog is fully closed and no one uses it anymore
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.dispose();
-    });
   }
 
   void _saveProduct() async {
@@ -249,6 +239,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           productType: _selectedType ?? "",
           productCode: _selectedCode ?? "",
           productPrice: double.tryParse(_priceController.text) ?? 0,
+          purchaseCost: double.tryParse(_purchaseCostController.text) ?? 0,
           cgst: cgst,
           sgst: sgst,
           totalGst: totalGST,
@@ -256,6 +247,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           productSelfCode: _shelfCode ?? "",
           productStock: currentStock,
           unit: currentUnit,
+          companyName: _selectedCompany ?? "",
           webUri: webUri,
         );
 
@@ -270,6 +262,8 @@ class _AddNewProductState extends State<AddNewProduct> {
           'sgst': sgst,
           'totalGst': totalGST,
           'priceWithGst': finalPrice,
+          'companyName': _selectedCompany,
+          'purchaseCost': double.tryParse(_purchaseCostController.text) ?? 0,
           'stock': currentStock,
           'unit': currentUnit,
           'shelfCode': _shelfCode,
@@ -308,11 +302,13 @@ class _AddNewProductState extends State<AddNewProduct> {
       _descriptionController.clear();
       _priceController.clear();
       _stockController.text = '0';
+      _purchaseCostController.text = '0';
 
       // Reset ALL dropdown selections
       _selectedType = null;
       _selectedCode = null;
       _shelfCode = null;
+      _selectedCompany = null;
 
       // Reset stock and unit to defaults
       currentStock = 0.0;
@@ -441,8 +437,8 @@ class _AddNewProductState extends State<AddNewProduct> {
                               (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Description is required';
-                                } else if (value.length < 10) {
-                                  return 'Minimum 10 characters required';
+                                } else if (value.length < 5) {
+                                  return 'Minimum 5 characters required';
                                 } else if (value.length > 100) {
                                   return 'Maximum 200 characters allowed';
                                 }
@@ -683,33 +679,3 @@ class _AddNewProductState extends State<AddNewProduct> {
     );
   }
 }
-
-/**
-
- ElevatedButton.icon(
-                              icon: const Icon(Icons.save),
-                              label: const Text('Save Product'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.deepPurple,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 40,
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                              ),
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Type: $_selectedType | Code: $_selectedCode',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              },
-                            ), */
