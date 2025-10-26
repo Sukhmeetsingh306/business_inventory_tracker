@@ -34,34 +34,43 @@ class _GstFieldsState extends State<GstFields> {
   }
 
   void _initializeValues() {
-    // Set initial values if provided
-    if (widget.initialCgst != null && widget.initialCgst! > 0) {
-      cgst = widget.initialCgst!;
-      _cgstController.text = cgst.toString();
-    }
-    if (widget.initialSgst != null && widget.initialSgst! > 0) {
-      sgst = widget.initialSgst!;
-      _sgstController.text = sgst.toString();
-    }
+    // Set initial values if provided or default to 0
+    cgst = widget.initialCgst ?? 0.0;
+    sgst = widget.initialSgst ?? 0.0;
+
+    _cgstController.text = cgst == 0.0
+        ? '0'
+        : widget.initialCgst?.toString() ?? cgst.toString();
+    _sgstController.text = sgst == 0.0
+        ? '0'
+        : widget.initialSgst?.toString() ?? sgst.toString();
 
     // Calculate initial GST after frame is built
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _calculateGST();
-      }
+      if (mounted) _calculateGST();
     });
   }
 
   void _calculateGST() {
-    cgst = double.tryParse(_cgstController.text) ?? 0.0;
-    sgst = double.tryParse(_sgstController.text) ?? 0.0;
+    // Parse text values (if empty, fallback to 0)
+    cgst =
+        double.tryParse(
+          _cgstController.text.isEmpty ? '0' : _cgstController.text,
+        ) ??
+        0.0;
+    sgst =
+        double.tryParse(
+          _sgstController.text.isEmpty ? '0' : _sgstController.text,
+        ) ??
+        0.0;
 
-    // Schedule setState for after current frame
+    // Schedule state update
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
           totalGST = cgst + sgst;
         });
+        // Notify parent widget
         widget.onGstChanged(cgst, sgst, totalGST);
       }
     });
@@ -72,6 +81,14 @@ class _GstFieldsState extends State<GstFields> {
     _cgstController.dispose();
     _sgstController.dispose();
     super.dispose();
+  }
+
+  // Autofill "0" if the user erases everything and moves focus away
+  void _onFieldFocusLost(TextEditingController controller) {
+    if (controller.text.trim().isEmpty) {
+      controller.text = '0';
+      _calculateGST();
+    }
   }
 
   @override
@@ -87,14 +104,24 @@ class _GstFieldsState extends State<GstFields> {
                 child: Column(
                   children: [
                     textFieldHighLight("CGST (%)"),
-                    textFormField(
-                      _cgstController,
-                      hintText: '9',
-                      prefixIcon: Image.asset('assets/icon/gst.png', scale: 19),
-                      (value) => value!.isEmpty ? "Enter CGST Value" : null,
-                      onChanged: (value) => _calculateGST(),
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
+                    Focus(
+                      onFocusChange: (hasFocus) {
+                        if (!hasFocus) {
+                          _onFieldFocusLost(_cgstController);
+                        }
+                      },
+                      child: textFormField(
+                        _cgstController,
+                        hintText: '0', // default visible hint
+                        prefixIcon: Image.asset(
+                          'assets/icon/gst.png',
+                          scale: 19,
+                        ),
+                        (value) => value!.isEmpty ? "Enter CGST Value" : null,
+                        onChanged: (value) => _calculateGST(),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                       ),
                     ),
                   ],
@@ -105,14 +132,24 @@ class _GstFieldsState extends State<GstFields> {
                 child: Column(
                   children: [
                     textFieldHighLight("SGST (%)"),
-                    textFormField(
-                      _sgstController,
-                      hintText: '9',
-                      prefixIcon: Image.asset('assets/icon/gst.png', scale: 19),
-                      (value) => value!.isEmpty ? "Enter SGST Value" : null,
-                      onChanged: (value) => _calculateGST(),
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
+                    Focus(
+                      onFocusChange: (hasFocus) {
+                        if (!hasFocus) {
+                          _onFieldFocusLost(_sgstController);
+                        }
+                      },
+                      child: textFormField(
+                        _sgstController,
+                        hintText: '0',
+                        prefixIcon: Image.asset(
+                          'assets/icon/gst.png',
+                          scale: 19,
+                        ),
+                        (value) => value!.isEmpty ? "Enter SGST Value" : null,
+                        onChanged: (value) => _calculateGST(),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                       ),
                     ),
                   ],
