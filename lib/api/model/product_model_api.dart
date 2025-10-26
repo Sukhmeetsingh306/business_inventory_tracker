@@ -13,12 +13,16 @@ class ProductModelApi {
   final double cgst;
   final double sgst;
   final double totalGst;
-  final double priceWithGst; // Final price with GST
+  final double priceWithGst;
+  final String companyName;
+  final double purchaseCost;
   final String? shelfCode;
   final double stock;
   final String unit; // 'pieces', 'kg', 'g', 'mg'
 
   ProductModelApi({
+    required this.companyName,
+    required this.purchaseCost,
     required this.id,
     required this.name,
     required this.description,
@@ -51,6 +55,8 @@ class ProductModelApi {
         shelfCode: json['shelfCode'],
         stock: (json['stock'] ?? 0).toDouble(),
         unit: json['unit'] ?? 'pieces',
+        companyName: json['companyName'] ?? '',
+        purchaseCost: (json['purchaseCost'] ?? 0).toDouble(),
       );
     } catch (e) {
       debugPrint('❌ Error parsing product: $e');
@@ -74,6 +80,8 @@ class ProductModelApi {
       'stock': stock,
       'unit': unit,
       'shelfCode': shelfCode,
+      'companyName': companyName,
+      'purchaseCost': purchaseCost,
     };
   }
 
