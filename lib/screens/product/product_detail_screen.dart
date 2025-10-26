@@ -322,7 +322,44 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildStockCard() {
-    final isLowStock = _product.stock < 10;
+    final bool isLowStock = _product.stock < 10;
+
+    // Helper to convert total stock in kg to kg, g, mg parts
+    int kgPart = 0, gPart = 0, mgPart = 0;
+    String formattedWeight = '';
+
+    if (_product.unit == 'kg' ||
+        _product.unit == 'g' ||
+        _product.unit == 'mg') {
+      double stockInKg = _product.stock;
+
+      // Convert based on unit
+      if (_product.unit == 'g') {
+        stockInKg = _product.stock / 1000;
+      } else if (_product.unit == 'mg') {
+        stockInKg = _product.stock / 1000000;
+      }
+      kgPart = stockInKg.floor();
+      double decimalPart = stockInKg - kgPart;
+      gPart = (decimalPart * 1000).floor();
+      mgPart = ((stockInKg - kgPart - gPart / 1000) * 1000000).round();
+
+      // Build display string skipping zero parts
+      List<String> parts = [];
+      if (kgPart > 0) {
+        parts.add('$kgPart kg');
+      }
+      if (gPart > 0) {
+        parts.add('$gPart g');
+      }
+      if (mgPart > 0) {
+        parts.add('$mgPart mg');
+      }
+      if (parts.isEmpty) {
+        parts.add('0 kg');
+      }
+      formattedWeight = parts.join(' ');
+    }
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -374,13 +411,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        googleInterText(
-                          '${_product.stock.toStringAsFixed(_product.stock % 1 == 0 ? 0 : 2)} ${_product.unit}',
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: isLowStock
-                              ? Colors.red.shade900
-                              : Colors.green.shade900,
+                        Visibility(
+                          visible: _product.unit == 'pieces',
+                          child: googleInterText(
+                            '${_product.stock.toStringAsFixed(_product.stock % 1 == 0 ? 0 : 2)} pieces',
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: isLowStock
+                                ? Colors.red.shade900
+                                : Colors.green.shade900,
+                          ),
+                        ),
+                        Visibility(
+                          visible:
+                              _product.unit == 'kg' ||
+                              _product.unit == 'g' ||
+                              _product.unit == 'mg',
+                          child: googleInterText(
+                            formattedWeight,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: isLowStock
+                                ? Colors.red.shade900
+                                : Colors.green.shade900,
+                          ),
                         ),
                       ],
                     ),
