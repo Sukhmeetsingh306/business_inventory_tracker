@@ -458,42 +458,58 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 });
                               },
                             ),
-                            DropDownButtonForm(
-                              selectedCode: _selectedType,
-                              productCodes: productTypes,
-                              name: 'Product Type',
-                              hintText: 'Select Product Type',
-                              onPressed: (value) async {
-                                if (value == 'create_new') {
-                                  final previousValue = _selectedType;
-                                  await _showCreateNewDialog(
-                                    'Product Type',
-                                    productTypes,
-                                  );
-                                  setState(() {
-                                    _selectedType = previousValue;
-                                  });
-                                } else {
-                                  setState(() {
-                                    _selectedType = value;
-                                  });
-                                }
-                              },
-                            ),
-                            sizedBoxH15(),
-                            textFieldHighLight('Purchase Cost (Per Piece)'),
-                            textFormField(
-                              _purchaseCostController,
-                              hintText: 'Eg: 4500',
-                              prefixIcon: Icon(
-                                Icons.currency_rupee_outlined,
-                                size: 22,
-                              ),
-                              keyboardType: TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
-                              (value) =>
-                                  value!.isEmpty ? 'Enter purchase cost' : null,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DropDownButtonForm(
+                                    selectedCode: _selectedCompany,
+                                    productCodes: companyNames,
+                                    name: 'Company Name',
+                                    hintText: 'Select Company Name',
+                                    onPressed: (value) async {
+                                      if (value == 'create_new') {
+                                        final previousValue = _selectedCompany;
+                                        await _showCreateNewDialog(
+                                          'Company Name',
+                                          companyNames,
+                                        );
+                                        setState(() {
+                                          _selectedCompany = previousValue;
+                                        });
+                                      } else {
+                                        setState(() {
+                                          _selectedCompany = value;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: DropDownButtonForm(
+                                    selectedCode: _selectedType,
+                                    productCodes: productTypes,
+                                    name: 'Product Category',
+                                    hintText: 'Select Category Type',
+                                    onPressed: (value) async {
+                                      if (value == 'create_new') {
+                                        final previousValue = _selectedType;
+                                        await _showCreateNewDialog(
+                                          'Product Type',
+                                          productTypes,
+                                        );
+                                        setState(() {
+                                          _selectedType = previousValue;
+                                        });
+                                      } else {
+                                        setState(() {
+                                          _selectedType = value;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
                             ),
                             sizedBoxH15(),
 
@@ -529,85 +545,81 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: Column(
-                                    children: [
-                                      textFieldHighLight('Price (Per Piece)'),
-                                      textFormField(
-                                        _priceController,
-                                        hintText: '6000',
-                                        prefixIcon: Icon(
-                                          Icons.currency_rupee_outlined,
-                                          size: 22,
-                                        ),
-                                        keyboardType:
-                                            TextInputType.numberWithOptions(
-                                              decimal: true,
-                                            ),
-                                        (value) => value!.isEmpty
-                                            ? 'Enter product price'
-                                            : null,
-                                        onChanged: (value) =>
-                                            _calculatePriceWithGST(),
-                                      ),
-                                    ],
+                                  child: DropDownButtonForm(
+                                    selectedCode: _shelfCode,
+                                    productCodes: shelfCode,
+                                    name: "Shelf Code",
+                                    hintText: "Location of Product",
+                                    onPressed: (value) async {
+                                      debugPrint(
+                                        'Shelf Code dropdown value selected: $value',
+                                      );
+                                      if (value == 'create_new') {
+                                        final previousValue = _shelfCode;
+                                        await _showCreateNewDialog(
+                                          'Shelf Code',
+                                          shelfCode,
+                                        );
+                                        setState(() {
+                                          _shelfCode = previousValue;
+                                        });
+                                        debugPrint(
+                                          'After create new dialog, _shelfCode: $_shelfCode',
+                                        );
+                                      } else {
+                                        setState(() {
+                                          _shelfCode = value;
+                                        });
+                                        debugPrint(
+                                          'Updated _shelfCode to: $_shelfCode',
+                                        );
+                                      }
+                                    },
                                   ),
                                 ),
                               ],
                             ),
-                            DropDownButtonForm(
-                              selectedCode: _selectedCompany,
-                              productCodes: companyNames,
-                              name: 'Company Name',
-                              hintText: 'Select Company Name',
-                              onPressed: (value) async {
-                                if (value == 'create_new') {
-                                  final previousValue = _selectedCompany;
-                                  await _showCreateNewDialog(
-                                    'Company Name',
-                                    companyNames,
-                                  );
-                                  setState(() {
-                                    _selectedCompany = previousValue;
-                                  });
-                                } else {
-                                  setState(() {
-                                    _selectedCompany = value;
-                                  });
-                                }
-                              },
+                            sizedBoxH15(),
+                            Column(
+                              children: [
+                                textFieldHighLight('Purchase Cost (Per Piece)'),
+                                textFormField(
+                                  _purchaseCostController,
+                                  hintText: 'Eg: 4500',
+                                  prefixIcon: Icon(
+                                    Icons.currency_rupee_outlined,
+                                    size: 22,
+                                  ),
+                                  keyboardType: TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  (value) => value!.isEmpty
+                                      ? 'Enter purchase cost'
+                                      : null,
+                                ),
+                              ],
                             ),
                             sizedBoxH15(),
-                            const SizedBox(height: 15),
-                            DropDownButtonForm(
-                              selectedCode: _shelfCode,
-                              productCodes: shelfCode,
-                              name: "Shelf Code",
-                              hintText: "Location of Product",
-                              onPressed: (value) async {
-                                debugPrint(
-                                  'Shelf Code dropdown value selected: $value',
-                                );
-                                if (value == 'create_new') {
-                                  final previousValue = _shelfCode;
-                                  await _showCreateNewDialog(
-                                    'Shelf Code',
-                                    shelfCode,
-                                  );
-                                  setState(() {
-                                    _shelfCode = previousValue;
-                                  });
-                                  debugPrint(
-                                    'After create new dialog, _shelfCode: $_shelfCode',
-                                  );
-                                } else {
-                                  setState(() {
-                                    _shelfCode = value;
-                                  });
-                                  debugPrint(
-                                    'Updated _shelfCode to: $_shelfCode',
-                                  );
-                                }
-                              },
+                            Column(
+                              children: [
+                                textFieldHighLight('Sale Price (Per Piece)'),
+                                textFormField(
+                                  _priceController,
+                                  hintText: '6000',
+                                  prefixIcon: Icon(
+                                    Icons.currency_rupee_outlined,
+                                    size: 22,
+                                  ),
+                                  keyboardType: TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  (value) => value!.isEmpty
+                                      ? 'Enter product price'
+                                      : null,
+                                  onChanged: (value) =>
+                                      _calculatePriceWithGST(),
+                                ),
+                              ],
                             ),
                             sizedBoxH15(),
                             GstFields(
