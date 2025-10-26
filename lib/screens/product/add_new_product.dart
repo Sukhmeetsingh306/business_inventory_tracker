@@ -46,6 +46,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   final TextEditingController newCodeController = TextEditingController();
   final userCodesController = UserCodesController(webUri: webUri);
   final ProductControllersApi _productControllerApi = ProductControllersApi();
+  final TextEditingController _purchaseCostController = TextEditingController();
 
   int descriptionCharCount = 0;
 
@@ -53,12 +54,14 @@ class _AddNewProductState extends State<AddNewProduct> {
   String? _selectedType;
   String? _selectedCode;
   String? _shelfCode;
+  String? _selectedCompany;
 
   bool _isAdding = false;
 
   List<String> productTypes = [];
   List<String> productCodes = [];
   List<String> shelfCode = [];
+  List<String> companyNames = [];
 
   double currentStock = 0;
   double cgst = 0.0;
@@ -85,6 +88,7 @@ class _AddNewProductState extends State<AddNewProduct> {
         productTypes = codes['productTypes'] ?? [];
         productCodes = codes['productCodes'] ?? [];
         shelfCode = codes['shelfCodes'] ?? [];
+        companyNames = codes['companyName'] ?? [];
       });
     } catch (e) {
       // handle error, show snackbar etc.
@@ -216,6 +220,9 @@ class _AddNewProductState extends State<AddNewProduct> {
               break;
             case 'Product Code':
               _selectedCode = newValue;
+              break;
+            case 'Company Name':
+              _selectedCompany = newValue;
               break;
           }
         });
@@ -474,6 +481,22 @@ class _AddNewProductState extends State<AddNewProduct> {
                               },
                             ),
                             sizedBoxH15(),
+                            textFieldHighLight('Purchase Cost (Per Piece)'),
+                            textFormField(
+                              _purchaseCostController,
+                              hintText: 'Eg: 4500',
+                              prefixIcon: Icon(
+                                Icons.currency_rupee_outlined,
+                                size: 22,
+                              ),
+                              keyboardType: TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              (value) =>
+                                  value!.isEmpty ? 'Enter purchase cost' : null,
+                            ),
+                            sizedBoxH15(),
+
                             Row(
                               children: [
                                 Expanded(
@@ -531,6 +554,29 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 ),
                               ],
                             ),
+                            DropDownButtonForm(
+                              selectedCode: _selectedCompany,
+                              productCodes: companyNames,
+                              name: 'Company Name',
+                              hintText: 'Select Company Name',
+                              onPressed: (value) async {
+                                if (value == 'create_new') {
+                                  final previousValue = _selectedCompany;
+                                  await _showCreateNewDialog(
+                                    'Company Name',
+                                    companyNames,
+                                  );
+                                  setState(() {
+                                    _selectedCompany = previousValue;
+                                  });
+                                } else {
+                                  setState(() {
+                                    _selectedCompany = value;
+                                  });
+                                }
+                              },
+                            ),
+                            sizedBoxH15(),
                             const SizedBox(height: 15),
                             DropDownButtonForm(
                               selectedCode: _shelfCode,
