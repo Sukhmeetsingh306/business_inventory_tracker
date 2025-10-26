@@ -13,34 +13,44 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
       type,
       code,
       price,
+      productName,
+      productDescription,
+      productType,
+      productCode,
+      productPrice,
+      companyName,
+      purchaseCost,
+      productSelfCode,
+      productStock,
       cgst,
       sgst,
       totalGst,
       priceWithGst,
-      shelfCode,
-      stock,
       unit,
     } = req.body;
 
     const userId = req.user.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
-    const newProduct = new Product({
-      name,
-      description,
-      type,
-      code,
-      price,
+    const normalizedProduct = {
+      name: name || productName,
+      description: description || productDescription,
+      type: type || productType,
+      code: code || productCode,
+      price: price || productPrice,
+      companyName,
+      purchaseCost,
       cgst: cgst || 0,
       sgst: sgst || 0,
       totalGst: totalGst || 0,
-      priceWithGst: priceWithGst || price,
-      shelfCode,
-      stock,
+      priceWithGst: priceWithGst || price || productPrice,
+      shelfCode: req.body.shelfCode || productSelfCode,
+      stock: req.body.stock || productStock || 0,
       unit: unit || "pieces",
-      createdBy: userId,
-    });
+      createdBy: req.user.id,
+    };
 
+    const newProduct = new Product(normalizedProduct);
     const saved = await newProduct.save();
     res
       .status(201)
@@ -60,8 +70,8 @@ productRouter.get("/", authMiddleware, async (req, res) => {
       createdAt: -1,
     });
 
-    console.log(`✅ Found ${products.length} products`);
-    console.log("Products:", JSON.stringify(products, null, 2));
+    // console.log(`✅ Found ${products.length} products`);
+    // console.log("Products:", JSON.stringify(products, null, 2));
 
     res.json(products);
   } catch (err) {
@@ -84,19 +94,25 @@ productRouter.put("/:id", authMiddleware, async (req, res) => {
       return res.status(404).json({ message: "Product not found" });
     }
 
-    // Update fields
     const {
       name,
       description,
       type,
       code,
       price,
+      productName,
+      productDescription,
+      productType,
+      productCode,
+      productPrice,
+      companyName,
+      purchaseCost,
+      productSelfCode,
+      productStock,
       cgst,
       sgst,
       totalGst,
       priceWithGst,
-      shelfCode,
-      stock,
       unit,
     } = req.body;
 
@@ -112,6 +128,8 @@ productRouter.put("/:id", authMiddleware, async (req, res) => {
     if (shelfCode !== undefined) product.shelfCode = shelfCode;
     if (stock !== undefined) product.stock = stock;
     if (unit) product.unit = unit;
+    if (companyName) product.companyName = companyName;
+    if (purchaseCost !== undefined) product.purchaseCost = purchaseCost;
 
     const updatedProduct = await product.save();
 
