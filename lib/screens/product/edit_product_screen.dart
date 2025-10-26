@@ -38,6 +38,13 @@ class _EditProductScreenState extends State<EditProductScreen> {
   late TextEditingController _descriptionController;
   late TextEditingController _priceController;
   late TextEditingController _stockController;
+  final TextEditingController _kgController = TextEditingController(text: '0');
+  final TextEditingController _gController = TextEditingController(text: '0');
+  final TextEditingController _mgController = TextEditingController(text: '0');
+
+  int kg = 0;
+  int g = 0;
+  int mg = 0;
 
   // State variables
   String? _selectedType;
@@ -98,6 +105,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _descriptionController.dispose();
     _priceController.dispose();
     _stockController.dispose();
+    _kgController.dispose();
+    _gController.dispose();
+    _mgController.dispose();
     super.dispose();
   }
 
@@ -155,6 +165,23 @@ class _EditProductScreenState extends State<EditProductScreen> {
         }
       }
     }
+  }
+
+  void _updateTotalWeight() {
+    kg = int.tryParse(_kgController.text) ?? 0;
+    g = int.tryParse(_gController.text) ?? 0;
+    mg = int.tryParse(_mgController.text) ?? 0;
+
+    double totalKg = kg + (g / 1000) + (mg / 1000000);
+
+    setState(() {
+      currentStock = totalKg;
+      currentUnit = 'kg'; // force unit as weight now
+    });
+  }
+
+  String _formatTotalWeight() {
+    return (kg + (g / 1000) + (mg / 1000000)).toStringAsFixed(6);
   }
 
   void _incrementStock() {
@@ -362,96 +389,182 @@ class _EditProductScreenState extends State<EditProductScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Row(
-                                    children: [
-                                      // Decrement Button
-                                      IconButton(
-                                        onPressed: _decrementStock,
-                                        icon: const Icon(
-                                          Icons.remove_circle_outline,
-                                        ),
-                                        color: Colors.red.shade700,
-                                        iconSize: 28,
-                                      ),
 
-                                      // Editable Stock Field (Connected to Controller)
-                                      Expanded(
-                                        child: TextFormField(
-                                          controller: _stockController,
+                            // Show UI based on currentUnit
+                            if (currentUnit == 'pieces')
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        // Decrement Button
+                                        IconButton(
+                                          onPressed: _decrementStock,
+                                          icon: const Icon(
+                                            Icons.remove_circle_outline,
+                                          ),
+                                          color: Colors.red.shade700,
+                                          iconSize: 28,
+                                        ),
+
+                                        // Editable Stock Field (Connected to Controller)
+                                        Expanded(
+                                          child: TextFormField(
+                                            controller: _stockController,
+                                            keyboardType:
+                                                const TextInputType.numberWithOptions(
+                                                  decimal: true,
+                                                ),
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                            decoration: const InputDecoration(
+                                              isDense: true,
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                    vertical: 8,
+                                                  ),
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              disabledBorder: InputBorder.none,
+                                            ),
+                                            onChanged: (value) {
+                                              final input =
+                                                  double.tryParse(value) ?? 0.0;
+                                              setState(() {
+                                                currentStock = input;
+                                              });
+                                            },
+                                          ),
+                                        ),
+
+                                        // Increment Button
+                                        IconButton(
+                                          onPressed: _incrementStock,
+                                          icon: const Icon(
+                                            Icons.add_circle_outline,
+                                          ),
+                                          color: Colors.green.shade700,
+                                          iconSize: 28,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+
+                                  // Display unit beside it
+                                  Text(
+                                    currentUnit,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      color: Colors.grey.shade700,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              // Weight input UI: Separate kg, g, mg fields WITHOUT increment/decrement buttons
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        textFieldHighLight("kg"),
+                                        textFormField(
+                                          _kgController,
+                                          hintText: '0',
+                                          prefixIcon: const Icon(
+                                            Icons.scale,
+                                            size: 22,
+                                          ),
+                                          (value) => null,
+                                          onChanged: (value) =>
+                                              _updateTotalWeight(),
                                           keyboardType:
                                               const TextInputType.numberWithOptions(
-                                                decimal: true,
+                                                decimal: false,
                                               ),
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          decoration: const InputDecoration(
-                                            isDense: true,
-                                            contentPadding:
-                                                EdgeInsets.symmetric(
-                                                  vertical: 8,
-                                                ),
-                                            border: InputBorder.none,
-                                            enabledBorder: InputBorder.none,
-                                            focusedBorder: InputBorder.none,
-                                            disabledBorder: InputBorder.none,
-                                          ),
-                                          onChanged: (value) {
-                                            final input =
-                                                double.tryParse(value) ?? 0.0;
-                                            setState(() {
-                                              currentStock = input;
-                                            });
-                                          },
                                         ),
-                                      ),
-
-                                      // Increment Button
-                                      IconButton(
-                                        onPressed: _incrementStock,
-                                        icon: const Icon(
-                                          Icons.add_circle_outline,
-                                        ),
-                                        color: Colors.green.shade700,
-                                        iconSize: 28,
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 10),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        textFieldHighLight("g"),
+                                        textFormField(
+                                          _gController,
+                                          hintText: '0',
+                                          prefixIcon: const Icon(
+                                            Icons.balance,
+                                            size: 22,
+                                          ),
+                                          (value) => null,
+                                          onChanged: (value) =>
+                                              _updateTotalWeight(),
+                                          keyboardType:
+                                              const TextInputType.numberWithOptions(
+                                                decimal: false,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        textFieldHighLight("mg"),
+                                        textFormField(
+                                          _mgController,
+                                          hintText: '0',
+                                          prefixIcon: const Icon(
+                                            Icons.monitor_weight_outlined,
+                                            size: 22,
+                                          ),
+                                          (value) => null,
+                                          onChanged: (value) =>
+                                              _updateTotalWeight(),
+                                          keyboardType:
+                                              const TextInputType.numberWithOptions(
+                                                decimal: false,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
 
-                                // Display unit beside it
-                                Text(
-                                  currentUnit,
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Colors.grey.shade700,
+                            const SizedBox(height: 12),
+
+                            // Total weight display for weight,
+                            if (currentUnit != 'pieces')
+                              Center(
+                                child: Text(
+                                  "Total Weight: ${_formatTotalWeight()} kg",
+                                  style: const TextStyle(
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
                           ],
                         ),
-                      ),
-
-                      // Unit selector
-                      textFieldHighLight('Unit Type'),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          _buildUnitChip('pieces'),
-                          _buildUnitChip('kg'),
-                          _buildUnitChip('g'),
-                          _buildUnitChip('mg'),
-                        ],
                       ),
                     ],
                   ),
