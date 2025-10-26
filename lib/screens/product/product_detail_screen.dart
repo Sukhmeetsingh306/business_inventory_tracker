@@ -529,7 +529,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                 ),
                 Text(
-                  '₹${(totalStockPrice * _product.cgst).toStringAsFixed(2)}',
+                  '₹${(totalStockPrice * _product.cgst / 100).toStringAsFixed(2)}',
                   style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
                 ),
               ],
@@ -544,7 +544,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                 ),
                 Text(
-                  '₹${(totalStockPrice * _product.sgst).toStringAsFixed(2)}',
+                  '₹${(totalStockPrice * _product.sgst / 100).toStringAsFixed(2)}',
                   style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
                 ),
               ],
@@ -568,7 +568,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                   googleInterText(
-                    '₹${(totalStockPrice + (totalStockPrice * _product.cgst) + (totalStockPrice * _product.sgst)).toStringAsFixed(2)}',
+                    '₹${(totalStockPrice + (totalStockPrice * _product.cgst / 100) + (totalStockPrice * _product.sgst / 100)).toStringAsFixed(2)}',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: ColorTheme.color.warehouseBackgroundColor,
