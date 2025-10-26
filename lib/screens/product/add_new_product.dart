@@ -582,13 +582,13 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 setState(() {
                                   currentStock = val;
                                 });
-                                debugPrint('Stock updated: $currentStock');
+                                // debugPrint('Stock updated: $currentStock');
                               },
                               onUnitChanged: (unit) {
                                 setState(() {
                                   currentUnit = unit;
                                 });
-                                debugPrint('Unit updated: $currentUnit');
+                                // debugPrint('Unit updated: $currentUnit');
                               },
                             ),
                             const SizedBox(height: 25),

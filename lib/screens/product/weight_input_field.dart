@@ -24,8 +24,6 @@ class _WeightInputFieldState extends State<WeightInputField> {
   @override
   void initState() {
     super.initState();
-
-    // Default all fields to 0
     _kgController.text = '0';
     _gController.text = '0';
     _mgController.text = '0';
@@ -39,22 +37,24 @@ class _WeightInputFieldState extends State<WeightInputField> {
     super.dispose();
   }
 
-  // Calculate total weight in kilograms
   void _updateWeight() {
     double kg = double.tryParse(_kgController.text) ?? 0.0;
     double g = double.tryParse(_gController.text) ?? 0.0;
     double mg = double.tryParse(_mgController.text) ?? 0.0;
-
-    // Convert to total kg (1 kg = 1000 g = 1,000,000 mg)
     double totalWeightInKg = kg + (g / 1000) + (mg / 1000000);
 
     widget.onWeightChanged(totalWeightInKg);
-    widget.onUnitChanged('kg'); // Always report in kg for consistency
+    widget.onUnitChanged('kg');
   }
 
-  // Reset to 0 if user clears the field
+  void _handleFocusGained(TextEditingController controller) {
+    if (controller.text.trim() == '0') {
+      controller.clear();
+    }
+  }
+
   void _handleFocusLost(TextEditingController controller) {
-    if (controller.text.isEmpty) {
+    if (controller.text.trim().isEmpty) {
       controller.text = '0';
       _updateWeight();
     }
@@ -72,10 +72,14 @@ class _WeightInputFieldState extends State<WeightInputField> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textFieldHighLight("kg"),
+                  textFieldHighLight("Kilograms (kg)"),
                   Focus(
                     onFocusChange: (hasFocus) {
-                      if (!hasFocus) _handleFocusLost(_kgController);
+                      if (hasFocus) {
+                        _handleFocusGained(_kgController);
+                      } else {
+                        _handleFocusLost(_kgController);
+                      }
                     },
                     child: textFormField(
                       _kgController,
@@ -96,10 +100,14 @@ class _WeightInputFieldState extends State<WeightInputField> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textFieldHighLight("g"),
+                  textFieldHighLight("Grams (g)"),
                   Focus(
                     onFocusChange: (hasFocus) {
-                      if (!hasFocus) _handleFocusLost(_gController);
+                      if (hasFocus) {
+                        _handleFocusGained(_gController);
+                      } else {
+                        _handleFocusLost(_gController);
+                      }
                     },
                     child: textFormField(
                       _gController,
@@ -120,10 +128,14 @@ class _WeightInputFieldState extends State<WeightInputField> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textFieldHighLight("mg"),
+                  textFieldHighLight("Milligrams (mg)"),
                   Focus(
                     onFocusChange: (hasFocus) {
-                      if (!hasFocus) _handleFocusLost(_mgController);
+                      if (hasFocus) {
+                        _handleFocusGained(_mgController);
+                      } else {
+                        _handleFocusLost(_mgController);
+                      }
                     },
                     child: textFormField(
                       _mgController,
@@ -155,12 +167,10 @@ class _WeightInputFieldState extends State<WeightInputField> {
     );
   }
 
-  // Display readable total based on value (e.g., "10.005 kg")
   String _formatTotalWeight() {
     double kg = double.tryParse(_kgController.text) ?? 0.0;
     double g = double.tryParse(_gController.text) ?? 0.0;
     double mg = double.tryParse(_mgController.text) ?? 0.0;
-
     double totalKg = kg + (g / 1000) + (mg / 1000000);
     return "${totalKg.toStringAsFixed(6)} kg";
   }
