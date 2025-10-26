@@ -83,7 +83,12 @@ class _GstFieldsState extends State<GstFields> {
     super.dispose();
   }
 
-  // Autofill "0" if the user erases everything and moves focus away
+  void _onFieldFocusGained(TextEditingController controller) {
+    if (controller.text.trim() == '0') {
+      controller.clear();
+    }
+  }
+
   void _onFieldFocusLost(TextEditingController controller) {
     if (controller.text.trim().isEmpty) {
       controller.text = '0';
@@ -106,13 +111,15 @@ class _GstFieldsState extends State<GstFields> {
                     textFieldHighLight("CGST (%)"),
                     Focus(
                       onFocusChange: (hasFocus) {
-                        if (!hasFocus) {
+                        if (hasFocus) {
+                          _onFieldFocusGained(_cgstController);
+                        } else {
                           _onFieldFocusLost(_cgstController);
                         }
                       },
                       child: textFormField(
                         _cgstController,
-                        hintText: '0', // default visible hint
+                        hintText: '0',
                         prefixIcon: Image.asset(
                           'assets/icon/gst.png',
                           scale: 19,
@@ -134,7 +141,9 @@ class _GstFieldsState extends State<GstFields> {
                     textFieldHighLight("SGST (%)"),
                     Focus(
                       onFocusChange: (hasFocus) {
-                        if (!hasFocus) {
+                        if (hasFocus) {
+                          _onFieldFocusGained(_sgstController);
+                        } else {
                           _onFieldFocusLost(_sgstController);
                         }
                       },
