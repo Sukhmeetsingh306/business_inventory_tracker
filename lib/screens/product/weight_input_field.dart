@@ -72,7 +72,10 @@ class _WeightInputFieldState extends State<WeightInputField> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textFieldHighLight(" kg"),
+                  Padding(
+                    padding: const EdgeInsets.all(2.0),
+                    child: textFieldHighLight(" kg"),
+                  ),
                   Focus(
                     onFocusChange: (hasFocus) {
                       if (hasFocus) {
@@ -100,7 +103,10 @@ class _WeightInputFieldState extends State<WeightInputField> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textFieldHighLight(" g"),
+                  Padding(
+                    padding: const EdgeInsets.all(2.0),
+                    child: textFieldHighLight("g"),
+                  ),
                   Focus(
                     onFocusChange: (hasFocus) {
                       if (hasFocus) {
@@ -128,7 +134,10 @@ class _WeightInputFieldState extends State<WeightInputField> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textFieldHighLight(" mg"),
+                  Padding(
+                    padding: const EdgeInsets.all(2.0),
+                    child: textFieldHighLight(" mg"),
+                  ),
                   Focus(
                     onFocusChange: (hasFocus) {
                       if (hasFocus) {
