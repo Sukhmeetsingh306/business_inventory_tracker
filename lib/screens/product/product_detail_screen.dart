@@ -114,6 +114,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     double totalStockPrice = (_product.price * currentStock);
     double totalCgstAmount = totalStockPrice * (cgst / 100);
     double totalSgstAmount = totalStockPrice * (sgst / 100);
+    double purchaseCost = _product.purchaseCost;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
@@ -165,6 +166,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               totalCgstAmount,
               totalSgstAmount,
             ),
+            _purchasePrice(purchaseCost),
             _buildAdditionalInfoCard(),
           ],
         ),
@@ -262,6 +264,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               _product.description,
               Icons.description,
             ),
+            const Divider(height: 24),
+            _buildDetailRow(
+              'Company Name',
+              _product.companyName,
+              Icons.apartment_sharp,
+            ),
             if (_product.shelfCode != null &&
                 _product.shelfCode!.isNotEmpty) ...[
               const Divider(height: 24),
@@ -271,6 +279,54 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 Icons.location_on,
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _purchasePrice(double purchaseCost) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            googleInterText(
+              'Purchase Information',
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.currency_rupee,
+                      size: 20,
+                      color: Colors.grey.shade600,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Purchase (Per Unit)',
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+                googleInterText(
+                  '₹${_product.purchaseCost.toStringAsFixed(2)}',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ],
+            ),
           ],
         ),
       ),
