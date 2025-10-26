@@ -124,102 +124,108 @@ class _AddNewProductState extends State<AddNewProduct> {
   ) async {
     final TextEditingController controller = TextEditingController();
 
+    // Wait for dialog to complete
     final newValue = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: googleInterText('New $category'),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: 'New $category name',
-            border: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            alignLabelWithHint: true,
+      barrierDismissible: false, // prevent accidental tap dismissal
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-        actions: [
-          Column(
-            children: [
-              AppTextButton(
-                buttonText: 'Cancel',
-                onPressed: () {
-                  Navigator.pop(context, null);
-                },
+          title: googleInterText('New $category'),
+          content: TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              labelText: 'New $category name',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10.0),
               ),
-              const SizedBox(height: 5),
-              AppTextButton(
-                buttonText: 'Add',
-                onPressed: () async {
-                  final newValue = controller.text.trim();
-                  if (newValue.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Please enter a value')),
+              enabledBorder: OutlineInputBorder(
+                borderSide: const BorderSide(color: Colors.grey),
+                borderRadius: BorderRadius.circular(10.0),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderSide: const BorderSide(color: Colors.grey),
+                borderRadius: BorderRadius.circular(10.0),
+              ),
+            ),
+          ),
+          actions: [
+            Column(
+              children: [
+                AppTextButton(
+                  buttonText: 'Cancel',
+                  onPressed: () {
+                    Navigator.pop(context, null);
+                  },
+                ),
+                const SizedBox(height: 5),
+                AppTextButton(
+                  buttonText: 'Add',
+                  onPressed: () async {
+                    final typedValue = controller.text.trim();
+
+                    if (typedValue.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Please enter a value')),
+                      );
+                      return;
+                    }
+
+                    bool success = await userCodesController.addNewCode(
+                      context: context,
+                      category: category == 'Product Type'
+                          ? 'productTypes'
+                          : category == 'Product Code'
+                          ? 'productCodes'
+                          : 'shelfCodes',
+                      value: typedValue,
                     );
-                    return;
-                  }
 
-                  bool success = await userCodesController.addNewCode(
-                    context: context,
-                    category: category == 'Product Type'
-                        ? 'productTypes'
-                        : category == 'Product Code'
-                        ? 'productCodes'
-                        : 'shelfCodes',
-                    value: newValue,
-                  );
+                    debugPrint(
+                      'Add code result for $category (${success ? "Success" : "Fail"})',
+                    );
 
-                  if (success) {
-                    debugPrint('Successfully added new $category: $newValue');
-                    // Return the new value to update the dropdown
                     if (context.mounted) {
-                      Navigator.pop(context, newValue);
+                      Navigator.pop(context, success ? typedValue : null);
                     }
-                  } else {
-                    debugPrint('Failed to add new $category');
-                    if (context.mounted) {
-                      Navigator.pop(context, null);
-                    }
-                  }
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
+                  },
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
 
+    // Safe cleanup AFTER the dialog fully completes
     if (newValue != null && newValue.isNotEmpty) {
       if (mounted) {
         setState(() {
           if (!targetList.contains(newValue)) {
             targetList.add(newValue);
           }
-          if (category == 'Shelf Code') {
-            _shelfCode = newValue;
-            debugPrint('Set _shelfCode to: $_shelfCode');
-          } else if (category == 'Product Type') {
-            _selectedType = newValue;
-            debugPrint('Set _selectedType to: $_selectedType');
-          } else if (category == 'Product Code') {
-            _selectedCode = newValue;
-            debugPrint('Set _selectedCode to: $_selectedCode');
+
+          switch (category) {
+            case 'Shelf Code':
+              _shelfCode = newValue;
+              break;
+            case 'Product Type':
+              _selectedType = newValue;
+              break;
+            case 'Product Code':
+              _selectedCode = newValue;
+              break;
           }
         });
       }
     }
 
-    controller.dispose();
+    // ✅ Dispose after the dialog is fully closed and no one uses it anymore
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.dispose();
+    });
   }
 
   void _saveProduct() async {
