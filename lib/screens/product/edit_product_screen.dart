@@ -83,14 +83,31 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _nameController = TextEditingController(text: product.name);
     _descriptionController = TextEditingController(text: product.description);
     _priceController = TextEditingController(text: product.price.toString());
-    _stockController = TextEditingController(text: product.stock.toString());
+    _stockController = TextEditingController();
 
+    // Set unit and stock taken from DB
     _selectedType = product.type;
     _selectedCode = product.code;
     _shelfCode = product.shelfCode;
 
-    currentStock = product.stock;
     currentUnit = product.unit;
+    currentStock = product.stock;
+
+    // For pieces, set text of _stockController directly to currentStock
+    if (currentUnit == 'pieces') {
+      _stockController.text = currentStock.toStringAsFixed(
+        currentStock % 1 == 0 ? 0 : 2,
+      );
+    } else {
+      // For weight units, parse currentStock to kg, g, mg parts and set controllers accordingly
+      int kg = currentStock.floor();
+      int g = ((currentStock - kg) * 1000).floor();
+      int mg = (((currentStock - kg) * 1000000) - (g * 1000)).round();
+
+      _kgController.text = kg.toString();
+      _gController.text = g.toString();
+      _mgController.text = mg.toString();
+    }
 
     cgst = product.cgst;
     sgst = product.sgst;
