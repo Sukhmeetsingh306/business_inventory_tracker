@@ -180,14 +180,17 @@ class ProductControllersApi {
     required double priceWithGst,
     String? productSelfCode,
     required double productStock,
+    required double purchaseCost, // NEW
+    required String companyName, // NEW
     required String unit,
+    required String webUri,
   }) async {
     try {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
       debugPrint('Updating product ID: $productId');
-      //debugPrint('New stock: $productStock $unit');
+      // debugPrint('New stock: $productStock $unit');
 
       if (token == null) throw Exception('User not authenticated');
 
@@ -204,6 +207,8 @@ class ProductControllersApi {
         'stock': productStock,
         'unit': unit,
         if (productSelfCode != null) 'shelfCode': productSelfCode,
+        'purchaseCost': purchaseCost, // NEW FIELD
+        'companyName': companyName, // NEW FIELD
       };
 
       final response = await http
