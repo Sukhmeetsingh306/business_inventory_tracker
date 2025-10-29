@@ -100,36 +100,44 @@ productRouter.put("/:id", authMiddleware, async (req, res) => {
       type,
       code,
       price,
+      cgst,
+      sgst,
+      totalGst,
+      priceWithGst,
+      shelfCode,
+      stock,
+      unit,
+      companyName,
+      purchaseCost,
       productName,
       productDescription,
       productType,
       productCode,
       productPrice,
-      companyName,
-      purchaseCost,
       productSelfCode,
       productStock,
-      cgst,
-      sgst,
-      totalGst,
-      priceWithGst,
-      unit,
     } = req.body;
 
-    if (name) product.name = name;
-    if (description) product.description = description;
-    if (type) product.type = type;
-    if (code) product.code = code;
-    if (price !== undefined) product.price = price;
-    if (cgst !== undefined) product.cgst = cgst;
-    if (sgst !== undefined) product.sgst = sgst;
-    if (totalGst !== undefined) product.totalGst = totalGst;
-    if (priceWithGst !== undefined) product.priceWithGst = priceWithGst;
-    if (shelfCode !== undefined) product.shelfCode = shelfCode;
-    if (stock !== undefined) product.stock = stock;
-    if (unit) product.unit = unit;
-    if (companyName) product.companyName = companyName;
-    if (purchaseCost !== undefined) product.purchaseCost = purchaseCost;
+    // Normalize the fields
+    product.name = name || productName || product.name;
+    product.description =
+      description || productDescription || product.description;
+    product.type = type || productType || product.type;
+    product.code = code || productCode || product.code;
+    product.price =
+      (price !== undefined ? price : productPrice) || product.price;
+    product.cgst = cgst !== undefined ? cgst : product.cgst;
+    product.sgst = sgst !== undefined ? sgst : product.sgst;
+    product.totalGst = totalGst !== undefined ? totalGst : product.totalGst;
+    product.priceWithGst =
+      priceWithGst !== undefined ? priceWithGst : product.priceWithGst;
+    product.shelfCode = shelfCode || productSelfCode || product.shelfCode;
+    product.stock =
+      (stock !== undefined ? stock : productStock) || product.stock;
+    product.unit = unit || product.unit;
+    product.companyName = companyName || product.companyName;
+    product.purchaseCost =
+      purchaseCost !== undefined ? purchaseCost : product.purchaseCost;
 
     const updatedProduct = await product.save();
 
