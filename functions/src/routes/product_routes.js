@@ -13,34 +13,44 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
       type,
       code,
       price,
+      productName,
+      productDescription,
+      productType,
+      productCode,
+      productPrice,
+      companyName,
+      purchaseCost,
+      productSelfCode,
+      productStock,
       cgst,
       sgst,
       totalGst,
       priceWithGst,
-      shelfCode,
-      stock,
       unit,
     } = req.body;
 
     const userId = req.user.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
-    const newProduct = new Product({
-      name,
-      description,
-      type,
-      code,
-      price,
+    const normalizedProduct = {
+      name: name || productName,
+      description: description || productDescription,
+      type: type || productType,
+      code: code || productCode,
+      price: price || productPrice,
+      companyName,
+      purchaseCost,
       cgst: cgst || 0,
       sgst: sgst || 0,
       totalGst: totalGst || 0,
-      priceWithGst: priceWithGst || price,
-      shelfCode,
-      stock,
+      priceWithGst: priceWithGst || price || productPrice,
+      shelfCode: req.body.shelfCode || productSelfCode,
+      stock: req.body.stock || productStock || 0,
       unit: unit || "pieces",
-      createdBy: userId,
-    });
+      createdBy: req.user.id,
+    };
 
+    const newProduct = new Product(normalizedProduct);
     const saved = await newProduct.save();
     res
       .status(201)
@@ -60,8 +70,8 @@ productRouter.get("/", authMiddleware, async (req, res) => {
       createdAt: -1,
     });
 
-    console.log(`✅ Found ${products.length} products`);
-    console.log("Products:", JSON.stringify(products, null, 2));
+    // console.log(`✅ Found ${products.length} products`);
+    // console.log("Products:", JSON.stringify(products, null, 2));
 
     res.json(products);
   } catch (err) {
@@ -84,7 +94,6 @@ productRouter.put("/:id", authMiddleware, async (req, res) => {
       return res.status(404).json({ message: "Product not found" });
     }
 
-    // Update fields
     const {
       name,
       description,
@@ -98,20 +107,37 @@ productRouter.put("/:id", authMiddleware, async (req, res) => {
       shelfCode,
       stock,
       unit,
+      companyName,
+      purchaseCost,
+      productName,
+      productDescription,
+      productType,
+      productCode,
+      productPrice,
+      productSelfCode,
+      productStock,
     } = req.body;
 
-    if (name) product.name = name;
-    if (description) product.description = description;
-    if (type) product.type = type;
-    if (code) product.code = code;
-    if (price !== undefined) product.price = price;
-    if (cgst !== undefined) product.cgst = cgst;
-    if (sgst !== undefined) product.sgst = sgst;
-    if (totalGst !== undefined) product.totalGst = totalGst;
-    if (priceWithGst !== undefined) product.priceWithGst = priceWithGst;
-    if (shelfCode !== undefined) product.shelfCode = shelfCode;
-    if (stock !== undefined) product.stock = stock;
-    if (unit) product.unit = unit;
+    // Normalize the fields
+    product.name = name || productName || product.name;
+    product.description =
+      description || productDescription || product.description;
+    product.type = type || productType || product.type;
+    product.code = code || productCode || product.code;
+    product.price =
+      (price !== undefined ? price : productPrice) || product.price;
+    product.cgst = cgst !== undefined ? cgst : product.cgst;
+    product.sgst = sgst !== undefined ? sgst : product.sgst;
+    product.totalGst = totalGst !== undefined ? totalGst : product.totalGst;
+    product.priceWithGst =
+      priceWithGst !== undefined ? priceWithGst : product.priceWithGst;
+    product.shelfCode = shelfCode || productSelfCode || product.shelfCode;
+    product.stock =
+      (stock !== undefined ? stock : productStock) || product.stock;
+    product.unit = unit || product.unit;
+    product.companyName = companyName || product.companyName;
+    product.purchaseCost =
+      purchaseCost !== undefined ? purchaseCost : product.purchaseCost;
 
     const updatedProduct = await product.save();
 

@@ -46,6 +46,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   final TextEditingController newCodeController = TextEditingController();
   final userCodesController = UserCodesController(webUri: webUri);
   final ProductControllersApi _productControllerApi = ProductControllersApi();
+  final TextEditingController _purchaseCostController = TextEditingController();
 
   int descriptionCharCount = 0;
 
@@ -53,12 +54,14 @@ class _AddNewProductState extends State<AddNewProduct> {
   String? _selectedType;
   String? _selectedCode;
   String? _shelfCode;
+  String? _selectedCompany;
 
   bool _isAdding = false;
 
   List<String> productTypes = [];
   List<String> productCodes = [];
   List<String> shelfCode = [];
+  List<String> companyNames = [];
 
   double currentStock = 0;
   double cgst = 0.0;
@@ -85,6 +88,7 @@ class _AddNewProductState extends State<AddNewProduct> {
         productTypes = codes['productTypes'] ?? [];
         productCodes = codes['productCodes'] ?? [];
         shelfCode = codes['shelfCodes'] ?? [];
+        companyNames = codes['companyNames'] ?? [];
       });
     } catch (e) {
       // handle error, show snackbar etc.
@@ -124,102 +128,101 @@ class _AddNewProductState extends State<AddNewProduct> {
   ) async {
     final TextEditingController controller = TextEditingController();
 
-    final newValue = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: googleInterText('New $category'),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: 'New $category name',
-            border: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
+    try {
+      final newValue = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            alignLabelWithHint: true,
-          ),
-        ),
-        actions: [
-          Column(
-            children: [
-              AppTextButton(
-                buttonText: 'Cancel',
-                onPressed: () {
-                  Navigator.pop(context, null);
-                },
+            title: googleInterText('New $category'),
+            content: TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                labelText: 'New $category name',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10.0),
+                ),
               ),
-              const SizedBox(height: 5),
-              AppTextButton(
-                buttonText: 'Add',
-                onPressed: () async {
-                  final newValue = controller.text.trim();
-                  if (newValue.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Please enter a value')),
-                    );
-                    return;
-                  }
-
-                  bool success = await userCodesController.addNewCode(
-                    context: context,
-                    category: category == 'Product Type'
-                        ? 'productTypes'
-                        : category == 'Product Code'
-                        ? 'productCodes'
-                        : 'shelfCodes',
-                    value: newValue,
-                  );
-
-                  if (success) {
-                    debugPrint('Successfully added new $category: $newValue');
-                    // Return the new value to update the dropdown
-                    if (context.mounted) {
-                      Navigator.pop(context, newValue);
-                    }
-                  } else {
-                    debugPrint('Failed to add new $category');
-                    if (context.mounted) {
+            ),
+            actions: [
+              Column(
+                children: [
+                  AppTextButton(
+                    buttonText: 'Cancel',
+                    onPressed: () {
                       Navigator.pop(context, null);
-                    }
-                  }
-                },
+                    },
+                  ),
+                  const SizedBox(height: 5),
+                  AppTextButton(
+                    buttonText: 'Add',
+                    onPressed: () async {
+                      final typedValue = controller.text.trim();
+                      if (typedValue.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Please enter a value')),
+                        );
+                        return;
+                      }
+                      bool success = await userCodesController.addNewCode(
+                        context: context,
+                        category: category == 'Product Type'
+                            ? 'productTypes'
+                            : category == 'Product Code'
+                            ? 'productCodes'
+                            : category == 'Shelf Code'
+                            ? 'shelfCodes'
+                            : category == 'Company Name'
+                            ? 'companyNames'
+                            : '',
+                        value: typedValue,
+                      );
+                      debugPrint(
+                        'Add code result for $category (${success ? "Success" : "Fail"})',
+                      );
+                      if (context.mounted) {
+                        Navigator.pop(context, success ? typedValue : null);
+                      }
+                    },
+                  ),
+                ],
               ),
             ],
-          ),
-        ],
-      ),
-    );
+          );
+        },
+      );
 
-    if (newValue != null && newValue.isNotEmpty) {
-      if (mounted) {
-        setState(() {
-          if (!targetList.contains(newValue)) {
-            targetList.add(newValue);
-          }
-          if (category == 'Shelf Code') {
-            _shelfCode = newValue;
-            debugPrint('Set _shelfCode to: $_shelfCode');
-          } else if (category == 'Product Type') {
-            _selectedType = newValue;
-            debugPrint('Set _selectedType to: $_selectedType');
-          } else if (category == 'Product Code') {
-            _selectedCode = newValue;
-            debugPrint('Set _selectedCode to: $_selectedCode');
-          }
-        });
+      if (newValue != null && newValue.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            if (!targetList.contains(newValue)) {
+              targetList.add(newValue);
+            }
+            switch (category) {
+              case 'Shelf Code':
+                _shelfCode = newValue;
+                break;
+              case 'Product Type':
+                _selectedType = newValue;
+                break;
+              case 'Product Code':
+                _selectedCode = newValue;
+                break;
+              case 'Company Name':
+                _selectedCompany = newValue;
+                break;
+            }
+          });
+        }
       }
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.dispose();
+      });
     }
-
-    controller.dispose();
   }
 
   void _saveProduct() async {
@@ -236,6 +239,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           productType: _selectedType ?? "",
           productCode: _selectedCode ?? "",
           productPrice: double.tryParse(_priceController.text) ?? 0,
+          purchaseCost: double.tryParse(_purchaseCostController.text) ?? 0,
           cgst: cgst,
           sgst: sgst,
           totalGst: totalGST,
@@ -243,6 +247,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           productSelfCode: _shelfCode ?? "",
           productStock: currentStock,
           unit: currentUnit,
+          companyName: _selectedCompany ?? "",
           webUri: webUri,
         );
 
@@ -257,6 +262,8 @@ class _AddNewProductState extends State<AddNewProduct> {
           'sgst': sgst,
           'totalGst': totalGST,
           'priceWithGst': finalPrice,
+          'companyName': _selectedCompany,
+          'purchaseCost': double.tryParse(_purchaseCostController.text) ?? 0,
           'stock': currentStock,
           'unit': currentUnit,
           'shelfCode': _shelfCode,
@@ -295,11 +302,13 @@ class _AddNewProductState extends State<AddNewProduct> {
       _descriptionController.clear();
       _priceController.clear();
       _stockController.text = '0';
+      _purchaseCostController.text = '0';
 
       // Reset ALL dropdown selections
       _selectedType = null;
       _selectedCode = null;
       _shelfCode = null;
+      _selectedCompany = null;
 
       // Reset stock and unit to defaults
       currentStock = 0.0;
@@ -428,8 +437,8 @@ class _AddNewProductState extends State<AddNewProduct> {
                               (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Description is required';
-                                } else if (value.length < 10) {
-                                  return 'Minimum 10 characters required';
+                                } else if (value.length < 5) {
+                                  return 'Minimum 5 characters required';
                                 } else if (value.length > 100) {
                                   return 'Maximum 200 characters allowed';
                                 }
@@ -445,29 +454,61 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 });
                               },
                             ),
-                            DropDownButtonForm(
-                              selectedCode: _selectedType,
-                              productCodes: productTypes,
-                              name: 'Product Type',
-                              hintText: 'Select Product Type',
-                              onPressed: (value) async {
-                                if (value == 'create_new') {
-                                  final previousValue = _selectedType;
-                                  await _showCreateNewDialog(
-                                    'Product Type',
-                                    productTypes,
-                                  );
-                                  setState(() {
-                                    _selectedType = previousValue;
-                                  });
-                                } else {
-                                  setState(() {
-                                    _selectedType = value;
-                                  });
-                                }
-                              },
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DropDownButtonForm(
+                                    selectedCode: _selectedCompany,
+                                    productCodes: companyNames,
+                                    name: 'Company Name',
+                                    hintText: 'Select Company Name',
+                                    onPressed: (value) async {
+                                      if (value == 'create_new') {
+                                        final previousValue = _selectedCompany;
+                                        await _showCreateNewDialog(
+                                          'Company Name',
+                                          companyNames,
+                                        );
+                                        setState(() {
+                                          _selectedCompany = previousValue;
+                                        });
+                                      } else {
+                                        setState(() {
+                                          _selectedCompany = value;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: DropDownButtonForm(
+                                    selectedCode: _selectedType,
+                                    productCodes: productTypes,
+                                    name: 'Product Category',
+                                    hintText: 'Select Category Type',
+                                    onPressed: (value) async {
+                                      if (value == 'create_new') {
+                                        final previousValue = _selectedType;
+                                        await _showCreateNewDialog(
+                                          'Product Type',
+                                          productTypes,
+                                        );
+                                        setState(() {
+                                          _selectedType = previousValue;
+                                        });
+                                      } else {
+                                        setState(() {
+                                          _selectedType = value;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
                             ),
                             sizedBoxH15(),
+
                             Row(
                               children: [
                                 Expanded(
@@ -500,62 +541,81 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: Column(
-                                    children: [
-                                      textFieldHighLight('Price (Per Piece)'),
-                                      textFormField(
-                                        _priceController,
-                                        hintText: '6000',
-                                        prefixIcon: Icon(
-                                          Icons.currency_rupee_outlined,
-                                          size: 22,
-                                        ),
-                                        keyboardType:
-                                            TextInputType.numberWithOptions(
-                                              decimal: true,
-                                            ),
-                                        (value) => value!.isEmpty
-                                            ? 'Enter product price'
-                                            : null,
-                                        onChanged: (value) =>
-                                            _calculatePriceWithGST(),
-                                      ),
-                                    ],
+                                  child: DropDownButtonForm(
+                                    selectedCode: _shelfCode,
+                                    productCodes: shelfCode,
+                                    name: "Shelf Code",
+                                    hintText: "Location of Product",
+                                    onPressed: (value) async {
+                                      debugPrint(
+                                        'Shelf Code dropdown value selected: $value',
+                                      );
+                                      if (value == 'create_new') {
+                                        final previousValue = _shelfCode;
+                                        await _showCreateNewDialog(
+                                          'Shelf Code',
+                                          shelfCode,
+                                        );
+                                        setState(() {
+                                          _shelfCode = previousValue;
+                                        });
+                                        debugPrint(
+                                          'After create new dialog, _shelfCode: $_shelfCode',
+                                        );
+                                      } else {
+                                        setState(() {
+                                          _shelfCode = value;
+                                        });
+                                        debugPrint(
+                                          'Updated _shelfCode to: $_shelfCode',
+                                        );
+                                      }
+                                    },
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 15),
-                            DropDownButtonForm(
-                              selectedCode: _shelfCode,
-                              productCodes: shelfCode,
-                              name: "Shelf Code",
-                              hintText: "Location of Product",
-                              onPressed: (value) async {
-                                debugPrint(
-                                  'Shelf Code dropdown value selected: $value',
-                                );
-                                if (value == 'create_new') {
-                                  final previousValue = _shelfCode;
-                                  await _showCreateNewDialog(
-                                    'Shelf Code',
-                                    shelfCode,
-                                  );
-                                  setState(() {
-                                    _shelfCode = previousValue;
-                                  });
-                                  debugPrint(
-                                    'After create new dialog, _shelfCode: $_shelfCode',
-                                  );
-                                } else {
-                                  setState(() {
-                                    _shelfCode = value;
-                                  });
-                                  debugPrint(
-                                    'Updated _shelfCode to: $_shelfCode',
-                                  );
-                                }
-                              },
+                            sizedBoxH15(),
+                            Column(
+                              children: [
+                                textFieldHighLight('Purchase Cost (Per Piece)'),
+                                textFormField(
+                                  _purchaseCostController,
+                                  hintText: 'Eg: 4500',
+                                  prefixIcon: Icon(
+                                    Icons.currency_rupee_outlined,
+                                    size: 22,
+                                  ),
+                                  keyboardType: TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  (value) => value!.isEmpty
+                                      ? 'Enter purchase cost'
+                                      : null,
+                                ),
+                              ],
+                            ),
+                            sizedBoxH15(),
+                            Column(
+                              children: [
+                                textFieldHighLight('Sale Price (Per Piece)'),
+                                textFormField(
+                                  _priceController,
+                                  hintText: '6000',
+                                  prefixIcon: Icon(
+                                    Icons.currency_rupee_outlined,
+                                    size: 22,
+                                  ),
+                                  keyboardType: TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  (value) => value!.isEmpty
+                                      ? 'Enter product price'
+                                      : null,
+                                  onChanged: (value) =>
+                                      _calculatePriceWithGST(),
+                                ),
+                              ],
                             ),
                             sizedBoxH15(),
                             GstFields(
@@ -576,13 +636,13 @@ class _AddNewProductState extends State<AddNewProduct> {
                                 setState(() {
                                   currentStock = val;
                                 });
-                                debugPrint('Stock updated: $currentStock');
+                                // debugPrint('Stock updated: $currentStock');
                               },
                               onUnitChanged: (unit) {
                                 setState(() {
                                   currentUnit = unit;
                                 });
-                                debugPrint('Unit updated: $currentUnit');
+                                // debugPrint('Unit updated: $currentUnit');
                               },
                             ),
                             const SizedBox(height: 25),
@@ -619,33 +679,3 @@ class _AddNewProductState extends State<AddNewProduct> {
     );
   }
 }
-
-/**
-
- ElevatedButton.icon(
-                              icon: const Icon(Icons.save),
-                              label: const Text('Save Product'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.deepPurple,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 40,
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                              ),
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Type: $_selectedType | Code: $_selectedCode',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              },
-                            ), */

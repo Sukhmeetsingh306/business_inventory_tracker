@@ -17,58 +17,82 @@ class WeightInputField extends StatefulWidget {
 }
 
 class _WeightInputFieldState extends State<WeightInputField> {
-  final TextEditingController _weightController = TextEditingController();
-  String _selectedUnit = 'kg';
-  final List<String> weightUnits = ['mg', 'g', 'kg'];
+  final TextEditingController _kgController = TextEditingController();
+  final TextEditingController _gController = TextEditingController();
+  final TextEditingController _mgController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _weightController.text = '';
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.onUnitChanged(_selectedUnit);
-    });
-  }
-
-  void _onWeightChanged(String value) {
-    double weight = double.tryParse(value) ?? 0.0;
-    widget.onWeightChanged(weight);
-  }
-
-  void _onUnitChanged(String? newUnit) {
-    if (newUnit == null) return;
-    setState(() {
-      _selectedUnit = newUnit;
-    });
-    widget.onUnitChanged(newUnit);
+    _kgController.text = '0';
+    _gController.text = '0';
+    _mgController.text = '0';
   }
 
   @override
   void dispose() {
-    _weightController.dispose();
+    _kgController.dispose();
+    _gController.dispose();
+    _mgController.dispose();
     super.dispose();
+  }
+
+  void _updateWeight() {
+    double kg = double.tryParse(_kgController.text) ?? 0.0;
+    double g = double.tryParse(_gController.text) ?? 0.0;
+    double mg = double.tryParse(_mgController.text) ?? 0.0;
+    double totalWeightInKg = kg + (g / 1000) + (mg / 1000000);
+
+    widget.onWeightChanged(totalWeightInKg);
+    widget.onUnitChanged('kg');
+  }
+
+  void _handleFocusGained(TextEditingController controller) {
+    if (controller.text.trim() == '0') {
+      controller.clear();
+    }
+  }
+
+  void _handleFocusLost(TextEditingController controller) {
+    if (controller.text.trim().isEmpty) {
+      controller.text = '0';
+      _updateWeight();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        textFieldHighLight("Weight"),
         Row(
           children: [
             Expanded(
-              flex: 2,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textFieldHighLight('Weight'),
-                  textFormField(
-                    _weightController,
-                    hintText: 'Enter weight',
-                    prefixIcon: Icon(Icons.scale, size: 22),
-                    (value) => value!.isEmpty ? 'Enter weight value' : null,
-                    onChanged: _onWeightChanged,
-                    keyboardType: TextInputType.numberWithOptions(
-                      decimal: true,
+                  Padding(
+                    padding: const EdgeInsets.all(2.0),
+                    child: textFieldHighLight(" kg"),
+                  ),
+                  Focus(
+                    onFocusChange: (hasFocus) {
+                      if (hasFocus) {
+                        _handleFocusGained(_kgController);
+                      } else {
+                        _handleFocusLost(_kgController);
+                      }
+                    },
+                    child: textFormField(
+                      _kgController,
+                      hintText: '0',
+                      prefixIcon: const Icon(Icons.scale, size: 22),
+                      (value) => null,
+                      onChanged: (value) => _updateWeight(),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                     ),
                   ),
                 ],
@@ -76,27 +100,63 @@ class _WeightInputFieldState extends State<WeightInputField> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              flex: 1,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  textFieldHighLight('Unit'),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey),
-                      borderRadius: BorderRadius.circular(8),
+                  Padding(
+                    padding: const EdgeInsets.all(2.0),
+                    child: textFieldHighLight("g"),
+                  ),
+                  Focus(
+                    onFocusChange: (hasFocus) {
+                      if (hasFocus) {
+                        _handleFocusGained(_gController);
+                      } else {
+                        _handleFocusLost(_gController);
+                      }
+                    },
+                    child: textFormField(
+                      _gController,
+                      hintText: '0',
+                      prefixIcon: const Icon(Icons.balance, size: 22),
+                      (value) => null,
+                      onChanged: (value) => _updateWeight(),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                     ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: _selectedUnit,
-                        isExpanded: true,
-                        items: weightUnits.map((String unit) {
-                          return DropdownMenuItem<String>(
-                            value: unit,
-                            child: Text(unit),
-                          );
-                        }).toList(),
-                        onChanged: _onUnitChanged,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(2.0),
+                    child: textFieldHighLight(" mg"),
+                  ),
+                  Focus(
+                    onFocusChange: (hasFocus) {
+                      if (hasFocus) {
+                        _handleFocusGained(_mgController);
+                      } else {
+                        _handleFocusLost(_mgController);
+                      }
+                    },
+                    child: textFormField(
+                      _mgController,
+                      hintText: '0',
+                      prefixIcon: const Icon(
+                        Icons.monitor_weight_outlined,
+                        size: 22,
+                      ),
+                      (value) => null,
+                      onChanged: (value) => _updateWeight(),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
                     ),
                   ),
@@ -105,7 +165,22 @@ class _WeightInputFieldState extends State<WeightInputField> {
             ),
           ],
         ),
+        const SizedBox(height: 10),
+        Center(
+          child: Text(
+            "Total Weight: ${_formatTotalWeight()}",
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+        ),
       ],
     );
+  }
+
+  String _formatTotalWeight() {
+    double kg = double.tryParse(_kgController.text) ?? 0.0;
+    double g = double.tryParse(_gController.text) ?? 0.0;
+    double mg = double.tryParse(_mgController.text) ?? 0.0;
+    double totalKg = kg + (g / 1000) + (mg / 1000000);
+    return "${totalKg.toStringAsFixed(6)} kg";
   }
 }
