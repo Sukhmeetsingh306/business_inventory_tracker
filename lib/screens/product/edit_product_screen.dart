@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/globals_variables.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
 
@@ -36,7 +37,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
   // Text Controllers
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
+  late TextEditingController _companyName;
   late TextEditingController _priceController;
+  late TextEditingController _purchaseController;
   late TextEditingController _stockController;
   final TextEditingController _kgController = TextEditingController(text: '0');
   final TextEditingController _gController = TextEditingController(text: '0');
@@ -81,9 +84,13 @@ class _EditProductScreenState extends State<EditProductScreen> {
     final product = widget.product;
 
     _nameController = TextEditingController(text: product.name);
+    _companyName = TextEditingController(text: product.companyName);
     _descriptionController = TextEditingController(text: product.description);
     _priceController = TextEditingController(text: product.price.toString());
     _stockController = TextEditingController();
+    _purchaseController = TextEditingController(
+      text: product.purchaseCost.toString(),
+    );
 
     // Set unit and stock taken from DB
     _selectedType = product.type;
@@ -125,6 +132,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _kgController.dispose();
     _gController.dispose();
     _mgController.dispose();
+    _purchaseController.dispose();
+    _companyName.dispose();
     super.dispose();
   }
 
@@ -163,6 +172,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
           productSelfCode: _shelfCode,
           productStock: currentStock,
           unit: currentUnit,
+          purchaseCost: double.tryParse(_purchaseController.text) ?? 0.0,
+          companyName: _companyName.text.trim(),
+          webUri: webUri,
         );
 
         if (mounted) {
@@ -249,6 +261,14 @@ class _EditProductScreenState extends State<EditProductScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              textFieldHighLight('Company Name'),
+              textFormField(
+                _companyName,
+                hintText: 'ABC Traders',
+                prefixIcon: const Icon(Icons.business_outlined),
+                (value) => value!.isEmpty ? 'Enter company name' : null,
+              ),
+              sizedBoxH15(),
               // Product Name
               textFieldHighLight('Product Name'),
               textFormField(
@@ -328,8 +348,19 @@ class _EditProductScreenState extends State<EditProductScreen> {
               ),
               sizedBoxH15(),
 
+              textFieldHighLight('Purchase Cost(Per Unit)'),
+              textFormField(
+                _purchaseController,
+                (val) => val!.isEmpty ? 'Enter purchase cost' : null,
+                hintText: '5000',
+                prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+              ),
+              sizedBoxH15(),
               // Price
-              textFieldHighLight('Price (Per Unit)'),
+              textFieldHighLight('Sale Price (Per Unit)'),
               textFormField(
                 _priceController,
                 hintText: '6000',
