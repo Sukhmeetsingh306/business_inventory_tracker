@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -34,7 +35,7 @@ class _DropDownButtonState extends State<DropDownButtonForm> {
     List<DropdownMenuItem<String>> items = [
       DropdownMenuItem<String>(
         value: 'create_new',
-        child: Text('+ Create New'),
+        child: googleInterText('+ Create New', fontSize: 16),
       ),
     ];
 

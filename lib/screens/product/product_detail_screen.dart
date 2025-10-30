@@ -1,5 +1,9 @@
+import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:barcode_widget/barcode_widget.dart';
+import 'package:printing/printing.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 import '../../api/model/login_model_api.dart';
 import '../../api/model/product_model_api.dart';
@@ -90,6 +94,98 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   //   });
   // }
 
+  void _showBarcodeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: googleInterText('Product Barcode & Bill'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            BarcodeWidget(
+              barcode: Barcode.code128(),
+              data: _product.code, // Could also use _product.id for uniqueness
+              width: 200,
+              height: 80,
+              drawText: true,
+            ),
+            const SizedBox(height: 16),
+            _buildBarcodeInfo(),
+          ],
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: AppTextButton(
+                  buttonText: 'Cancel',
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: AppTextButton(
+                  buttonText: 'Print',
+                  onPressed: () async {
+                    await _printBarcodeAndBill(_product);
+                    Navigator.pop(context);
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          // ElevatedButton.icon(
+          //   onPressed: () async {
+          //     await _printBarcodeAndBill(_product);
+          //     Navigator.pop(context);
+          //   },
+          //   icon: Icon(Icons.print),
+          //   label: Text('Print'),
+          //   style: ElevatedButton.styleFrom(
+          //     backgroundColor: Colors.green,
+          //     foregroundColor: Colors.white,
+          //   ),
+          // ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _printBarcodeAndBill(ProductModelApi product) async {
+    final doc = pw.Document();
+
+    doc.addPage(
+      pw.Page(
+        build: (pw.Context context) {
+          return pw.Column(
+            mainAxisAlignment: pw.MainAxisAlignment.center,
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: [
+              // Barcode widget
+              pw.BarcodeWidget(
+                barcode: pw.Barcode.code128(),
+                data: product.code, // Print product code as barcode data
+                width: 250,
+                height: 80,
+              ),
+              pw.SizedBox(height: 5),
+              pw.Text(
+                product.priceWithGst.toStringAsFixed(3),
+                style: pw.TextStyle(
+                  fontSize: 20,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    await Printing.layoutPdf(onLayout: (format) async => doc.save());
+  }
+
   @override
   Widget build(BuildContext context) {
     bool isLowStock = _product.stock < 10;
@@ -171,6 +267,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildBarcodeInfo() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          'Product: ${_product.name}',
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+        ),
+        googleInterText('Code: ${_product.code}', fontSize: 14),
+        googleInterText(
+          'Qty: ${_product.stock} ${_product.unit}',
+          fontSize: 14,
+        ),
+        googleInterText(
+          'Price (with GST): ₹${_product.priceWithGst.toStringAsFixed(2)}',
+          fontSize: 15,
+          fontWeight: FontWeight.bold,
+        ),
+        googleInterText('Company: ${_product.companyName}', fontSize: 13),
+      ],
     );
   }
 
@@ -656,6 +776,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             _buildInfoChip('Product ID', _product.id, Icons.fingerprint),
             const SizedBox(height: 12),
             _buildInfoChip('Unit Type', _product.unit, Icons.straighten),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8.0), // adjust as needed
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  icon: Icon(Icons.qr_code_2, size: 24),
+                  label: googleInterText(
+                    'Generate Barcode',
+                    fontSize: 17,
+                    color: Colors.white,
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: _showBarcodeDialog,
+                ),
+              ),
+            ),
           ],
         ),
       ),
