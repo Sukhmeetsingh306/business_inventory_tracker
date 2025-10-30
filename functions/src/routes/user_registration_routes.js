@@ -132,7 +132,11 @@ routerRegister.post("/owner/login", async (req, res) => {
 
     // 5. Generate JWT Token
     const token = jwt.sign(
-      { id: findUser._id, roles },
+      {
+        id: findUser._id,
+        roles,
+        email: findUser.email,
+      },
       process.env.JWT_SECRET,
       { expiresIn: "3h" }
     );

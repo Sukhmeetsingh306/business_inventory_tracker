@@ -74,6 +74,7 @@ Widget textFormField(
   FormFieldValidator<String> validator, {
   String? labelText,
   String? hintText,
+  String? prefixText,
   Widget? suffixIcon,
   Widget? prefixIcon,
   TextInputType? keyboardType,
@@ -85,6 +86,7 @@ Widget textFormField(
   int? maxLines,
   int? maxLength,
   int? minLines,
+  bool? enabled,
 }) {
   final bool isObscured = obscureText ?? false;
 
@@ -97,6 +99,7 @@ Widget textFormField(
     decoration: InputDecoration(
       hintText: hintText,
       prefixIcon: prefixIcon,
+      prefixText: prefixText,
       hintStyle: GoogleFonts.getFont(
         'Inter',
         color: Colors.grey,
@@ -136,6 +139,7 @@ Widget textFormField(
     maxLength: maxLength,
     minLines: safeMinLines,
     maxLines: safeMaxLines,
+    enabled: enabled,
     textAlignVertical: TextAlignVertical.top,
   );
 }

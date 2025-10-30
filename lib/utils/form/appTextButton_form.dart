@@ -32,7 +32,7 @@ class AppTextButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: buttonWidth ?? double.maxFinite,
+      width: buttonWidth ?? double.infinity,
       height: buttonHeight ?? 52,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius ?? 16),

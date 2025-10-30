@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'utils/routes/app_route_utils.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(BusinessInventoryApp());
 }
 
