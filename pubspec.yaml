@@ -40,6 +40,9 @@ dependencies:
   intl_phone_field: ^3.2.0
   flutter_svg: ^2.0.10
   shared_preferences: ^2.5.3
+  barcode_widget: ^2.0.4
+  printing: ^5.14.2
+  pdf: ^3.11.3
 
 dev_dependencies:
   flutter_test:

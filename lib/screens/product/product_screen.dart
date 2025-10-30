@@ -1,5 +1,6 @@
 import 'package:business_inventory_app/api/model/login_model_api.dart';
 import 'package:business_inventory_app/screens/product/add_new_product.dart';
+import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -105,13 +106,13 @@ class _ProductScreenState extends State<ProductScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 16),
-            Text('Loading products...'),
+            googleInterTextLato('Loading products...', fontSize: 18),
           ],
         ),
       );
@@ -145,7 +146,7 @@ class _ProductScreenState extends State<ProductScreen> {
             ElevatedButton.icon(
               onPressed: _loadProducts,
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
+              label: googleInterText('Retry', fontSize: 16),
             ),
           ],
         ),
@@ -214,7 +215,6 @@ class _ProductScreenState extends State<ProductScreen> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          // Product list
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
@@ -232,13 +232,28 @@ class _ProductScreenState extends State<ProductScreen> {
 
   Widget _buildProductCard(ProductModelApi product) {
     return Card(
+      color: Colors.white,
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          debugPrint('Tapped on product: ${product.name}');
+          //debugPrint('Navigating to product detail: ${product.name}');
+          final data = {'user': _user, 'product': product};
+
+          if (kIsWeb) {
+            context.go(
+              ProductDetailScreen.routeName(_user.companyName, product.id),
+              extra: data,
+            );
+          } else {
+            context.push(
+              ProductDetailScreen.routeName(_user.companyName, product.id),
+              extra: data,
+            );
+          }
         },
+
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(16),
