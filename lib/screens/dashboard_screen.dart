@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../api/controllers/login_controllers_api.dart';
+import '../api/controllers/product_controllers_api.dart';
 import '../api/model/login_model_api.dart';
+import '../api/model/product_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
 import 'product/product_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  final LoginModelApi user; // non-nullable
+  final LoginModelApi user;
 
   const DashboardScreen({super.key, required this.user});
 
@@ -23,18 +25,57 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   late LoginModelApi _user;
+  List<ProductModelApi> _products = [];
 
-  final int availableItems = 320;
-  final int outOfStock = 25;
-  late int totalProducts = availableItems + outOfStock;
-
+  final ProductControllersApi _productControllerApi = ProductControllersApi();
   final BusinessLoginController _loginUserControllers =
       BusinessLoginController();
+
+  bool isLoading = false;
+  String? errorMessage;
+
+  // Computed getters
+  double get totalInventoryValueWithGst => _products.fold(
+    0.0,
+    (sum, product) => sum + (product.stock * product.priceWithGst),
+  );
+
+  int get totalProductCount => _products.length;
+
+  int get availableItemsCount =>
+      _products.fold(0, (sum, p) => sum + (p.stock > 0 ? p.stock.round() : 0));
+
+  int get outOfStockCount => _products.where((p) => p.stock <= 0).length;
 
   @override
   void initState() {
     super.initState();
     _user = widget.user;
+    _loadProducts();
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final products = await _productControllerApi.fetchProducts(context);
+      if (mounted) {
+        setState(() {
+          _products = products;
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          errorMessage = e.toString();
+          isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -72,7 +113,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               letterSpacing: 1.2,
             ),
             const SizedBox(height: 20),
-            TotalValueCard(totalValue: '₹62,000'),
+            TotalValueCard(
+              totalValue: '₹${totalInventoryValueWithGst.toStringAsFixed(2)}',
+            ),
             const SizedBox(height: 30),
             Wrap(
               spacing: 16,
@@ -84,21 +127,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       DataStatCard(
                         title: 'Total Products',
-                        value: totalProducts.toString(),
+                        value: totalProductCount.toString(),
                         icon: Icons.inventory_2_outlined,
                         valueColor: Colors.blue,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       DataStatCard(
                         title: 'Available Items',
-                        value: availableItems.toString(),
+                        value: availableItemsCount.toString(),
                         icon: Icons.check_circle_outline,
                         valueColor: Colors.green,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       DataStatCard(
                         title: 'Out of Stock',
-                        value: outOfStock.toString(),
+                        value: outOfStockCount.toString(),
                         icon: Icons.error_outline,
                         valueColor: Colors.redAccent,
                       ),
@@ -238,7 +281,7 @@ class TotalValueCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             googleTextSands(
-              'Total Value',
+              'Total Value (with GST)',
               color: Colors.white70,
               fontSize: 22,
               fontWeight: FontWeight.w600,
@@ -291,9 +334,7 @@ class DataStatCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          // TODO: Add tap behavior for details or navigation
-        },
+        onTap: () {},
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
           child: Row(
