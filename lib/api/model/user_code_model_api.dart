@@ -4,11 +4,13 @@ class UserCodesModelApi {
   final List<String> productTypes;
   final List<String> productCodes;
   final List<String> shelfCodes;
+  final List<String> companyNames;
 
   UserCodesModelApi({
     required this.productTypes,
     required this.productCodes,
     required this.shelfCodes,
+    required this.companyNames,
   });
 
   factory UserCodesModelApi.fromCode(Map<String, dynamic> json) {
@@ -16,6 +18,7 @@ class UserCodesModelApi {
       productTypes: List<String>.from(json['productTypes'] ?? []),
       productCodes: List<String>.from(json['productCodes'] ?? []),
       shelfCodes: List<String>.from(json['shelfCodes'] ?? []),
+      companyNames: List<String>.from(json['companyNames'] ?? []),
     );
   }
 
@@ -24,6 +27,7 @@ class UserCodesModelApi {
       'productTypes': productTypes,
       'productCodes': productCodes,
       'shelfCodes': shelfCodes,
+      'companyNames': companyNames,
     };
   }
 

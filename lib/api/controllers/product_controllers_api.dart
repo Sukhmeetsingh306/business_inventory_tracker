@@ -21,7 +21,9 @@ class ProductControllersApi {
     required double totalGst,
     required double priceWithGst,
     String? productSelfCode,
-    required double productStock, // Changed to double
+    required double productStock,
+    required double purchaseCost, // NEW
+    required String companyName,
     required String unit,
     required String webUri,
   }) async {
@@ -33,11 +35,13 @@ class ProductControllersApi {
         type: productType,
         code: productCode,
         price: productPrice,
+        companyName: companyName,
+        purchaseCost: purchaseCost,
         cgst: cgst,
         sgst: sgst,
         totalGst: totalGst,
         priceWithGst: priceWithGst,
-        stock: productStock, // Now double
+        stock: productStock,
         unit: unit,
         shelfCode: productSelfCode,
       );
@@ -45,7 +49,7 @@ class ProductControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      debugPrint('Adding product with stock: $productStock $unit');
+      //debugPrint('Adding product with stock: $productStock $unit');
 
       if (token == null) throw Exception('User not authenticated');
 
@@ -63,7 +67,7 @@ class ProductControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 201) {
-        debugPrint('Product saved successfully: ${responseData['product']}');
+        //debugPrint('Product saved successfully: ${responseData['product']}');
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text("Product added successfully!")),
@@ -95,13 +99,13 @@ class ProductControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      debugPrint('🔍 Fetching products...');
-      debugPrint('Token: ${token != null ? "Present" : "Missing"}');
+      // debugPrint('🔍 Fetching products...');
+      // debugPrint('Token: ${token != null ? "Present" : "Missing"}');
 
       if (token == null) throw Exception('User not authenticated');
 
       final uri = Uri.parse('$webUri/product');
-      debugPrint('Request URL: $uri');
+      // debugPrint('Request URL: $uri');
 
       final response = await http
           .get(
@@ -113,27 +117,27 @@ class ProductControllersApi {
           )
           .timeout(const Duration(seconds: 10));
 
-      debugPrint('Response status: ${response.statusCode}');
-      debugPrint('Response body: ${response.body}');
+      // debugPrint('Response status: ${response.statusCode}');
+      // debugPrint('Response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        debugPrint('Products count: ${data.length}');
+        //debugPrint('Products count: ${data.length}');
 
         if (data.isEmpty) {
-          debugPrint('⚠️ No products found in database');
+          //debugPrint('⚠️ No products found in database');
           return [];
         }
 
         final products = data.map((json) {
-          debugPrint('Parsing product: ${json['name']}');
+          // debugPrint('Parsing product: ${json['name']}');
           return ProductModelApi.fromProduct(json);
         }).toList();
 
-        debugPrint('✅ Successfully fetched ${products.length} products');
+        // debugPrint('✅ Successfully fetched ${products.length} products');
         return products;
       } else {
-        debugPrint('❌ Error response: ${response.statusCode}');
+        //debugPrint('❌ Error response: ${response.statusCode}');
         if (context.mounted) {
           final responseData = jsonDecode(response.body);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -157,6 +161,100 @@ class ProductControllersApi {
         );
       }
       return [];
+    }
+  }
+
+  // In product_controllers_api.dart
+
+  Future<void> updateProduct({
+    required BuildContext context,
+    required String productId,
+    required String productName,
+    required String productDescription,
+    required String productType,
+    required String productCode,
+    required double productPrice,
+    required double cgst,
+    required double sgst,
+    required double totalGst,
+    required double priceWithGst,
+    String? productSelfCode,
+    required double productStock,
+    required double purchaseCost, // NEW
+    required String companyName, // NEW
+    required String unit,
+    required String webUri,
+  }) async {
+    try {
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      debugPrint('Updating product ID: $productId');
+      // debugPrint('New stock: $productStock $unit');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final updateData = {
+        'name': productName,
+        'description': productDescription,
+        'type': productType,
+        'code': productCode,
+        'price': productPrice,
+        'cgst': cgst,
+        'sgst': sgst,
+        'totalGst': totalGst,
+        'priceWithGst': priceWithGst,
+        'stock': productStock,
+        'unit': unit,
+        if (productSelfCode != null) 'shelfCode': productSelfCode,
+        'purchaseCost': purchaseCost, // NEW FIELD
+        'companyName': companyName, // NEW FIELD
+      };
+
+      final response = await http
+          .put(
+            Uri.parse('$webUri/product/$productId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(updateData),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        debugPrint('Product updated successfully');
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Product updated successfully!"),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(responseData['message'] ?? 'Update failed'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Update product error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Something went wrong. Please try again.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      rethrow;
     }
   }
 }

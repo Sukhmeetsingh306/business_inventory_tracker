@@ -6,6 +6,7 @@ const userCodesSchema = new mongoose.Schema(
     productTypes: [{ type: String }],
     productCodes: [{ type: String }],
     shelfCodes: [{ type: String }],
+    companyNames: [{ type: String }],
   },
   { timestamps: true }
 );

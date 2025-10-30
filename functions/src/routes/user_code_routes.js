@@ -16,7 +16,11 @@ codesRouter.post("/add-code", authMiddleware, async (req, res) => {
         .json({ message: "Unauthorized: user email is missing" });
     }
 
-    if (!["productTypes", "productCodes", "shelfCodes"].includes(category)) {
+    if (
+      !["productTypes", "productCodes", "shelfCodes", "companyNames"].includes(
+        category
+      )
+    ) {
       return res.status(400).json({ message: "Invalid category name." });
     }
 
@@ -29,6 +33,7 @@ codesRouter.post("/add-code", authMiddleware, async (req, res) => {
         productTypes: [],
         productCodes: [],
         shelfCodes: [],
+        companyNames: [],
       });
     }
 
@@ -68,6 +73,7 @@ codesRouter.get("/", authMiddleware, async (req, res) => {
         productTypes: [],
         productCodes: [],
         shelfCodes: [],
+        companyNames: [],
       });
     }
 
