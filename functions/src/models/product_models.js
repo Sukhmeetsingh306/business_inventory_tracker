@@ -13,7 +13,9 @@ const productSchema = new mongoose.Schema(
     },
     type: { type: String, required: true },
     code: { type: String, required: true },
+    companyName: { type: String, required: true },
     price: { type: Number, required: true, min: 0 },
+    purchaseCost: { type: Number, required: true, min: 0 }, // NEW FIELD
     cgst: { type: Number, default: 0, min: 0 },
     sgst: { type: Number, default: 0, min: 0 },
     totalGst: { type: Number, default: 0, min: 0 },
@@ -25,7 +27,7 @@ const productSchema = new mongoose.Schema(
       required: true,
       enum: ["pieces", "kg", "g", "mg"],
       default: "pieces",
-    }, // Stock unit
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserRegistration",

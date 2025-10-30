@@ -77,11 +77,13 @@ class UserCodesController {
         final productTypes = List<String>.from(data['productTypes'] ?? []);
         final productCodes = List<String>.from(data['productCodes'] ?? []);
         final shelfCodes = List<String>.from(data['shelfCodes'] ?? []);
+        final companyNames = List<String>.from(data['companyNames'] ?? []);
 
         return {
           'productTypes': productTypes,
           'productCodes': productCodes,
           'shelfCodes': shelfCodes,
+          'companyNames': companyNames,
         };
       } else {
         if (context.mounted) {
@@ -89,7 +91,12 @@ class UserCodesController {
             context,
           ).showSnackBar(SnackBar(content: Text('Failed to fetch codes')));
         }
-        return {'productTypes': [], 'productCodes': [], 'shelfCodes': []};
+        return {
+          'productTypes': [],
+          'productCodes': [],
+          'shelfCodes': [],
+          'companyNames': [],
+        };
       }
     } catch (e) {
       if (context.mounted) {
@@ -97,7 +104,12 @@ class UserCodesController {
           context,
         ).showSnackBar(SnackBar(content: Text('Error fetching codes: $e')));
       }
-      return {'productTypes': [], 'productCodes': [], 'shelfCodes': []};
+      return {
+        'productTypes': [],
+        'productCodes': [],
+        'shelfCodes': [],
+        'companyNames': [],
+      };
     }
   }
 }
