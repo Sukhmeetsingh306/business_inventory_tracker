@@ -9,6 +9,7 @@ import '../api/model/product_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
+import 'inventory/invnetory_value_screen.dart';
 import 'product/product_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -139,8 +140,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
               letterSpacing: 1.2,
             ),
             const SizedBox(height: 20),
-            TotalValueCard(
-              totalValue: '₹${totalInventoryValueWithGst.toStringAsFixed(2)}',
+            GestureDetector(
+              onTap: () {
+                if (kIsWeb) {
+                  context.go(
+                    InventoryValueScreen.routeName(_user.companyName),
+                    extra: InventoryValueScreen(
+                      // products: _products,
+                      user: _user,
+                    ),
+                  );
+                } else {
+                  context.push(
+                    InventoryValueScreen.routeName(_user.companyName),
+                    extra: InventoryValueScreen(
+                      // products: _products,
+                      user: _user,
+                    ),
+                  );
+                }
+              },
+              child: TotalValueCard(
+                totalValue: '₹${totalInventoryValueWithGst.toStringAsFixed(2)}',
+              ),
             ),
             const SizedBox(height: 30),
             Wrap(
