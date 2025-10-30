@@ -45,6 +45,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int get availableItemsCount =>
       _products.fold(0, (sum, p) => sum + (p.stock > 0 ? p.stock.round() : 0));
 
+  /// Total items counted in 'pieces' unit
+  int get availableItemsInPieces => _products
+      .where((p) => p.unit == 'pieces' && p.stock > 0)
+      .fold(0, (sum, p) => sum + p.stock.round());
+
+  /// Total weight in kilograms for products in weight units
+  double get availableItemsInWeightKg {
+    double totalKg = 0.0;
+    for (var p in _products) {
+      if (p.stock > 0) {
+        switch (p.unit) {
+          case 'kg':
+            totalKg += p.stock;
+            break;
+          case 'g':
+            totalKg += p.stock / 1000;
+            break;
+          case 'mg':
+            totalKg += p.stock / 1000000;
+            break;
+        }
+      }
+    }
+    return totalKg;
+  }
+
   int get outOfStockCount => _products.where((p) => p.stock <= 0).length;
 
   @override
@@ -132,12 +158,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         valueColor: Colors.blue,
                       ),
                       const SizedBox(width: 6),
-                      DataStatCard(
-                        title: 'Available Items',
-                        value: availableItemsCount.toString(),
-                        icon: Icons.check_circle_outline,
-                        valueColor: Colors.green,
+                      Row(
+                        children: [
+                          DataStatCard(
+                            title: 'Stock (Pieces)',
+                            value: availableItemsInPieces.toString(),
+                            icon: Icons.format_list_numbered,
+                            valueColor: Colors.green,
+                          ),
+                          const SizedBox(width: 6),
+                          DataStatCard(
+                            title: 'Stock (Kg)',
+                            value: availableItemsInWeightKg.toStringAsFixed(2),
+                            icon: Icons.line_weight,
+                            valueColor: Colors.teal,
+                          ),
+                        ],
                       ),
+
                       const SizedBox(width: 6),
                       DataStatCard(
                         title: 'Out of Stock',
