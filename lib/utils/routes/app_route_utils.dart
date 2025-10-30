@@ -13,6 +13,7 @@ import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
 import '../../screens/dashboard_screen.dart';
+import '../../screens/inventory/invnetory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
@@ -373,6 +374,62 @@ class AppRoutes {
                 user: snapshot.data!['user'],
                 product: snapshot.data!['product'],
               );
+            },
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/company-stock-value',
+        builder: (context, state) {
+          // 1. If state.extra is already LoginModelApi, use it directly
+          if (state.extra is LoginModelApi) {
+            final user = state.extra as LoginModelApi;
+            return InventoryValueScreen(user: user);
+          }
+
+          // 2. If state.extra is String (JSON), decode it and create LoginModelApi
+          if (state.extra is String) {
+            try {
+              final decoded = jsonDecode(state.extra as String);
+              final user = LoginModelApi.fromLogin(decoded);
+              return InventoryValueScreen(user: user);
+            } catch (e) {
+              debugPrint('Failed to decode user from state.extra: $e');
+            }
+          }
+
+          // 3. If no extra or decoding failed, load user from SharedPreferences
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshotUser) {
+              if (snapshotUser.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshotUser.hasData || snapshotUser.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+
+              return InventoryValueScreen(user: snapshotUser.data!);
             },
           );
         },
