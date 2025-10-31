@@ -101,6 +101,16 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
   double get totalValueWithoutGst =>
       _products.fold(0, (sum, p) => sum + (p.price * p.stock));
 
+  double get totalSgstAmount => _products.fold(
+    0,
+    (sum, p) => sum + (((p.sgst) * p.price * p.stock) / 100),
+  );
+
+  double get totalCgstAmount => _products.fold(
+    0,
+    (sum, p) => sum + (((p.cgst) * p.price * p.stock) / 100),
+  );
+
   double get totalGstAmount => _products.fold(
     0,
     (sum, p) => sum + ((p.sgst + p.cgst) * p.price * p.stock) / 100,
@@ -134,17 +144,25 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
 
   @override
   Widget build(BuildContext context) {
-    debugPrint(
-      'InventoryValueScreen: build called, products length: ${_products.length}',
-    );
+    // debugPrint(
+    //   'InventoryValueScreen: build called, products length: ${_products.length}',
+    // );
     super.build(context);
     return Scaffold(
       appBar: AppBar(
-        title: googleInterText('Inventory Value Details'),
+        title: googleInterText(
+          'Inventory Value Details',
+          color: ColorTheme.color.textWhiteColor,
+          fontWeight: FontWeight.w700,
+          fontSize: 20,
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 6,
+        centerTitle: true,
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, color: Colors.white),
             tooltip: 'Reload Data',
             onPressed: _loadProducts,
           ),
@@ -163,16 +181,112 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
                     'Total Value (without GST)',
                     totalValueWithoutGst,
                   ),
-                  _buildStatCard(
-                    'Total GST Amount (CGST + SGST)',
-                    totalGstAmount,
+                  Card(
+                    color: ColorTheme.color.textWhiteColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    elevation: 5,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          googleInterText(
+                            'Total GST Amount (CGST + SGST)',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              googleInterText(
+                                'Base Price ',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.grey.shade800,
+                              ),
+                              googleInterText(
+                                totalValueWithoutGst.toStringAsFixed(2),
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color:
+                                    ColorTheme.color.warehouseBackgroundColor,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              googleInterText(
+                                'CGST Amount ',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.grey.shade800,
+                              ),
+                              googleInterText(
+                                totalCgstAmount.toStringAsFixed(2),
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color:
+                                    ColorTheme.color.warehouseBackgroundColor,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              googleInterText(
+                                'SGST Amount ',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.grey.shade800,
+                              ),
+                              googleInterText(
+                                totalSgstAmount.toStringAsFixed(2),
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color:
+                                    ColorTheme.color.warehouseBackgroundColor,
+                              ),
+                            ],
+                          ),
+                          const Divider(height: 24),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              googleInterText(
+                                'Total GST Amount ',
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black87,
+                              ),
+                              googleInterText(
+                                '₹${totalValueWithGst.toStringAsFixed(2)}',
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color:
+                                    ColorTheme.color.warehouseBackgroundColor,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   _buildStatCard(
-                    'Total Value of Pieces Stock',
+                    'Total Value of Pieces Stock (with GST)',
                     totalValuePieces,
                   ),
                   _buildStatCard(
-                    'Total Value of Weight Stock',
+                    'Total Value of Weight Stock (with GST)',
                     totalValueWeight,
                   ),
                   const SizedBox(height: 24),
@@ -226,20 +340,37 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
 
   Widget _buildStatCard(String title, double value) {
     return Card(
+      color: ColorTheme.color.textWhiteColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       margin: const EdgeInsets.symmetric(vertical: 8),
-      elevation: 4,
-      child: ListTile(
-        dense: true,
-        title: googleInterText(
-          title,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
-        trailing: googleInterText(
-          '₹${value.toStringAsFixed(2)}',
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
+      elevation: 5,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            googleInterText(title, fontSize: 16, fontWeight: FontWeight.w600),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: googleInterText(
+                    'Amount: ',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.grey.shade800,
+                  ),
+                ),
+                googleInterText(
+                  '₹${value.toStringAsFixed(2)}',
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -247,15 +378,22 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
 
   Widget _buildDetailRow(String label, double value, {FontWeight? fontWeight}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          googleInterText(label, fontSize: 14),
+          Expanded(
+            child: googleInterText(
+              label,
+              fontSize: 14,
+              color: Colors.grey.shade700,
+            ),
+          ),
           googleInterText(
             '₹${value.toStringAsFixed(2)}',
             fontSize: 14,
-            fontWeight: fontWeight ?? FontWeight.normal,
+            fontWeight: fontWeight ?? FontWeight.w600,
+            color: fontWeight != null ? Colors.black87 : Colors.grey.shade800,
           ),
         ],
       ),
