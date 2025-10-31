@@ -1,4 +1,4 @@
-// models/Sale.js
+// src/models/Sale.js
 import mongoose from "mongoose";
 
 const saleItemSchema = new mongoose.Schema({
@@ -30,47 +30,30 @@ const saleItemSchema = new mongoose.Schema({
 
 const saleSchema = new mongoose.Schema(
   {
-    // Invoice Details
-    invoiceNo: { type: String, unique: true }, // ✅ REMOVED required, auto-generated
+    invoiceNo: { type: String, unique: true },
     invoiceDate: { type: Date, default: Date.now },
-
-    // Business/Company Details
     businessName: { type: String, required: true },
     businessAddress: { type: String },
     gstin: { type: String },
-
-    // Customer Details
     billedTo: { type: String, required: true },
     customerName: { type: String },
     customerPhone: { type: String },
     customerEmail: { type: String },
     customerGSTIN: { type: String },
     customerAddress: { type: String },
-
-    // Shipping Details
     shippedTo: { type: String },
     shippingAddress: { type: String },
-
-    // Party Details
     partyPAN: { type: String },
     partyMobileNo: { type: String },
-
-    // Supply Details
     placeOfSupply: { type: String, default: "Punjab (03)" },
     reverseCharge: { type: String, enum: ["Y", "N"], default: "N" },
-
-    // Invoice Items
     items: [saleItemSchema],
-
-    // Totals
     subtotal: { type: Number, required: true },
     totalCGST: { type: Number, required: true },
     totalSGST: { type: Number, required: true },
     totalGST: { type: Number, required: true },
     grandTotal: { type: Number, required: true },
     totalQuantity: { type: Number, required: true },
-
-    // Tax Summary
     taxSummary: {
       hsnSac: { type: String },
       taxRate: { type: Number },
@@ -79,22 +62,14 @@ const saleSchema = new mongoose.Schema(
       sgstAmount: { type: Number },
       totalTax: { type: Number },
     },
-
-    // Amount in Words
     amountInWords: { type: String, required: true },
-
-    // Bank Details
     bankDetails: {
       bankName: { type: String },
       branch: { type: String },
       accountNumber: { type: String },
       ifscCode: { type: String },
     },
-
-    // Terms & Conditions
     termsAndConditions: [{ type: String }],
-
-    // Payment Details
     paymentStatus: {
       type: String,
       enum: ["Paid", "Unpaid", "Partial", "Pending"],
@@ -104,23 +79,16 @@ const saleSchema = new mongoose.Schema(
     dueAmount: { type: Number, default: 0 },
     paymentMethod: { type: String },
     paymentDate: { type: Date },
-
-    // Signature
     receiverSignature: { type: String },
     authorizedSignatory: { type: String, default: "Narinder Singh" },
-
-    // Status
     status: {
       type: String,
       enum: ["Draft", "Confirmed", "Cancelled", "Returned"],
       default: "Confirmed",
     },
-
-    // Metadata
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserRegistration",
-      required: true,
     },
     updatedBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -143,7 +111,7 @@ saleSchema.pre("save", async function (next) {
         lastSale && lastSale.invoiceNo ? parseInt(lastSale.invoiceNo) : 0;
       this.invoiceNo = String(lastNumber + 1).padStart(3, "0");
     } catch (error) {
-      this.invoiceNo = "001"; // Fallback for first sale
+      this.invoiceNo = "001";
     }
   }
   next();
