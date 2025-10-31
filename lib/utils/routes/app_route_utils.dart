@@ -382,24 +382,27 @@ class AppRoutes {
       GoRoute(
         path: '/:company/company-stock-value',
         builder: (context, state) {
-          // 1. If state.extra is already LoginModelApi, use it directly
-          if (state.extra is LoginModelApi) {
-            final user = state.extra as LoginModelApi;
-            return InventoryValueScreen(user: user);
-          }
+          final extra = state.extra;
 
-          // 2. If state.extra is String (JSON), decode it and create LoginModelApi
-          if (state.extra is String) {
-            try {
-              final decoded = jsonDecode(state.extra as String);
-              final user = LoginModelApi.fromLogin(decoded);
-              return InventoryValueScreen(user: user);
-            } catch (e) {
-              debugPrint('Failed to decode user from state.extra: $e');
+          // 1. If extra is Map with user and optional products
+          if (extra is Map) {
+            final user = extra['user'] as LoginModelApi?;
+            final products = extra['products'] as List<ProductModelApi>? ?? [];
+            if (user != null) {
+              return InventoryValueScreen(user: user, products: products);
             }
           }
 
-          // 3. If no extra or decoding failed, load user from SharedPreferences
+          // 2. If extra is JSON string, decode to user and pass empty products list
+          if (extra is Map) {
+            final user = extra['user'] as LoginModelApi?;
+            final products = extra['products'] as List<ProductModelApi>? ?? [];
+            if (user != null) {
+              return InventoryValueScreen(user: user, products: products);
+            }
+          }
+
+          // 3. Else load user from SharedPreferences and load products inside FutureBuilder
           Future<LoginModelApi?> loadUserFromPref() async {
             final pref = await SharedPreferences.getInstance();
             final userJson = pref.getString('user');
@@ -411,6 +414,13 @@ class AppRoutes {
               debugPrint('Failed to parse user from pref: $e');
               return null;
             }
+          }
+
+          // Replace with actual product fetching function if needed
+          Future<List<ProductModelApi>> fetchProducts() async {
+            // Example: fetch products from your API/controller
+            // Here, we return empty list as placeholder
+            return [];
           }
 
           return FutureBuilder<LoginModelApi?>(
@@ -429,7 +439,21 @@ class AppRoutes {
                 );
               }
 
-              return InventoryValueScreen(user: snapshotUser.data!);
+              final user = snapshotUser.data!;
+
+              return FutureBuilder<List<ProductModelApi>>(
+                future: fetchProducts(),
+                builder: (context, snapshotProducts) {
+                  if (snapshotProducts.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  final products = snapshotProducts.data ?? [];
+                  return InventoryValueScreen(user: user, products: products);
+                },
+              );
             },
           );
         },

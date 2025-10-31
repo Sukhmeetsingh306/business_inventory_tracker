@@ -145,18 +145,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 if (kIsWeb) {
                   context.go(
                     InventoryValueScreen.routeName(_user.companyName),
-                    extra: InventoryValueScreen(
-                      // products: _products,
-                      user: _user,
-                    ),
+                    extra: {'user': _user, 'products': _products},
                   );
                 } else {
                   context.push(
                     InventoryValueScreen.routeName(_user.companyName),
-                    extra: InventoryValueScreen(
-                      // products: _products,
-                      user: _user,
-                    ),
+                    extra: {'user': _user, 'products': _products},
                   );
                 }
               },
@@ -164,6 +158,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 totalValue: '₹${totalInventoryValueWithGst.toStringAsFixed(2)}',
               ),
             ),
+
             const SizedBox(height: 30),
             Wrap(
               spacing: 16,
