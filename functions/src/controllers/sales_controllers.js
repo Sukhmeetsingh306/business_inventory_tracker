@@ -1,7 +1,7 @@
-// controllers/saleController.js
-import { Product } from "../models/product_models.js";
-import { Sale } from "../models/sales_model.js";
+// src/controllers/saleController.js
 import mongoose from "mongoose";
+import { Sale } from "../models/sales_model.js";
+import { Product } from "../models/product_models.js";
 
 // Helper function to convert number to words (Indian format)
 const numberToWords = (num) => {
@@ -73,9 +73,7 @@ const numberToWords = (num) => {
   return result.trim() + " Only";
 };
 
-// Create Sale/Invoice with Inventory Reduction
-// controllers/saleController.js - FIX stock vs quantity issue
-
+// Create Sale
 export const createSale = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -104,14 +102,12 @@ export const createSale = async (req, res) => {
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-
       const product = await Product.findById(item.productId).session(session);
 
       if (!product) {
         throw new Error(`Product with ID ${item.productId} not found`);
       }
 
-      // ✅ FIX: Use product.stock instead of product.quantity
       if (product.stock < item.quantity) {
         throw new Error(
           `Insufficient stock for ${product.name}. Available: ${product.stock}, Required: ${item.quantity}`
@@ -149,7 +145,6 @@ export const createSale = async (req, res) => {
       totalSGST += sgstAmount;
       totalGST += totalGstForItem;
 
-      // ✅ FIX: Reduce product.stock instead of product.quantity
       product.stock -= item.quantity;
       await product.save({ session });
     }
@@ -159,9 +154,7 @@ export const createSale = async (req, res) => {
       (sum, item) => sum + item.costAmount,
       0
     );
-
-    // ✅ FIX: Get userId properly
-    const userId = req.user?._id || new mongoose.Types.ObjectId();
+    const userId = req.user?.id || null;
 
     const sale = new Sale({
       businessName: businessDetails?.name || "Your Business Name",
@@ -238,7 +231,7 @@ export const createSale = async (req, res) => {
   }
 };
 
-// Get all sales with filters and pagination
+// Get all sales
 export const getAllSales = async (req, res) => {
   try {
     const {
@@ -250,20 +243,17 @@ export const getAllSales = async (req, res) => {
       limit = 10,
       search,
     } = req.query;
-
-    const query = { createdBy: req.user._id };
+    const query = { createdBy: req.user?.id || null };
 
     if (status) query.status = status;
     if (paymentStatus) query.paymentStatus = paymentStatus;
 
-    // Date range filter
     if (startDate || endDate) {
       query.invoiceDate = {};
       if (startDate) query.invoiceDate.$gte = new Date(startDate);
       if (endDate) query.invoiceDate.$lte = new Date(endDate);
     }
 
-    // Search by invoice number or customer name
     if (search) {
       query.$or = [
         { invoiceNo: { $regex: search, $options: "i" } },
@@ -314,8 +304,7 @@ export const getSaleById = async (req, res) => {
       });
     }
 
-    // Check if user owns this sale
-    if (sale.createdBy._id.toString() !== req.user._id.toString()) {
+    if (sale.createdBy && sale.createdBy._id.toString() !== req.user.id) {
       return res.status(403).json({
         success: false,
         message: "Not authorized to view this sale",
@@ -339,7 +328,7 @@ export const getSaleByInvoiceNo = async (req, res) => {
   try {
     const sale = await Sale.findOne({
       invoiceNo: req.params.invoiceNo,
-      createdBy: req.user._id,
+      createdBy: req.user?.id || null,
     })
       .populate("items.productId")
       .populate("createdBy", "name email");
@@ -366,11 +355,10 @@ export const getSaleByInvoiceNo = async (req, res) => {
 // Update payment status
 export const updatePaymentStatus = async (req, res) => {
   try {
-    const { paidAmount, paymentMethod, paymentDate, paymentStatus } = req.body;
-
+    const { paidAmount, paymentMethod, paymentDate } = req.body;
     const sale = await Sale.findOne({
       _id: req.params.id,
-      createdBy: req.user._id,
+      createdBy: req.user?.id || null,
     });
 
     if (!sale) {
@@ -392,7 +380,6 @@ export const updatePaymentStatus = async (req, res) => {
     sale.paymentDate = paymentDate;
     sale.dueAmount = sale.grandTotal - paidAmount;
 
-    // Auto-update payment status based on amount
     if (paidAmount === 0) {
       sale.paymentStatus = "Unpaid";
     } else if (paidAmount >= sale.grandTotal) {
@@ -401,7 +388,7 @@ export const updatePaymentStatus = async (req, res) => {
       sale.paymentStatus = "Partial";
     }
 
-    sale.updatedBy = req.user._id;
+    sale.updatedBy = req.user?.id || null;
     await sale.save();
 
     res.json({
@@ -417,7 +404,7 @@ export const updatePaymentStatus = async (req, res) => {
   }
 };
 
-// Cancel sale and restore inventory
+// Cancel sale
 export const cancelSale = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -425,7 +412,7 @@ export const cancelSale = async (req, res) => {
   try {
     const sale = await Sale.findOne({
       _id: req.params.id,
-      createdBy: req.user._id,
+      createdBy: req.user?.id || null,
     }).session(session);
 
     if (!sale) {
@@ -436,7 +423,6 @@ export const cancelSale = async (req, res) => {
       throw new Error("Sale is already cancelled");
     }
 
-    // Restore product stock
     for (const item of sale.items) {
       const product = await Product.findById(item.productId).session(session);
       if (product) {
@@ -445,9 +431,8 @@ export const cancelSale = async (req, res) => {
       }
     }
 
-    // Update sale status
     sale.status = "Cancelled";
-    sale.updatedBy = req.user._id;
+    sale.updatedBy = req.user?.id || null;
     await sale.save({ session });
 
     await session.commitTransaction();
@@ -469,13 +454,14 @@ export const cancelSale = async (req, res) => {
   }
 };
 
-// Get sales summary/report
+// Get sales summary
 export const getSalesSummary = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
+    const userId = req.user?.id;
 
     const matchQuery = {
-      createdBy: req.user._id,
+      createdBy: userId ? new mongoose.Types.ObjectId(userId) : null,
       status: { $ne: "Cancelled" },
     };
 
@@ -489,13 +475,13 @@ export const getSalesSummary = async (req, res) => {
       { $match: matchQuery },
       {
         $group: {
-          _id: null, // Group all matching documents together
-          totalSales: { $sum: 1 }, // Count total invoices
-          totalRevenue: { $sum: "$grandTotal" }, // Sum of all grandTotals
-          totalPaid: { $sum: "$paidAmount" }, // Sum of all payments received
-          totalDue: { $sum: "$dueAmount" }, // Sum of all pending amounts
-          totalQuantitySold: { $sum: "$totalQuantity" }, // Total items sold
-          totalTaxCollected: { $sum: "$totalGST" }, // Total GST collected
+          _id: null,
+          totalSales: { $sum: 1 },
+          totalRevenue: { $sum: "$grandTotal" },
+          totalPaid: { $sum: "$paidAmount" },
+          totalDue: { $sum: "$dueAmount" },
+          totalQuantitySold: { $sum: "$totalQuantity" },
+          totalTaxCollected: { $sum: "$totalGST" },
         },
       },
     ]);
@@ -549,11 +535,11 @@ export const getSalesSummary = async (req, res) => {
   }
 };
 
-// Get recent sales (last 10)
+// Get recent sales
 export const getRecentSales = async (req, res) => {
   try {
     const sales = await Sale.find({
-      createdBy: req.user._id,
+      createdBy: req.user?.id || null,
       status: { $ne: "Cancelled" },
     })
       .populate("items.productId", "name code")

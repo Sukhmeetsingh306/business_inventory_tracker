@@ -1,4 +1,4 @@
-// routes/saleRoutes.js
+// src/routes/sales_routes.js
 import express from "express";
 import {
   createSale,
@@ -11,35 +11,20 @@ import {
   getRecentSales,
 } from "../controllers/sales_controllers.js";
 
-import authMiddleware from "../middleware/auth_middleware.js"; // Your auth middleware
+import authMiddleware from "../middleware/auth_middleware.js";
 
 const salesRouter = express.Router();
 
-// All routes are authMiddlewareed
+// Use auth middleware
 salesRouter.use(authMiddleware);
 
-// Create sale
 salesRouter.post("/", createSale);
-
-// Get all sales with filters
 salesRouter.get("/", getAllSales);
-
-// Get sales summary/report
 salesRouter.get("/summary", getSalesSummary);
-
-// Get recent sales
 salesRouter.get("/recent", getRecentSales);
-
-// Get sale by ID
 salesRouter.get("/:id", getSaleById);
-
-// Get sale by invoice number
 salesRouter.get("/invoice/:invoiceNo", getSaleByInvoiceNo);
-
-// Update payment status
 salesRouter.patch("/:id/payment", updatePaymentStatus);
-
-// Cancel sale
 salesRouter.patch("/:id/cancel", cancelSale);
 
 export { salesRouter };
