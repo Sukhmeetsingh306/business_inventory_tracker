@@ -32,8 +32,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final BusinessLoginController _loginUserControllers =
       BusinessLoginController();
 
-  bool isLoading = false;
-  String? errorMessage;
+  bool _isLoading = false;
+  String? _errorMessage;
 
   // Computed getters
   double get totalInventoryValueWithGst => _products.fold(
@@ -83,8 +83,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _loadProducts() async {
     setState(() {
-      isLoading = true;
-      errorMessage = null;
+      _isLoading = true;
+      _errorMessage = null;
     });
 
     try {
@@ -92,14 +92,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (mounted) {
         setState(() {
           _products = products;
-          isLoading = false;
+          _isLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          errorMessage = e.toString();
-          isLoading = false;
+          _errorMessage = e.toString();
+          _isLoading = false;
         });
       }
     }
@@ -122,155 +122,197 @@ class _DashboardScreenState extends State<DashboardScreen> {
         centerTitle: true,
         actions: [
           IconButton(
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: 'Reload Data',
+            onPressed: _loadProducts,
+          ),
+          IconButton(
             icon: const Icon(Icons.logout, color: Colors.white),
             tooltip: 'Logout',
             onPressed: () => _loginUserControllers.signOutUser(context),
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ListView(
-          children: [
-            googleInterText(
-              _user.companyName,
-              fontWeight: FontWeight.w700,
-              fontSize: 25,
-              color: Colors.black87,
-              letterSpacing: 1.2,
-            ),
-            const SizedBox(height: 20),
-            GestureDetector(
-              onTap: () {
-                if (kIsWeb) {
-                  context.go(
-                    InventoryValueScreen.routeName(_user.companyName),
-                    extra: {'user': _user, 'products': _products},
-                  );
-                } else {
-                  context.push(
-                    InventoryValueScreen.routeName(_user.companyName),
-                    extra: {'user': _user, 'products': _products},
-                  );
-                }
-              },
-              child: TotalValueCard(
-                totalValue: '₹${totalInventoryValueWithGst.toStringAsFixed(2)}',
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _errorMessage != null
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Error loading data',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Text(
+                      _errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton.icon(
+                    onPressed: _loadProducts,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          ColorTheme.color.warehouseBackgroundColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-
-            const SizedBox(height: 30),
-            Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+            )
+          : Padding(
+              padding: const EdgeInsets.all(16),
+              child: ListView(
+                children: [
+                  googleInterText(
+                    _user.companyName,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 25,
+                    color: Colors.black87,
+                    letterSpacing: 1.2,
+                  ),
+                  const SizedBox(height: 20),
+                  GestureDetector(
+                    onTap: () {
+                      if (kIsWeb) {
+                        context.go(
+                          InventoryValueScreen.routeName(_user.companyName),
+                          extra: {'user': _user, 'products': _products},
+                        );
+                      } else {
+                        context.push(
+                          InventoryValueScreen.routeName(_user.companyName),
+                          extra: {'user': _user, 'products': _products},
+                        );
+                      }
+                    },
+                    child: TotalValueCard(
+                      totalValue:
+                          '₹${totalInventoryValueWithGst.toStringAsFixed(2)}',
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
                     children: [
-                      DataStatCard(
-                        title: 'Total Products',
-                        value: totalProductCount.toString(),
-                        icon: Icons.inventory_2_outlined,
-                        valueColor: Colors.blue,
-                      ),
-                      const SizedBox(width: 6),
-                      Row(
-                        children: [
-                          DataStatCard(
-                            title: 'Stock (Pieces)',
-                            value: availableItemsInPieces.toString(),
-                            icon: Icons.format_list_numbered,
-                            valueColor: Colors.green,
-                          ),
-                          const SizedBox(width: 6),
-                          DataStatCard(
-                            title: 'Stock (Kg)',
-                            value: availableItemsInWeightKg.toStringAsFixed(2),
-                            icon: Icons.line_weight,
-                            valueColor: Colors.teal,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(width: 6),
-                      DataStatCard(
-                        title: 'Out of Stock',
-                        value: outOfStockCount.toString(),
-                        icon: Icons.error_outline,
-                        valueColor: Colors.redAccent,
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            DataStatCard(
+                              title: 'Total Products',
+                              value: totalProductCount.toString(),
+                              icon: Icons.inventory_2_outlined,
+                              valueColor: Colors.blue,
+                            ),
+                            const SizedBox(width: 6),
+                            DataStatCard(
+                              title: 'Stock (Pieces)',
+                              value: availableItemsInPieces.toString(),
+                              icon: Icons.format_list_numbered,
+                              valueColor: Colors.green,
+                            ),
+                            const SizedBox(width: 6),
+                            DataStatCard(
+                              title: 'Stock (Kg)',
+                              value: availableItemsInWeightKg.toStringAsFixed(
+                                2,
+                              ),
+                              icon: Icons.line_weight,
+                              valueColor: Colors.teal,
+                            ),
+                            const SizedBox(width: 6),
+                            DataStatCard(
+                              title: 'Out of Stock',
+                              value: outOfStockCount.toString(),
+                              icon: Icons.error_outline,
+                              valueColor: Colors.redAccent,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            sizedBoxH15(),
-            Card(
-              color: const Color.fromARGB(231, 255, 255, 255),
-              elevation: 5,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                  sizedBoxH15(),
+                  Card(
+                    color: const Color.fromARGB(231, 255, 255, 255),
+                    elevation: 5,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              SizedBox(width: 4),
+                              googleReadexProText('Manage', fontSize: 28),
+                            ],
+                          ),
+                          const Divider(thickness: 2),
+                          const SizedBox(height: 10),
+                          _manage(
+                            'Products',
+                            icon: Image.asset(
+                              'assets/icon/box.png',
+                              scale: 19,
+                              color: Colors.redAccent,
+                            ),
+                            onTap: () {
+                              if (kIsWeb) {
+                                context.go(
+                                  ProductScreen.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              } else {
+                                context.push(
+                                  ProductScreen.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              }
+                            },
+                          ),
+                          const Divider(thickness: 1.2),
+                          _manage(
+                            'Employees',
+                            icon: const Icon(
+                              Icons.group_outlined,
+                              color: Colors.green,
+                            ),
+                            onTap: () {},
+                          ),
+                          const Divider(thickness: 1.2),
+                          _manage(
+                            'Settings',
+                            icon: Icon(
+                              Icons.settings,
+                              color: Colors.blueGrey.shade400,
+                            ),
+                            onTap: () {},
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        SizedBox(width: 4),
-                        googleReadexProText('Manage', fontSize: 28),
-                      ],
-                    ),
-                    const Divider(thickness: 2),
-                    const SizedBox(height: 10),
-                    _manage(
-                      'Products',
-                      icon: Image.asset(
-                        'assets/icon/box.png',
-                        scale: 19,
-                        color: Colors.redAccent,
-                      ),
-                      onTap: () {
-                        if (kIsWeb) {
-                          context.go(
-                            ProductScreen.routeName(_user.companyName),
-                            extra: _user,
-                          );
-                        } else {
-                          context.push(
-                            ProductScreen.routeName(_user.companyName),
-                            extra: _user,
-                          );
-                        }
-                      },
-                    ),
-                    const Divider(thickness: 1.2),
-                    _manage(
-                      'Employees',
-                      icon: const Icon(
-                        Icons.group_outlined,
-                        color: Colors.green,
-                      ),
-                      onTap: () {},
-                    ),
-                    const Divider(thickness: 1.2),
-                    _manage(
-                      'Settings',
-                      icon: Icon(
-                        Icons.settings,
-                        color: Colors.blueGrey.shade400,
-                      ),
-                      onTap: () {},
-                    ),
-                  ],
-                ),
-              ),
             ),
-          ],
-        ),
-      ),
     );
   }
 
