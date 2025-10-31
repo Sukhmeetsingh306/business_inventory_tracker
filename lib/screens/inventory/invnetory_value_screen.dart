@@ -76,20 +76,23 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
     Map<String, Map<String, double>> map = {};
     for (var p in products) {
       double subtotal = p.price * p.stock;
-      double tax = (p.sgst + p.cgst) * p.price * p.stock / 100;
-      double total = subtotal + tax;
+      double sgstAmount = (p.sgst * p.price * p.stock) / 100;
+      double cgstAmount = (p.cgst * p.price * p.stock) / 100;
+      double total = subtotal + sgstAmount + cgstAmount;
       final cName = p.companyName.isEmpty ? 'Unknown' : p.companyName;
 
       if (!map.containsKey(cName)) {
         map[cName] = {
           'subtotalWithoutTax': 0.0,
-          'totalTax': 0.0,
+          'sgst': 0.0,
+          'cgst': 0.0,
           'totalWithTax': 0.0,
         };
       }
       map[cName]!['subtotalWithoutTax'] =
           map[cName]!['subtotalWithoutTax']! + subtotal;
-      map[cName]!['totalTax'] = map[cName]!['totalTax']! + tax;
+      map[cName]!['sgst'] = map[cName]!['sgst']! + sgstAmount;
+      map[cName]!['cgst'] = map[cName]!['cgst']! + cgstAmount;
       map[cName]!['totalWithTax'] = map[cName]!['totalWithTax']! + total;
     }
     return map;
@@ -316,10 +319,8 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
                                   'Subtotal (without tax)',
                                   totals['subtotalWithoutTax']!,
                                 ),
-                                _buildDetailRow(
-                                  'Total Tax',
-                                  totals['totalTax']!,
-                                ),
+                                _buildDetailRow('SGST', totals['sgst']!),
+                                _buildDetailRow('CGST', totals['cgst']!),
                                 const Divider(height: 20),
                                 _buildDetailRow(
                                   'Total Value (with tax)',
