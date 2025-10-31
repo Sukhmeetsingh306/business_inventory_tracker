@@ -71,10 +71,12 @@ import 'package:intl_phone_field/phone_number.dart';
 
 Widget textFormField(
   TextEditingController controller,
-  String labelText,
   FormFieldValidator<String> validator, {
+  String? labelText,
   String? hintText,
+  String? prefixText,
   Widget? suffixIcon,
+  Widget? prefixIcon,
   TextInputType? keyboardType,
   Iterable<String>? autofillHints,
   void Function(String)? onChanged,
@@ -84,6 +86,7 @@ Widget textFormField(
   int? maxLines,
   int? maxLength,
   int? minLines,
+  bool? enabled,
 }) {
   final bool isObscured = obscureText ?? false;
 
@@ -95,6 +98,8 @@ Widget textFormField(
     controller: controller,
     decoration: InputDecoration(
       hintText: hintText,
+      prefixIcon: prefixIcon,
+      prefixText: prefixText,
       hintStyle: GoogleFonts.getFont(
         'Inter',
         color: Colors.grey,
@@ -103,6 +108,7 @@ Widget textFormField(
       ),
       labelText: labelText,
       suffixIcon: suffixIcon,
+      floatingLabelBehavior: FloatingLabelBehavior.never,
       border: OutlineInputBorder(
         borderSide: BorderSide(color: Colors.grey),
         borderRadius: BorderRadius.circular(10.0),
@@ -133,21 +139,24 @@ Widget textFormField(
     maxLength: maxLength,
     minLines: safeMinLines,
     maxLines: safeMaxLines,
+    enabled: enabled,
     textAlignVertical: TextAlignVertical.top,
   );
 }
 
 Widget phoneNumber(
   TextEditingController controller,
-  String labelText,
   String hintText, {
   ValueChanged<PhoneNumber>? onChanged,
+  String? labelText,
   String? errorText,
+  Widget? prefixIcon,
 }) {
   return IntlPhoneField(
     controller: controller,
     decoration: InputDecoration(
       labelText: labelText,
+      prefixIcon: prefixIcon,
       labelStyle: GoogleFonts.getFont(
         'Inter',
         color: Colors.black,

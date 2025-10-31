@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'utils/routes/app_route_utils.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(BusinessInventoryApp());
 }
 
 class BusinessInventoryApp extends StatelessWidget {
+  const BusinessInventoryApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(

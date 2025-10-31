@@ -66,9 +66,9 @@ class _MailFormState extends State<MailForm> {
       children: [
         textFormField(
           widget.mailController,
+          prefixIcon: Icon(Icons.email_rounded),
           autovalidateMode: AutovalidateMode.onUserInteraction,
-          '${widget.name} mail',
-          hintText: 'Eg: abc@gmail.com',
+          hintText: 'companyMail@$selectedDomain',
           (value) {
             if (value == null || value.isEmpty) {
               return 'Please enter your mail';
@@ -115,6 +115,16 @@ class _MailFormState extends State<MailForm> {
         ),
         sizedBoxH15(),
         Row(
+          children: [
+            googleInterText(
+              'Email Otp',
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          ],
+        ),
+        SizedBox(height: 4),
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start, // important!
           children: [
             Expanded(
@@ -122,9 +132,12 @@ class _MailFormState extends State<MailForm> {
                 children: [
                   textFormField(
                     widget.otpMailController,
-                    hintText: 'Eg: 12345',
+                    prefixIcon: Image.asset(
+                      'assets/icon/mail_otp.png',
+                      scale: 19,
+                    ),
+                    hintText: 'Eg: 865227',
                     autovalidateMode: AutovalidateMode.onUserInteraction,
-                    '${widget.name} mail OTP',
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     (value) {
