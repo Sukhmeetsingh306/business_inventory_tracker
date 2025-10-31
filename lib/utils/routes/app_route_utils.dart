@@ -13,6 +13,7 @@ import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
 import '../../screens/dashboard_screen.dart';
+import '../../screens/inventory/invnetory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
@@ -372,6 +373,86 @@ class AppRoutes {
               return EditProductScreen(
                 user: snapshot.data!['user'],
                 product: snapshot.data!['product'],
+              );
+            },
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/company-stock-value',
+        builder: (context, state) {
+          final extra = state.extra;
+
+          // 1. If extra is Map with user and optional products
+          if (extra is Map) {
+            final user = extra['user'] as LoginModelApi?;
+            final products = extra['products'] as List<ProductModelApi>? ?? [];
+            if (user != null) {
+              return InventoryValueScreen(user: user, products: products);
+            }
+          }
+
+          // 2. If extra is JSON string, decode to user and pass empty products list
+          if (extra is Map) {
+            final user = extra['user'] as LoginModelApi?;
+            final products = extra['products'] as List<ProductModelApi>? ?? [];
+            if (user != null) {
+              return InventoryValueScreen(user: user, products: products);
+            }
+          }
+
+          // 3. Else load user from SharedPreferences and load products inside FutureBuilder
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          // Replace with actual product fetching function if needed
+          Future<List<ProductModelApi>> fetchProducts() async {
+            // Example: fetch products from your API/controller
+            // Here, we return empty list as placeholder
+            return [];
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshotUser) {
+              if (snapshotUser.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshotUser.hasData || snapshotUser.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+
+              final user = snapshotUser.data!;
+
+              return FutureBuilder<List<ProductModelApi>>(
+                future: fetchProducts(),
+                builder: (context, snapshotProducts) {
+                  if (snapshotProducts.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  final products = snapshotProducts.data ?? [];
+                  return InventoryValueScreen(user: user, products: products);
+                },
               );
             },
           );
