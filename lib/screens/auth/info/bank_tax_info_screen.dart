@@ -195,9 +195,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                     Center(child: TermsAndConditionsText()),
                     sizedBoxH15(),
                     AppTextButton(
-                      buttonText: _isLoading
-                          ? 'Processing...'
-                          : 'Next: Add Address',
+                      buttonText: _isLoading ? 'Creating...' : 'Create Account',
                       onPressed: _isLoading
                           ? null
                           : () {
@@ -345,10 +343,15 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
                   ? Center(
-                      child: pageCode(
-                        isLargeScreen,
-                        isLargeScreenWeb,
-                        bankTaxDetail(isLargeScreen, isLargeScreenWeb),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
+                        child: pageCode(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                          bankTaxDetail(isLargeScreen, isLargeScreenWeb),
+                        ),
                       ),
                     )
                   : SafeArea(
@@ -358,6 +361,9 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                           vertical: 15,
                         ),
                         child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom,
+                          ),
                           child: pageCode(
                             isLargeScreen,
                             isLargeScreenWeb,
