@@ -20,6 +20,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       ifsCode,
       companyType,
       gstNumber,
+      address,
     } = req.body;
 
     // Validate required fields
@@ -31,7 +32,8 @@ routerRegister.post("/owner/register", async (req, res) => {
       !bankName ||
       !bankAccountNumber ||
       !ifsCode ||
-      !companyType
+      !companyType ||
+      !address
     ) {
       return res.status(400).json({
         message:
@@ -67,6 +69,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       ifsCode,
       companyType: normalizedCompanyType,
       gstNumber: gstNumber || null,
+      address,
       roles: ["employer"],
     });
 
@@ -87,6 +90,7 @@ routerRegister.post("/owner/register", async (req, res) => {
         companyType: newUser.companyType,
         gstNumber: newUser.gstNumber,
         roles: newUser.roles,
+        address: newUser.address,
       },
     });
   } catch (error) {
