@@ -8,7 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../api/model/sales_model_api.dart';
+import '../../globals_variables.dart';
 import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
@@ -17,6 +20,9 @@ import '../../screens/inventory/invnetory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
+import '../../screens/sales/add_new_sale.dart';
+import '../../screens/sales/sale_detail_screen.dart';
+import '../../screens/sales/sale_list_screen.dart';
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -454,6 +460,177 @@ class AppRoutes {
                   return InventoryValueScreen(user: user, products: products);
                 },
               );
+            },
+          );
+        },
+      ),
+      // Add to your router configuration file (app_router.dart or routes.dart)
+      // 1. Add New Sale Route
+      GoRoute(
+        path: '/:company/sales/add-sale',
+        builder: (context, state) {
+          final extra = state.extra;
+
+          // If extra is Map with user
+          if (extra is Map) {
+            final user = extra['user'] as LoginModelApi?;
+            if (user != null) {
+              return AddNewSale(user: user);
+            }
+          }
+
+          // Load user from SharedPreferences
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+              return AddNewSale(user: snapshot.data!);
+            },
+          );
+        },
+      ),
+
+      // 2. Sales List Route
+      GoRoute(
+        path: '/:company/sales/list',
+        builder: (context, state) {
+          final extra = state.extra;
+
+          // If extra is Map with user and optional sales
+          if (extra is Map) {
+            final user = extra['user'] as LoginModelApi?;
+            final sales = extra['sales'] as List<SaleModelApi>? ?? [];
+            if (user != null) {
+              return SalesListScreen(user: user, sales: sales);
+            }
+          }
+
+          // Load user from SharedPreferences
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshotUser) {
+              if (snapshotUser.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshotUser.hasData || snapshotUser.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+
+              final user = snapshotUser.data!;
+              return SalesListScreen(user: user, sales: []);
+            },
+          );
+        },
+      ),
+
+      // 3. Sale Detail Route
+      GoRoute(
+        path: '/:company/sales/:saleId',
+        builder: (context, state) {
+          final saleId = state.pathParameters['saleId'];
+          final extra = state.extra;
+
+          // If extra is Map with user and sale
+          if (extra is Map && saleId != null) {
+            final user = extra['user'] as LoginModelApi?;
+            final sale = extra['sale'] as SaleModelApi?;
+            if (user != null && sale != null) {
+              return SaleDetailScreen(user: user, sale: sale);
+            }
+          }
+
+          // Load user and fetch sale
+          Future<Map<String, dynamic>?> loadUserAndSale() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+
+            try {
+              final decodedUser = jsonDecode(userJson);
+              final user = LoginModelApi.fromLogin(decodedUser);
+
+              // Fetch sale by ID
+              final salesController = SalesControllersApi();
+              final sale = await salesController.fetchSaleById(
+                context: context,
+                saleId: saleId!,
+                webUri: webUri,
+              );
+
+              return {'user': user, 'sale': sale};
+            } catch (e) {
+              debugPrint('Error loading user/sale: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<Map<String, dynamic>?>(
+            future: loadUserAndSale(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(child: Text('Failed to load sale details')),
+                );
+              }
+
+              final user = snapshot.data!['user'] as LoginModelApi;
+              final sale = snapshot.data!['sale'] as SaleModelApi?;
+
+              if (sale == null) {
+                return const Scaffold(
+                  body: Center(child: Text('Sale not found')),
+                );
+              }
+
+              return SaleDetailScreen(user: user, sale: sale);
             },
           );
         },
