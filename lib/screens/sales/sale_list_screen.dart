@@ -8,6 +8,7 @@ import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'invoice_pdf.dart';
 
 class SalesListScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -188,7 +189,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header Row
+              // Header Row with Print Button
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -210,51 +211,97 @@ class _SalesListScreenState extends State<SalesListScreen> {
                       ],
                     ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  Row(
                     children: [
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _getStatusColor(sale.status).withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: _getStatusColor(sale.status),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: googleInterText(
-                          sale.status,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _getStatusColor(sale.status),
-                        ),
+                      IconButton(
+                        icon: Icon(Icons.print, color: Colors.blue),
+                        tooltip: 'Print Invoice',
+                        onPressed: () async {
+                          try {
+                            // Show loading indicator
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (context) =>
+                                  Center(child: CircularProgressIndicator()),
+                            );
+
+                            // Generate and print PDF
+                            await InvoicePdfGenerator.generateAndPrintInvoice(
+                              sale,
+                            );
+
+                            // Close loading indicator
+                            if (context.mounted) Navigator.pop(context);
+                          } catch (e) {
+                            // Close loading indicator
+                            if (context.mounted) Navigator.pop(context);
+
+                            // Show error
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Error printing: $e'),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          }
+                        },
                       ),
-                      SizedBox(height: 6),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _getPaymentStatusColor(
-                            sale.paymentStatus,
-                          ).withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: _getPaymentStatusColor(sale.paymentStatus),
-                            width: 1.5,
+                      SizedBox(width: 8),
+                      // Status Badges
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _getStatusColor(
+                                sale.status,
+                              ).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: _getStatusColor(sale.status),
+                                width: 1.5,
+                              ),
+                            ),
+                            child: googleInterText(
+                              sale.status,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _getStatusColor(sale.status),
+                            ),
                           ),
-                        ),
-                        child: googleInterText(
-                          sale.paymentStatus,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _getPaymentStatusColor(sale.paymentStatus),
-                        ),
+                          SizedBox(height: 6),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _getPaymentStatusColor(
+                                sale.paymentStatus,
+                              ).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: _getPaymentStatusColor(
+                                  sale.paymentStatus,
+                                ),
+                                width: 1.5,
+                              ),
+                            ),
+                            child: googleInterText(
+                              sale.paymentStatus,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _getPaymentStatusColor(sale.paymentStatus),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
