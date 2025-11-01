@@ -1,0 +1,844 @@
+// screens/sales/add_new_sale.dart
+import 'dart:convert';
+import 'package:business_inventory_app/api/controllers/product_controllers_api.dart';
+import 'package:business_inventory_app/api/model/product_model_api.dart';
+import 'package:business_inventory_app/globals_variables.dart';
+import 'package:business_inventory_app/utils/code/text_code.dart';
+import 'package:business_inventory_app/utils/form/textForm_form.dart';
+import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../api/controllers/sales_controller_api.dart';
+import '../../api/model/login_model_api.dart';
+import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/form/appTextButton_form.dart';
+import '../../utils/theme/color/color_theme.dart';
+
+class AddNewSale extends StatefulWidget {
+  final LoginModelApi user;
+
+  const AddNewSale({super.key, required this.user});
+
+  static String routeName(String companyName) => '/$companyName/sales/add-sale';
+  static String routePath(String companyName) => '/$companyName/sales/add-sale';
+
+  @override
+  State<AddNewSale> createState() => _AddNewSaleState();
+}
+
+class _AddNewSaleState extends State<AddNewSale> {
+  LoginModelApi? _user;
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  // Controllers
+  final TextEditingController _customerNameController = TextEditingController();
+  final TextEditingController _customerPhoneController =
+      TextEditingController();
+  final TextEditingController _customerEmailController =
+      TextEditingController();
+  final TextEditingController _customerAddressController =
+      TextEditingController();
+  final TextEditingController _customerGSTINController =
+      TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _paidAmountController = TextEditingController();
+
+  // API Controllers
+  final ProductControllersApi _productControllerApi = ProductControllersApi();
+  final SalesControllersApi _salesControllerApi = SalesControllersApi();
+
+  // State variables
+  bool _isCreatingSale = false;
+  List<ProductModelApi> _availableProducts = [];
+  List<Map<String, dynamic>> _selectedItems = [];
+
+  String _paymentStatus = 'Unpaid';
+  String _paymentMethod = 'Cash';
+
+  // Calculated totals
+  double _subtotal = 0.0;
+  double _totalCGST = 0.0;
+  double _totalSGST = 0.0;
+  double _totalGST = 0.0;
+  double _grandTotal = 0.0;
+  double _totalQuantity = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+    _user = widget.user;
+    _loadProducts();
+  }
+
+  Future<void> _loadUserData() async {
+    final pref = await SharedPreferences.getInstance();
+    final userJson = pref.getString('user');
+    if (userJson != null) {
+      final decodedUser = jsonDecode(userJson);
+      setState(() {
+        _user = LoginModelApi.fromLogin(decodedUser);
+      });
+    }
+  }
+
+  Future<void> _loadProducts() async {
+    try {
+      final products = await _productControllerApi.fetchProducts(context);
+      setState(() {
+        _availableProducts = products;
+      });
+      debugPrint('Loaded ${products.length} products');
+    } catch (e) {
+      debugPrint('Error loading products: $e');
+    }
+  }
+
+  void _showAddItemDialog() {
+    ProductModelApi? selectedProduct;
+    double quantity = 1.0;
+    double sellingPrice = 0.0;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: googleInterText('Add Item to Sale'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Product Dropdown
+                    DropdownButtonFormField<ProductModelApi>(
+                      decoration: InputDecoration(
+                        labelText: 'Select Product',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      items: _availableProducts.map((product) {
+                        return DropdownMenuItem(
+                          value: product,
+                          child: Text(
+                            '${product.name} (Stock: ${product.stock} ${product.unit})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (product) {
+                        setDialogState(() {
+                          selectedProduct = product;
+                          sellingPrice = product?.price ?? 0.0;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 15),
+
+                    // Quantity Input
+                    TextFormField(
+                      decoration: InputDecoration(
+                        labelText: 'Quantity',
+                        hintText: selectedProduct != null
+                            ? 'Available: ${selectedProduct!.stock} ${selectedProduct!.unit}'
+                            : 'Enter quantity',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      keyboardType: TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onChanged: (value) {
+                        quantity = double.tryParse(value) ?? 1.0;
+                      },
+                    ),
+                    const SizedBox(height: 15),
+
+                    // Selling Price Input
+                    TextFormField(
+                      decoration: InputDecoration(
+                        labelText: 'Selling Price (Per Unit)',
+                        hintText: selectedProduct != null
+                            ? 'Default: ₹${selectedProduct!.price}'
+                            : 'Enter price',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        prefixIcon: Icon(Icons.currency_rupee),
+                      ),
+                      keyboardType: TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      controller: TextEditingController(
+                        text: sellingPrice.toString(),
+                      ),
+                      onChanged: (value) {
+                        sellingPrice = double.tryParse(value) ?? 0.0;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Cancel'),
+                ),
+                AppTextButton(
+                  buttonText: 'Add Item',
+                  onPressed: () {
+                    if (selectedProduct == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please select a product'),
+                        ),
+                      );
+                      return;
+                    }
+
+                    if (quantity <= 0) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Quantity must be greater than 0'),
+                        ),
+                      );
+                      return;
+                    }
+
+                    if (quantity > selectedProduct!.stock) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Insufficient stock! Available: ${selectedProduct!.stock} ${selectedProduct!.unit}',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+
+                    setState(() {
+                      _selectedItems.add({
+                        'productId': selectedProduct!.id,
+                        'quantity': quantity,
+                        'description': selectedProduct!.name,
+                        'sellingPrice': sellingPrice,
+                        'product':
+                            selectedProduct, // Keep reference for display
+                      });
+                      _calculateTotals();
+                    });
+
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _calculateTotals() {
+    double subtotal = 0.0;
+    double totalCGST = 0.0;
+    double totalSGST = 0.0;
+    double totalQuantity = 0.0;
+
+    for (var item in _selectedItems) {
+      final ProductModelApi product = item['product'];
+      final double quantity = item['quantity'];
+      final double price = item['sellingPrice'];
+
+      final double itemCost = quantity * price;
+      final double cgst = (itemCost * product.cgst) / 100;
+      final double sgst = (itemCost * product.sgst) / 100;
+
+      subtotal += itemCost;
+      totalCGST += cgst;
+      totalSGST += sgst;
+      totalQuantity += quantity;
+    }
+
+    setState(() {
+      _subtotal = subtotal;
+      _totalCGST = totalCGST;
+      _totalSGST = totalSGST;
+      _totalGST = totalCGST + totalSGST;
+      _grandTotal = subtotal + _totalGST;
+      _totalQuantity = totalQuantity;
+    });
+  }
+
+  void _removeItem(int index) {
+    setState(() {
+      _selectedItems.removeAt(index);
+      _calculateTotals();
+    });
+  }
+
+  Future<void> _createSale() async {
+    if (_formKey.currentState!.validate()) {
+      if (_selectedItems.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please add at least one item to the sale'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        _isCreatingSale = true;
+      });
+
+      try {
+        // Prepare items for API
+        final items = _selectedItems.map((item) {
+          return {
+            'productId': item['productId'],
+            'quantity': item['quantity'],
+            'description': item['description'],
+            'sellingPrice': item['sellingPrice'],
+          };
+        }).toList();
+
+        // Customer details
+        final customerDetails = {
+          'name': _customerNameController.text.trim(),
+          'phone': _customerPhoneController.text.trim(),
+          'email': _customerEmailController.text.trim(),
+          'address': _customerAddressController.text.trim(),
+          'gstin': _customerGSTINController.text.trim(),
+        };
+
+        // Business details
+        final businessDetails = {
+          'name': _user!.companyName,
+          'address': _user!.address ?? '',
+          'gstin': '', // Add if you have GSTIN in user model
+        };
+
+        // Bank details (optional)
+        final bankDetails = {
+          'bankName': 'HDFC BANK',
+          'branch': 'THE MALL ROAD',
+          'accountNumber': '01152000003933',
+          'ifscCode': 'HDFC0000115',
+        };
+
+        // Payment details
+        final paymentDetails = {
+          'status': _paymentStatus,
+          'paidAmount': double.tryParse(_paidAmountController.text) ?? 0.0,
+          'method': _paymentMethod,
+        };
+
+        // Create sale via API
+        final sale = await _salesControllerApi.createSale(
+          context: context,
+          billedTo: _customerNameController.text.trim(),
+          items: items,
+          customerDetails: customerDetails,
+          businessDetails: businessDetails,
+          bankDetails: bankDetails,
+          paymentDetails: paymentDetails,
+          placeOfSupply: 'Punjab (03)',
+          reverseCharge: 'N',
+          authorizedSignatory: 'Narinder Singh',
+          notes: _notesController.text.trim(),
+          webUri: webUri,
+        );
+
+        if (sale != null) {
+          _clearForm();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Create sale error: $e');
+      } finally {
+        setState(() {
+          _isCreatingSale = false;
+        });
+      }
+    }
+  }
+
+  void _clearForm() {
+    setState(() {
+      _customerNameController.clear();
+      _customerPhoneController.clear();
+      _customerEmailController.clear();
+      _customerAddressController.clear();
+      _customerGSTINController.clear();
+      _notesController.clear();
+      _paidAmountController.clear();
+      _selectedItems.clear();
+      _paymentStatus = 'Unpaid';
+      _paymentMethod = 'Cash';
+      _calculateTotals();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F4F6),
+      appBar: AppBar(
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        title: googleInterText(
+          "Create Sale",
+          color: ColorTheme.color.textWhiteColor,
+          fontWeight: FontWeight.w700,
+          fontSize: 24,
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 6,
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: LinearGradient(
+                colors: [
+                  ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
+                  ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
+                  ColorTheme.color.warehouseBackgroundColor,
+                  Color(0xFF2575FC),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 10,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 20),
+                Center(
+                  child: googleInterText(
+                    _user!.companyName,
+                    fontSize: 24,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                    child: googleInterText(
+                      'Create New Sale Invoice',
+                      fontSize: 14,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Card(
+                    color: const Color.fromARGB(231, 255, 255, 255),
+                    elevation: 5,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Customer Information Section
+                            textFieldHighLight('Customer Information'),
+                            sizedBoxH15(),
+                            textFormField(
+                              _customerNameController,
+                              prefixIcon: Icon(Icons.person),
+                              hintText: 'Customer Name',
+                              (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Customer name is required';
+                                }
+                                return null;
+                              },
+                            ),
+                            sizedBoxH15(),
+                            textFormField(
+                              _customerPhoneController,
+                              prefixIcon: Icon(Icons.phone),
+                              hintText: 'Phone Number',
+                              keyboardType: TextInputType.phone,
+                              (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Phone number is required';
+                                }
+                                return null;
+                              },
+                            ),
+                            sizedBoxH15(),
+                            textFormField(
+                              _customerEmailController,
+                              prefixIcon: Icon(Icons.email),
+                              hintText: 'Email (Optional)',
+                              keyboardType: TextInputType.emailAddress,
+                              (value) => null,
+                            ),
+                            sizedBoxH15(),
+                            textFormField(
+                              _customerAddressController,
+                              prefixIcon: Icon(Icons.location_on),
+                              hintText: 'Address',
+                              minLines: 2,
+                              maxLines: 3,
+                              (value) => null,
+                            ),
+                            sizedBoxH15(),
+                            textFormField(
+                              _customerGSTINController,
+                              prefixIcon: Icon(Icons.credit_card),
+                              hintText: 'GSTIN (Optional)',
+                              (value) => null,
+                            ),
+                            sizedBoxH15(),
+
+                            Divider(thickness: 2),
+                            sizedBoxH15(),
+
+                            // Items Section
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                textFieldHighLight('Sale Items'),
+                                ElevatedButton.icon(
+                                  onPressed: _showAddItemDialog,
+                                  icon: Icon(Icons.add),
+                                  label: Text('Add Item'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: ColorTheme
+                                        .color
+                                        .warehouseBackgroundColor,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            sizedBoxH15(),
+
+                            // Display selected items
+                            if (_selectedItems.isEmpty)
+                              Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20.0),
+                                  child: googleInterText(
+                                    'No items added yet',
+                                    color: Colors.grey,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              )
+                            else
+                              ListView.builder(
+                                shrinkWrap: true,
+                                physics: NeverScrollableScrollPhysics(),
+                                itemCount: _selectedItems.length,
+                                itemBuilder: (context, index) {
+                                  final item = _selectedItems[index];
+                                  final product =
+                                      item['product'] as ProductModelApi;
+                                  final quantity = item['quantity'] as double;
+                                  final price = item['sellingPrice'] as double;
+                                  final total = quantity * price;
+
+                                  return Card(
+                                    margin: EdgeInsets.only(bottom: 10),
+                                    child: ListTile(
+                                      title: Text(
+                                        product.name,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        'Qty: $quantity ${product.unit} × ₹$price = ₹${total.toStringAsFixed(2)}',
+                                      ),
+                                      trailing: IconButton(
+                                        icon: Icon(
+                                          Icons.delete,
+                                          color: Colors.red,
+                                        ),
+                                        onPressed: () => _removeItem(index),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+
+                            sizedBoxH15(),
+                            Divider(thickness: 2),
+                            sizedBoxH15(),
+
+                            // Totals Display
+                            Container(
+                              padding: EdgeInsets.all(15),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.grey.shade300),
+                              ),
+                              child: Column(
+                                children: [
+                                  _buildTotalRow('Subtotal:', _subtotal),
+                                  _buildTotalRow('CGST:', _totalCGST),
+                                  _buildTotalRow('SGST:', _totalSGST),
+                                  Divider(),
+                                  _buildTotalRow(
+                                    'Grand Total:',
+                                    _grandTotal,
+                                    isGrandTotal: true,
+                                  ),
+                                  _buildTotalRow(
+                                    'Total Items:',
+                                    _totalQuantity,
+                                    isQuantity: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            sizedBoxH15(),
+                            Divider(thickness: 2),
+                            sizedBoxH15(),
+
+                            // Payment Section - FIXED
+                            textFieldHighLight('Payment Information'),
+                            sizedBoxH15(),
+
+                            // Wrap in SingleChildScrollView for horizontal scrolling if needed
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: IntrinsicWidth(
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width:
+                                          MediaQuery.of(context).size.width *
+                                          0.4, // 40% of screen width
+                                      child: DropdownButtonFormField<String>(
+                                        value: _paymentStatus,
+                                        decoration: InputDecoration(
+                                          labelText: 'Payment',
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          contentPadding: EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                        ), // Smaller font
+                                        items: ['Paid', 'Unpaid', 'Partial']
+                                            .map(
+                                              (status) => DropdownMenuItem(
+                                                value: status,
+                                                child: Text(
+                                                  status,
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                        onChanged: (value) {
+                                          setState(() {
+                                            _paymentStatus = value!;
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                    SizedBox(width: 10),
+                                    Container(
+                                      width:
+                                          MediaQuery.of(context).size.width *
+                                          0.4, // 40% of screen width
+                                      child: DropdownButtonFormField<String>(
+                                        value: _paymentMethod,
+                                        decoration: InputDecoration(
+                                          labelText: 'Method',
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          contentPadding: EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                        ), // Smaller font
+                                        items: ['Cash', 'Card', 'UPI', 'Bank']
+                                            .map(
+                                              (method) => DropdownMenuItem(
+                                                value: method,
+                                                child: Text(
+                                                  method,
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                        onChanged: (value) {
+                                          setState(() {
+                                            _paymentMethod = value!;
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                            sizedBoxH15(),
+
+                            textFormField(
+                              _paidAmountController,
+                              prefixIcon: Icon(Icons.currency_rupee),
+                              hintText: 'Amount Paid',
+                              keyboardType: TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              (value) => null,
+                            ),
+
+                            sizedBoxH15(),
+
+                            textFormField(
+                              _notesController,
+                              prefixIcon: Icon(Icons.note),
+                              hintText: 'Notes (Optional)',
+                              minLines: 2,
+                              maxLines: 4,
+                              (value) => null,
+                            ),
+
+                            const SizedBox(height: 25),
+
+                            // Action Buttons
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: AppTextButton(
+                                    buttonText: 'Clear',
+                                    onPressed: _clearForm,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: AppTextButton(
+                                    buttonText: _isCreatingSale
+                                        ? 'Creating...'
+                                        : 'Create Sale',
+                                    onPressed: _isCreatingSale
+                                        ? null
+                                        : _createSale,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTotalRow(
+    String label,
+    double value, {
+    bool isGrandTotal = false,
+    bool isQuantity = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: isGrandTotal ? 18 : 16,
+              fontWeight: isGrandTotal ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+          Text(
+            isQuantity
+                ? value.toStringAsFixed(2)
+                : '₹${value.toStringAsFixed(2)}',
+            style: TextStyle(
+              fontSize: isGrandTotal ? 18 : 16,
+              fontWeight: isGrandTotal ? FontWeight.bold : FontWeight.normal,
+              color: isGrandTotal ? Colors.green.shade700 : Colors.black,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _customerNameController.dispose();
+    _customerPhoneController.dispose();
+    _customerEmailController.dispose();
+    _customerAddressController.dispose();
+    _customerGSTINController.dispose();
+    _notesController.dispose();
+    _paidAmountController.dispose();
+    super.dispose();
+  }
+}
