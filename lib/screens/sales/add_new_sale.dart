@@ -349,14 +349,24 @@ class _AddNewSaleState extends State<AddNewSale> {
           'accountNumber': '01152000003933',
           'ifscCode': 'HDFC0000115',
         };
+        double paidAmount = 0.0;
+        if (_paymentStatus == 'Paid') {
+          // Full payment
+          paidAmount = _grandTotal;
+        } else if (_paymentStatus == 'Unpaid') {
+          // No payment
+          paidAmount = 0.0;
+        } else if (_paymentStatus == 'Partial') {
+          // Partial payment from user input
+          paidAmount = double.tryParse(_paidAmountController.text) ?? 0.0;
+        }
 
-        // Payment details
         final paymentDetails = {
           'status': _paymentStatus,
-          'paidAmount': double.tryParse(_paidAmountController.text) ?? 0.0,
+          'paidAmount': paidAmount,
           'method': _paymentMethod,
         };
-
+        // Payment details
         // Create sale via API
         final sale = await _salesControllerApi.createSale(
           context: context,
@@ -798,6 +808,18 @@ class _AddNewSaleState extends State<AddNewSale> {
                                         onChanged: (value) {
                                           setState(() {
                                             _paymentStatus = value!;
+                                            // Auto-fill paid amount based on status
+                                            if (_paymentStatus == 'Paid') {
+                                              // Set paid amount to grand total
+                                              _paidAmountController.text =
+                                                  _grandTotal.toStringAsFixed(
+                                                    2,
+                                                  );
+                                            } else if (_paymentStatus ==
+                                                'Unpaid') {
+                                              // Set paid amount to 0
+                                              _paidAmountController.text = '0';
+                                            }
                                           });
                                         },
                                       ),
@@ -872,16 +894,99 @@ class _AddNewSaleState extends State<AddNewSale> {
                               ],
                             ),
                             sizedBoxH15(),
-                            textFieldHighLight('Amount Paid'),
-                            textFormField(
-                              _paidAmountController,
-                              prefixIcon: Icon(Icons.currency_rupee),
-                              hintText: 'Amount Paid',
-                              keyboardType: TextInputType.numberWithOptions(
-                                decimal: true,
+                            // Conditionally show Amount Paid field
+                            if (_paymentStatus == 'Partial') ...[
+                              textFieldHighLight('Amount Paid'),
+                              textFormField(
+                                _paidAmountController,
+                                prefixIcon: Icon(Icons.currency_rupee),
+                                hintText: 'Enter partial amount',
+                                keyboardType: TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter amount paid';
+                                  }
+                                  final amount = double.tryParse(value);
+                                  if (amount == null) {
+                                    return 'Invalid amount';
+                                  }
+                                  if (amount > _grandTotal) {
+                                    return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
+                                  }
+                                  if (amount <= 0) {
+                                    return 'Amount must be greater than 0';
+                                  }
+                                  return null;
+                                },
                               ),
-                              (value) => null,
-                            ),
+                              sizedBoxH15(),
+                            ],
+                            // Show info text for Paid/Unpaid status
+                            if (_paymentStatus == 'Paid')
+                              Container(
+                                padding: EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.green.shade200,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle,
+                                      color: Colors.green.shade700,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
+                                        style: TextStyle(
+                                          color: Colors.green.shade700,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                            if (_paymentStatus == 'Unpaid')
+                              Container(
+                                padding: EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.orange.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.orange.shade200,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline,
+                                      color: Colors.orange.shade700,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'No payment recorded. Full amount (₹${_grandTotal.toStringAsFixed(2)}) will be due',
+                                        style: TextStyle(
+                                          color: Colors.orange.shade700,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
 
                             sizedBoxH15(),
 
