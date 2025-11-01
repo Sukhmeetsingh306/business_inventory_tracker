@@ -137,13 +137,20 @@ class _AddNewSaleState extends State<AddNewSale> {
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                       ),
+                      isExpanded: true,
                       items: _availableProducts.map((product) {
                         return DropdownMenuItem(
                           value: product,
                           child: Text(
                             '${product.name} (Stock: ${product.stock} ${product.unit})',
                             overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: TextStyle(fontSize: 14),
                           ),
                         );
                       }).toList(),
@@ -154,6 +161,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                         });
                       },
                     ),
+
                     const SizedBox(height: 15),
 
                     // Quantity Input
@@ -202,56 +210,69 @@ class _AddNewSaleState extends State<AddNewSale> {
                 ),
               ),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel'),
-                ),
-                AppTextButton(
-                  buttonText: 'Add Item',
-                  onPressed: () {
-                    if (selectedProduct == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Please select a product'),
-                        ),
-                      );
-                      return;
-                    }
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppTextButton(
+                        buttonText: 'Cancel',
+                        onPressed: () {
+                          Navigator.pop(context, null);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AppTextButton(
+                        buttonText: 'Add Item',
+                        onPressed: () {
+                          if (selectedProduct == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please select a product'),
+                              ),
+                            );
+                            return;
+                          }
 
-                    if (quantity <= 0) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Quantity must be greater than 0'),
-                        ),
-                      );
-                      return;
-                    }
+                          if (quantity <= 0) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Quantity must be greater than 0',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
 
-                    if (quantity > selectedProduct!.stock) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Insufficient stock! Available: ${selectedProduct!.stock} ${selectedProduct!.unit}',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
+                          if (quantity > selectedProduct!.stock) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Insufficient stock! Available: ${selectedProduct!.stock} ${selectedProduct!.unit}',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
 
-                    setState(() {
-                      _selectedItems.add({
-                        'productId': selectedProduct!.id,
-                        'quantity': quantity,
-                        'description': selectedProduct!.name,
-                        'sellingPrice': sellingPrice,
-                        'product':
-                            selectedProduct, // Keep reference for display
-                      });
-                      _calculateTotals();
-                    });
+                          setState(() {
+                            _selectedItems.add({
+                              'productId': selectedProduct!.id,
+                              'quantity': quantity,
+                              'description': selectedProduct!.name,
+                              'sellingPrice': sellingPrice,
+                              'product':
+                                  selectedProduct, // Keep reference for display
+                            });
+                            _calculateTotals();
+                          });
 
-                    Navigator.pop(context);
-                  },
+                          Navigator.pop(context);
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );
