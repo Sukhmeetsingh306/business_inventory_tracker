@@ -172,6 +172,12 @@ class _UserInfoCardState extends State<UserInfoCard> {
                                     fontSize: 16,
                                     color: ColorTheme.color.blackColor,
                                   ),
+                                  const SizedBox(height: 8),
+                                  googleInterText(
+                                    'Company Address: ${((_user!.address != null && _user!.address!.isNotEmpty) ? _user!.address : 'N/A')}',
+                                    fontSize: 16,
+                                    color: ColorTheme.color.blackColor,
+                                  ),
                                 ],
                               ),
                               crossFadeState: showDetails
