@@ -11,6 +11,7 @@ import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
 import 'inventory/invnetory_value_screen.dart';
 import 'product/product_screen.dart';
+import 'sales/add_new_sale.dart';
 
 class DashboardScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -267,6 +268,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           const Divider(thickness: 2),
                           const SizedBox(height: 10),
+                          _manage(
+                            'Generate Bill',
+                            icon: Icon(
+                              Icons.receipt_long_rounded,
+                              color: const Color.fromARGB(221, 56, 103, 185),
+                            ),
+                            onTap: () {
+                              if (kIsWeb) {
+                                context.go(
+                                  AddNewSale.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              } else {
+                                context.push(
+                                  AddNewSale.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              }
+                            },
+                          ),
+                          const Divider(thickness: 1.2),
                           _manage(
                             'Products',
                             icon: Image.asset(
