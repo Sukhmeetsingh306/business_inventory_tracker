@@ -575,29 +575,32 @@ class _AddNewSaleState extends State<AddNewSale> {
           'gstin': _customerGSTINController.text.trim(),
         };
 
-        // Business details
+        // ✅ Business details from user model
         final businessDetails = {
           'name': _user!.companyName,
           'address': _user!.address ?? '',
-          'gstin': '', // Add if you have GSTIN in user model
+          'gstin': _user!.gstNumber ?? '',
         };
 
-        // Bank details (optional)
-        final bankDetails = {
-          'bankName': 'HDFC BANK',
-          'branch': 'THE MALL ROAD',
-          'accountNumber': '01152000003933',
-          'ifscCode': 'HDFC0000115',
-        };
+        // ✅ Bank details from user model (optional)
+        final Map<String, String>? bankDetails =
+            (_user?.bankName != null && _user?.bankAccountNumber != null)
+            ? {
+                'bankName': _user!.bankName,
+                'branch': '',
+                'accountNumber': _user!.bankAccountNumber,
+                'ifscCode': _user?.ifsCode ?? '',
+              }
+            : null;
+
+        // Payment details - handle based on payment status
         double paidAmount = 0.0;
+
         if (_paymentStatus == 'Paid') {
-          // Full payment
           paidAmount = _grandTotal;
         } else if (_paymentStatus == 'Unpaid') {
-          // No payment
           paidAmount = 0.0;
         } else if (_paymentStatus == 'Partial') {
-          // Partial payment from user input
           paidAmount = double.tryParse(_paidAmountController.text) ?? 0.0;
         }
 
@@ -606,7 +609,7 @@ class _AddNewSaleState extends State<AddNewSale> {
           'paidAmount': paidAmount,
           'method': _paymentMethod,
         };
-        // Payment details
+
         // Create sale via API
         final sale = await _salesControllerApi.createSale(
           context: context,
@@ -618,7 +621,9 @@ class _AddNewSaleState extends State<AddNewSale> {
           paymentDetails: paymentDetails,
           placeOfSupply: 'Punjab (03)',
           reverseCharge: 'N',
-          authorizedSignatory: 'Narinder Singh',
+          authorizedSignatory:
+              //_user?.name ??
+              'Authorized Signatory',
           notes: _notesController.text.trim(),
           webUri: webUri,
         );
@@ -630,12 +635,21 @@ class _AddNewSaleState extends State<AddNewSale> {
               SnackBar(
                 content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
                 backgroundColor: Colors.green,
+                duration: Duration(seconds: 3),
               ),
             );
           }
         }
       } catch (e) {
         debugPrint('Create sale error: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to create sale: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       } finally {
         setState(() {
           _isCreatingSale = false;
