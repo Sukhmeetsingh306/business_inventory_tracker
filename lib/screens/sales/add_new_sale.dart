@@ -122,6 +122,18 @@ class _AddNewSaleState extends State<AddNewSale> {
     TextEditingController quantityController = TextEditingController(text: '1');
     TextEditingController priceController = TextEditingController();
 
+    final quantityFocusNode = FocusNode();
+    bool isFirstFocus = true;
+
+    quantityFocusNode.addListener(() {
+      if (quantityFocusNode.hasFocus &&
+          isFirstFocus &&
+          quantityController.text == '1') {
+        quantityController.clear();
+        isFirstFocus = false;
+      }
+    });
+
     showDialog(
       context: context,
       builder: (context) {
@@ -371,6 +383,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                       // Quantity Input
                       TextFormField(
                         controller: quantityController,
+                        focusNode: quantityFocusNode,
                         decoration: InputDecoration(
                           labelText: 'Quantity',
                           hintText: selectedProduct != null
@@ -384,9 +397,23 @@ class _AddNewSaleState extends State<AddNewSale> {
                           decimal: true,
                         ),
                         onChanged: (value) {
-                          quantity = double.tryParse(value) ?? 1.0;
+                          if (value.isEmpty) {
+                            quantity = 1.0;
+                          } else {
+                            quantity = double.tryParse(value) ?? 1.0;
+                          }
+                        },
+                        onEditingComplete: () {
+                          if (quantityController.text.isEmpty) {
+                            setDialogState(() {
+                              quantityController.text = '1';
+                              quantity = 1.0;
+                              isFirstFocus = true; // Reset for next time
+                            });
+                          }
                         },
                       ),
+
                       const SizedBox(height: 15),
 
                       // Selling Price Input
