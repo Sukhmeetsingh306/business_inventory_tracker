@@ -164,8 +164,8 @@ class _SalesListScreenState extends State<SalesListScreen> {
           );
         },
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        icon: Icon(Icons.add),
-        label: Text('New Sale'),
+        icon: Icon(Icons.add, color: Colors.white),
+        label: googleInterText('New Sale', fontSize: 16, color: Colors.white),
       ),
     );
   }
