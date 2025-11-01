@@ -1,3 +1,4 @@
+// models/user_registration_model.js
 import mongoose from "mongoose";
 
 const UserRegistrationSchema = new mongoose.Schema(
@@ -50,6 +51,11 @@ const UserRegistrationSchema = new mongoose.Schema(
     gstNumber: {
       type: String,
       default: null,
+      trim: true,
+    },
+    address: {
+      type: String,
+      required: true,
       trim: true,
     },
     roles: {

@@ -24,37 +24,45 @@ class BusinessLoginController {
     String? gstNumber,
   }) async {
     try {
-      final LoginModelApi user = LoginModelApi(
-        id: "",
-        email: email,
-        password: password,
-        companyName: companyName,
-        companyDescription: companyDescription,
-        companyNumber: companyNumber,
-        bankName: bankName,
-        bankAccountNumber: bankAccountNumber,
-        address: address,
-        ifsCode: ifsCode,
-        companyType: companyType,
-        gstNumber: gstNumber,
-        token: "",
-        roles: [
-          companyType == "admin" ? "admin" : companyType.toLowerCase(),
-        ], // sample roles logic
-      );
+      // Prepare the request body - matching backend expectations
+      final Map<String, dynamic> requestBody = {
+        'email': email,
+        'password': password,
+        'companyName': companyName,
+        'companyDescription': companyDescription,
+        'companyNumber': companyNumber,
+        'bankName': bankName,
+        'bankAccountNumber': bankAccountNumber,
+        'ifsCode': ifsCode,
+        'companyType': companyType,
+        'address': address,
+        'gstNumber': gstNumber ?? '',
+      };
+
+      // Debug: Print the request body
+      // print('=== Sending Registration Request ===');
+      // print('URL: $webUri/owner/register');
+      // print('Body: ${jsonEncode(requestBody)}');
+      // print('===================================');
 
       final response = await http
           .post(
-            Uri.parse('$webUri/owner/register'), // Replace with your URI
+            Uri.parse('$webUri/owner/register'),
             headers: {'Content-Type': 'application/json'},
-            body: user.toJson(),
+            body: jsonEncode(requestBody),
           )
           .timeout(
-            const Duration(seconds: 10),
+            const Duration(seconds: 15),
             onTimeout: () {
               throw Exception('Request timed out');
             },
           );
+
+      // // Debug: Print response
+      // print('=== Registration Response ===');
+      // print('Status Code: ${response.statusCode}');
+      // print('Response Body: ${response.body}');
+      // print('============================');
 
       final responseData = jsonDecode(response.body);
 
@@ -62,23 +70,46 @@ class BusinessLoginController {
         // Show success message
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Account successfully created!")),
+            SnackBar(
+              content: Text(
+                responseData['message'] ?? "Account successfully created!",
+              ),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 3),
+            ),
           );
         }
-        // Optionally: Save info, go to next screen, etc.
       } else {
+        // Handle error responses
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(responseData['message'] ?? 'Signup failed')),
+            SnackBar(
+              content: Text(responseData['message'] ?? 'Registration failed'),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 3),
+            ),
           );
         }
       }
-    } catch (e) {
-      debugPrint('Register error: ${e.toString()}');
+    } on http.ClientException catch (e) {
+      debugPrint('Registration HTTP error: ${e.toString()}');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
+            content: Text('Network error. Please check your connection.'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      //  debugPrint('Registration error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Registration failed: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 3),
           ),
         );
       }
@@ -138,8 +169,8 @@ class BusinessLoginController {
         await pref.setString('user', jsonEncode(userMap));
 
         // Debug: validate store operation
-        final storedToken = pref.getString('auth_token');
-        debugPrint('Stored token after login: $storedToken');
+        //  final storedToken = pref.getString('auth_token');
+        //  debugPrint('Stored token after login: $storedToken');
 
         if (context.mounted) context.go('/homePage');
 
@@ -153,7 +184,7 @@ class BusinessLoginController {
         return false;
       }
     } catch (e) {
-      debugPrint('Login error: ${e.toString()}');
+      // debugPrint('Login error: ${e.toString()}');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

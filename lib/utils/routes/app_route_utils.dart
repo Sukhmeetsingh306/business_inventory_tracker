@@ -13,6 +13,7 @@ import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
 import '../../screens/auth/info/bank_tax_info_screen.dart';
+import '../../screens/auth/info/company_address_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
 import '../../screens/dashboard_screen.dart';
@@ -67,6 +68,26 @@ class AppRoutes {
           );
         },
       ),
+      GoRoute(
+        path: CompanyAddressScreen.routePath,
+        name: CompanyAddressScreen.routeName,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          return CompanyAddressScreen(
+            email: extra['email'],
+            password: extra['password'],
+            companyName: extra['companyName'],
+            companyDescription: extra['companyDescription'],
+            companyPhone: extra['companyPhone'],
+            bankName: extra['bankName'],
+            bankAccountNumber: extra['bankAccountNumber'],
+            ifsCode: extra['ifsCode'],
+            companyType: extra['companyType'],
+            gstNumber: extra['gstNumber'],
+          );
+        },
+      ),
+
       GoRoute(
         path: '/info-card',
         builder: (context, state) {
