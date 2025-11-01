@@ -22,6 +22,7 @@ import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
 import '../../screens/sales/add_new_sale.dart';
+import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
 
@@ -541,12 +542,25 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
+          // Debug: Check what extra contains
+          debugPrint('Extra type: ${extra.runtimeType}');
+          debugPrint('Extra value: $extra');
+
+          // If extra is LoginModelApi directly
+          if (extra is LoginModelApi) {
+            return SalesListScreen(user: extra, sales: []);
+          }
+
           // If extra is Map with user and optional sales
-          if (extra is Map) {
-            final user = extra['user'] as LoginModelApi?;
-            final sales = extra['sales'] as List<SaleModelApi>? ?? [];
-            if (user != null) {
-              return SalesListScreen(user: user, sales: sales);
+          if (extra is Map<String, dynamic>) {
+            try {
+              final user = extra['user'] as LoginModelApi?;
+              final sales = extra['sales'] as List<SaleModelApi>? ?? [];
+              if (user != null) {
+                return SalesListScreen(user: user, sales: sales);
+              }
+            } catch (e) {
+              debugPrint('Error parsing extra Map: $e');
             }
           }
 
@@ -652,6 +666,59 @@ class AppRoutes {
               }
 
               return SaleDetailScreen(user: user, sale: sale);
+            },
+          );
+        },
+      ),
+      // Add this route to your GoRouter configuration
+      GoRoute(
+        path: '/salesDetail/:company',
+        builder: (context, state) {
+          final extra = state.extra;
+
+          // If extra is user directly
+          if (extra is LoginModelApi) {
+            return SalesDashboardScreen(user: extra);
+          }
+
+          // If extra is Map with user
+          if (extra is Map) {
+            final user = extra['user'] as LoginModelApi?;
+            if (user != null) {
+              return SalesDashboardScreen(user: user);
+            }
+          }
+
+          // Load user from SharedPreferences
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+              return SalesDashboardScreen(user: snapshot.data!);
             },
           );
         },
