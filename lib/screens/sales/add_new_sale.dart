@@ -7,6 +7,7 @@ import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
@@ -577,6 +578,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                               },
                             ),
                             sizedBoxH15(),
+                            textFieldHighLight('Address'),
                             textFormField(
                               _customerAddressController,
                               prefixIcon: Icon(Icons.location_on),
@@ -586,10 +588,11 @@ class _AddNewSaleState extends State<AddNewSale> {
                               (value) => null,
                             ),
                             sizedBoxH15(),
+                            textFieldHighLight('GST IN (Optional)'),
                             textFormField(
                               _customerGSTINController,
                               prefixIcon: Icon(Icons.credit_card),
-                              hintText: 'GSTIN (Optional)',
+                              hintText: 'GST IN',
                               (value) => null,
                             ),
                             sizedBoxH15(),
@@ -606,11 +609,40 @@ class _AddNewSaleState extends State<AddNewSale> {
                                   onPressed: _showAddItemDialog,
                                   icon: Icon(Icons.add),
                                   label: Text('Add Item'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: ColorTheme
-                                        .color
-                                        .warehouseBackgroundColor,
-                                    foregroundColor: Colors.white,
+                                  style: ButtonStyle(
+                                    backgroundColor: WidgetStateProperty.all(
+                                      ColorTheme.color.warehouseBackgroundColor,
+                                    ),
+                                    foregroundColor: WidgetStateProperty.all(
+                                      Colors.white,
+                                    ),
+                                    shape:
+                                        WidgetStateProperty.all<
+                                          RoundedRectangleBorder
+                                        >(
+                                          RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                        ),
+                                    padding:
+                                        WidgetStateProperty.all<EdgeInsets>(
+                                          EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 14,
+                                          ),
+                                        ),
+                                    textStyle:
+                                        WidgetStateProperty.all<TextStyle>(
+                                          GoogleFonts.getFont(
+                                            'Inter',
+                                            color: ColorTheme.color.blackColor,
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: 0.1,
+                                            fontSize: 15,
+                                          ),
+                                        ),
                                   ),
                                 ),
                               ],
