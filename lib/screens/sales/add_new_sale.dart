@@ -776,15 +776,28 @@ class _AddNewSaleState extends State<AddNewSale> {
                             textFormField(
                               _customerPhoneController,
                               prefixIcon: Icon(Icons.phone),
-                              hintText: 'Phone Number',
+                              hintText: '9876543210',
                               keyboardType: TextInputType.phone,
+                              maxLength: 10,
                               (value) {
                                 if (value == null || value.isEmpty) {
                                   return 'Phone number is required';
                                 }
+                                if (value.length != 10) {
+                                  return 'Phone number must be exactly 10 digits';
+                                }
+                                if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+                                  return 'Phone number must contain only digits';
+                                }
+                                if (!value.startsWith(RegExp(r'[6-9]'))) {
+                                  return 'Phone number must start with 6, 7, 8, or 9';
+                                }
                                 return null;
                               },
+                              // ✅ Add prefix text
+                              prefixText: '+91 ',
                             ),
+
                             sizedBoxH15(),
                             textFieldHighLight('Customer Email (Optional)'),
                             textFormField(
