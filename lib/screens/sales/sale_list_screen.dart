@@ -1,0 +1,432 @@
+// screens/sales/sales_list_screen.dart
+import 'package:business_inventory_app/globals_variables.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../api/controllers/sales_controller_api.dart';
+import '../../api/model/login_model_api.dart';
+import '../../api/model/sales_model_api.dart';
+import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/theme/color/color_theme.dart';
+
+class SalesListScreen extends StatefulWidget {
+  final LoginModelApi user;
+  final List<SaleModelApi> sales;
+
+  const SalesListScreen({super.key, required this.user, this.sales = const []});
+
+  static String routeName(String companyName) => '/$companyName/sales/list';
+  static String routePath(String companyName) => '/$companyName/sales/list';
+
+  @override
+  State<SalesListScreen> createState() => _SalesListScreenState();
+}
+
+class _SalesListScreenState extends State<SalesListScreen> {
+  final SalesControllersApi _salesController = SalesControllersApi();
+  List<SaleModelApi> _sales = [];
+  bool _isLoading = true;
+  String _filterStatus = 'All';
+  String _filterPaymentStatus = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.sales.isNotEmpty) {
+      _sales = widget.sales;
+      _isLoading = false;
+    } else {
+      _loadSales();
+    }
+  }
+
+  Future<void> _loadSales() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final sales = await _salesController.fetchSales(
+        context: context,
+        webUri: webUri,
+        status: _filterStatus == 'All' ? null : _filterStatus,
+        paymentStatus: _filterPaymentStatus == 'All'
+            ? null
+            : _filterPaymentStatus,
+      );
+
+      setState(() {
+        _sales = sales;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Error loading sales: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'Confirmed':
+        return Colors.green;
+      case 'Draft':
+        return Colors.orange;
+      case 'Cancelled':
+        return Colors.red;
+      case 'Returned':
+        return Colors.purple;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  Color _getPaymentStatusColor(String paymentStatus) {
+    switch (paymentStatus) {
+      case 'Paid':
+        return Colors.green;
+      case 'Unpaid':
+        return Colors.red;
+      case 'Partial':
+        return Colors.orange;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F4F6),
+      appBar: AppBar(
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        title: googleInterText(
+          "Sales History",
+          color: ColorTheme.color.textWhiteColor,
+          fontWeight: FontWeight.w700,
+          fontSize: 24,
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 6,
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: Icon(Icons.filter_list),
+            onPressed: _showFilterDialog,
+          ),
+          IconButton(icon: Icon(Icons.refresh), onPressed: _loadSales),
+        ],
+      ),
+      body: _isLoading
+          ? Center(child: CircularProgressIndicator())
+          : _sales.isEmpty
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.receipt_long,
+                    size: 80,
+                    color: Colors.grey.shade400,
+                  ),
+                  SizedBox(height: 20),
+                  googleInterText(
+                    'No sales found',
+                    fontSize: 20,
+                    color: Colors.grey.shade600,
+                  ),
+                  SizedBox(height: 10),
+                  googleInterText(
+                    'Create your first sale!',
+                    fontSize: 16,
+                    color: Colors.grey.shade500,
+                  ),
+                ],
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _loadSales,
+              child: ListView.builder(
+                padding: EdgeInsets.all(16),
+                itemCount: _sales.length,
+                itemBuilder: (context, index) {
+                  final sale = _sales[index];
+                  return _buildSaleCard(sale);
+                },
+              ),
+            ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          context.push(
+            '/${widget.user.companyName}/sales/add-sale',
+            extra: {'user': widget.user},
+          );
+        },
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        icon: Icon(Icons.add),
+        label: Text('New Sale'),
+      ),
+    );
+  }
+
+  Widget _buildSaleCard(SaleModelApi sale) {
+    return Card(
+      margin: EdgeInsets.only(bottom: 16),
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        onTap: () {
+          context.push(
+            '/${widget.user.companyName}/sales/${sale.id}',
+            extra: {'user': widget.user, 'sale': sale},
+          );
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        googleInterText(
+                          'Invoice #${sale.invoiceNo ?? "N/A"}',
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        SizedBox(height: 4),
+                        googleInterText(
+                          sale.billedTo,
+                          fontSize: 14,
+                          color: Colors.grey.shade700,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _getStatusColor(sale.status).withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _getStatusColor(sale.status),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: googleInterText(
+                          sale.status,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _getStatusColor(sale.status),
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _getPaymentStatusColor(
+                            sale.paymentStatus,
+                          ).withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _getPaymentStatusColor(sale.paymentStatus),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: googleInterText(
+                          sale.paymentStatus,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _getPaymentStatusColor(sale.paymentStatus),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              Divider(height: 24),
+
+              // Details Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildInfoColumn(
+                    'Date',
+                    sale.invoiceDate != null
+                        ? '${sale.invoiceDate!.day}/${sale.invoiceDate!.month}/${sale.invoiceDate!.year}'
+                        : 'N/A',
+                  ),
+                  _buildInfoColumn('Items', '${sale.items.length}'),
+                  _buildInfoColumn(
+                    'Qty',
+                    sale.totalQuantity.toStringAsFixed(1),
+                  ),
+                ],
+              ),
+
+              SizedBox(height: 12),
+
+              // Amount Row
+              Container(
+                padding: EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.green.shade200),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        googleInterText(
+                          'Grand Total',
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                        ),
+                        googleInterText(
+                          '₹${sale.grandTotal.toStringAsFixed(2)}',
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green.shade700,
+                        ),
+                      ],
+                    ),
+                    if (sale.dueAmount > 0)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          googleInterText(
+                            'Due Amount',
+                            fontSize: 12,
+                            color: Colors.red.shade700,
+                          ),
+                          googleInterText(
+                            '₹${sale.dueAmount.toStringAsFixed(2)}',
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.red.shade700,
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoColumn(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(label, fontSize: 12, color: Colors.grey.shade600),
+        SizedBox(height: 4),
+        googleInterText(value, fontSize: 16, fontWeight: FontWeight.w600),
+      ],
+    );
+  }
+
+  void _showFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        String tempStatus = _filterStatus;
+        String tempPaymentStatus = _filterPaymentStatus;
+
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: googleInterText('Filter Sales'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: tempStatus,
+                    decoration: InputDecoration(
+                      labelText: 'Status',
+                      border: OutlineInputBorder(),
+                    ),
+                    items:
+                        ['All', 'Confirmed', 'Draft', 'Cancelled', 'Returned']
+                            .map(
+                              (status) => DropdownMenuItem(
+                                value: status,
+                                child: Text(status),
+                              ),
+                            )
+                            .toList(),
+                    onChanged: (value) {
+                      setDialogState(() {
+                        tempStatus = value!;
+                      });
+                    },
+                  ),
+                  SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: tempPaymentStatus,
+                    decoration: InputDecoration(
+                      labelText: 'Payment Status',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: ['All', 'Paid', 'Unpaid', 'Partial', 'Pending']
+                        .map(
+                          (status) => DropdownMenuItem(
+                            value: status,
+                            child: Text(status),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      setDialogState(() {
+                        tempPaymentStatus = value!;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      _filterStatus = tempStatus;
+                      _filterPaymentStatus = tempPaymentStatus;
+                    });
+                    Navigator.pop(context);
+                    _loadSales();
+                  },
+                  child: Text('Apply'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
