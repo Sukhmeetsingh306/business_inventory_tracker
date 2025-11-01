@@ -35,8 +35,7 @@ class _AddNewSaleState extends State<AddNewSale> {
   final TextEditingController _customerNameController = TextEditingController();
   final TextEditingController _customerPhoneController =
       TextEditingController();
-  final TextEditingController _customerEmailController =
-      TextEditingController();
+  final TextEditingController _mailController = TextEditingController();
   final TextEditingController _customerAddressController =
       TextEditingController();
   final TextEditingController _customerGSTINController =
@@ -70,6 +69,22 @@ class _AddNewSaleState extends State<AddNewSale> {
     _loadUserData();
     _user = widget.user;
     _loadProducts();
+  }
+
+  final List<String> mailDomains = [
+    'gmail.com',
+    'yahoo.com',
+    'icloud.com',
+    'outlook.com',
+  ];
+  String selectedDomain = 'gmail.com';
+
+  void _updateMail() {
+    String mail = _mailController.text.split('@')[0];
+    _mailController.text = '$mail@$selectedDomain';
+    _mailController.selection = TextSelection.fromPosition(
+      TextPosition(offset: mail.length),
+    );
   }
 
   Future<void> _loadUserData() async {
@@ -314,7 +329,7 @@ class _AddNewSaleState extends State<AddNewSale> {
         final customerDetails = {
           'name': _customerNameController.text.trim(),
           'phone': _customerPhoneController.text.trim(),
-          'email': _customerEmailController.text.trim(),
+          'email': _mailController.text.trim(),
           'address': _customerAddressController.text.trim(),
           'gstin': _customerGSTINController.text.trim(),
         };
@@ -382,7 +397,7 @@ class _AddNewSaleState extends State<AddNewSale> {
     setState(() {
       _customerNameController.clear();
       _customerPhoneController.clear();
-      _customerEmailController.clear();
+      _mailController.clear();
       _customerAddressController.clear();
       _customerGSTINController.clear();
       _notesController.clear();
@@ -478,8 +493,8 @@ class _AddNewSaleState extends State<AddNewSale> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Customer Information Section
-                            textFieldHighLight('Customer Information'),
                             sizedBoxH15(),
+                            textFieldHighLight('Customer Name'),
                             textFormField(
                               _customerNameController,
                               prefixIcon: Icon(Icons.person),
@@ -492,6 +507,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                               },
                             ),
                             sizedBoxH15(),
+                            textFieldHighLight('Phone Number'),
                             textFormField(
                               _customerPhoneController,
                               prefixIcon: Icon(Icons.phone),
@@ -505,12 +521,60 @@ class _AddNewSaleState extends State<AddNewSale> {
                               },
                             ),
                             sizedBoxH15(),
+                            textFieldHighLight('Customer Email (Optional)'),
                             textFormField(
-                              _customerEmailController,
-                              prefixIcon: Icon(Icons.email),
-                              hintText: 'Email (Optional)',
+                              _mailController,
+                              prefixIcon: Icon(Icons.email_rounded),
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              hintText: 'customerMail@$selectedDomain',
+                              (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your mail';
+                                } else if (!RegExp(
+                                  r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
+                                ).hasMatch(value)) {
+                                  return 'Please enter a valid mail';
+                                }
+                                return null;
+                              },
+                              suffixIcon: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: selectedDomain,
+                                  alignment: Alignment.centerRight,
+                                  onChanged: (String? newValue) {
+                                    if (newValue != null) {
+                                      setState(() {
+                                        selectedDomain = newValue;
+                                        _updateMail();
+                                      });
+                                    }
+                                  },
+                                  items: mailDomains
+                                      .map<DropdownMenuItem<String>>((
+                                        String domain,
+                                      ) {
+                                        return DropdownMenuItem<String>(
+                                          value: domain,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                "@$domain",
+                                                style: TextStyle(fontSize: 14),
+                                              ), // Smaller dropdown icon
+                                            ],
+                                          ),
+                                        );
+                                      })
+                                      .toList(),
+                                ),
+                              ),
                               keyboardType: TextInputType.emailAddress,
-                              (value) => null,
+                              autofillHints: [AutofillHints.email],
+                              onChanged: (value) {
+                                _updateMail();
+                              },
                             ),
                             sizedBoxH15(),
                             textFormField(
@@ -834,7 +898,7 @@ class _AddNewSaleState extends State<AddNewSale> {
   void dispose() {
     _customerNameController.dispose();
     _customerPhoneController.dispose();
-    _customerEmailController.dispose();
+    _mailController.dispose();
     _customerAddressController.dispose();
     _customerGSTINController.dispose();
     _notesController.dispose();
