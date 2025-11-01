@@ -872,7 +872,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                               ],
                             ),
                             sizedBoxH15(),
-
+                            textFieldHighLight('Amount Paid'),
                             textFormField(
                               _paidAmountController,
                               prefixIcon: Icon(Icons.currency_rupee),
@@ -885,6 +885,7 @@ class _AddNewSaleState extends State<AddNewSale> {
 
                             sizedBoxH15(),
 
+                            textFieldHighLight('Notes'),
                             textFormField(
                               _notesController,
                               prefixIcon: Icon(Icons.note),
