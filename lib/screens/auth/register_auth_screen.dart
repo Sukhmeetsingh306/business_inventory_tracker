@@ -293,6 +293,9 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               return isLargeScreen
                   ? Center(
                       child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
                         child: pageCode(
                           isLargeScreen,
                           isLargeScreenWeb,
@@ -302,8 +305,11 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                     )
                   : SafeArea(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(30, 15, 30, 0),
+                        padding: const EdgeInsets.fromLTRB(30, 15, 30, 0),
                         child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom,
+                          ),
                           child: pageCode(
                             isLargeScreen,
                             isLargeScreenWeb,
