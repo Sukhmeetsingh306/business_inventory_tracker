@@ -847,12 +847,12 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           ),
                                           alignLabelWithHint: true,
                                         ),
-                                        items: ['Paid', 'Unpaid', 'Partial']
+                                        items: ['Cash', 'Card', 'UPI', 'Bank']
                                             .map(
-                                              (status) => DropdownMenuItem(
-                                                value: status,
+                                              (method) => DropdownMenuItem(
+                                                value: method,
                                                 child: Text(
-                                                  status,
+                                                  method,
                                                   style: TextStyle(
                                                     fontSize: 14,
                                                   ),
@@ -862,7 +862,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                             .toList(),
                                         onChanged: (value) {
                                           setState(() {
-                                            _paymentStatus = value!;
+                                            _paymentMethod = value!;
                                           });
                                         },
                                       ),
