@@ -20,6 +20,7 @@ class BusinessLoginController {
     required String bankAccountNumber,
     required String ifsCode,
     required String companyType,
+    required String address,
     String? gstNumber,
   }) async {
     try {
@@ -32,6 +33,7 @@ class BusinessLoginController {
         companyNumber: companyNumber,
         bankName: bankName,
         bankAccountNumber: bankAccountNumber,
+        address: address,
         ifsCode: ifsCode,
         companyType: companyType,
         gstNumber: gstNumber,
