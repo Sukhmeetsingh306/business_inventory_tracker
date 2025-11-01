@@ -189,8 +189,8 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                               // Add more form fields as per your controllers here...
 
                               // Print the details for debugging
-                              print("Email: $email");
-                              print("Password: $password");
+                              // print("Email: $email");
+                              // print("Password: $password");
                               // Print other fields similarly
 
                               // Navigate using GoRouter and pass the data using extra

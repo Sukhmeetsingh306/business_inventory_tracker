@@ -218,7 +218,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 ? null
                 : () async {
                     if (!_formKey.currentState!.validate()) {
-                      print("⚠️ Form validation failed");
+                      //   print("⚠️ Form validation failed");
                       return;
                     }
 
@@ -245,7 +245,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                         }
                       }
                     } catch (e) {
-                      print("❌ Error during login: $e");
+                      //    print("❌ Error during login: $e");
                     } finally {
                       if (mounted) setState(() => _isLoading = false);
                     }

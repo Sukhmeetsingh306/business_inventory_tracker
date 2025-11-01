@@ -217,7 +217,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   }
 
                   if (widget.email.isEmpty || widget.password.isEmpty) {
-                    print("❗ Mail or password is missing.");
+                    // print("❗ Mail or password is missing.");
                     return;
                   }
 
@@ -225,11 +225,11 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   final companyDescription = _descriptionController.text.trim();
                   final companyPhone = _phoneController.text.trim();
 
-                  print(widget.email);
-                  print(widget.password);
-                  print(companyName);
-                  print(companyDescription);
-                  print(companyPhone);
+                  // print(widget.email);
+                  // print(widget.password);
+                  // print(companyName);
+                  // print(companyDescription);
+                  // print(companyPhone);
 
                   // Navigate using GoRouter with extra parameters to preserve all data
                   final extraParams = {

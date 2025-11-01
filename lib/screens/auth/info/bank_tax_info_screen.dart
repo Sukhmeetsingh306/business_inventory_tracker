@@ -230,31 +230,31 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                                   return;
                                 }
 
-                                // Debug print all data being passed
-                                print('=== Navigating to Address Screen ===');
-                                print('Email: ${widget.email}');
-                                print('Password: ${widget.password}');
-                                print('Company Name: ${widget.companyName}');
-                                print(
-                                  'Company Description: ${widget.companyDescription}',
-                                );
-                                print('Company Phone: ${widget.companyPhone}');
-                                print(
-                                  'Bank Name: ${_bankNameController.text.trim()}',
-                                );
-                                print(
-                                  'Bank Account: ${_bankAccountController.text.trim()}',
-                                );
-                                print(
-                                  'IFS Code: ${_ifsCodeController.text.trim()}',
-                                );
-                                print(
-                                  'Company Type: ${_character.toString().split('.').last}',
-                                );
-                                print(
-                                  'GST Number: ${_gstNumberController.text.trim().isEmpty ? 'null' : _gstNumberController.text.trim()}',
-                                );
-                                print('===================================');
+                                // // Debug print all data being passed
+                                // print('=== Navigating to Address Screen ===');
+                                // print('Email: ${widget.email}');
+                                // print('Password: ${widget.password}');
+                                // print('Company Name: ${widget.companyName}');
+                                // print(
+                                //   'Company Description: ${widget.companyDescription}',
+                                // );
+                                // print('Company Phone: ${widget.companyPhone}');
+                                // print(
+                                //   'Bank Name: ${_bankNameController.text.trim()}',
+                                // );
+                                // print(
+                                //   'Bank Account: ${_bankAccountController.text.trim()}',
+                                // );
+                                // print(
+                                //   'IFS Code: ${_ifsCodeController.text.trim()}',
+                                // );
+                                // print(
+                                //   'Company Type: ${_character.toString().split('.').last}',
+                                // );
+                                // print(
+                                //   'GST Number: ${_gstNumberController.text.trim().isEmpty ? 'null' : _gstNumberController.text.trim()}',
+                                // );
+                                // print('===================================');
 
                                 // Navigate to CompanyAddressScreen with all data
                                 context.push(
