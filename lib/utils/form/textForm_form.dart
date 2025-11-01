@@ -80,6 +80,7 @@ Widget textFormField(
   TextInputType? keyboardType,
   Iterable<String>? autofillHints,
   void Function(String)? onChanged,
+  void Function()? onEditingComplete,
   bool? obscureText,
   AutovalidateMode? autovalidateMode,
   List<TextInputFormatter>? inputFormatters,
@@ -87,6 +88,7 @@ Widget textFormField(
   int? maxLength,
   int? minLines,
   bool? enabled,
+  FocusNode? focusNode,
 }) {
   final bool isObscured = obscureText ?? false;
 
@@ -96,6 +98,7 @@ Widget textFormField(
 
   return TextFormField(
     controller: controller,
+    focusNode: focusNode,
     decoration: InputDecoration(
       hintText: hintText,
       prefixIcon: prefixIcon,
@@ -140,6 +143,7 @@ Widget textFormField(
     minLines: safeMinLines,
     maxLines: safeMaxLines,
     enabled: enabled,
+    onEditingComplete: onEditingComplete,
     textAlignVertical: TextAlignVertical.top,
   );
 }

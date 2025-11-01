@@ -155,31 +155,25 @@ class _AddNewSaleState extends State<AddNewSale> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Search Field
-                          TextField(
-                            controller: searchController,
-                            decoration: InputDecoration(
-                              labelText: 'Search Product',
-                              hintText: 'Type product name, code, or type...',
-                              prefixIcon: Icon(Icons.search),
-                              suffixIcon: searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: Icon(Icons.clear),
-                                      onPressed: () {
-                                        setDialogState(() {
-                                          searchController.clear();
-                                          filteredProducts = _availableProducts;
-                                        });
-                                      },
-                                    )
-                                  : null,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                            ),
+                          textFieldHighLight('Search Product'),
+                          textFormField(
+                            searchController,
+                            (value) =>
+                                value!.isEmpty ? 'Enter Product Name' : null,
+                            labelText: 'Type product name, code, or type...',
+                            hintText: 'Type product name, code, or type...',
+                            prefixIcon: Icon(Icons.search),
+                            suffixIcon: searchController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: Icon(Icons.clear),
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        searchController.clear();
+                                        filteredProducts = _availableProducts;
+                                      });
+                                    },
+                                  )
+                                : null,
                             onChanged: (value) {
                               setDialogState(() {
                                 if (value.isEmpty) {
@@ -381,18 +375,13 @@ class _AddNewSaleState extends State<AddNewSale> {
                       const SizedBox(height: 15),
 
                       // Quantity Input
-                      TextFormField(
-                        controller: quantityController,
+                      textFieldHighLight('Quantity'),
+                      textFormField(
+                        quantityController,
                         focusNode: quantityFocusNode,
-                        decoration: InputDecoration(
-                          labelText: 'Quantity',
-                          hintText: selectedProduct != null
-                              ? 'Available: ${selectedProduct!.stock} ${selectedProduct!.unit}'
-                              : 'Enter quantity',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
+                        hintText: selectedProduct != null
+                            ? 'Available: ${selectedProduct!.stock} ${selectedProduct!.unit}'
+                            : 'Enter quantity',
                         keyboardType: TextInputType.numberWithOptions(
                           decimal: true,
                         ),
@@ -412,23 +401,23 @@ class _AddNewSaleState extends State<AddNewSale> {
                             });
                           }
                         },
+                        (value) => value!.isEmpty ? 'Enter Quantity' : null,
                       ),
 
                       const SizedBox(height: 15),
 
                       // Selling Price Input
-                      TextFormField(
-                        controller: priceController,
-                        decoration: InputDecoration(
-                          labelText: 'Selling Price (Per Unit)',
-                          hintText: selectedProduct != null
-                              ? 'Default: ₹${selectedProduct!.price}'
-                              : 'Enter price',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          prefixIcon: Icon(Icons.currency_rupee),
-                        ),
+                      textFieldHighLight('Selling Price (Per Unit)'),
+                      textFormField(
+                        priceController,
+                        (value) =>
+                            value!.isEmpty ? 'Enter Selling Price' : null,
+                        hintText: selectedProduct != null
+                            ? 'Default: ₹${selectedProduct!.price}'
+                            : 'Enter price',
+
+                        prefixIcon: Icon(Icons.currency_rupee),
+
                         keyboardType: TextInputType.numberWithOptions(
                           decimal: true,
                         ),
@@ -441,59 +430,68 @@ class _AddNewSaleState extends State<AddNewSale> {
                 ),
               ),
               actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context); // ✅ Close dialog first
-                    // Controllers will auto-dispose when dialog is destroyed
-                  },
-                  child: Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (selectedProduct == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Please select a product'),
-                        ),
-                      );
-                      return;
-                    }
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppTextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        buttonText: 'Cancel',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AppTextButton(
+                        onPressed: () {
+                          if (selectedProduct == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please select a product'),
+                              ),
+                            );
+                            return;
+                          }
 
-                    if (quantity <= 0) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Quantity must be greater than 0'),
-                        ),
-                      );
-                      return;
-                    }
+                          if (quantity <= 0) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Quantity must be greater than 0',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
 
-                    if (quantity > selectedProduct!.stock) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Insufficient stock! Available: ${selectedProduct!.stock} ${selectedProduct!.unit}',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
+                          if (quantity > selectedProduct!.stock) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Insufficient stock! Available: ${selectedProduct!.stock} ${selectedProduct!.unit}',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
 
-                    setState(() {
-                      _selectedItems.add({
-                        'productId': selectedProduct!.id,
-                        'quantity': quantity,
-                        'description': selectedProduct!.name,
-                        'sellingPrice': sellingPrice,
-                        'product': selectedProduct,
-                      });
-                      _calculateTotals();
-                    });
+                          setState(() {
+                            _selectedItems.add({
+                              'productId': selectedProduct!.id,
+                              'quantity': quantity,
+                              'description': selectedProduct!.name,
+                              'sellingPrice': sellingPrice,
+                              'product': selectedProduct,
+                            });
+                            _calculateTotals();
+                          });
 
-                    Navigator.pop(context); // ✅ Close dialog first
-                    // Controllers will auto-dispose when dialog is destroyed
-                  },
-                  child: Text('Add Item'),
+                          Navigator.pop(context);
+                        },
+                        buttonText: 'Add Item',
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );
