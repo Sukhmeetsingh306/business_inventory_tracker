@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +7,7 @@ import '../api/controllers/login_controllers_api.dart';
 import '../api/controllers/product_controllers_api.dart';
 import '../api/model/login_model_api.dart';
 import '../api/model/product_model_api.dart';
+import '../api/model/sales_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
@@ -28,6 +30,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late LoginModelApi _user;
   List<ProductModelApi> _products = [];
+  late SaleModelApi sale;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   final BusinessLoginController _loginUserControllers =
@@ -269,6 +272,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           const Divider(thickness: 2),
                           const SizedBox(height: 10),
                           _manage(
+                            'Products',
+                            icon: Image.asset(
+                              'assets/icon/box.png',
+                              scale: 19,
+                              color: Colors.redAccent,
+                            ),
+                            onTap: () {
+                              if (kIsWeb) {
+                                context.go(
+                                  ProductScreen.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              } else {
+                                context.push(
+                                  ProductScreen.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              }
+                            },
+                          ),
+                          const Divider(thickness: 1.2),
+                          _manage(
                             'Generate Bill',
                             icon: Icon(
                               Icons.receipt_long_rounded,
@@ -290,21 +315,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           const Divider(thickness: 1.2),
                           _manage(
-                            'Products',
-                            icon: Image.asset(
-                              'assets/icon/box.png',
-                              scale: 19,
-                              color: Colors.redAccent,
+                            'Sales Dashboard',
+                            icon: Icon(
+                              Icons.point_of_sale_outlined,
+                              color: Colors.purple.shade400,
                             ),
                             onTap: () {
                               if (kIsWeb) {
                                 context.go(
-                                  ProductScreen.routeName(_user.companyName),
+                                  SalesDashboardScreen.routeName(
+                                    _user.companyName,
+                                  ),
                                   extra: _user,
                                 );
                               } else {
                                 context.push(
-                                  ProductScreen.routeName(_user.companyName),
+                                  SalesDashboardScreen.routeName(
+                                    _user.companyName,
+                                  ),
                                   extra: _user,
                                 );
                               }
