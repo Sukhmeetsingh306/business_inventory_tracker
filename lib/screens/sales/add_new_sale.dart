@@ -15,6 +15,7 @@ import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'invoice_preview_screen.dart';
 
 class AddNewSale extends StatefulWidget {
   final LoginModelApi user;
@@ -569,20 +570,20 @@ class _AddNewSaleState extends State<AddNewSale> {
         // Customer details
         final customerDetails = {
           'name': _customerNameController.text.trim(),
-          'phone': _customerPhoneController.text.trim(),
+          'phone': '+91${_customerPhoneController.text.trim()}',
           'email': _mailController.text.trim(),
           'address': _customerAddressController.text.trim(),
           'gstin': _customerGSTINController.text.trim(),
         };
 
-        // ✅ Business details from user model
+        // Business details
         final businessDetails = {
           'name': _user!.companyName,
           'address': _user!.address ?? '',
           'gstin': _user!.gstNumber ?? '',
         };
 
-        // ✅ Bank details from user model (optional)
+        // Bank details
         final Map<String, String>? bankDetails =
             (_user?.bankName != null && _user?.bankAccountNumber != null)
             ? {
@@ -593,9 +594,8 @@ class _AddNewSaleState extends State<AddNewSale> {
               }
             : null;
 
-        // Payment details - handle based on payment status
+        // Payment details
         double paidAmount = 0.0;
-
         if (_paymentStatus == 'Paid') {
           paidAmount = _grandTotal;
         } else if (_paymentStatus == 'Unpaid') {
@@ -610,7 +610,7 @@ class _AddNewSaleState extends State<AddNewSale> {
           'method': _paymentMethod,
         };
 
-        // Create sale via API
+        // ✅ Create sale via API
         final sale = await _salesControllerApi.createSale(
           context: context,
           billedTo: _customerNameController.text.trim(),
@@ -628,17 +628,27 @@ class _AddNewSaleState extends State<AddNewSale> {
           webUri: webUri,
         );
 
-        if (sale != null) {
-          _clearForm();
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
-                backgroundColor: Colors.green,
-                duration: Duration(seconds: 3),
-              ),
-            );
-          }
+        if (sale != null && mounted) {
+          // ✅ Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+
+          // ✅ Navigate to Invoice Preview
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  InvoicePreviewScreen(user: _user!, sale: sale),
+            ),
+          ).then((_) {
+            // ✅ Clear form after coming back from preview
+            _clearForm();
+          });
         }
       } catch (e) {
         debugPrint('Create sale error: $e');

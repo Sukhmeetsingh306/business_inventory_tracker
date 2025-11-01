@@ -5,6 +5,7 @@ import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'invoice_preview_screen.dart';
 
 class SaleDetailScreen extends StatelessWidget {
   final LoginModelApi user;
@@ -35,8 +36,12 @@ class SaleDetailScreen extends StatelessWidget {
           IconButton(
             icon: Icon(Icons.print),
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Print feature coming soon')),
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      InvoicePreviewScreen(user: user, sale: sale),
+                ),
               );
             },
           ),
