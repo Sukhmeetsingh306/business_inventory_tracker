@@ -180,9 +180,9 @@ class _AddNewProductState extends State<AddNewProduct> {
                             : '',
                         value: typedValue,
                       );
-                      debugPrint(
-                        'Add code result for $category (${success ? "Success" : "Fail"})',
-                      );
+                      //debugPrint(
+                      //   'Add code result for $category (${success ? "Success" : "Fail"})',
+                      // );
                       if (context.mounted) {
                         Navigator.pop(context, success ? typedValue : null);
                       }
@@ -228,8 +228,8 @@ class _AddNewProductState extends State<AddNewProduct> {
   void _saveProduct() async {
     if (_formKey.currentState!.validate()) {
       try {
-        debugPrint('Saving product:');
-        debugPrint('Stock: $currentStock $currentUnit');
+        //debugPrint('Saving product:');
+        //debugPrint('Stock: $currentStock $currentUnit');
 
         // Step 1: Call API to save in backend
         await _productControllerApi.addProduct(
@@ -283,7 +283,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           ),
         );
       } catch (error) {
-        debugPrint("Save Product Error: $error");
+        //debugPrint("Save Product Error: $error");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Failed to save product. Please try again.'),
@@ -327,7 +327,7 @@ class _AddNewProductState extends State<AddNewProduct> {
       _stockInputKey = UniqueKey();
     });
 
-    debugPrint('Form cleared - reset to pieces, stock = 0');
+    //debugPrint('Form cleared - reset to pieces, stock = 0');
   }
 
   @override
@@ -547,9 +547,9 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     name: "Shelf Code",
                                     hintText: "Location of Product",
                                     onPressed: (value) async {
-                                      debugPrint(
-                                        'Shelf Code dropdown value selected: $value',
-                                      );
+                                      // //debugPrint(
+                                      //   'Shelf Code dropdown value selected: $value',
+                                      // );
                                       if (value == 'create_new') {
                                         final previousValue = _shelfCode;
                                         await _showCreateNewDialog(
@@ -559,16 +559,16 @@ class _AddNewProductState extends State<AddNewProduct> {
                                         setState(() {
                                           _shelfCode = previousValue;
                                         });
-                                        debugPrint(
-                                          'After create new dialog, _shelfCode: $_shelfCode',
-                                        );
+                                        // debugPrint(
+                                        //   'After create new dialog, _shelfCode: $_shelfCode',
+                                        // );
                                       } else {
                                         setState(() {
                                           _shelfCode = value;
                                         });
-                                        debugPrint(
-                                          'Updated _shelfCode to: $_shelfCode',
-                                        );
+                                        // debugPrint(
+                                        //   'Updated _shelfCode to: $_shelfCode',
+                                        // );
                                       }
                                     },
                                   ),
