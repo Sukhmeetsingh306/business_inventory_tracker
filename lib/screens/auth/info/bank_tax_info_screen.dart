@@ -249,6 +249,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                                       .last
                                       .toLowerCase(),
                                   gstNumber: _gstNumberController.text.trim(),
+                                  address: '',
                                 );
 
                                 if (mounted) {
