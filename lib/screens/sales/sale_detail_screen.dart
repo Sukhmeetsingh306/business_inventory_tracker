@@ -35,7 +35,6 @@ class SaleDetailScreen extends StatelessWidget {
           IconButton(
             icon: Icon(Icons.print),
             onPressed: () {
-              // TODO: Implement print/PDF generation
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Print feature coming soon')),
               );
@@ -44,7 +43,6 @@ class SaleDetailScreen extends StatelessWidget {
           IconButton(
             icon: Icon(Icons.share),
             onPressed: () {
-              // TODO: Implement share
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Share feature coming soon')),
               );
