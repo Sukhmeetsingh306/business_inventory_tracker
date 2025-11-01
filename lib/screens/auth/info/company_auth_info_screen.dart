@@ -320,10 +320,15 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
                   ? Center(
-                      child: pageCode(
-                        isLargeScreen,
-                        isLargeScreenWeb,
-                        companyDetail(isLargeScreen, isLargeScreenWeb),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
+                        child: pageCode(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                          companyDetail(isLargeScreen, isLargeScreenWeb),
+                        ),
                       ),
                     )
                   : SafeArea(
@@ -333,6 +338,9 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                           vertical: 15,
                         ),
                         child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom,
+                          ),
                           child: pageCode(
                             isLargeScreen,
                             isLargeScreenWeb,
