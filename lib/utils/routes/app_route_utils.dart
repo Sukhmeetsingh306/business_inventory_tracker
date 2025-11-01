@@ -22,6 +22,7 @@ import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
 import '../../screens/sales/add_new_sale.dart';
+import '../../screens/sales/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
@@ -721,6 +722,16 @@ class AppRoutes {
               return SalesDashboardScreen(user: snapshot.data!);
             },
           );
+        },
+      ),
+      GoRoute(
+        path: '/:company/sales/invoice-preview',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          final user = extra['user'] as LoginModelApi;
+          final sale = extra['sale'] as SaleModelApi;
+
+          return InvoicePreviewScreen(user: user, sale: sale);
         },
       ),
     ],
