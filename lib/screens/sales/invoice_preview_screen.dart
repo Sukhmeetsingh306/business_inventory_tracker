@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/routes/navigation_routes.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'invoice_pdf.dart';
 
 class InvoicePreviewScreen extends StatelessWidget {
   final LoginModelApi user;
@@ -77,10 +79,19 @@ class InvoicePreviewScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Print feature coming soon')),
-                      );
+                    onPressed: () async {
+                      try {
+                        await InvoicePdfGenerator.generateAndPrintInvoice(sale);
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Error printing invoice: $e'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
                     },
                     icon: Icon(Icons.print),
                     label: Text('Print Invoice'),
@@ -98,11 +109,12 @@ class InvoicePreviewScreen extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      // Navigate back to sales dashboard or list
-                      context.go(
-                        '/${user.companyName}/sales/list',
-                        extra: user,
-                      );
+                      // // Navigate back to sales dashboard or list
+                      // context.go(
+                      //   '/${user.companyName}/sales/list',
+                      //   extra: user,
+                      // );
+                      pop(context);
                     },
                     icon: Icon(Icons.check),
                     label: Text('Done'),
@@ -316,7 +328,6 @@ class InvoicePreviewScreen extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: 6),
       child: Column(
-        // ✅ Changed to Column for better wrapping
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -326,8 +337,8 @@ class InvoicePreviewScreen extends StatelessWidget {
             value,
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            maxLines: 2, // ✅ Allow 2 lines
-            overflow: TextOverflow.ellipsis, // ✅ Truncate if needed
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
