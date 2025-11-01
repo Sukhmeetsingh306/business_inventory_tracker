@@ -738,33 +738,50 @@ class _AddNewSaleState extends State<AddNewSale> {
                             textFieldHighLight('Payment Information'),
                             sizedBoxH15(),
 
-                            // Wrap in SingleChildScrollView for horizontal scrolling if needed
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: IntrinsicWidth(
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width:
-                                          MediaQuery.of(context).size.width *
-                                          0.4, // 40% of screen width
-                                      child: DropdownButtonFormField<String>(
-                                        value: _paymentStatus,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      textFieldHighLight('Payment'),
+                                      DropdownButtonFormField<String>(
+                                        isExpanded: true, // Prevent overflow
                                         decoration: InputDecoration(
-                                          labelText: 'Payment',
+                                          hintText: 'Payment',
+                                          hintStyle: GoogleFonts.getFont(
+                                            'Inter',
+                                            color: Colors.grey,
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 16,
+                                          ),
+                                          floatingLabelBehavior:
+                                              FloatingLabelBehavior.never,
                                           border: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
                                             borderRadius: BorderRadius.circular(
-                                              10,
+                                              10.0,
                                             ),
                                           ),
-                                          contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
+                                          enabledBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
                                           ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
+                                          ),
+                                          alignLabelWithHint: true,
                                         ),
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                        ), // Smaller font
                                         items: ['Paid', 'Unpaid', 'Partial']
                                             .map(
                                               (status) => DropdownMenuItem(
@@ -784,35 +801,58 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           });
                                         },
                                       ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Container(
-                                      width:
-                                          MediaQuery.of(context).size.width *
-                                          0.4, // 40% of screen width
-                                      child: DropdownButtonFormField<String>(
-                                        value: _paymentMethod,
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      textFieldHighLight('Method'),
+                                      DropdownButtonFormField<String>(
+                                        isExpanded: true, // Prevent overflow
                                         decoration: InputDecoration(
-                                          labelText: 'Method',
+                                          hintText: 'Method',
+                                          hintStyle: GoogleFonts.getFont(
+                                            'Inter',
+                                            color: Colors.grey,
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 16,
+                                          ),
+                                          floatingLabelBehavior:
+                                              FloatingLabelBehavior.never,
                                           border: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
                                             borderRadius: BorderRadius.circular(
-                                              10,
+                                              10.0,
                                             ),
                                           ),
-                                          contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
+                                          enabledBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
                                           ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
+                                          ),
+                                          alignLabelWithHint: true,
                                         ),
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                        ), // Smaller font
-                                        items: ['Cash', 'Card', 'UPI', 'Bank']
+                                        items: ['Paid', 'Unpaid', 'Partial']
                                             .map(
-                                              (method) => DropdownMenuItem(
-                                                value: method,
+                                              (status) => DropdownMenuItem(
+                                                value: status,
                                                 child: Text(
-                                                  method,
+                                                  status,
                                                   style: TextStyle(
                                                     fontSize: 14,
                                                   ),
@@ -822,16 +862,109 @@ class _AddNewSaleState extends State<AddNewSale> {
                                             .toList(),
                                         onChanged: (value) {
                                           setState(() {
-                                            _paymentMethod = value!;
+                                            _paymentStatus = value!;
                                           });
                                         },
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
+                            // sizedBoxH15(),
 
+                            // SingleChildScrollView(
+                            //   scrollDirection: Axis.horizontal,
+                            //   child: IntrinsicWidth(
+                            //     child: Row(
+                            //       children: [
+                            //         Container(
+                            //           width:
+                            //               MediaQuery.of(context).size.width *
+                            //               0.4, // 40% of screen width
+                            //           child: DropdownButtonFormField<String>(
+                            //             value: _paymentStatus,
+                            //             decoration: InputDecoration(
+                            //               labelText: 'Payment',
+                            //               border: OutlineInputBorder(
+                            //                 borderRadius: BorderRadius.circular(
+                            //                   10,
+                            //                 ),
+                            //               ),
+                            //               contentPadding: EdgeInsets.symmetric(
+                            //                 horizontal: 12,
+                            //                 vertical: 10,
+                            //               ),
+                            //             ),
+                            //             style: TextStyle(
+                            //               fontSize: 14,
+                            //             ), // Smaller font
+                            //             items: ['Cash', 'Card', 'UPI', 'Bank']
+                            //                 .map(
+                            //                   (method) => DropdownMenuItem(
+                            //                     value: method,
+                            //                     child: Text(
+                            //                       method,
+                            //                       style: TextStyle(
+                            //                         fontSize: 14,
+                            //                       ),
+                            //                     ),
+                            //                   ),
+                            //                 )
+                            //                 .toList(),
+                            //             onChanged: (value) {
+                            //               setState(() {
+                            //                 _paymentMethod = value!;
+                            //               });
+                            //             },
+                            //           ),
+                            //         ),
+                            //         SizedBox(width: 10),
+                            //         Container(
+                            //           width:
+                            //               MediaQuery.of(context).size.width *
+                            //               0.4, // 40% of screen width
+                            //           child: DropdownButtonFormField<String>(
+                            //             value: _paymentMethod,
+                            //             decoration: InputDecoration(
+                            //               labelText: 'Method',
+                            //               border: OutlineInputBorder(
+                            //                 borderRadius: BorderRadius.circular(
+                            //                   10,
+                            //                 ),
+                            //               ),
+                            //               contentPadding: EdgeInsets.symmetric(
+                            //                 horizontal: 12,
+                            //                 vertical: 10,
+                            //               ),
+                            //             ),
+                            //             style: TextStyle(
+                            //               fontSize: 14,
+                            //             ), // Smaller font
+                            //             items: ['Cash', 'Card', 'UPI', 'Bank']
+                            //                 .map(
+                            //                   (method) => DropdownMenuItem(
+                            //                     value: method,
+                            //                     child: Text(
+                            //                       method,
+                            //                       style: TextStyle(
+                            //                         fontSize: 14,
+                            //                       ),
+                            //                     ),
+                            //                   ),
+                            //                 )
+                            //                 .toList(),
+                            //             onChanged: (value) {
+                            //               setState(() {
+                            //                 _paymentMethod = value!;
+                            //               });
+                            //             },
+                            //           ),
+                            //         ),
+                            //       ],
+                            //     ),
+                            //   ),
+                            // ),
                             sizedBoxH15(),
 
                             textFormField(
