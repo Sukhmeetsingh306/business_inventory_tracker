@@ -561,3 +561,368 @@ export const getRecentSales = async (req, res) => {
     });
   }
 };
+
+export const updateSale = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { id } = req.params;
+    const { items, customerDetails, paymentDetails, notes } = req.body;
+
+    // Find the existing sale
+    const existingSale = await Sale.findById(id).session(session);
+
+    if (!existingSale) {
+      await session.abortTransaction();
+      return res.status(404).json({
+        success: false,
+        message: "Sale not found",
+      });
+    }
+
+    // Check authorization
+    if (existingSale.createdBy.toString() !== req.user.id) {
+      await session.abortTransaction();
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this sale",
+      });
+    }
+
+    // Restore stock for old items
+    for (const oldItem of existingSale.items) {
+      await Product.findByIdAndUpdate(
+        oldItem.productId,
+        { $inc: { stock: oldItem.quantity } },
+        { session }
+      );
+    }
+
+    // Process new items
+    let subtotal = 0;
+    let totalCGST = 0;
+    let totalSGST = 0;
+    let totalQuantity = 0;
+
+    const processedItems = await Promise.all(
+      items.map(async (item, index) => {
+        const product = await Product.findById(item.productId).session(session);
+
+        if (!product) {
+          throw new Error(`Product not found: ${item.productId}`);
+        }
+
+        // Check stock availability
+        if (product.stock < item.quantity) {
+          throw new Error(
+            `Insufficient stock for ${product.name}. Available: ${product.stock}, Required: ${item.quantity}`
+          );
+        }
+
+        // Deduct stock
+        await Product.findByIdAndUpdate(
+          item.productId,
+          { $inc: { stock: -item.quantity } },
+          { session }
+        );
+
+        const costRate = item.sellingPrice || product.price;
+        const amount = item.quantity * costRate;
+        const cgstAmount = (amount * product.cgst) / 100;
+        const sgstAmount = (amount * product.sgst) / 100;
+
+        subtotal += amount;
+        totalCGST += cgstAmount;
+        totalSGST += sgstAmount;
+        totalQuantity += item.quantity;
+
+        return {
+          srNo: index + 1,
+          productId: product._id,
+          description: item.description || product.name,
+          hsnSacCode: product.hsnSacCode || product.code,
+          quantity: item.quantity,
+          unit: product.unit,
+          costRate: costRate,
+          cgstRate: product.cgst,
+          cgstAmount: cgstAmount,
+          sgstRate: product.sgst,
+          sgstAmount: sgstAmount,
+          amount: amount + cgstAmount + sgstAmount,
+        };
+      })
+    );
+
+    const totalGST = totalCGST + totalSGST;
+    const grandTotal = subtotal + totalGST;
+
+    // Calculate payment details
+    let paidAmount = existingSale.paidAmount;
+    let paymentStatus = existingSale.paymentStatus;
+
+    if (paymentDetails) {
+      if (paymentDetails.status === "Paid") {
+        paidAmount = grandTotal;
+        paymentStatus = "Paid";
+      } else if (paymentDetails.status === "Unpaid") {
+        paidAmount = 0;
+        paymentStatus = "Unpaid";
+      } else if (paymentDetails.status === "Partial") {
+        paidAmount = paymentDetails.paidAmount || 0;
+        paymentStatus = "Partial";
+      }
+    }
+
+    const dueAmount = grandTotal - paidAmount;
+
+    // Update sale
+    const updatedSale = await Sale.findByIdAndUpdate(
+      id,
+      {
+        items: processedItems,
+        customerName: customerDetails.name,
+        customerPhone: customerDetails.phone,
+        customerEmail: customerDetails.email,
+        customerAddress: customerDetails.address,
+        customerGSTIN: customerDetails.gstin,
+        subtotal,
+        totalCGST,
+        totalSGST,
+        totalGST,
+        grandTotal,
+        totalQuantity,
+        paidAmount,
+        dueAmount,
+        paymentStatus,
+        paymentMethod: paymentDetails?.method || existingSale.paymentMethod,
+        notes: notes || existingSale.notes,
+        updatedAt: new Date(),
+      },
+      { new: true, session }
+    ).populate("items.productId");
+
+    await session.commitTransaction();
+
+    res.json({
+      success: true,
+      message: "Sale updated successfully",
+      data: updatedSale,
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    console.error("Update sale error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  } finally {
+    session.endSession();
+  }
+};
+
+// Update Sale Status
+export const updateSaleStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    // Validate status
+    const validStatuses = ["Confirmed", "Draft", "Cancelled", "Returned"];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status. Must be one of: ${validStatuses.join(", ")}`,
+      });
+    }
+
+    const sale = await Sale.findById(id);
+
+    if (!sale) {
+      return res.status(404).json({
+        success: false,
+        message: "Sale not found",
+      });
+    }
+
+    // Check authorization
+    if (sale.createdBy.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this sale",
+      });
+    }
+
+    // Update status
+    sale.status = status;
+    sale.updatedAt = new Date();
+    await sale.save();
+
+    res.json({
+      success: true,
+      message: `Sale status updated to ${status}`,
+      data: sale,
+    });
+  } catch (error) {
+    console.error("Update sale status error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Partial Update Sale
+export const partialUpdateSale = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { customerDetails, paymentDetails, notes, status } = req.body;
+
+    const sale = await Sale.findById(id);
+
+    if (!sale) {
+      return res.status(404).json({
+        success: false,
+        message: "Sale not found",
+      });
+    }
+
+    // Check authorization
+    if (sale.createdBy.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this sale",
+      });
+    }
+
+    // Update customer details if provided
+    if (customerDetails) {
+      if (customerDetails.name) sale.customerName = customerDetails.name;
+      if (customerDetails.phone) sale.customerPhone = customerDetails.phone;
+      if (customerDetails.email) sale.customerEmail = customerDetails.email;
+      if (customerDetails.address)
+        sale.customerAddress = customerDetails.address;
+      if (customerDetails.gstin) sale.customerGSTIN = customerDetails.gstin;
+    }
+
+    // Update payment details if provided
+    if (paymentDetails) {
+      if (paymentDetails.status) {
+        sale.paymentStatus = paymentDetails.status;
+
+        if (paymentDetails.status === "Paid") {
+          sale.paidAmount = sale.grandTotal;
+        } else if (paymentDetails.status === "Unpaid") {
+          sale.paidAmount = 0;
+        } else if (
+          paymentDetails.status === "Partial" &&
+          paymentDetails.paidAmount
+        ) {
+          sale.paidAmount = paymentDetails.paidAmount;
+        }
+
+        sale.dueAmount = sale.grandTotal - sale.paidAmount;
+      }
+
+      if (paymentDetails.method) {
+        sale.paymentMethod = paymentDetails.method;
+      }
+    }
+
+    // Update notes if provided
+    if (notes !== undefined) {
+      sale.notes = notes;
+    }
+
+    // Update status if provided
+    if (status) {
+      const validStatuses = ["Confirmed", "Draft", "Cancelled", "Returned"];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid status. Must be one of: ${validStatuses.join(
+            ", "
+          )}`,
+        });
+      }
+      sale.status = status;
+    }
+
+    sale.updatedAt = new Date();
+    await sale.save();
+
+    res.json({
+      success: true,
+      message: "Sale updated successfully",
+      data: sale,
+    });
+  } catch (error) {
+    console.error("Partial update sale error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Delete Sale (Permanently remove and restore stock)
+export const deleteSale = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { id } = req.params;
+
+    const sale = await Sale.findById(id).session(session);
+
+    if (!sale) {
+      await session.abortTransaction();
+      return res.status(404).json({
+        success: false,
+        message: "Sale not found",
+      });
+    }
+
+    // Check authorization
+    if (sale.createdBy.toString() !== req.user.id) {
+      await session.abortTransaction();
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to delete this sale",
+      });
+    }
+
+    // Restore stock for all items
+    for (const item of sale.items) {
+      await Product.findByIdAndUpdate(
+        item.productId,
+        { $inc: { stock: item.quantity } },
+        { session }
+      );
+    }
+
+    // Delete the sale
+    await Sale.findByIdAndDelete(id).session(session);
+
+    await session.commitTransaction();
+
+    res.json({
+      success: true,
+      message: "Sale deleted successfully and stock restored",
+      data: {
+        deletedSaleId: id,
+        itemsRestored: sale.items.length,
+        stockRestored: true,
+      },
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    console.error("Delete sale error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  } finally {
+    session.endSession();
+  }
+};
