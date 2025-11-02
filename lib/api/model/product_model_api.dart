@@ -89,4 +89,36 @@ class ProductModelApi {
 
   factory ProductModelApi.fromJson(String source) =>
       ProductModelApi.fromProduct(json.decode(source));
+
+  // In product_model_api.dart - Add this factory constructor
+
+  factory ProductModelApi.fromSaleItem({
+    required String productId,
+    required String description,
+    required String unit,
+    required double costRate,
+    required double quantity,
+    required double cgstRate,
+    required double sgstRate,
+    String? hsnSacCode,
+    String companyName = '',
+  }) {
+    return ProductModelApi(
+      id: productId,
+      name: description,
+      description: description,
+      code: hsnSacCode ?? '',
+      type: 'Other',
+      unit: unit,
+      price: costRate,
+      stock: quantity,
+      cgst: cgstRate,
+      sgst: sgstRate,
+      totalGst: cgstRate + sgstRate,
+      priceWithGst: costRate * (1 + (cgstRate + sgstRate) / 100),
+      companyName: companyName,
+      purchaseCost: costRate,
+      shelfCode: null,
+    );
+  }
 }
