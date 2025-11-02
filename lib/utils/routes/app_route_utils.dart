@@ -22,6 +22,7 @@ import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
 import '../../screens/sales/add_new_sale.dart';
+import '../../screens/sales/edit_sale_screen.dart';
 import '../../screens/sales/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
@@ -732,6 +733,17 @@ class AppRoutes {
           final sale = extra['sale'] as SaleModelApi;
 
           return InvoicePreviewScreen(user: user, sale: sale);
+        },
+      ),
+      GoRoute(
+        path: '/:company/sales/edit/:saleId',
+        builder: (context, state) {
+          final saleId = state.pathParameters['saleId'];
+          final extra = state.extra as Map<String, dynamic>;
+          final user = extra['user'] as LoginModelApi;
+          final sale = extra['sale'] as SaleModelApi;
+
+          return EditSaleScreen(user: user, sale: sale);
         },
       ),
     ],
