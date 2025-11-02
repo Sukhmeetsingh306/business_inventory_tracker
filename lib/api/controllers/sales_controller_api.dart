@@ -60,9 +60,9 @@ class SalesControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 201 && responseData['success'] == true) {
-        debugPrint(
-          'Sale created successfully: ${responseData['data']['invoiceNo']}',
-        );
+        // debugPrint(
+        //   'Sale created successfully: ${responseData['data']['invoiceNo']}',
+        // );
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -135,7 +135,7 @@ class SalesControllersApi {
         '$webUri/sales',
       ).replace(queryParameters: queryParams);
 
-      debugPrint('Fetching sales from: $uri');
+      // debugPrint('Fetching sales from: $uri');
 
       final response = await http
           .get(
@@ -414,7 +414,7 @@ class SalesControllersApi {
         if (notes != null) 'notes': notes,
       };
 
-      debugPrint('Updating sale $saleId with ${items.length} items');
+      //  debugPrint('Updating sale $saleId with ${items.length} items');
 
       final response = await http
           .put(
@@ -430,9 +430,9 @@ class SalesControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200 && responseData['success'] == true) {
-        debugPrint(
-          'Sale updated successfully: ${responseData['data']['invoiceNo']}',
-        );
+        // debugPrint(
+        //   'Sale updated successfully: ${responseData['data']['invoiceNo']}',
+        // );
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -559,7 +559,7 @@ class SalesControllersApi {
       if (notes != null) requestBody['notes'] = notes;
       if (status != null) requestBody['status'] = status;
 
-      debugPrint('Partial updating sale $saleId');
+      //  debugPrint('Partial updating sale $saleId');
 
       final response = await http
           .patch(
@@ -575,7 +575,7 @@ class SalesControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200 && responseData['success'] == true) {
-        debugPrint('Sale partially updated successfully');
+        //debugPrint('Sale partially updated successfully');
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

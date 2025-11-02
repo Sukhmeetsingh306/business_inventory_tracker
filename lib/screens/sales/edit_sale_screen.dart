@@ -100,7 +100,6 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
   }
 
   void _loadExistingSaleData() {
-    // ✅ Load customer details
     _customerNameController.text = widget.sale.billedTo;
     _customerPhoneController.text =
         widget.sale.customerPhone?.replaceFirst('+91', '') ?? '';
@@ -120,7 +119,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       final product = _availableProducts.firstWhere(
         (p) => p.id == item.productId,
         orElse: () => ProductModelApi.fromSaleItem(
-          productId: item.productId ?? '',
+          productId: item.productId,
           description: item.description,
           unit: item.unit,
           costRate: item.costRate,
@@ -620,6 +619,211 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     }
   }
 
+  // Add this method to your screen (sale_detail_screen.dart or sales_list_screen.dart)
+
+  Future<void> _deleteSaleWithConfirmation(
+    BuildContext context,
+    SaleModelApi sale,
+  ) async {
+    // ✅ Show confirmation dialog
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red, size: 28),
+            SizedBox(width: 12),
+            Text('Delete Sale?'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Are you sure you want to delete this sale?',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            SizedBox(height: 16),
+            Container(
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 20,
+                        color: Colors.red.shade700,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'This action cannot be undone!',
+                          style: TextStyle(
+                            color: Colors.red.shade700,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    '• Invoice: ${sale.invoiceNo}',
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                  ),
+                  Text(
+                    '• Customer: ${sale.billedTo}',
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                  ),
+                  Text(
+                    '• Amount: ₹${sale.grandTotal.toStringAsFixed(2)}',
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 12),
+            Container(
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.inventory_2,
+                    size: 20,
+                    color: Colors.green.shade700,
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Stock will be restored for ${sale.items.length} item(s)',
+                      style: TextStyle(
+                        color: Colors.green.shade700,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    // ✅ If user confirmed, proceed with deletion
+    if (confirmed == true) {
+      // Show loading
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => Center(
+          child: Card(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Deleting sale and restoring stock...'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      try {
+        // ✅ Call delete API
+        final success = await SalesControllersApi().deleteSale(
+          context: context,
+          saleId: sale.id!,
+          webUri: webUri,
+        );
+
+        // Close loading dialog
+        if (context.mounted) Navigator.pop(context);
+
+        if (success && context.mounted) {
+          // ✅ Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Sale deleted successfully',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          'Stock restored for ${sale.items.length} items',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 3),
+            ),
+          );
+
+          Navigator.pop(context, true);
+        }
+      } catch (e) {
+        // Close loading dialog
+        if (context.mounted) Navigator.pop(context);
+
+        // Show error
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to delete sale: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -635,6 +839,13 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 6,
         centerTitle: true,
+        actions: [
+          IconButton(
+            onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
+            icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
+            tooltip: 'Delete Sale',
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Padding(
