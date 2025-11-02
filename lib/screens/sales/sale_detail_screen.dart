@@ -1,9 +1,13 @@
 // screens/sales/sale_detail_screen.dart
+import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'invoice_pdf.dart';
 import 'invoice_preview_screen.dart';
@@ -237,6 +241,25 @@ class SaleDetailScreen extends StatelessWidget {
                 ],
               ),
             ],
+            sizedBoxH15(),
+            buttonWithIcon(
+              'Edit Invoice',
+              Icon(Icons.edit),
+              onPressed: () {
+                if (kIsWeb) {
+                  context.go(
+                    '/${user.companyName}/sales/edit/${sale.id}',
+                    extra: {'user': user, 'sale': sale},
+                  );
+                } else {
+                  context.push(
+                    '/${user.companyName}/sales/edit/${sale.id}',
+                    extra: {'user': user, 'sale': sale},
+                  );
+                }
+              },
+            ),
+            sizedBoxH20(),
           ],
         ),
       ),
