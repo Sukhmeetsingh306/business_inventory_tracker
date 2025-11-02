@@ -108,14 +108,26 @@ export const createSale = async (req, res) => {
         throw new Error(`Product with ID ${item.productId} not found`);
       }
 
-      if (product.stock < item.quantity) {
+      // ✅ Parse quantity as float to support decimals
+      const quantity = parseFloat(item.quantity);
+
+      if (isNaN(quantity) || quantity <= 0) {
         throw new Error(
-          `Insufficient stock for ${product.name}. Available: ${product.stock}, Required: ${item.quantity}`
+          `Invalid quantity for ${product.name}: ${item.quantity}`
         );
       }
 
-      const sellingPrice = item.sellingPrice || product.price;
-      const costAmount = item.quantity * sellingPrice;
+      // ✅ Use proper decimal comparison for stock check
+      const availableStock = parseFloat(product.stock);
+      if (availableStock < quantity) {
+        throw new Error(
+          `Insufficient stock for ${product.name}. Available: ${availableStock} ${product.unit}, Required: ${quantity} ${product.unit}`
+        );
+      }
+
+      const sellingPrice =
+        parseFloat(item.sellingPrice) || parseFloat(product.price);
+      const costAmount = quantity * sellingPrice;
       const cgstAmount = (costAmount * product.cgst) / 100;
       const sgstAmount = (costAmount * product.sgst) / 100;
       const totalGstForItem = cgstAmount + sgstAmount;
@@ -126,9 +138,9 @@ export const createSale = async (req, res) => {
         description: item.description || product.name,
         hsnSacCode: product.code,
         size: item.size || "",
-        quantity: item.quantity,
+        quantity: parseFloat(quantity.toFixed(2)), // ✅ Store with precision
         unit: product.unit,
-        costRate: sellingPrice,
+        costRate: parseFloat(sellingPrice.toFixed(2)),
         costAmount: parseFloat(costAmount.toFixed(2)),
         sgstRate: product.sgst,
         sgstAmount: parseFloat(sgstAmount.toFixed(2)),
@@ -139,13 +151,14 @@ export const createSale = async (req, res) => {
         productId: product._id,
       });
 
-      totalQuantity += item.quantity;
+      totalQuantity += quantity;
       subtotal += costAmount;
       totalCGST += cgstAmount;
       totalSGST += sgstAmount;
       totalGST += totalGstForItem;
 
-      product.stock -= item.quantity;
+      // ✅ Deduct stock with decimal precision
+      product.stock = parseFloat((product.stock - quantity).toFixed(2));
       await product.save({ session });
     }
 
@@ -178,7 +191,7 @@ export const createSale = async (req, res) => {
       totalSGST: parseFloat(totalSGST.toFixed(2)),
       totalGST: parseFloat(totalGST.toFixed(2)),
       grandTotal: parseFloat(grandTotal.toFixed(2)),
-      totalQuantity,
+      totalQuantity: parseFloat(totalQuantity.toFixed(2)), // ✅ Support decimal totals
       taxSummary: {
         hsnSac: processedItems[0]?.hsnSacCode,
         taxRate:
@@ -203,7 +216,10 @@ export const createSale = async (req, res) => {
         "Subject to 'Amritsar' Jurisdiction only.",
       ],
       paymentStatus: paymentDetails?.status || "Unpaid",
-      paidAmount: paymentDetails?.paidAmount || 0,
+      paidAmount: parseFloat(paymentDetails?.paidAmount) || 0,
+      dueAmount: parseFloat(
+        (grandTotal - (parseFloat(paymentDetails?.paidAmount) || 0)).toFixed(2)
+      ),
       paymentMethod: paymentDetails?.method || "",
       paymentDate: paymentDetails?.date || null,
       authorizedSignatory: req.body.authorizedSignatory || "Narinder Singh",
@@ -223,6 +239,8 @@ export const createSale = async (req, res) => {
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
+
+    console.error("Create sale error:", error); // ✅ Log for debugging
 
     res.status(400).json({
       success: false,

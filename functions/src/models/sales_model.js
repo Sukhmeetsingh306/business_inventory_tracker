@@ -6,7 +6,7 @@ const saleItemSchema = new mongoose.Schema({
   description: { type: String, required: true },
   hsnSacCode: { type: String },
   size: { type: String },
-  quantity: { type: Number, required: true, min: 1 },
+  quantity: { type: Number, required: true },
   unit: {
     type: String,
     required: true,
@@ -53,7 +53,7 @@ const saleSchema = new mongoose.Schema(
     totalSGST: { type: Number, required: true },
     totalGST: { type: Number, required: true },
     grandTotal: { type: Number, required: true },
-    totalQuantity: { type: Number, required: true },
+    totalQuantity: { type: Number, required: true, default: 0 },
     taxSummary: {
       hsnSac: { type: String },
       taxRate: { type: Number },
