@@ -1,6 +1,5 @@
 // screens/sales/invoice_preview_screen.dart
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
