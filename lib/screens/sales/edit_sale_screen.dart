@@ -886,6 +886,22 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     }
   }
 
+  final List<String> mailDomains = [
+    'gmail.com',
+    'yahoo.com',
+    'icloud.com',
+    'outlook.com',
+  ];
+  String selectedDomain = 'gmail.com';
+
+  void _updateMail() {
+    String mail = _customerEmailController.text.split('@')[0];
+    _customerEmailController.text = '$mail@$selectedDomain';
+    _customerEmailController.selection = TextSelection.fromPosition(
+      TextPosition(offset: mail.length),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -970,7 +986,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
 
                     // Customer Information
                     textFieldHighLight('Customer Information'),
-                    sizedBoxH15(),
+                    sizedBoxH15(), textFieldHighLight('Customer Name'),
                     textFormField(
                       _customerNameController,
                       prefixIcon: Icon(Icons.person),
@@ -982,27 +998,14 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                         return null;
                       },
                     ),
-                    sizedBoxH15(),
-                    TextFormField(
-                      controller: _customerPhoneController,
-                      decoration: InputDecoration(
-                        labelText: 'Phone Number',
-                        hintText: '9876543210',
-                        prefixIcon: Icon(Icons.phone),
-                        prefixText: '+91 ',
-                        prefixStyle: TextStyle(
-                          fontSize: 16,
-                          color: Colors.black87,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        counterText: '',
-                      ),
+                    sizedBoxH15(), textFieldHighLight('Phone Number'),
+                    textFormField(
+                      _customerPhoneController,
+                      prefixIcon: Icon(Icons.phone),
+                      hintText: '9876543210',
                       keyboardType: TextInputType.phone,
                       maxLength: 10,
-                      validator: (value) {
+                      (value) {
                         if (value == null || value.isEmpty) {
                           return 'Phone number is required';
                         }
@@ -1014,16 +1017,63 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                         }
                         return null;
                       },
+                      prefixText: '+91 ',
                     ),
                     sizedBoxH15(),
+                    textFieldHighLight('Customer Email (Optional)'),
                     textFormField(
                       _customerEmailController,
-                      prefixIcon: Icon(Icons.email),
-                      hintText: 'Email (Optional)',
+                      prefixIcon: Icon(Icons.email_rounded),
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      hintText: 'customerMail@$selectedDomain',
+                      (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your mail';
+                        } else if (!RegExp(
+                          r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
+                        ).hasMatch(value)) {
+                          return 'Please enter a valid mail';
+                        }
+                        return null;
+                      },
+                      suffixIcon: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: selectedDomain,
+                          alignment: Alignment.centerRight,
+                          onChanged: (String? newValue) {
+                            if (newValue != null) {
+                              setState(() {
+                                selectedDomain = newValue;
+                                _updateMail();
+                              });
+                            }
+                          },
+                          items: mailDomains.map<DropdownMenuItem<String>>((
+                            String domain,
+                          ) {
+                            return DropdownMenuItem<String>(
+                              value: domain,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    "@$domain",
+                                    style: TextStyle(fontSize: 14),
+                                  ), // Smaller dropdown icon
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
                       keyboardType: TextInputType.emailAddress,
-                      (value) => null,
+                      autofillHints: [AutofillHints.email],
+                      onChanged: (value) {
+                        _updateMail();
+                      },
                     ),
-                    sizedBoxH15(),
+                    sizedBoxH15(), textFieldHighLight('Address'),
+
                     textFormField(
                       _customerAddressController,
                       prefixIcon: Icon(Icons.location_on),
@@ -1032,7 +1082,8 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                       maxLines: 3,
                       (value) => null,
                     ),
-                    sizedBoxH15(),
+                    sizedBoxH15(), textFieldHighLight('GST IN (Optional)'),
+
                     textFormField(
                       _customerGSTINController,
                       prefixIcon: Icon(Icons.credit_card),
@@ -1240,85 +1291,117 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: DropdownButtonFormField<String>(
-                            value: _paymentStatus,
-                            decoration: InputDecoration(
-                              labelText: 'Status',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 10,
-                              ),
-                              isDense: true,
-                            ),
-                            isExpanded: true,
-                            style: TextStyle(fontSize: 13),
-                            items: ['Paid', 'Unpaid', 'Partial']
-                                .map(
-                                  (status) => DropdownMenuItem(
-                                    value: status,
-                                    child: Text(
-                                      status,
-                                      style: TextStyle(fontSize: 13),
-                                    ),
+                          child: Column(
+                            children: [
+                              textFieldHighLight('Payment'),
+                              DropdownButtonFormField<String>(
+                                isExpanded: true, // Prevent overflow
+                                decoration: InputDecoration(
+                                  hintText: 'Payment',
+                                  hintStyle: GoogleFonts.getFont(
+                                    'Inter',
+                                    color: Colors.grey,
+                                    fontWeight: FontWeight.w400,
+                                    fontSize: 16,
                                   ),
-                                )
-                                .toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _paymentStatus = value!;
-                                if (_paymentStatus == 'Paid') {
-                                  _paidAmountController.text = _grandTotal
-                                      .toStringAsFixed(2);
-                                } else if (_paymentStatus == 'Unpaid') {
-                                  _paidAmountController.text = '0';
-                                } else {
-                                  _paidAmountController.clear();
-                                }
-                              });
-                            },
+                                  floatingLabelBehavior:
+                                      FloatingLabelBehavior.never,
+                                  border: OutlineInputBorder(
+                                    borderSide: BorderSide(color: Colors.grey),
+                                    borderRadius: BorderRadius.circular(10.0),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderSide: BorderSide(color: Colors.grey),
+                                    borderRadius: BorderRadius.circular(10.0),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderSide: BorderSide(color: Colors.grey),
+                                    borderRadius: BorderRadius.circular(10.0),
+                                  ),
+                                  alignLabelWithHint: true,
+                                ),
+                                items: ['Paid', 'Unpaid', 'Partial']
+                                    .map(
+                                      (status) => DropdownMenuItem(
+                                        value: status,
+                                        child: Text(
+                                          status,
+                                          style: TextStyle(fontSize: 14),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _paymentStatus = value!;
+                                    // Auto-fill paid amount based on status
+                                    if (_paymentStatus == 'Paid') {
+                                      // Set paid amount to grand total
+                                      _paidAmountController.text = _grandTotal
+                                          .toStringAsFixed(2);
+                                    } else if (_paymentStatus == 'Unpaid') {
+                                      // Set paid amount to 0
+                                      _paidAmountController.text = '0';
+                                    }
+                                  });
+                                },
+                              ),
+                            ],
                           ),
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: DropdownButtonFormField<String>(
-                            value: _paymentMethod,
-                            decoration: InputDecoration(
-                              labelText: 'Method',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 10,
-                              ),
-                              isDense: true,
-                            ),
-                            isExpanded: true,
-                            style: TextStyle(fontSize: 13),
-                            items: ['Cash', 'Card', 'UPI', 'Bank']
-                                .map(
-                                  (method) => DropdownMenuItem(
-                                    value: method,
-                                    child: Text(
-                                      method,
-                                      style: TextStyle(fontSize: 13),
-                                    ),
+                          child: Column(
+                            children: [
+                              textFieldHighLight('Method'),
+                              DropdownButtonFormField<String>(
+                                isExpanded: true, // Prevent overflow
+                                decoration: InputDecoration(
+                                  hintText: 'Method',
+                                  hintStyle: GoogleFonts.getFont(
+                                    'Inter',
+                                    color: Colors.grey,
+                                    fontWeight: FontWeight.w400,
+                                    fontSize: 16,
                                   ),
-                                )
-                                .toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _paymentMethod = value!;
-                              });
-                            },
+                                  floatingLabelBehavior:
+                                      FloatingLabelBehavior.never,
+                                  border: OutlineInputBorder(
+                                    borderSide: BorderSide(color: Colors.grey),
+                                    borderRadius: BorderRadius.circular(10.0),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderSide: BorderSide(color: Colors.grey),
+                                    borderRadius: BorderRadius.circular(10.0),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderSide: BorderSide(color: Colors.grey),
+                                    borderRadius: BorderRadius.circular(10.0),
+                                  ),
+                                  alignLabelWithHint: true,
+                                ),
+                                items: ['Cash', 'Card', 'UPI', 'Bank']
+                                    .map(
+                                      (method) => DropdownMenuItem(
+                                        value: method,
+                                        child: Text(
+                                          method,
+                                          style: TextStyle(fontSize: 14),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _paymentMethod = value!;
+                                  });
+                                },
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-
                     sizedBoxH15(),
 
                     // Conditional Amount Paid Field
@@ -1415,7 +1498,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     if (_paymentStatus == 'Paid' || _paymentStatus == 'Unpaid')
                       sizedBoxH15(),
 
-                    // Notes
+                    textFieldHighLight('Notes'),
                     textFormField(
                       _notesController,
                       prefixIcon: Icon(Icons.note),
