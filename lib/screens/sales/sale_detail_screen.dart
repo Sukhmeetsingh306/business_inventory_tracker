@@ -274,15 +274,18 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               if (_currentSale.notes != null &&
                   _currentSale.notes!.isNotEmpty) ...[
                 SizedBox(height: 16),
-                _buildSectionCard(
-                  title: 'Notes',
-                  children: [
-                    googleInterText(
-                      _currentSale.notes!,
-                      fontSize: 14,
-                      color: Colors.grey.shade700,
-                    ),
-                  ],
+                SizedBox(
+                  width: double.infinity,
+                  child: _buildSectionCard(
+                    title: 'Notes',
+                    children: [
+                      googleInterText(
+                        _currentSale.notes!,
+                        fontSize: 14,
+                        color: Colors.grey.shade700,
+                      ),
+                    ],
+                  ),
                 ),
               ],
 
