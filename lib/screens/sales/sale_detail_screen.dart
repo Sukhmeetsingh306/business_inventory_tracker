@@ -5,6 +5,7 @@ import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'invoice_pdf.dart';
 import 'invoice_preview_screen.dart';
 
 class SaleDetailScreen extends StatelessWidget {
@@ -47,10 +48,35 @@ class SaleDetailScreen extends StatelessWidget {
           ),
           IconButton(
             icon: Icon(Icons.share),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Share feature coming soon')),
-              );
+            onPressed: () async {
+              try {
+                // Show loading indicator
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (context) =>
+                      Center(child: CircularProgressIndicator()),
+                );
+
+                // Generate and share PDF
+                await InvoicePdfGenerator.generateAndShareInvoice(sale);
+
+                // Close loading indicator
+                if (context.mounted) Navigator.pop(context);
+              } catch (e) {
+                // Close loading indicator
+                if (context.mounted) Navigator.pop(context);
+
+                // Show error message
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Error sharing invoice: $e'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
             },
           ),
         ],
