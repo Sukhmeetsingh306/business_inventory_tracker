@@ -76,6 +76,7 @@ Widget textFormField(
   String? hintText,
   String? prefixText,
   Widget? suffixIcon,
+  String? suffixText,
   Widget? prefixIcon,
   TextInputType? keyboardType,
   Iterable<String>? autofillHints,
@@ -100,6 +101,7 @@ Widget textFormField(
     controller: controller,
     focusNode: focusNode,
     decoration: InputDecoration(
+      suffixText: suffixText,
       hintText: hintText,
       prefixIcon: prefixIcon,
       prefixText: prefixText,
