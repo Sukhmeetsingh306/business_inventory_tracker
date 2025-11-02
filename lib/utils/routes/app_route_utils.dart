@@ -545,8 +545,8 @@ class AppRoutes {
           final extra = state.extra;
 
           // Debug: Check what extra contains
-          debugPrint('Extra type: ${extra.runtimeType}');
-          debugPrint('Extra value: $extra');
+          // debugPrint('Extra type: ${extra.runtimeType}');
+          // debugPrint('Extra value: $extra');
 
           // If extra is LoginModelApi directly
           if (extra is LoginModelApi) {
