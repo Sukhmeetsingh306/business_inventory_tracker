@@ -1,12 +1,27 @@
-// utils/pdf/invoice_pdf_generator.dart
-import 'package:pdf/pdf.dart';
+import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:pdf/pdf.dart';
 
-import '../../api/model/sales_model_api.dart';
+import 'package:printing/printing.dart';
+import 'package:business_inventory_app/api/model/sales_model_api.dart';
 
 class InvoicePdfGenerator {
+  static pw.Font? _regularFont;
+  static pw.Font? _boldFont;
+
+  static Future<void> _loadFonts() async {
+    if (_regularFont == null || _boldFont == null) {
+      _regularFont = await PdfGoogleFonts.interRegular();
+      _boldFont = await PdfGoogleFonts.interBold();
+    }
+  }
+
   static Future<void> generateAndPrintInvoice(SaleModelApi sale) async {
+    await _loadFonts();
+
     final pdf = pw.Document();
 
     pdf.addPage(
@@ -17,50 +32,28 @@ class InvoicePdfGenerator {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // Header
               _buildHeader(sale),
               pw.SizedBox(height: 20),
-
-              // Business Details
               _buildBusinessDetails(sale),
               pw.Divider(thickness: 1.5),
               pw.SizedBox(height: 10),
-
-              // Invoice Details Row
               _buildInvoiceDetailsRow(sale),
               pw.SizedBox(height: 15),
-
-              // Customer Details
               _buildCustomerDetails(sale),
               pw.SizedBox(height: 15),
-
-              // Items Table
               _buildItemsTable(sale),
               pw.SizedBox(height: 15),
-
-              // Totals
               _buildTotals(sale),
               pw.SizedBox(height: 15),
-
-              // Amount in Words
               _buildAmountInWords(sale),
               pw.SizedBox(height: 15),
-
-              // Tax Summary
               _buildTaxSummary(sale),
               pw.SizedBox(height: 15),
-
-              // Bank Details
               if (sale.bankDetails != null) _buildBankDetails(sale),
               pw.SizedBox(height: 15),
-
-              // Terms & Conditions
               if (sale.termsAndConditions != null)
                 _buildTermsAndConditions(sale),
-
               pw.Spacer(),
-
-              // Signature
               _buildSignature(sale),
             ],
           );
@@ -75,11 +68,27 @@ class InvoicePdfGenerator {
     );
   }
 
+  // ✅ Helper to create text style with Inter font
+  static pw.TextStyle _getTextStyle({
+    double fontSize = 10,
+    pw.FontWeight fontWeight = pw.FontWeight.normal,
+    PdfColor? color,
+  }) {
+    return pw.TextStyle(
+      font: fontWeight == pw.FontWeight.bold ? _boldFont : _regularFont,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+    );
+  }
+
+  // ... rest of your build methods using _getTextStyle() ...
+
+  // Example:
   static pw.Widget _buildHeader(SaleModelApi sale) {
     return pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
-        // Company Logo/Initials
         pw.Container(
           padding: pw.EdgeInsets.all(10),
           decoration: pw.BoxDecoration(
@@ -88,26 +97,27 @@ class InvoicePdfGenerator {
           ),
           child: pw.Text(
             sale.businessName.substring(0, 3).toUpperCase(),
-            style: pw.TextStyle(
-              color: PdfColors.white,
+            style: _getTextStyle(
               fontSize: 20,
               fontWeight: pw.FontWeight.bold,
+              color: PdfColors.white,
             ),
           ),
         ),
-
-        // Invoice Title
         pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.end,
           children: [
             pw.Text(
               'TAX INVOICE',
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+              style: _getTextStyle(
+                fontSize: 18,
+                fontWeight: pw.FontWeight.bold,
+              ),
             ),
             pw.SizedBox(height: 4),
             pw.Text(
               'Duplicate Copy',
-              style: pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+              style: _getTextStyle(fontSize: 10, color: PdfColors.grey700),
             ),
           ],
         ),
@@ -121,15 +131,15 @@ class InvoicePdfGenerator {
       children: [
         pw.Text(
           sale.businessName,
-          style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+          style: _getTextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
         ),
         if (sale.businessAddress != null) ...[
           pw.SizedBox(height: 2),
-          pw.Text(sale.businessAddress!, style: pw.TextStyle(fontSize: 10)),
+          pw.Text(sale.businessAddress!, style: _getTextStyle(fontSize: 10)),
         ],
         if (sale.gstin != null) ...[
           pw.SizedBox(height: 2),
-          pw.Text('GSTIN: ${sale.gstin}', style: pw.TextStyle(fontSize: 10)),
+          pw.Text('GSTIN: ${sale.gstin}', style: _getTextStyle(fontSize: 10)),
         ],
       ],
     );
@@ -172,11 +182,11 @@ class InvoicePdfGenerator {
       children: [
         pw.Text(
           '$label: ',
-          style: pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+          style: _getTextStyle(fontSize: 9, color: PdfColors.grey700),
         ),
         pw.Text(
           value,
-          style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+          style: _getTextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
         ),
       ],
     );
@@ -194,26 +204,26 @@ class InvoicePdfGenerator {
         children: [
           pw.Text(
             'Billed to:',
-            style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            style: _getTextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
-          pw.Text(sale.billedTo, style: pw.TextStyle(fontSize: 10)),
+          pw.Text(sale.billedTo, style: _getTextStyle(fontSize: 10)),
           if (sale.customerAddress != null) ...[
             pw.SizedBox(height: 2),
-            pw.Text(sale.customerAddress!, style: pw.TextStyle(fontSize: 9)),
+            pw.Text(sale.customerAddress!, style: _getTextStyle(fontSize: 9)),
           ],
           if (sale.customerPhone != null) ...[
             pw.SizedBox(height: 2),
             pw.Text(
               'Ph: ${sale.customerPhone}',
-              style: pw.TextStyle(fontSize: 9),
+              style: _getTextStyle(fontSize: 9),
             ),
           ],
           if (sale.customerGSTIN != null) ...[
             pw.SizedBox(height: 2),
             pw.Text(
               'GSTIN: ${sale.customerGSTIN}',
-              style: pw.TextStyle(fontSize: 9),
+              style: _getTextStyle(fontSize: 9),
             ),
           ],
         ],
@@ -237,7 +247,6 @@ class InvoicePdfGenerator {
         9: pw.FixedColumnWidth(60),
       },
       children: [
-        // Header Row
         pw.TableRow(
           decoration: pw.BoxDecoration(color: PdfColors.grey300),
           children: [
@@ -253,7 +262,6 @@ class InvoicePdfGenerator {
             _buildTableHeader('Amount'),
           ],
         ),
-        // Item Rows
         ...sale.items.map((item) {
           return pw.TableRow(
             children: [
@@ -263,12 +271,20 @@ class InvoicePdfGenerator {
               _buildTableCell(
                 '${item.quantity.toStringAsFixed(item.quantity == item.quantity.toInt() ? 0 : 2)} ${item.unit}',
               ),
-              _buildTableCell('₹${item.costRate.toStringAsFixed(2)}'),
+              _buildTableCell(
+                'Rs.${item.costRate.toStringAsFixed(2)}',
+              ), // ✅ Changed ₹ to Rs.
               _buildTableCell('${item.cgstRate.toStringAsFixed(1)}%'),
-              _buildTableCell('₹${item.cgstAmount.toStringAsFixed(2)}'),
+              _buildTableCell(
+                'Rs.${item.cgstAmount.toStringAsFixed(2)}',
+              ), // ✅ Changed ₹ to Rs.
               _buildTableCell('${item.sgstRate.toStringAsFixed(1)}%'),
-              _buildTableCell('₹${item.sgstAmount.toStringAsFixed(2)}'),
-              _buildTableCell('₹${item.amount.toStringAsFixed(2)}'),
+              _buildTableCell(
+                'Rs.${item.sgstAmount.toStringAsFixed(2)}',
+              ), // ✅ Changed ₹ to Rs.
+              _buildTableCell(
+                'Rs.${item.amount.toStringAsFixed(2)}',
+              ), // ✅ Changed ₹ to Rs.
             ],
           );
         }).toList(),
@@ -282,7 +298,7 @@ class InvoicePdfGenerator {
       child: pw.Text(
         text,
         textAlign: pw.TextAlign.center,
-        style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
+        style: _getTextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
       ),
     );
   }
@@ -293,7 +309,7 @@ class InvoicePdfGenerator {
   }) {
     return pw.Padding(
       padding: pw.EdgeInsets.all(4),
-      child: pw.Text(text, textAlign: align, style: pw.TextStyle(fontSize: 8)),
+      child: pw.Text(text, textAlign: align, style: _getTextStyle(fontSize: 8)),
     );
   }
 
@@ -328,14 +344,14 @@ class InvoicePdfGenerator {
       children: [
         pw.Text(
           label,
-          style: pw.TextStyle(
+          style: _getTextStyle(
             fontSize: isBold ? 11 : 10,
             fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
           ),
         ),
         pw.Text(
-          '₹ ${amount.toStringAsFixed(2)}',
-          style: pw.TextStyle(
+          'Rs. ${amount.toStringAsFixed(2)}', // ✅ Changed ₹ to Rs.
+          style: _getTextStyle(
             fontSize: isBold ? 11 : 10,
             fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
           ),
@@ -354,7 +370,7 @@ class InvoicePdfGenerator {
       ),
       child: pw.Text(
         'Rupees ${sale.amountInWords}',
-        style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+        style: _getTextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
       ),
     );
   }
@@ -371,7 +387,7 @@ class InvoicePdfGenerator {
         children: [
           pw.Text(
             'Tax Summary',
-            style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            style: _getTextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 6),
           pw.Row(
@@ -379,15 +395,15 @@ class InvoicePdfGenerator {
             children: [
               pw.Text(
                 'HSN/SAC: ${sale.items.first.hsnSacCode ?? "N/A"}',
-                style: pw.TextStyle(fontSize: 9),
+                style: _getTextStyle(fontSize: 9),
               ),
               pw.Text(
                 'Tax Rate: ${sale.totalGST > 0 ? (sale.items.first.cgstRate + sale.items.first.sgstRate).toStringAsFixed(0) : "0"}%',
-                style: pw.TextStyle(fontSize: 9),
+                style: _getTextStyle(fontSize: 9),
               ),
               pw.Text(
-                'Total Tax: ₹${sale.totalGST.toStringAsFixed(2)}',
-                style: pw.TextStyle(fontSize: 9),
+                'Total Tax: Rs.${sale.totalGST.toStringAsFixed(2)}', // ✅ Changed ₹ to Rs.
+                style: _getTextStyle(fontSize: 9),
               ),
             ],
           ),
@@ -409,24 +425,24 @@ class InvoicePdfGenerator {
         children: [
           pw.Text(
             'Bank Details:',
-            style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            style: _getTextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
           pw.Text(
             'Bank: ${bank['bankName'] ?? ""}',
-            style: pw.TextStyle(fontSize: 9),
+            style: _getTextStyle(fontSize: 9),
           ),
           pw.Text(
             'Branch: ${bank['branch'] ?? ""}',
-            style: pw.TextStyle(fontSize: 9),
+            style: _getTextStyle(fontSize: 9),
           ),
           pw.Text(
             'A/c No: ${bank['accountNumber'] ?? ""}',
-            style: pw.TextStyle(fontSize: 9),
+            style: _getTextStyle(fontSize: 9),
           ),
           pw.Text(
             'IFSC: ${bank['ifscCode'] ?? ""}',
-            style: pw.TextStyle(fontSize: 9),
+            style: _getTextStyle(fontSize: 9),
           ),
         ],
       ),
@@ -445,13 +461,13 @@ class InvoicePdfGenerator {
         children: [
           pw.Text(
             'Terms & Conditions:',
-            style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            style: _getTextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
           ...sale.termsAndConditions!.map(
             (term) => pw.Padding(
               padding: pw.EdgeInsets.only(bottom: 2),
-              child: pw.Text(term, style: pw.TextStyle(fontSize: 8)),
+              child: pw.Text(term, style: _getTextStyle(fontSize: 8)),
             ),
           ),
         ],
@@ -468,16 +484,97 @@ class InvoicePdfGenerator {
           children: [
             pw.Text(
               'for ${sale.businessName}',
-              style: pw.TextStyle(fontSize: 9),
+              style: _getTextStyle(fontSize: 9),
             ),
             pw.SizedBox(height: 30),
             pw.Text(
               sale.authorizedSignatory ?? 'Authorized Signatory',
-              style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+              style: _getTextStyle(
+                fontSize: 10,
+                fontWeight: pw.FontWeight.bold,
+              ),
             ),
           ],
         ),
       ],
     );
+  }
+
+  // ✅ Update share method
+  static Future<void> generateAndShareInvoice(SaleModelApi sale) async {
+    await _loadFonts(); // ✅ Load fonts first
+
+    final pdf = await _generatePdfDocument(sale);
+    final pdfBytes = await pdf.save();
+
+    if (kIsWeb) {
+      await Printing.sharePdf(
+        bytes: pdfBytes,
+        filename: 'Invoice_${sale.invoiceNo}.pdf',
+      );
+    } else {
+      final output = await getTemporaryDirectory();
+      final fileName =
+          'Invoice_${sale.invoiceNo}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+      final file = File('${output.path}/$fileName');
+
+      await file.writeAsBytes(pdfBytes);
+
+      final params = ShareParams(
+        text:
+            'Please find attached invoice #${sale.invoiceNo} for ${sale.billedTo}.\n\nTotal Amount: ₹${sale.grandTotal.toStringAsFixed(2)}\nPayment Status: ${sale.paymentStatus}',
+        subject: 'Invoice #${sale.invoiceNo}',
+        files: [XFile(file.path)],
+      );
+
+      final result = await SharePlus.instance.share(params);
+
+      if (result.status == ShareResultStatus.success) {
+        //   print('Thank you for sharing the picture!');
+      }
+    }
+  }
+
+  static Future<pw.Document> _generatePdfDocument(SaleModelApi sale) async {
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: pw.EdgeInsets.all(20),
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              _buildHeader(sale),
+              pw.SizedBox(height: 20),
+              _buildBusinessDetails(sale),
+              pw.Divider(thickness: 1.5),
+              pw.SizedBox(height: 10),
+              _buildInvoiceDetailsRow(sale),
+              pw.SizedBox(height: 15),
+              _buildCustomerDetails(sale),
+              pw.SizedBox(height: 15),
+              _buildItemsTable(sale),
+              pw.SizedBox(height: 15),
+              _buildTotals(sale),
+              pw.SizedBox(height: 15),
+              _buildAmountInWords(sale),
+              pw.SizedBox(height: 15),
+              _buildTaxSummary(sale),
+              pw.SizedBox(height: 15),
+              if (sale.bankDetails != null) _buildBankDetails(sale),
+              pw.SizedBox(height: 15),
+              if (sale.termsAndConditions != null)
+                _buildTermsAndConditions(sale),
+              pw.Spacer(),
+              _buildSignature(sale),
+            ],
+          );
+        },
+      ),
+    );
+
+    return pdf;
   }
 }
