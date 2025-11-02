@@ -144,12 +144,48 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     _calculateTotals();
   }
 
+  bool _isWeightUnit(String unit) {
+    final unitLower = unit.toLowerCase();
+    return [
+      'kg',
+      'g',
+      'mg',
+      'gram',
+      'kilogram',
+      'litre',
+      'liter',
+      'l',
+      'ml',
+      'millilitre',
+      'milliliter',
+    ].contains(unitLower);
+  }
+
+  // ✅ Get appropriate help text based on unit
+  String _getQuantityHelpText(String unit) {
+    if (_isWeightUnit(unit)) {
+      return 'Decimal values allowed (e.g., 2.5 $unit)';
+    } else {
+      return 'Whole numbers only for $unit';
+    }
+  }
+
+  // ✅ Format quantity for display
+  String _formatQuantity(double qty, String unit) {
+    if (_isWeightUnit(unit)) {
+      // Show decimal for weight units (only if needed)
+      return qty.toStringAsFixed(qty == qty.toInt() ? 0 : 2);
+    } else {
+      // Show whole number for pieces
+      return qty.toInt().toString();
+    }
+  }
+
   void _showAddItemDialog() {
     ProductModelApi? selectedProduct;
     double quantity = 1.0;
     double sellingPrice = 0.0;
 
-    // Search functionality
     List<ProductModelApi> filteredProducts = _availableProducts;
     TextEditingController searchController = TextEditingController();
     TextEditingController quantityController = TextEditingController(text: '1');
@@ -266,7 +302,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                                           ),
                                         ),
                                         Text(
-                                          'Stock: ${selectedProduct!.stock} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.price}',
+                                          'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.price}',
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: Colors.grey.shade700,
@@ -353,7 +389,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                                             ),
                                           ),
                                           subtitle: Text(
-                                            'Stock: ${product.stock} ${product.unit} | ₹${product.price}',
+                                            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.price}',
                                             style: TextStyle(fontSize: 12),
                                           ),
                                           trailing: isOutOfStock
@@ -408,35 +444,122 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                       const SizedBox(height: 15),
 
                       // Quantity Input
-                      textFieldHighLight('Quantity'),
-                      textFormField(
-                        quantityController,
-                        focusNode: quantityFocusNode,
-                        hintText: selectedProduct != null
-                            ? 'Available: ${selectedProduct!.stock} ${selectedProduct!.unit}'
-                            : 'Enter quantity',
-                        keyboardType: TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        onChanged: (value) {
-                          if (value.isEmpty) {
-                            quantity = 1.0;
-                          } else {
-                            quantity = double.tryParse(value) ?? 1.0;
-                          }
-                        },
-                        onEditingComplete: () {
-                          if (quantityController.text.isEmpty) {
-                            setDialogState(() {
-                              quantityController.text = '1';
-                              quantity = 1.0;
-                              isFirstFocus = true; // Reset for next time
-                            });
-                          }
-                        },
-                        (value) => value!.isEmpty ? 'Enter Quantity' : null,
-                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          textFieldHighLight('Quantity'),
+                          SizedBox(height: 8),
+                          textFormField(
+                            quantityController,
+                            focusNode: quantityFocusNode,
+                            hintText: selectedProduct != null
+                                ? 'Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
+                                : 'Enter quantity',
+                            suffixText: selectedProduct?.unit ?? '',
+                            keyboardType: TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            onChanged: (value) {
+                              if (value.isEmpty) {
+                                quantity = 1.0;
+                              } else {
+                                quantity = double.tryParse(value) ?? 1.0;
+                              }
+                            },
+                            onEditingComplete: () {
+                              if (quantityController.text.isEmpty) {
+                                setDialogState(() {
+                                  quantityController.text = '1';
+                                  quantity = 1.0;
+                                  isFirstFocus = true;
+                                });
+                              } else {
+                                // ✅ Auto-format for pieces (whole numbers only)
+                                if (selectedProduct != null &&
+                                    !_isWeightUnit(selectedProduct!.unit)) {
+                                  final roundedQty = quantity
+                                      .round()
+                                      .toDouble();
+                                  if (roundedQty != quantity) {
+                                    setDialogState(() {
+                                      quantity = roundedQty;
+                                      quantityController.text = roundedQty
+                                          .toInt()
+                                          .toString();
+                                    });
+                                  }
+                                }
+                              }
+                            },
+                            (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Enter Quantity';
+                              }
 
+                              final qty = double.tryParse(value);
+                              if (qty == null || qty <= 0) {
+                                return 'Must be > 0';
+                              }
+
+                              // ✅ Check stock availability
+                              if (selectedProduct != null &&
+                                  qty > selectedProduct!.stock) {
+                                return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
+                              }
+
+                              // ✅ Validate whole numbers for pieces
+                              if (selectedProduct != null &&
+                                  !_isWeightUnit(selectedProduct!.unit) &&
+                                  qty != qty.roundToDouble()) {
+                                return 'Whole numbers only';
+                              }
+
+                              return null;
+                            },
+                          ),
+
+                          if (selectedProduct != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8.0),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.blue.shade200,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _isWeightUnit(selectedProduct!.unit)
+                                          ? Icons.scale
+                                          : Icons.format_list_numbered,
+                                      size: 16,
+                                      color: Colors.blue.shade700,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _getQuantityHelpText(
+                                          selectedProduct!.unit,
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.blue.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 15),
 
                       // Selling Price Input
@@ -501,7 +624,19 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Insufficient stock! Available: ${selectedProduct!.stock} ${selectedProduct!.unit}',
+                                  'Insufficient stock! Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
+                          if (!_isWeightUnit(selectedProduct!.unit) &&
+                              quantity != quantity.roundToDouble()) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Please use whole numbers for ${selectedProduct!.unit}',
                                 ),
                               ),
                             );
