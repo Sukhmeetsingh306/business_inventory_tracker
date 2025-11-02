@@ -4,15 +4,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
+import '../../globals_variables.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'edit_sale_screen.dart'; //   Add this import
 import 'invoice_pdf.dart';
 import 'invoice_preview_screen.dart';
 
-class SaleDetailScreen extends StatelessWidget {
+class SaleDetailScreen extends StatefulWidget {
   final LoginModelApi user;
   final SaleModelApi sale;
 
@@ -23,13 +26,46 @@ class SaleDetailScreen extends StatelessWidget {
   static String routePath(String companyName) => '/$companyName/sales/:saleId';
 
   @override
+  State<SaleDetailScreen> createState() => _SaleDetailScreenState();
+}
+
+class _SaleDetailScreenState extends State<SaleDetailScreen> {
+  //   Use late to hold the current sale
+  late SaleModelApi _currentSale;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentSale = widget.sale;
+  }
+
+  Future<void> _refreshSale() async {
+    // Optional: Fetch latest data from server
+    try {
+      final freshSale = await SalesControllersApi().fetchSaleById(
+        context: context,
+        saleId: _currentSale.id!,
+        webUri: webUri,
+      );
+
+      if (freshSale != null && mounted) {
+        setState(() {
+          _currentSale = freshSale;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error refreshing sale: $e');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
         title: googleInterText(
-          "Invoice #${sale.invoiceNo}",
+          "Invoice #${_currentSale.invoiceNo}", //   Use _currentSale
           color: ColorTheme.color.textWhiteColor,
           fontWeight: FontWeight.w700,
           fontSize: 24,
@@ -44,20 +80,20 @@ class SaleDetailScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      InvoicePreviewScreen(user: user, sale: sale),
+                  builder: (context) => InvoicePreviewScreen(
+                    user: widget.user,
+                    sale: _currentSale, //   Use _currentSale
+                  ),
                 ),
               );
             },
           ),
 
-          // In invoice_preview_screen.dart or sale_detail_screen.dart
           IconButton(
             icon: Icon(Icons.share),
             tooltip: 'Share Invoice',
             onPressed: () async {
               try {
-                // Show loading
                 showDialog(
                   context: context,
                   barrierDismissible: false,
@@ -65,16 +101,12 @@ class SaleDetailScreen extends StatelessWidget {
                       Center(child: CircularProgressIndicator()),
                 );
 
-                // ✅ Generate and share PDF
-                await InvoicePdfGenerator.generateAndShareInvoice(sale);
+                await InvoicePdfGenerator.generateAndShareInvoice(_currentSale);
 
-                // Close loading
                 if (context.mounted) Navigator.pop(context);
               } catch (e) {
-                // Close loading
                 if (context.mounted) Navigator.pop(context);
 
-                // Show error
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -88,179 +120,227 @@ class SaleDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Business Info Card
-            _buildSectionCard(
-              title: 'Business Information',
-              children: [
-                _buildDetailRow('Business Name', sale.businessName),
-                if (sale.businessAddress != null)
-                  _buildDetailRow('Address', sale.businessAddress!),
-                if (sale.gstin != null) _buildDetailRow('GSTIN', sale.gstin!),
-              ],
-            ),
-
-            SizedBox(height: 16),
-
-            // Customer Info Card
-            _buildSectionCard(
-              title: 'Customer Information',
-              children: [
-                _buildDetailRow('Billed To', sale.billedTo),
-                if (sale.customerPhone != null)
-                  _buildDetailRow('Phone', sale.customerPhone!),
-                if (sale.customerEmail != null)
-                  _buildDetailRow('Email', sale.customerEmail!),
-                if (sale.customerAddress != null)
-                  _buildDetailRow('Address', sale.customerAddress!),
-                if (sale.customerGSTIN != null)
-                  _buildDetailRow('GSTIN', sale.customerGSTIN!),
-              ],
-            ),
-
-            SizedBox(height: 16),
-
-            // Items Card
-            _buildSectionCard(
-              title: 'Items (${sale.items.length})',
-              children: [
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: NeverScrollableScrollPhysics(),
-                  itemCount: sale.items.length,
-                  separatorBuilder: (context, index) => Divider(),
-                  itemBuilder: (context, index) {
-                    final item = sale.items[index];
-                    return Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: googleInterText(
-                                  '${item.srNo}. ${item.description}',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              googleInterText(
-                                '₹${item.amount.toStringAsFixed(2)}',
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.green.shade700,
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 4),
-                          Row(
-                            children: [
-                              googleInterText(
-                                'Qty: ${item.quantity} ${item.unit}',
-                                fontSize: 14,
-                                color: Colors.grey.shade600,
-                              ),
-                              SizedBox(width: 16),
-                              googleInterText(
-                                '@ ₹${item.costRate.toStringAsFixed(2)}',
-                                fontSize: 14,
-                                color: Colors.grey.shade600,
-                              ),
-                            ],
-                          ),
-                          if (item.hsnSacCode != null)
-                            googleInterText(
-                              'HSN: ${item.hsnSacCode}',
-                              fontSize: 12,
-                              color: Colors.grey.shade500,
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-
-            SizedBox(height: 16),
-
-            // Totals Card
-            _buildSectionCard(
-              title: 'Billing Summary',
-              children: [
-                _buildTotalRow('Subtotal', sale.subtotal),
-                _buildTotalRow('CGST', sale.totalCGST),
-                _buildTotalRow('SGST', sale.totalSGST),
-                Divider(thickness: 2),
-                _buildTotalRow(
-                  'Grand Total',
-                  sale.grandTotal,
-                  isGrandTotal: true,
-                ),
-                _buildTotalRow(
-                  'Paid Amount',
-                  sale.paidAmount,
-                  color: Colors.green,
-                ),
-                _buildTotalRow('Due Amount', sale.dueAmount, color: Colors.red),
-              ],
-            ),
-
-            SizedBox(height: 16),
-
-            // Payment Info Card
-            _buildSectionCard(
-              title: 'Payment Information',
-              children: [
-                _buildDetailRow('Status', sale.paymentStatus),
-                _buildDetailRow('Method', sale.paymentMethod ?? 'N/A'),
-                if (sale.paymentDate != null)
-                  _buildDetailRow(
-                    'Payment Date',
-                    '${sale.paymentDate!.day}/${sale.paymentDate!.month}/${sale.paymentDate!.year}',
-                  ),
-              ],
-            ),
-
-            if (sale.notes != null && sale.notes!.isNotEmpty) ...[
-              SizedBox(height: 16),
+      body: RefreshIndicator(
+        onRefresh: _refreshSale, //   Pull to refresh
+        child: SingleChildScrollView(
+          physics: AlwaysScrollableScrollPhysics(), //   Allow pull to refresh
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Business Info Card
               _buildSectionCard(
-                title: 'Notes',
+                title: 'Business Information',
                 children: [
-                  googleInterText(
-                    sale.notes!,
-                    fontSize: 14,
-                    color: Colors.grey.shade700,
+                  _buildDetailRow('Business Name', _currentSale.businessName),
+                  if (_currentSale.businessAddress != null)
+                    _buildDetailRow('Address', _currentSale.businessAddress!),
+                  if (_currentSale.gstin != null)
+                    _buildDetailRow('GSTIN', _currentSale.gstin!),
+                ],
+              ),
+
+              SizedBox(height: 16),
+
+              // Customer Info Card
+              _buildSectionCard(
+                title: 'Customer Information',
+                children: [
+                  _buildDetailRow('Billed To', _currentSale.billedTo),
+                  if (_currentSale.customerPhone != null)
+                    _buildDetailRow('Phone', _currentSale.customerPhone!),
+                  if (_currentSale.customerEmail != null)
+                    _buildDetailRow('Email', _currentSale.customerEmail!),
+                  if (_currentSale.customerAddress != null)
+                    _buildDetailRow('Address', _currentSale.customerAddress!),
+                  if (_currentSale.customerGSTIN != null)
+                    _buildDetailRow('GSTIN', _currentSale.customerGSTIN!),
+                ],
+              ),
+
+              SizedBox(height: 16),
+
+              // Items Card
+              _buildSectionCard(
+                title: 'Items (${_currentSale.items.length})',
+                children: [
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: NeverScrollableScrollPhysics(),
+                    itemCount: _currentSale.items.length,
+                    separatorBuilder: (context, index) => Divider(),
+                    itemBuilder: (context, index) {
+                      final item = _currentSale.items[index];
+                      return Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: googleInterText(
+                                    '${item.srNo}. ${item.description}',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                googleInterText(
+                                  '₹${item.amount.toStringAsFixed(2)}',
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green.shade700,
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 4),
+                            Row(
+                              children: [
+                                googleInterText(
+                                  'Qty: ${item.quantity} ${item.unit}',
+                                  fontSize: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                                SizedBox(width: 16),
+                                googleInterText(
+                                  '@ ₹${item.costRate.toStringAsFixed(2)}',
+                                  fontSize: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ],
+                            ),
+                            if (item.hsnSacCode != null)
+                              googleInterText(
+                                'HSN: ${item.hsnSacCode}',
+                                fontSize: 12,
+                                color: Colors.grey.shade500,
+                              ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
+
+              SizedBox(height: 16),
+
+              // Totals Card
+              _buildSectionCard(
+                title: 'Billing Summary',
+                children: [
+                  _buildTotalRow('Subtotal', _currentSale.subtotal),
+                  _buildTotalRow('CGST', _currentSale.totalCGST),
+                  _buildTotalRow('SGST', _currentSale.totalSGST),
+                  Divider(thickness: 2),
+                  _buildTotalRow(
+                    'Grand Total',
+                    _currentSale.grandTotal,
+                    isGrandTotal: true,
+                  ),
+                  _buildTotalRow(
+                    'Paid Amount',
+                    _currentSale.paidAmount,
+                    color: Colors.green,
+                  ),
+                  _buildTotalRow(
+                    'Due Amount',
+                    _currentSale.dueAmount,
+                    color: Colors.red,
+                  ),
+                ],
+              ),
+
+              SizedBox(height: 16),
+
+              // Payment Info Card
+              _buildSectionCard(
+                title: 'Payment Information',
+                children: [
+                  _buildDetailRow('Status', _currentSale.paymentStatus),
+                  _buildDetailRow(
+                    'Method',
+                    _currentSale.paymentMethod ?? 'N/A',
+                  ),
+                  if (_currentSale.paymentDate != null)
+                    _buildDetailRow(
+                      'Payment Date',
+                      '${_currentSale.paymentDate!.day}/${_currentSale.paymentDate!.month}/${_currentSale.paymentDate!.year}',
+                    ),
+                ],
+              ),
+
+              if (_currentSale.notes != null &&
+                  _currentSale.notes!.isNotEmpty) ...[
+                SizedBox(height: 16),
+                _buildSectionCard(
+                  title: 'Notes',
+                  children: [
+                    googleInterText(
+                      _currentSale.notes!,
+                      fontSize: 14,
+                      color: Colors.grey.shade700,
+                    ),
+                  ],
+                ),
+              ],
+
+              sizedBoxH15(),
+
+              //   UPDATED EDIT BUTTON
+              buttonWithIcon(
+                'Edit Invoice',
+                Icon(Icons.edit),
+                onPressed: () async {
+                  SaleModelApi? updatedSale;
+
+                  if (kIsWeb) {
+                    // For web, use go
+                    context.go(
+                      '/${widget.user.companyName}/sales/edit/${_currentSale.id}',
+                      extra: {'user': widget.user, 'sale': _currentSale},
+                    );
+                  } else {
+                    // For mobile/desktop, use push and wait for result
+                    updatedSale = await Navigator.push<SaleModelApi>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => EditSaleScreen(
+                          user: widget.user,
+                          sale: _currentSale,
+                        ),
+                      ),
+                    );
+                  }
+
+                  //   Update state if sale was updated
+                  if (updatedSale != null && mounted) {
+                    setState(() {
+                      _currentSale = updatedSale!;
+                    });
+
+                    //   Show success message
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Row(
+                          children: [
+                            Icon(Icons.check_circle, color: Colors.white),
+                            SizedBox(width: 12),
+                            Text('Sale details updated successfully'),
+                          ],
+                        ),
+                        backgroundColor: Colors.green,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+              ),
+
+              sizedBoxH20(),
             ],
-            sizedBoxH15(),
-            buttonWithIcon(
-              'Edit Invoice',
-              Icon(Icons.edit),
-              onPressed: () {
-                if (kIsWeb) {
-                  context.go(
-                    '/${user.companyName}/sales/edit/${sale.id}',
-                    extra: {'user': user, 'sale': sale},
-                  );
-                } else {
-                  context.push(
-                    '/${user.companyName}/sales/edit/${sale.id}',
-                    extra: {'user': user, 'sale': sale},
-                  );
-                }
-              },
-            ),
-            sizedBoxH20(),
-          ],
+          ),
         ),
       ),
     );
