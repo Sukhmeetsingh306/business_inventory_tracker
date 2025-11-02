@@ -1,8 +1,5 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:path_provider/path_provider.dart';
+import 'dart:typed_data';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:share_plus/share_plus.dart';
 import 'package:pdf/pdf.dart';
 
 import 'package:printing/printing.dart';
@@ -19,9 +16,31 @@ class InvoicePdfGenerator {
     }
   }
 
+  /// Generate and PRINT invoice
   static Future<void> generateAndPrintInvoice(SaleModelApi sale) async {
     await _loadFonts();
+    final pdfBytes = await _generatePdfBytes(sale);
 
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdfBytes,
+      name: 'Invoice_${sale.invoiceNo}.pdf',
+    );
+  }
+
+  /// Generate and SHARE invoice
+  static Future<void> generateAndShareInvoice(SaleModelApi sale) async {
+    await _loadFonts();
+    final pdfBytes = await _generatePdfBytes(sale);
+
+    // ✅ Use Printing.sharePdf - works on all platforms
+    await Printing.sharePdf(
+      bytes: pdfBytes,
+      filename: 'Invoice_${sale.invoiceNo}.pdf',
+    );
+  }
+
+  /// Generate PDF bytes (shared between print and share)
+  static Future<Uint8List> _generatePdfBytes(SaleModelApi sale) async {
     final pdf = pw.Document();
 
     pdf.addPage(
@@ -61,14 +80,10 @@ class InvoicePdfGenerator {
       ),
     );
 
-    // Print the PDF
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'Invoice_${sale.invoiceNo}.pdf',
-    );
+    return pdf.save();
   }
 
-  // ✅ Helper to create text style with Inter font
+  // ✅ Helper to create text style
   static pw.TextStyle _getTextStyle({
     double fontSize = 10,
     pw.FontWeight fontWeight = pw.FontWeight.normal,
@@ -81,8 +96,6 @@ class InvoicePdfGenerator {
       color: color,
     );
   }
-
-  // ... rest of your build methods using _getTextStyle() ...
 
   // Example:
   static pw.Widget _buildHeader(SaleModelApi sale) {
@@ -500,81 +513,81 @@ class InvoicePdfGenerator {
     );
   }
 
-  // ✅ Update share method
-  static Future<void> generateAndShareInvoice(SaleModelApi sale) async {
-    await _loadFonts(); // ✅ Load fonts first
+  // // ✅ Update share method
+  // static Future<void> generateAndShareInvoice(SaleModelApi sale) async {
+  //   await _loadFonts(); // ✅ Load fonts first
 
-    final pdf = await _generatePdfDocument(sale);
-    final pdfBytes = await pdf.save();
+  //   final pdf = await _generatePdfDocument(sale);
+  //   final pdfBytes = await pdf.save();
 
-    if (kIsWeb) {
-      await Printing.sharePdf(
-        bytes: pdfBytes,
-        filename: 'Invoice_${sale.invoiceNo}.pdf',
-      );
-    } else {
-      final output = await getTemporaryDirectory();
-      final fileName =
-          'Invoice_${sale.invoiceNo}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-      final file = File('${output.path}/$fileName');
+  //   if (kIsWeb) {
+  //     await Printing.sharePdf(
+  //       bytes: pdfBytes,
+  //       filename: 'Invoice_${sale.invoiceNo}.pdf',
+  //     );
+  //   } else {
+  //     final output = await getTemporaryDirectory();
+  //     final fileName =
+  //         'Invoice_${sale.invoiceNo}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+  //     final file = File('${output.path}/$fileName');
 
-      await file.writeAsBytes(pdfBytes);
+  //     await file.writeAsBytes(pdfBytes);
 
-      final params = ShareParams(
-        text:
-            'Please find attached invoice #${sale.invoiceNo} for ${sale.billedTo}.\n\nTotal Amount: ₹${sale.grandTotal.toStringAsFixed(2)}\nPayment Status: ${sale.paymentStatus}',
-        subject: 'Invoice #${sale.invoiceNo}',
-        files: [XFile(file.path)],
-      );
+  //     final params = ShareParams(
+  //       text:
+  //           'Please find attached invoice #${sale.invoiceNo} for ${sale.billedTo}.\n\nTotal Amount: ₹${sale.grandTotal.toStringAsFixed(2)}\nPayment Status: ${sale.paymentStatus}',
+  //       subject: 'Invoice #${sale.invoiceNo}',
+  //       files: [XFile(file.path)],
+  //     );
 
-      final result = await SharePlus.instance.share(params);
+  //     final result = await SharePlus.instance.share(params);
 
-      if (result.status == ShareResultStatus.success) {
-        //   print('Thank you for sharing the picture!');
-      }
-    }
-  }
+  //     if (result.status == ShareResultStatus.success) {
+  //       //   print('Thank you for sharing the picture!');
+  //     }
+  //   }
+  // }
 
-  static Future<pw.Document> _generatePdfDocument(SaleModelApi sale) async {
-    final pdf = pw.Document();
+  // static Future<pw.Document> _generatePdfDocument(SaleModelApi sale) async {
+  //   final pdf = pw.Document();
 
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: pw.EdgeInsets.all(20),
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              _buildHeader(sale),
-              pw.SizedBox(height: 20),
-              _buildBusinessDetails(sale),
-              pw.Divider(thickness: 1.5),
-              pw.SizedBox(height: 10),
-              _buildInvoiceDetailsRow(sale),
-              pw.SizedBox(height: 15),
-              _buildCustomerDetails(sale),
-              pw.SizedBox(height: 15),
-              _buildItemsTable(sale),
-              pw.SizedBox(height: 15),
-              _buildTotals(sale),
-              pw.SizedBox(height: 15),
-              _buildAmountInWords(sale),
-              pw.SizedBox(height: 15),
-              _buildTaxSummary(sale),
-              pw.SizedBox(height: 15),
-              if (sale.bankDetails != null) _buildBankDetails(sale),
-              pw.SizedBox(height: 15),
-              if (sale.termsAndConditions != null)
-                _buildTermsAndConditions(sale),
-              pw.Spacer(),
-              _buildSignature(sale),
-            ],
-          );
-        },
-      ),
-    );
+  //   pdf.addPage(
+  //     pw.Page(
+  //       pageFormat: PdfPageFormat.a4,
+  //       margin: pw.EdgeInsets.all(20),
+  //       build: (pw.Context context) {
+  //         return pw.Column(
+  //           crossAxisAlignment: pw.CrossAxisAlignment.start,
+  //           children: [
+  //             _buildHeader(sale),
+  //             pw.SizedBox(height: 20),
+  //             _buildBusinessDetails(sale),
+  //             pw.Divider(thickness: 1.5),
+  //             pw.SizedBox(height: 10),
+  //             _buildInvoiceDetailsRow(sale),
+  //             pw.SizedBox(height: 15),
+  //             _buildCustomerDetails(sale),
+  //             pw.SizedBox(height: 15),
+  //             _buildItemsTable(sale),
+  //             pw.SizedBox(height: 15),
+  //             _buildTotals(sale),
+  //             pw.SizedBox(height: 15),
+  //             _buildAmountInWords(sale),
+  //             pw.SizedBox(height: 15),
+  //             _buildTaxSummary(sale),
+  //             pw.SizedBox(height: 15),
+  //             if (sale.bankDetails != null) _buildBankDetails(sale),
+  //             pw.SizedBox(height: 15),
+  //             if (sale.termsAndConditions != null)
+  //               _buildTermsAndConditions(sale),
+  //             pw.Spacer(),
+  //             _buildSignature(sale),
+  //           ],
+  //         );
+  //       },
+  //     ),
+  //   );
 
-    return pdf;
-  }
+  //   return pdf;
+  // }
 }

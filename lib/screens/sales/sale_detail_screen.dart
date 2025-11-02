@@ -46,11 +46,14 @@ class SaleDetailScreen extends StatelessWidget {
               );
             },
           ),
+
+          // In invoice_preview_screen.dart or sale_detail_screen.dart
           IconButton(
             icon: Icon(Icons.share),
+            tooltip: 'Share Invoice',
             onPressed: () async {
               try {
-                // Show loading indicator
+                // Show loading
                 showDialog(
                   context: context,
                   barrierDismissible: false,
@@ -58,16 +61,16 @@ class SaleDetailScreen extends StatelessWidget {
                       Center(child: CircularProgressIndicator()),
                 );
 
-                // Generate and share PDF
+                // ✅ Generate and share PDF
                 await InvoicePdfGenerator.generateAndShareInvoice(sale);
 
-                // Close loading indicator
+                // Close loading
                 if (context.mounted) Navigator.pop(context);
               } catch (e) {
-                // Close loading indicator
+                // Close loading
                 if (context.mounted) Navigator.pop(context);
 
-                // Show error message
+                // Show error
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
