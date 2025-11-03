@@ -37,6 +37,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
   final TextEditingController _companyController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _phone2Controller = TextEditingController();
   final TextEditingController _otpPhoneController = TextEditingController();
 
   int descriptionCharCount = 0;
@@ -106,10 +107,10 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Description is required';
-                    } else if (value.length < 10) {
-                      return 'Minimum 50 characters required';
+                    } else if (value.length < 5) {
+                      return 'Minimum 10 characters required';
                     } else if (value.length > 100) {
-                      return 'Maximum 200 characters allowed';
+                      return 'Maximum 100 characters allowed';
                     }
                     return null;
                   },
@@ -123,7 +124,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                     });
                   },
                 ),
-                textFieldHighLight('Company Number'),
+                textFieldHighLight('Company Number (Primary)'),
                 FormField<PhoneNumber>(
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   validator: (phone) {
@@ -201,6 +202,24 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                     ),
                   ),
                 sizedBoxH15(),
+                textFieldHighLight('Secondary Company Number (Optional)'),
+                FormField<PhoneNumber>(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: (phone) {
+                    return null;
+                  },
+                  builder: (state) {
+                    return phoneNumber(
+                      _phone2Controller,
+                      prefixIcon: Icon(Icons.phone_rounded),
+                      '1234567890',
+                      errorText: state.errorText,
+                      onChanged: (phone) {
+                        state.didChange(phone);
+                      },
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -213,31 +232,31 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                 buttonText: 'Create Account',
                 onPressed: () {
                   if (!_formKey.currentState!.validate()) {
-                    return; // Don't proceed if form validation fails
+                    return;
                   }
 
                   if (widget.email.isEmpty || widget.password.isEmpty) {
-                    // print("❗ Mail or password is missing.");
                     return;
+                  }
+
+                  List<String> companyNumbers = [
+                    '+91${_phoneController.text.trim()}',
+                  ]; // Add +91 prefix
+                  if (_phone2Controller.text.isNotEmpty) {
+                    companyNumbers.add(
+                      '+91${_phone2Controller.text.trim()}',
+                    ); // Add +91 prefix
                   }
 
                   final companyName = _companyController.text.trim();
                   final companyDescription = _descriptionController.text.trim();
-                  final companyPhone = _phoneController.text.trim();
 
-                  // print(widget.email);
-                  // print(widget.password);
-                  // print(companyName);
-                  // print(companyDescription);
-                  // print(companyPhone);
-
-                  // Navigate using GoRouter with extra parameters to preserve all data
                   final extraParams = {
                     'email': widget.email,
                     'password': widget.password,
                     'companyName': companyName,
                     'companyDescription': companyDescription,
-                    'companyPhone': companyPhone,
+                    'companyNumber': companyNumbers,
                   };
 
                   if (isLargeScreenWeb) {
@@ -251,18 +270,6 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                       extra: extraParams,
                     );
                   }
-
-                  // Alternatively, MaterialPageRoute navigation:
-                  // materialRouteNavigator(
-                  //   context,
-                  //   BankTaxInfoScreen(
-                  //     companyName: companyName,
-                  //     companyDescription: companyDescription,
-                  //     companyPhone: companyPhone,
-                  //     email: widget.email,
-                  //     password: widget.password,
-                  //   ),
-                  // );
                 },
               ),
             ],

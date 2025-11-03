@@ -21,7 +21,7 @@ class BankTaxInfoScreen extends StatefulWidget {
     super.key,
     required this.companyName,
     required this.companyDescription,
-    required this.companyPhone,
+    required this.companyNumber,
     required this.email,
     required this.password,
   });
@@ -30,7 +30,7 @@ class BankTaxInfoScreen extends StatefulWidget {
   final String password;
   final String companyName;
   final String companyDescription;
-  final String companyPhone;
+  final List<String> companyNumber;
 
   static const String routeName = '/registration/company-info/bank-tax-info';
   static const String routePath = '/registration/company-info/bank-tax-info';
@@ -46,6 +46,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
   final TextEditingController _bankAccountController = TextEditingController();
   final TextEditingController _ifsCodeController = TextEditingController();
   final TextEditingController _gstNumberController = TextEditingController();
+  final TextEditingController _panController = TextEditingController();
 
   SingingCharacter? _character = SingingCharacter.proprietorship;
 
@@ -189,6 +190,16 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                     return null;
                   },
                 ),
+                sizedBoxH15(),
+                textFieldHighLight('PAN Number'),
+                textFormField(
+                  _panController,
+                  (value) {
+                    return null;
+                  },
+                  hintText: 'Enter your PAN number',
+                  prefixIcon: Icon(Icons.card_membership),
+                ),
                 sizedBoxH20(),
                 Column(
                   children: [
@@ -203,7 +214,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                                 // Validate previous step data
                                 if (widget.companyName.isEmpty ||
                                     widget.companyDescription.isEmpty ||
-                                    widget.companyPhone.isEmpty) {
+                                    widget.companyNumber.isEmpty) {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -265,7 +276,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                                     'companyName': widget.companyName,
                                     'companyDescription':
                                         widget.companyDescription,
-                                    'companyPhone': widget.companyPhone,
+                                    'companyNumber': widget.companyNumber,
                                     'bankName': _bankNameController.text.trim(),
                                     'bankAccountNumber': _bankAccountController
                                         .text
@@ -279,6 +290,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                                         _gstNumberController.text.trim().isEmpty
                                         ? null
                                         : _gstNumberController.text.trim(),
+                                    'panNumber': _panController.text.trim(),
                                   },
                                 );
                               }

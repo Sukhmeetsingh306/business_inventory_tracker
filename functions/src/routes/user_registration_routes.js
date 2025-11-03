@@ -7,6 +7,7 @@ import { UserRegistration } from "../models/user_registration_model.js";
 dotenv.config();
 
 const routerRegister = express();
+
 routerRegister.post("/owner/register", async (req, res) => {
   try {
     const {
@@ -19,11 +20,11 @@ routerRegister.post("/owner/register", async (req, res) => {
       bankAccountNumber,
       ifsCode,
       companyType,
+      panNumber,
       gstNumber,
       address,
     } = req.body;
 
-    // Validate required fields
     if (
       !email ||
       !password ||
@@ -33,11 +34,12 @@ routerRegister.post("/owner/register", async (req, res) => {
       !bankAccountNumber ||
       !ifsCode ||
       !companyType ||
+      !panNumber ||
       !address
     ) {
       return res.status(400).json({
         message:
-          "Missing required fields: email, password, companyName, companyNumber, bankAccountNumber, ifsCode, companyType",
+          "Missing required fields: email, password, companyName, companyNumber, bankName, bankAccountNumber, ifsCode, companyType, panNumber, address",
       });
     }
 
@@ -68,6 +70,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       bankAccountNumber,
       ifsCode,
       companyType: normalizedCompanyType,
+      panNumber,
       gstNumber: gstNumber || null,
       address,
       roles: ["employer"],
@@ -88,20 +91,30 @@ routerRegister.post("/owner/register", async (req, res) => {
         bankAccountNumber: newUser.bankAccountNumber,
         ifsCode: newUser.ifsCode,
         companyType: newUser.companyType,
+        panNumber: newUser.panNumber,
         gstNumber: newUser.gstNumber,
         roles: newUser.roles,
         address: newUser.address,
       },
     });
   } catch (error) {
-    if (console.error("Error in /register:", error))
-      res.status(500).json({ message: "Internal server error" });
-
+    console.error("Error in /register:", error);
     if (error.code === 11000) {
       return res
         .status(400)
         .json({ message: "User with this email already exists." });
     }
+
+    // ✅ Return validation error details
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({
+        message: "Validation failed",
+        errors: messages,
+      });
+    }
+
+    return res.status(500).json({ message: "Internal server error" });
   }
 });
 

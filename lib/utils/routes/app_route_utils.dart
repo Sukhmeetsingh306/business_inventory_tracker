@@ -62,15 +62,28 @@ class AppRoutes {
         path: '/registration/company-info/bank-tax-info',
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
+
+          // ✅ Parse companyNumber as List
+          List<String> companyNumbers = [];
+          if (extra?['companyNumber'] != null) {
+            if (extra!['companyNumber'] is List) {
+              companyNumbers = List<String>.from(extra['companyNumber']);
+            } else if (extra['companyNumber'] is String) {
+              // Handle if it's a single string
+              companyNumbers = [extra['companyNumber']];
+            }
+          }
+
           return BankTaxInfoScreen(
             companyName: extra?['companyName'] ?? '',
             companyDescription: extra?['companyDescription'] ?? '',
-            companyPhone: extra?['companyPhone'] ?? '',
+            companyNumber: companyNumbers, // ✅ Pass as List
             email: extra?['email'] ?? '',
             password: extra?['password'] ?? '',
           );
         },
       ),
+
       GoRoute(
         path: CompanyAddressScreen.routePath,
         name: CompanyAddressScreen.routeName,
@@ -81,12 +94,13 @@ class AppRoutes {
             password: extra['password'],
             companyName: extra['companyName'],
             companyDescription: extra['companyDescription'],
-            companyPhone: extra['companyPhone'],
+            companyNumber: extra['companyNumber'],
             bankName: extra['bankName'],
             bankAccountNumber: extra['bankAccountNumber'],
             ifsCode: extra['ifsCode'],
             companyType: extra['companyType'],
             gstNumber: extra['gstNumber'],
+            panNumber: extra['panNumber'],
           );
         },
       ),

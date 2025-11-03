@@ -24,7 +24,7 @@ const UserRegistrationSchema = new mongoose.Schema(
       trim: true,
     },
     companyNumber: {
-      type: String,
+      type: [String],
       required: true,
       trim: true,
     },
@@ -46,6 +46,10 @@ const UserRegistrationSchema = new mongoose.Schema(
     companyType: {
       type: String,
       enum: ["Proprietorship", "Partnership"],
+      required: true,
+    },
+    panNumber: {
+      type: String,
       required: true,
     },
     gstNumber: {

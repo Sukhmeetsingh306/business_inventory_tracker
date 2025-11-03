@@ -184,7 +184,9 @@ class InvoicePreviewScreen extends StatelessWidget {
             title: sale.businessName,
             content: [
               sale.businessAddress ?? '',
+
               if (sale.gstin != null) 'GSTIN: ${sale.gstin}',
+              if (sale.partyPAN != null) 'PAN: ${sale.partyPAN}',
             ],
             isBold: true,
           ),
@@ -226,9 +228,13 @@ class InvoicePreviewScreen extends StatelessWidget {
           _buildSection(
             title: 'Billed to',
             content: [
+              if (sale.paymentMethod != null)
+                'Payment Method: ${sale.paymentMethod}',
               sale.billedTo,
               if (sale.customerAddress != null) sale.customerAddress!,
               if (sale.customerPhone != null) 'Ph: ${sale.customerPhone}',
+              if (sale.customerEmail != null) 'Email: ${sale.customerEmail}',
+              if (sale.customerGSTIN != null) 'GSTIN: ${sale.customerGSTIN}',
             ],
           ),
 

@@ -6,7 +6,8 @@ class LoginModelApi {
   final String password;
   final String companyName;
   final String companyDescription;
-  final String companyNumber;
+  final List<String> companyNumber;
+  final String panNumber;
   final String bankName;
   final String bankAccountNumber;
   final String ifsCode;
@@ -24,6 +25,7 @@ class LoginModelApi {
     required this.companyName,
     required this.companyDescription,
     required this.companyNumber,
+    required this.panNumber,
     required this.bankName,
     required this.bankAccountNumber,
     required this.ifsCode,
@@ -52,6 +54,7 @@ class LoginModelApi {
       'companyNumber': companyNumber,
       'bankName': bankName,
       'bankAccountNumber': bankAccountNumber,
+      'panNumber': panNumber,
       'ifsCode': ifsCode,
       'companyType': companyType,
       'gstNumber': gstNumber,
@@ -69,7 +72,10 @@ class LoginModelApi {
       password: json['password'] ?? '',
       companyName: json['companyName'] ?? '',
       companyDescription: json['companyDescription'] ?? '',
-      companyNumber: json['companyNumber'] ?? '',
+      companyNumber: json['companyNumber'] != null
+          ? List<String>.from(json['companyNumber'])
+          : [],
+      panNumber: json['panNumber'] ?? '',
       bankName: json['bankName'] ?? '',
       bankAccountNumber: json['bankAccountNumber'] ?? '',
       address: json['address'],

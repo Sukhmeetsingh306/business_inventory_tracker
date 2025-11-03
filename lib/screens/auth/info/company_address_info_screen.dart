@@ -22,19 +22,21 @@ class CompanyAddressScreen extends StatefulWidget {
     required this.password,
     required this.companyName,
     required this.companyDescription,
-    required this.companyPhone,
+    required this.companyNumber,
     required this.bankName,
     required this.bankAccountNumber,
     required this.ifsCode,
     required this.companyType,
+    required this.panNumber,
     this.gstNumber,
   });
 
   final String email;
   final String password;
+  final String panNumber;
   final String companyName;
   final String companyDescription;
-  final String companyPhone;
+  final List<String> companyNumber;
   final String bankName;
   final String bankAccountNumber;
   final String ifsCode;
@@ -230,13 +232,14 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
                                     companyName: widget.companyName,
                                     companyDescription:
                                         widget.companyDescription,
-                                    companyNumber: widget.companyPhone,
+                                    companyNumber: widget.companyNumber,
                                     bankName: widget.bankName,
                                     bankAccountNumber: widget.bankAccountNumber,
                                     ifsCode: widget.ifsCode,
                                     companyType: widget.companyType,
                                     gstNumber: widget.gstNumber ?? '',
                                     address: fullAddress,
+                                    panNumber: widget.panNumber,
                                   );
 
                                   if (mounted) {
