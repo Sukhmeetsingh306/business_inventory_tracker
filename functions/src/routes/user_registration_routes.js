@@ -18,6 +18,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       companyNumber,
       bankName,
       bankAccountNumber,
+      bankBranch,
       ifsCode,
       companyType,
       panNumber,
@@ -32,6 +33,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       !companyNumber ||
       !bankName ||
       !bankAccountNumber ||
+      !bankBranch ||
       !ifsCode ||
       !companyType ||
       !panNumber ||
@@ -68,6 +70,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       companyNumber,
       bankName,
       bankAccountNumber,
+      bankBranch,
       ifsCode,
       companyType: normalizedCompanyType,
       panNumber,
@@ -89,6 +92,7 @@ routerRegister.post("/owner/register", async (req, res) => {
         companyNumber: newUser.companyNumber,
         bankName: newUser.bankName,
         bankAccountNumber: newUser.bankAccountNumber,
+        bankBranch: newUser.bankBranch,
         ifsCode: newUser.ifsCode,
         companyType: newUser.companyType,
         panNumber: newUser.panNumber,
@@ -105,7 +109,6 @@ routerRegister.post("/owner/register", async (req, res) => {
         .json({ message: "User with this email already exists." });
     }
 
-    // ✅ Return validation error details
     if (error.name === "ValidationError") {
       const messages = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({

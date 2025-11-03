@@ -44,6 +44,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
 
   final TextEditingController _bankNameController = TextEditingController();
   final TextEditingController _bankAccountController = TextEditingController();
+  final TextEditingController _bankBranchController = TextEditingController();
   final TextEditingController _ifsCodeController = TextEditingController();
   final TextEditingController _gstNumberController = TextEditingController();
   final TextEditingController _panController = TextEditingController();
@@ -102,6 +103,19 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your bank account number';
+                    }
+                    return null;
+                  },
+                ),
+                sizedBoxH15(),
+                textFieldHighLight('Bank Branch'),
+                textFormField(
+                  _bankBranchController,
+                  hintText: 'Enter your bank branch',
+                  prefixIcon: Icon(Icons.location_city),
+                  (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your bank branch';
                     }
                     return null;
                   },
@@ -281,6 +295,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                                     'bankAccountNumber': _bankAccountController
                                         .text
                                         .trim(),
+                                    'bankBranch': _bankBranchController.text,
                                     'ifsCode': _ifsCodeController.text.trim(),
                                     'companyType': _character
                                         .toString()

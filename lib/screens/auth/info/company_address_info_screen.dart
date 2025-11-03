@@ -28,6 +28,7 @@ class CompanyAddressScreen extends StatefulWidget {
     required this.ifsCode,
     required this.companyType,
     required this.panNumber,
+    required this.bankBranch,
     this.gstNumber,
   });
 
@@ -42,6 +43,7 @@ class CompanyAddressScreen extends StatefulWidget {
   final String ifsCode;
   final String companyType;
   final String? gstNumber;
+  final String bankBranch;
 
   static const String routeName = '/registration/company-info/address';
   static const String routePath = '/registration/company-info/address';
@@ -240,6 +242,7 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
                                     gstNumber: widget.gstNumber ?? '',
                                     address: fullAddress,
                                     panNumber: widget.panNumber,
+                                    bankBranch: widget.bankBranch,
                                   );
 
                                   if (mounted) {

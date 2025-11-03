@@ -100,6 +100,7 @@ class AppRoutes {
             ifsCode: extra['ifsCode'],
             companyType: extra['companyType'],
             gstNumber: extra['gstNumber'],
+            bankBranch: extra['bankBranch'],
             panNumber: extra['panNumber'],
           );
         },

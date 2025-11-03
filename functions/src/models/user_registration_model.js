@@ -31,12 +31,15 @@ const UserRegistrationSchema = new mongoose.Schema(
     bankName: {
       type: String,
       required: true,
-      trim: true,
     },
     bankAccountNumber: {
       type: String,
       required: true,
       trim: true,
+    },
+    bankBranch: {
+      type: String,
+      default: null,
     },
     ifsCode: {
       type: String,
