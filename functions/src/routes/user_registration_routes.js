@@ -170,6 +170,7 @@ routerRegister.post("/owner/login", async (req, res) => {
       token,
       user: {
         ...userWithoutPassword,
+        bankBranch: findUser.bankBranch,
         roles,
       },
     });

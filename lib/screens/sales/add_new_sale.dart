@@ -713,12 +713,12 @@ class _AddNewSaleState extends State<AddNewSale> {
           'gstin': _user!.gstNumber ?? '',
         };
 
-        // Bank details
+        // ✅ Bank details WITH bankBranch
         final Map<String, String>? bankDetails =
             (_user?.bankName != null && _user?.bankAccountNumber != null)
             ? {
                 'bankName': _user!.bankName,
-                'branch': _user!.bankBranch,
+                'bankBranch': _user?.bankBranch ?? '',
                 'accountNumber': _user!.bankAccountNumber,
                 'ifscCode': _user?.ifsCode ?? '',
               }
@@ -740,6 +740,15 @@ class _AddNewSaleState extends State<AddNewSale> {
           'method': _paymentMethod,
         };
 
+        // ✅ Debug print to verify
+        debugPrint('📤 Bank Details being sent:');
+        debugPrint('bankName: ${bankDetails?['bankName']}');
+        debugPrint(
+          'bankBranch: ${bankDetails?['bankBranch']}',
+        ); // Should show value
+        debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
+        debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
+
         // ✅ Create sale via API
         final sale = await _salesControllerApi.createSale(
           context: context,
@@ -751,15 +760,12 @@ class _AddNewSaleState extends State<AddNewSale> {
           paymentDetails: paymentDetails,
           placeOfSupply: 'Punjab (03)',
           reverseCharge: 'N',
-          authorizedSignatory:
-              //_user?.name ??
-              'Authorized Signatory',
+          authorizedSignatory: 'Authorized Signatory',
           notes: _notesController.text.trim(),
           webUri: webUri,
         );
 
         if (sale != null && mounted) {
-          // ✅ Show success message
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
@@ -768,7 +774,6 @@ class _AddNewSaleState extends State<AddNewSale> {
             ),
           );
 
-          // ✅ Navigate to Invoice Preview
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -776,7 +781,6 @@ class _AddNewSaleState extends State<AddNewSale> {
                   InvoicePreviewScreen(user: _user!, sale: sale),
             ),
           ).then((_) {
-            // ✅ Clear form after coming back from preview
             _clearForm();
           });
         }
