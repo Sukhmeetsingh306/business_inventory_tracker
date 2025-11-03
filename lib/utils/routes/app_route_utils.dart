@@ -63,7 +63,6 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
 
-          // ✅ Parse companyNumber as List
           List<String> companyNumbers = [];
           if (extra?['companyNumber'] != null) {
             if (extra!['companyNumber'] is List) {
@@ -77,7 +76,7 @@ class AppRoutes {
           return BankTaxInfoScreen(
             companyName: extra?['companyName'] ?? '',
             companyDescription: extra?['companyDescription'] ?? '',
-            companyNumber: companyNumbers, // ✅ Pass as List
+            companyNumber: companyNumbers,
             email: extra?['email'] ?? '',
             password: extra?['password'] ?? '',
           );
