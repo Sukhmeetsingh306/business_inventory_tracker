@@ -718,7 +718,7 @@ class _AddNewSaleState extends State<AddNewSale> {
             (_user?.bankName != null && _user?.bankAccountNumber != null)
             ? {
                 'bankName': _user!.bankName,
-                'branch': '',
+                'branch': _user!.bankBranch,
                 'accountNumber': _user!.bankAccountNumber,
                 'ifscCode': _user?.ifsCode ?? '',
               }

@@ -446,7 +446,7 @@ class InvoicePdfGenerator {
             style: _getTextStyle(fontSize: 9),
           ),
           pw.Text(
-            'Branch: ${bank['branch'] ?? ""}',
+            'Branch: ${bank['bankBranch'] ?? ""}',
             style: _getTextStyle(fontSize: 9),
           ),
           pw.Text(

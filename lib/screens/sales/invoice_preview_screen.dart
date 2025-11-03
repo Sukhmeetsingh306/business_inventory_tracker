@@ -476,7 +476,7 @@ class InvoicePreviewScreen extends StatelessWidget {
           ),
           SizedBox(height: 6),
           _buildBankInfo('Bank Name', bank['bankName'] ?? ''),
-          _buildBankInfo('Branch', bank['branch'] ?? ''),
+          _buildBankInfo('Branch', bank['bankBranch'] ?? ''),
           _buildBankInfo('Account No', bank['accountNumber'] ?? ''),
           _buildBankInfo('IFSC Code', bank['ifscCode'] ?? ''),
         ],

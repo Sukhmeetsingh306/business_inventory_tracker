@@ -65,7 +65,7 @@ const saleSchema = new mongoose.Schema(
     amountInWords: { type: String, required: true },
     bankDetails: {
       bankName: { type: String },
-      branch: { type: String },
+      bankBranch: { type: String },
       accountNumber: { type: String },
       ifscCode: { type: String },
     },

@@ -205,7 +205,7 @@ export const createSale = async (req, res) => {
       amountInWords: numberToWords(Math.round(grandTotal)),
       bankDetails: bankDetails || {
         bankName: "HDFC BANK",
-        branch: "THE MALL ROAD",
+        bankBranch: "THE MALL ROAD",
         accountNumber: "01152000003933",
         ifscCode: "HDFC0000115",
       },
