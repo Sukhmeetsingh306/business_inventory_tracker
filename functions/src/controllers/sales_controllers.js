@@ -108,7 +108,6 @@ export const createSale = async (req, res) => {
         throw new Error(`Product with ID ${item.productId} not found`);
       }
 
-      // ✅ Parse quantity as float to support decimals
       const quantity = parseFloat(item.quantity);
 
       if (isNaN(quantity) || quantity <= 0) {
@@ -117,7 +116,6 @@ export const createSale = async (req, res) => {
         );
       }
 
-      // ✅ Use proper decimal comparison for stock check
       const availableStock = parseFloat(product.stock);
       if (availableStock < quantity) {
         throw new Error(
@@ -138,7 +136,7 @@ export const createSale = async (req, res) => {
         description: item.description || product.name,
         hsnSacCode: product.code,
         size: item.size || "",
-        quantity: parseFloat(quantity.toFixed(2)), // ✅ Store with precision
+        quantity: parseFloat(quantity.toFixed(2)),
         unit: product.unit,
         costRate: parseFloat(sellingPrice.toFixed(2)),
         costAmount: parseFloat(costAmount.toFixed(2)),
@@ -157,7 +155,6 @@ export const createSale = async (req, res) => {
       totalSGST += sgstAmount;
       totalGST += totalGstForItem;
 
-      // ✅ Deduct stock with decimal precision
       product.stock = parseFloat((product.stock - quantity).toFixed(2));
       await product.save({ session });
     }
@@ -181,8 +178,10 @@ export const createSale = async (req, res) => {
       customerAddress: customerDetails?.address || "",
       shippedTo: shippingDetails?.shippedTo || "",
       shippingAddress: shippingDetails?.address || "",
-      partyPAN: customerDetails?.pan || "",
-      partyMobileNo: customerDetails?.mobile || customerDetails?.phone || "",
+      partyPAN: businessDetails?.panNumber || "",
+      partyMobileNo: Array.isArray(businessDetails?.companyNumber)
+        ? businessDetails.companyNumber.join(", ")
+        : businessDetails?.companyNumber || "",
       placeOfSupply: req.body.placeOfSupply || "Punjab (03)",
       reverseCharge: req.body.reverseCharge || "N",
       items: processedItems,
@@ -191,7 +190,7 @@ export const createSale = async (req, res) => {
       totalSGST: parseFloat(totalSGST.toFixed(2)),
       totalGST: parseFloat(totalGST.toFixed(2)),
       grandTotal: parseFloat(grandTotal.toFixed(2)),
-      totalQuantity: parseFloat(totalQuantity.toFixed(2)), // ✅ Support decimal totals
+      totalQuantity: parseFloat(totalQuantity.toFixed(2)),
       taxSummary: {
         hsnSac: processedItems[0]?.hsnSacCode,
         taxRate:
@@ -204,10 +203,10 @@ export const createSale = async (req, res) => {
       },
       amountInWords: numberToWords(Math.round(grandTotal)),
       bankDetails: bankDetails || {
-        bankName: "HDFC BANK",
-        bankBranch: "THE MALL ROAD",
-        accountNumber: "01152000003933",
-        ifscCode: "HDFC0000115",
+        bankName: "",
+        bankBranch: "",
+        accountNumber: "",
+        ifscCode: "",
       },
       termsAndConditions: [
         "E & O.E",
@@ -222,7 +221,8 @@ export const createSale = async (req, res) => {
       ),
       paymentMethod: paymentDetails?.method || "",
       paymentDate: paymentDetails?.date || null,
-      authorizedSignatory: req.body.authorizedSignatory || "Narinder Singh",
+      authorizedSignatory:
+        req.body.authorizedSignatory || "Authorized Signatory",
       createdBy: userId,
       notes: req.body.notes || "",
     });
@@ -240,7 +240,7 @@ export const createSale = async (req, res) => {
     await session.abortTransaction();
     session.endSession();
 
-    console.error("Create sale error:", error); // ✅ Log for debugging
+    console.error("Create sale error:", error);
 
     res.status(400).json({
       success: false,

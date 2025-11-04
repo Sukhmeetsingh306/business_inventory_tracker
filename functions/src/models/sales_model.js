@@ -80,7 +80,7 @@ const saleSchema = new mongoose.Schema(
     paymentMethod: { type: String },
     paymentDate: { type: Date },
     receiverSignature: { type: String },
-    authorizedSignatory: { type: String, default: "Narinder Singh" },
+    authorizedSignatory: { type: String, default: "" },
     status: {
       type: String,
       enum: ["Draft", "Confirmed", "Cancelled", "Returned"],
