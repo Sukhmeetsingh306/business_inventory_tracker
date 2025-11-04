@@ -137,6 +137,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                     _buildDetailRow('Address', _currentSale.businessAddress!),
                   if (_currentSale.gstin != null)
                     _buildDetailRow('GSTIN', _currentSale.gstin!),
+                  if (_currentSale.partyPAN != null)
+                    _buildDetailRow('PAN', _currentSale.partyPAN!),
+                  if (_currentSale.partyMobileNo != null)
+                    _buildDetailRow('Phone', _currentSale.partyMobileNo!),
                 ],
               ),
 

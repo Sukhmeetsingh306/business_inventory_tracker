@@ -151,7 +151,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: googleInterText(
-                  sale.businessName.substring(0, 3).toUpperCase(),
+                  sale.businessName.substring(0, 1).toUpperCase(),
                   color: Colors.white,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -185,8 +185,8 @@ class InvoicePreviewScreen extends StatelessWidget {
             content: [
               sale.businessAddress ?? '',
 
-              if (sale.gstin != null) 'GSTIN: ${sale.gstin}',
-              if (sale.partyPAN != null) 'PAN: ${sale.partyPAN}',
+              'GSTIN: ${sale.gstin}',
+              'PAN: ${sale.partyPAN}',
             ],
             isBold: true,
           ),
