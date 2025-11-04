@@ -19,6 +19,12 @@ class LoginModelApi {
   final List<String> roles;
   final String primaryRole;
 
+  final String? street;
+  final String? city;
+  final String? state;
+  final String? postalCode;
+  final String? country;
+
   LoginModelApi({
     required this.id,
     required this.email,
@@ -36,6 +42,11 @@ class LoginModelApi {
     required this.roles,
     this.address,
     this.gstNumber,
+    this.street,
+    this.city,
+    this.state,
+    this.postalCode,
+    this.country,
     String? primaryRole,
   }) : primaryRole = primaryRole ?? _determinePrimaryRole(roles);
 
@@ -64,11 +75,41 @@ class LoginModelApi {
       'token': token,
       'roles': roles,
       'primaryRole': primaryRole,
+      'addressComponents': {
+        'street': street,
+        'city': city,
+        'state': state,
+        'postalCode': postalCode,
+        'country': country,
+      },
     };
+  }
+
+  String getPlaceOfSupply() {
+    if (state == null || state!.isEmpty) {
+      return 'Punjab (03)'; // Default
+    }
+
+    // Map states to codes (you can expand this)
+    final Map<String, String> stateCodes = {
+      'Punjab': '03',
+      'Delhi': '07',
+      'Haryana': '06',
+      'Uttar Pradesh': '09',
+      'Maharashtra': '27',
+      'Karnataka': '29',
+      'Tamil Nadu': '33',
+      // Add more states as needed
+    };
+
+    final code = stateCodes[state] ?? '03';
+    return '$state ($code)';
   }
 
   factory LoginModelApi.fromLogin(Map<String, dynamic> json) {
     final rolesList = List<String>.from(json['roles'] ?? ["employer"]);
+    final addressComponents =
+        json['addressComponents'] as Map<String, dynamic>?;
     return LoginModelApi(
       id: json['id'] ?? '',
       email: json['email'] ?? '',
@@ -89,6 +130,11 @@ class LoginModelApi {
       token: json['token'] ?? '',
       roles: rolesList,
       primaryRole: json['primaryRole'] ?? '',
+      street: addressComponents?['street'],
+      city: addressComponents?['city'],
+      state: addressComponents?['state'],
+      postalCode: addressComponents?['postalCode'],
+      country: addressComponents?['country'] ?? 'India',
     );
   }
 

@@ -55,6 +55,13 @@ const UserRegistrationSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    addressComponents: {
+      street: { type: String, trim: true },
+      city: { type: String, trim: true },
+      state: { type: String, trim: true },
+      postalCode: { type: String, trim: true },
+      country: { type: String, trim: true, default: "India" },
+    },
     gstNumber: {
       type: String,
       default: null,

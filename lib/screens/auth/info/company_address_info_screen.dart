@@ -149,7 +149,7 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
                   },
                 ),
                 sizedBoxH15(),
-                textFieldHighLight('State/Province'),
+                textFieldHighLight('State/Province (State Code)'),
                 textFormField(
                   _stateController,
                   hintText: 'Enter state or province',
@@ -208,6 +208,17 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
 
                                 // Build complete address
                                 String fullAddress = _buildFullAddress();
+                                final addressComponents = {
+                                  'street': _streetController.text.trim(),
+                                  'city': _cityController.text.trim(),
+                                  'state': _stateController.text.trim(),
+                                  'postalCode': _postalCodeController.text
+                                      .trim(),
+                                  'country':
+                                      _countryController.text.trim().isEmpty
+                                      ? 'India'
+                                      : _countryController.text.trim(),
+                                };
 
                                 // print('=== Registration Data ===');
                                 // print('Email: ${widget.email}');
@@ -243,6 +254,7 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
                                     address: fullAddress,
                                     panNumber: widget.panNumber,
                                     bankBranch: widget.bankBranch,
+                                    addressComponents: addressComponents,
                                   );
 
                                   if (mounted) {

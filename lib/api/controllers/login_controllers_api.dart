@@ -24,6 +24,7 @@ class BusinessLoginController {
     required String companyType,
     required String address,
     String? gstNumber,
+    required Map<String, String> addressComponents,
   }) async {
     try {
       // Prepare the request body - matching backend expectations
@@ -41,6 +42,7 @@ class BusinessLoginController {
         'companyType': companyType,
         'address': address,
         'gstNumber': gstNumber ?? '',
+        'addressComponents': addressComponents,
       };
 
       // Debug: Print the request body

@@ -24,6 +24,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       panNumber,
       gstNumber,
       address,
+      addressComponents,
     } = req.body;
 
     if (
@@ -76,6 +77,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       panNumber,
       gstNumber: gstNumber || null,
       address,
+      addressComponents: addressComponents || {},
       roles: ["employer"],
     });
 
@@ -99,6 +101,7 @@ routerRegister.post("/owner/register", async (req, res) => {
         gstNumber: newUser.gstNumber,
         roles: newUser.roles,
         address: newUser.address,
+        addressComponents: newUser.addressComponents,
       },
     });
   } catch (error) {
@@ -171,6 +174,7 @@ routerRegister.post("/owner/login", async (req, res) => {
       user: {
         ...userWithoutPassword,
         bankBranch: findUser.bankBranch,
+        addressComponents: findUser.addressComponents,
         roles,
       },
     });
