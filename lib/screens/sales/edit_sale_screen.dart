@@ -94,7 +94,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       setState(() {
         _availableProducts = products;
       });
-      // ✅ Load existing sale data AFTER products are loaded
+      //   Load existing sale data AFTER products are loaded
       _loadExistingSaleData();
     } catch (e) {
       debugPrint('Error loading products: $e');
@@ -110,7 +110,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     _customerGSTINController.text = widget.sale.customerGSTIN ?? '';
     _notesController.text = widget.sale.notes ?? '';
 
-    // ✅ Load payment details
+    // Load payment details
     _paymentStatus = widget.sale.paymentStatus;
     _paymentMethod = widget.sale.paymentMethod ?? 'Cash';
     _paidAmountController.text = widget.sale.paidAmount.toString();
@@ -161,7 +161,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     ].contains(unitLower);
   }
 
-  // ✅ Get appropriate help text based on unit
+  //   Get appropriate help text based on unit
   String _getQuantityHelpText(String unit) {
     if (_isWeightUnit(unit)) {
       return 'Decimal values allowed (e.g., 2.5 $unit)';
@@ -170,7 +170,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     }
   }
 
-  // ✅ Format quantity for display
+  //   Format quantity for display
   String _formatQuantity(double qty, String unit) {
     if (_isWeightUnit(unit)) {
       // Show decimal for weight units (only if needed)
@@ -219,7 +219,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // ✅ SEARCHABLE PRODUCT SELECTOR
+                      //   SEARCHABLE PRODUCT SELECTOR
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -474,7 +474,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                                   isFirstFocus = true;
                                 });
                               } else {
-                                // ✅ Auto-format for pieces (whole numbers only)
+                                //   Auto-format for pieces (whole numbers only)
                                 if (selectedProduct != null &&
                                     !_isWeightUnit(selectedProduct!.unit)) {
                                   final roundedQty = quantity
@@ -501,13 +501,13 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                                 return 'Must be > 0';
                               }
 
-                              // ✅ Check stock availability
+                              //   Check stock availability
                               if (selectedProduct != null &&
                                   qty > selectedProduct!.stock) {
                                 return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
                               }
 
-                              // ✅ Validate whole numbers for pieces
+                              //   Validate whole numbers for pieces
                               if (selectedProduct != null &&
                                   !_isWeightUnit(selectedProduct!.unit) &&
                                   qty != qty.roundToDouble()) {
@@ -676,7 +676,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     double totalQuantity = 0.0;
 
     for (var item in _selectedItems) {
-      // ✅ Add explicit casting
+      //   Add explicit casting
       final ProductModelApi product = item['product'] as ProductModelApi;
       final double quantity = (item['quantity'] as num).toDouble();
       final double price = (item['sellingPrice'] as num).toDouble();
@@ -757,7 +757,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
           'method': _paymentMethod,
         };
 
-        // ✅ Call update API
+        //   Call update API
         final updatedSale = await _salesControllerApi.updateSale(
           context: context,
           saleId: widget.sale.id!,
@@ -801,10 +801,11 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     BuildContext context,
     SaleModelApi sale,
   ) async {
-    // ✅ Show confirmation dialog
+    //    Show confirmation dialog
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
+        //    Use separate context
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
@@ -905,45 +906,37 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
               Expanded(
                 child: AppTextButton(
                   buttonText: 'Cancel',
-                  onPressed: () => Navigator.pop(context, false),
+                  onPressed: () => Navigator.pop(
+                    dialogContext,
+                    false,
+                  ), //    Use dialogContext
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: AppTextButton(
                   buttonText: 'Delete',
-                  onPressed: () {
-                    Navigator.pop(context, true);
-                    Navigator.pop(context, true);
-                  },
+                  onPressed: () => Navigator.pop(
+                    dialogContext,
+                    true,
+                  ), //    Use dialogContext
                   gradientColors: [Colors.red, Colors.red],
                 ),
               ),
             ],
           ),
-          // TextButton(
-          //   onPressed: () => Navigator.pop(context, false),
-          //   child: Text('Cancel'),
-          // ),
-          // ElevatedButton(
-          //   onPressed: () => Navigator.pop(context, true),
-          //   style: ElevatedButton.styleFrom(
-          //     backgroundColor: Colors.red,
-          //     foregroundColor: Colors.white,
-          //   ),
-          //   child: Text('Delete'),
-          // ),
         ],
       ),
     );
 
-    // ✅ If user confirmed, proceed with deletion
+    //    Process delete AFTER dialog is fully closed
     if (confirmed == true) {
-      // Show loading
+      // Show loading with separate context
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => Center(
+        builder: (loadingContext) => Center(
+          //    Use separate context
           child: Card(
             child: Padding(
               padding: EdgeInsets.all(20),
@@ -961,18 +954,18 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       );
 
       try {
-        // ✅ Call delete API
+        //    Call delete API
         final success = await SalesControllersApi().deleteSale(
           context: context,
           saleId: sale.id!,
           webUri: webUri,
         );
 
-        // Close loading dialog
+        //    Close loading dialog
         if (context.mounted) Navigator.pop(context);
 
         if (success && context.mounted) {
-          // ✅ Show success message
+          //    Show success message
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Row(
@@ -1002,11 +995,17 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
             ),
           );
 
-          Navigator.pop(context, true);
+          //    Add small delay before final navigation
+          await Future.delayed(Duration(milliseconds: 300));
+
+          //    Pop the detail screen
+          if (context.mounted) {
+            Navigator.pop(context, true);
+          }
         }
       } catch (e) {
         // Close loading dialog
-        if (context.mounted) Navigator.pop(context);
+        // if (context.mounted) Navigator.pop(context);
 
         // Show error
         if (context.mounted) {
@@ -1014,6 +1013,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
             SnackBar(
               content: Text('Failed to delete sale: $e'),
               backgroundColor: Colors.red,
+              duration: Duration(seconds: 4),
             ),
           );
         }
@@ -1053,11 +1053,11 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         elevation: 6,
         centerTitle: true,
         actions: [
-          // IconButton(
-          //   onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
-          //   icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
-          //   tooltip: 'Delete Sale',
-          // ),
+          IconButton(
+            onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
+            icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
+            tooltip: 'Delete Sale',
+          ),
         ],
       ),
       body: SingleChildScrollView(

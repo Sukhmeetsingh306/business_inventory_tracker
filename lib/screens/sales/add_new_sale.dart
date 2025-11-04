@@ -707,13 +707,14 @@ class _AddNewSaleState extends State<AddNewSale> {
         };
 
         // Business details
-        final businessDetails = {
+        final Map<String, dynamic> businessDetails = {
           'name': _user!.companyName,
           'address': _user!.address ?? '',
           'gstin': _user!.gstNumber ?? '',
+          'panNumber': _user!.panNumber,
+          'companyNumber': _user!.companyNumber,
         };
 
-        // ✅ Bank details WITH bankBranch
         final Map<String, String>? bankDetails =
             (_user?.bankName != null && _user?.bankAccountNumber != null)
             ? {
@@ -740,14 +741,13 @@ class _AddNewSaleState extends State<AddNewSale> {
           'method': _paymentMethod,
         };
 
-        // ✅ Debug print to verify
-        debugPrint('📤 Bank Details being sent:');
-        debugPrint('bankName: ${bankDetails?['bankName']}');
-        debugPrint(
-          'bankBranch: ${bankDetails?['bankBranch']}',
-        ); // Should show value
-        debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
-        debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
+        // debugPrint('📤 Bank Details being sent:');
+        // debugPrint('bankName: ${bankDetails?['bankName']}');
+        // debugPrint(
+        //   'bankBranch: ${bankDetails?['bankBranch']}',
+        // ); // Should show value
+        // debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
+        // debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
 
         // ✅ Create sale via API
         final sale = await _salesControllerApi.createSale(
