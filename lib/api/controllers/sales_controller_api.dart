@@ -8,12 +8,14 @@ import '../model/sales_model_api.dart';
 
 class SalesControllersApi {
   // Create Sale
+  // api/controllers/sales_controller_api.dart
+
   Future<SaleModelApi?> createSale({
     required BuildContext context,
     required String billedTo,
     required List<Map<String, dynamic>> items,
     required Map<String, String> customerDetails,
-    required Map<String, String> businessDetails,
+    required Map<String, dynamic> businessDetails,
     Map<String, String>? shippingDetails,
     Map<String, String>? bankDetails,
     Map<String, dynamic>? paymentDetails,
@@ -45,6 +47,8 @@ class SalesControllersApi {
       };
 
       debugPrint('Creating sale with ${items.length} items');
+      debugPrint('Business PAN: ${businessDetails['panNumber']}');
+      debugPrint('Business Phones: ${businessDetails['companyNumber']}');
 
       final response = await http
           .post(
