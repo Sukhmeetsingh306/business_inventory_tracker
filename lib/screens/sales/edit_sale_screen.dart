@@ -1053,11 +1053,11 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         elevation: 6,
         centerTitle: true,
         actions: [
-          IconButton(
-            onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
-            icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
-            tooltip: 'Delete Sale',
-          ),
+          // IconButton(
+          //   onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
+          //   icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
+          //   tooltip: 'Delete Sale',
+          // ),
         ],
       ),
       body: SingleChildScrollView(
