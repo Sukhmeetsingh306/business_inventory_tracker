@@ -306,6 +306,7 @@ function getPlaceOfSupplyFromState(state) {
     "Andhra Pradesh (New)": "37",
     Ladakh: "38",
   };
+  0;
 
   const code = stateCodes[state] || "";
   return `${state} (${code})`;
