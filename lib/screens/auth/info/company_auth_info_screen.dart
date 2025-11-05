@@ -99,7 +99,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   },
                 ),
                 sizedBoxH15(),
-                textFieldHighLight('Company Description'),
+                textFieldHighLight('Company Description (Deals in...)'),
                 textFormField(
                   _descriptionController,
                   prefixIcon: Icon(Icons.description_rounded),

@@ -149,7 +149,7 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
                   },
                 ),
                 sizedBoxH15(),
-                textFieldHighLight('State/Province (State Code)'),
+                textFieldHighLight('State/Province'),
                 textFormField(
                   _stateController,
                   hintText: 'Enter state or province',

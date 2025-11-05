@@ -86,6 +86,7 @@ class SaleModelApi {
   final DateTime? invoiceDate;
   final String businessName;
   final String? businessAddress;
+  final String? businessState;
   final String? gstin;
   final String billedTo;
   final String? customerName;
@@ -97,7 +98,7 @@ class SaleModelApi {
   final String? shippingAddress;
   final String? partyPAN;
   final String? partyMobileNo;
-  final String placeOfSupply;
+  final String? placeOfSupply;
   final String reverseCharge;
   final List<SaleItemModelApi> items;
   final double subtotal;
@@ -126,6 +127,7 @@ class SaleModelApi {
     this.invoiceDate,
     required this.businessName,
     this.businessAddress,
+    this.businessState,
     this.gstin,
     required this.billedTo,
     this.customerName,
@@ -137,7 +139,7 @@ class SaleModelApi {
     this.shippingAddress,
     this.partyPAN,
     this.partyMobileNo,
-    this.placeOfSupply = 'Punjab (03)',
+    this.placeOfSupply,
     this.reverseCharge = 'N',
     required this.items,
     required this.subtotal,
@@ -173,6 +175,7 @@ class SaleModelApi {
             : null,
         businessName: json['businessName'] ?? '',
         businessAddress: json['businessAddress'],
+        businessState: json['businessState'],
         gstin: json['gstin'],
         billedTo: json['billedTo'] ?? '',
         customerName: json['customerName'],
@@ -184,7 +187,7 @@ class SaleModelApi {
         shippingAddress: json['shippingAddress'],
         partyPAN: json['partyPAN'],
         partyMobileNo: json['partyMobileNo'],
-        placeOfSupply: json['placeOfSupply'] ?? 'Punjab (03)',
+        placeOfSupply: json['placeOfSupply'],
         reverseCharge: json['reverseCharge'] ?? 'N',
         items:
             (json['items'] as List?)

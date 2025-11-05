@@ -180,6 +180,16 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                   ),
                 ),
                 sizedBoxH15(),
+                textFieldHighLight('PAN Number'),
+                textFormField(
+                  _panController,
+                  (value) {
+                    return null;
+                  },
+                  hintText: 'Enter your PAN number',
+                  prefixIcon: Icon(Icons.card_membership),
+                ),
+                sizedBoxH15(),
                 Row(
                   children: [
                     textFieldHighLight('GST Number '),
@@ -204,16 +214,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                     return null;
                   },
                 ),
-                sizedBoxH15(),
-                textFieldHighLight('PAN Number'),
-                textFormField(
-                  _panController,
-                  (value) {
-                    return null;
-                  },
-                  hintText: 'Enter your PAN number',
-                  prefixIcon: Icon(Icons.card_membership),
-                ),
+
                 sizedBoxH20(),
                 Column(
                   children: [
