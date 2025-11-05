@@ -517,8 +517,8 @@ class _AddNewProductState extends State<AddNewProduct> {
                                       DropDownButtonForm(
                                         selectedCode: _selectedCode,
                                         productCodes: productCodes,
-                                        name: 'HSM Code',
-                                        hintText: 'Select HSM Code',
+                                        name: 'HSN Code',
+                                        hintText: 'Select HSN Code',
                                         onPressed: (value) async {
                                           if (value == 'create_new') {
                                             final previousValue = _selectedCode;
