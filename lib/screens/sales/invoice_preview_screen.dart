@@ -214,7 +214,7 @@ class InvoicePreviewScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildInfoRow('Place of Supply', sale.placeOfSupply),
+                    _buildInfoRow('Place of Supply', sale.placeOfSupply!),
                     _buildInfoRow('Reverse Charge', sale.reverseCharge),
                   ],
                 ),
