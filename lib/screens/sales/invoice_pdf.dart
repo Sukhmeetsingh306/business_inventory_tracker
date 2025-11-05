@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/rendering.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
 
@@ -58,7 +59,23 @@ class InvoicePdfGenerator {
               pw.SizedBox(height: 10),
               _buildInvoiceDetailsRow(sale),
               pw.SizedBox(height: 15),
-              _buildCustomerDetails(sale),
+              pw.Container(
+                padding: pw.EdgeInsets.all(8),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: PdfColors.grey400),
+                  borderRadius: pw.BorderRadius.circular(4),
+                ),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Expanded(flex: 1, child: _buildDealerDetail(sale)),
+                    pw.SizedBox(width: 20),
+                    pw.Expanded(flex: 1, child: _buildCustomerDetails(sale)),
+                  ],
+                ),
+              ),
+
               pw.SizedBox(height: 15),
               _buildItemsTable(sale),
               pw.SizedBox(height: 15),
@@ -205,42 +222,61 @@ class InvoicePdfGenerator {
     );
   }
 
-  static pw.Widget _buildCustomerDetails(SaleModelApi sale) {
-    return pw.Container(
-      padding: pw.EdgeInsets.all(8),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey400),
-        borderRadius: pw.BorderRadius.circular(4),
-      ),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(
-            'Billed to:',
-            style: _getTextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
-          ),
-          pw.SizedBox(height: 4),
-          pw.Text(sale.billedTo, style: _getTextStyle(fontSize: 10)),
-          if (sale.customerAddress != null) ...[
-            pw.SizedBox(height: 2),
-            pw.Text(sale.customerAddress!, style: _getTextStyle(fontSize: 9)),
-          ],
-          if (sale.customerPhone != null) ...[
-            pw.SizedBox(height: 2),
-            pw.Text(
-              'Ph: ${sale.customerPhone}',
-              style: _getTextStyle(fontSize: 9),
-            ),
-          ],
-          if (sale.customerGSTIN != null) ...[
-            pw.SizedBox(height: 2),
-            pw.Text(
-              'GSTIN: ${sale.customerGSTIN}',
-              style: _getTextStyle(fontSize: 9),
-            ),
-          ],
+  static pw.Widget _buildDealerDetail(SaleModelApi sale) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          'Billed From:',
+          style: _getTextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 4),
+        pw.Text(sale.businessName, style: _getTextStyle(fontSize: 10)),
+        if (sale.businessAddress != null) ...[
+          pw.SizedBox(height: 2),
+          pw.Text(sale.businessAddress!, style: _getTextStyle(fontSize: 9)),
         ],
-      ),
+        if (sale.partyPAN != null) ...[
+          pw.SizedBox(height: 2),
+          pw.Text('PAN: ${sale.partyPAN}', style: _getTextStyle(fontSize: 9)),
+        ],
+        if (sale.gstin != null) ...[
+          pw.SizedBox(height: 2),
+          pw.Text('GSTIN: ${sale.gstin}', style: _getTextStyle(fontSize: 9)),
+        ],
+      ],
+    );
+  }
+
+  static pw.Widget _buildCustomerDetails(SaleModelApi sale) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          'Billed to:',
+          style: _getTextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 4),
+        pw.Text(sale.billedTo, style: _getTextStyle(fontSize: 10)),
+        if (sale.customerAddress != null) ...[
+          pw.SizedBox(height: 2),
+          pw.Text(sale.customerAddress!, style: _getTextStyle(fontSize: 9)),
+        ],
+        if (sale.customerPhone != null) ...[
+          pw.SizedBox(height: 2),
+          pw.Text(
+            'Ph: ${sale.customerPhone}',
+            style: _getTextStyle(fontSize: 9),
+          ),
+        ],
+        if (sale.customerGSTIN != null) ...[
+          pw.SizedBox(height: 2),
+          pw.Text(
+            'GSTIN: ${sale.customerGSTIN}',
+            style: _getTextStyle(fontSize: 9),
+          ),
+        ],
+      ],
     );
   }
 
