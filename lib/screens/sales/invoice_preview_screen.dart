@@ -183,10 +183,8 @@ class InvoicePreviewScreen extends StatelessWidget {
           _buildSection(
             title: sale.businessName,
             content: [
-              sale.businessAddress ?? '',
-
-              'GSTIN: ${sale.gstin}',
-              'PAN: ${sale.partyPAN}',
+              if (sale.partyMobileNo != null) 'Ph: ${sale.partyMobileNo}',
+              if (sale.businessDescription != null) sale.businessDescription!,
             ],
             isBold: true,
           ),
@@ -224,18 +222,87 @@ class InvoicePreviewScreen extends StatelessWidget {
 
           SizedBox(height: 20),
 
-          // Customer Details
-          _buildSection(
-            title: 'Billed to',
-            content: [
-              if (sale.paymentMethod != null)
-                'Payment Method: ${sale.paymentMethod}',
-              sale.billedTo,
-              if (sale.customerAddress != null) sale.customerAddress!,
-              if (sale.customerPhone != null) 'Ph: ${sale.customerPhone}',
-              if (sale.customerEmail != null) 'Email: ${sale.customerEmail}',
-              if (sale.customerGSTIN != null) 'GSTIN: ${sale.customerGSTIN}',
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // If width is less than 600px, stack vertically
+              if (constraints.maxWidth < 600) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildSection(
+                      title: 'Bill From',
+                      content: [
+                        // sale.businessName,
+                        if (sale.businessAddress != null) sale.businessAddress!,
+                        if (sale.businessState != null)
+                          'State: ${sale.businessState}',
+                        if (sale.gstin != null) 'GSTIN: ${sale.gstin}',
+                        if (sale.partyPAN != null) 'PAN: ${sale.partyPAN}',
+                      ],
+                    ),
+                    SizedBox(height: 16),
+                    _buildSection(
+                      title: 'Bill To',
+                      content: [
+                        sale.billedTo,
+                        if (sale.customerAddress != null) sale.customerAddress!,
+                        if (sale.customerPhone != null)
+                          'Ph: ${sale.customerPhone}',
+                        if (sale.customerEmail != null)
+                          'Email: ${sale.customerEmail}',
+                        if (sale.customerGSTIN != null)
+                          'GSTIN: ${sale.customerGSTIN}',
+                        if (sale.paymentMethod != null)
+                          'Payment: ${sale.paymentMethod}',
+                      ],
+                    ),
+                  ],
+                );
+              }
+
+              // Otherwise, show side by side
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 1,
+                    child: _buildSection(
+                      title: 'Bill From',
+                      content: [
+                        sale.businessName,
+                        if (sale.businessAddress != null) sale.businessAddress!,
+                        if (sale.businessState != null)
+                          'State: ${sale.businessState}',
+                        if (sale.gstin != null) 'GSTIN: ${sale.gstin}',
+                        if (sale.partyPAN != null) 'PAN: ${sale.partyPAN}',
+                        if (sale.partyMobileNo != null)
+                          'Ph: ${sale.partyMobileNo}',
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 16),
+                  Expanded(
+                    flex: 1,
+                    child: _buildSection(
+                      title: 'Bill To',
+                      content: [
+                        sale.billedTo,
+                        if (sale.customerAddress != null) sale.customerAddress!,
+                        if (sale.customerPhone != null)
+                          'Ph: ${sale.customerPhone}',
+                        if (sale.customerEmail != null)
+                          'Email: ${sale.customerEmail}',
+                        if (sale.customerGSTIN != null)
+                          'GSTIN: ${sale.customerGSTIN}',
+                        if (sale.paymentMethod != null)
+                          'Payment: ${sale.paymentMethod}',
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
 
           SizedBox(height: 20),
@@ -319,10 +386,17 @@ class InvoicePreviewScreen extends StatelessWidget {
         ...content
             .where((text) => text.isNotEmpty)
             .map(
-              (text) => googleInterText(
-                text,
-                fontSize: 13,
-                color: Colors.grey.shade700,
+              (text) => Padding(
+                padding: EdgeInsets.only(
+                  bottom: 2,
+                ), // ✅ Add spacing between lines
+                child: googleInterText(
+                  text,
+                  fontSize: 13,
+                  color: Colors.grey.shade700,
+                  maxLines: 3, // ✅ Allow text to wrap
+                  overflow: TextOverflow.ellipsis, // ✅ Handle very long text
+                ),
               ),
             ),
       ],
