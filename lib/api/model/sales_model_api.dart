@@ -87,6 +87,7 @@ class SaleModelApi {
   final String businessName;
   final String? businessAddress;
   final String? businessState;
+  final String? businessDescription;
   final String? gstin;
   final String billedTo;
   final String? customerName;
@@ -128,6 +129,7 @@ class SaleModelApi {
     required this.businessName,
     this.businessAddress,
     this.businessState,
+    this.businessDescription,
     this.gstin,
     required this.billedTo,
     this.customerName,
@@ -176,6 +178,7 @@ class SaleModelApi {
         businessName: json['businessName'] ?? '',
         businessAddress: json['businessAddress'],
         businessState: json['businessState'],
+        businessDescription: json['businessDescription'],
         gstin: json['gstin'],
         billedTo: json['billedTo'] ?? '',
         customerName: json['customerName'],
@@ -236,6 +239,7 @@ class SaleModelApi {
       if (invoiceDate != null) 'invoiceDate': invoiceDate!.toIso8601String(),
       'businessName': businessName,
       'businessAddress': businessAddress,
+      'businessDescription': businessDescription,
       'gstin': gstin,
       'billedTo': billedTo,
       'customerName': customerName,

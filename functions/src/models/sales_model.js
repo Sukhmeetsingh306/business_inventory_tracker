@@ -37,6 +37,7 @@ const saleSchema = new mongoose.Schema(
     businessName: { type: String, required: true },
     businessAddress: { type: String },
     businessState: { type: String },
+    businessDescription: { type: String },
     gstin: { type: String },
     billedTo: { type: String, required: true },
     customerName: { type: String },

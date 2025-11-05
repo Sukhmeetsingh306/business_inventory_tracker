@@ -167,6 +167,7 @@ export const createSale = async (req, res) => {
     );
     const userId = req.user?.id || null;
     let businessState = "";
+    let businessDescription = "";
     let placeOfSupply = req.body.placeOfSupply || "";
 
     if (userId) {
@@ -176,12 +177,16 @@ export const createSale = async (req, res) => {
 
         placeOfSupply = getPlaceOfSupplyFromState(businessState);
       }
+      if (user.companyDescription) {
+        businessDescription = user.companyDescription;
+      }
     }
 
     const sale = new Sale({
       businessName: businessDetails?.name || "Your Business Name",
       businessAddress: businessDetails?.address || "",
       businessState: businessState,
+      businessDescription: businessDescription,
       gstin: businessDetails?.gstin || "",
       billedTo,
       customerName: customerDetails?.name || billedTo,
