@@ -28,12 +28,15 @@ const saleItemSchema = new mongoose.Schema({
   },
 });
 
+// src/models/Sale.js
+
 const saleSchema = new mongoose.Schema(
   {
     invoiceNo: { type: String, unique: true },
     invoiceDate: { type: Date, default: Date.now },
     businessName: { type: String, required: true },
     businessAddress: { type: String },
+    businessState: { type: String },
     gstin: { type: String },
     billedTo: { type: String, required: true },
     customerName: { type: String },
@@ -45,7 +48,7 @@ const saleSchema = new mongoose.Schema(
     shippingAddress: { type: String },
     partyPAN: { type: String },
     partyMobileNo: { type: String },
-    placeOfSupply: { type: String, default: "Punjab (03)" },
+    placeOfSupply: { type: String, default: "" }, // Will be auto-filled from businessState
     reverseCharge: { type: String, enum: ["Y", "N"], default: "N" },
     items: [saleItemSchema],
     subtotal: { type: Number, required: true },

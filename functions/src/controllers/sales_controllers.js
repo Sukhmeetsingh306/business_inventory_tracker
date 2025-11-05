@@ -2,6 +2,7 @@
 import mongoose from "mongoose";
 import { Sale } from "../models/sales_model.js";
 import { Product } from "../models/product_models.js";
+import { UserRegistration } from "../models/user_registration_model.js";
 
 // Helper function to convert number to words (Indian format)
 const numberToWords = (num) => {
@@ -165,10 +166,22 @@ export const createSale = async (req, res) => {
       0
     );
     const userId = req.user?.id || null;
+    let businessState = "";
+    let placeOfSupply = req.body.placeOfSupply || "";
+
+    if (userId) {
+      const user = await UserRegistration.findById(userId);
+      if (user && user.addressComponents && user.addressComponents.state) {
+        businessState = user.addressComponents.state;
+
+        placeOfSupply = getPlaceOfSupplyFromState(businessState);
+      }
+    }
 
     const sale = new Sale({
       businessName: businessDetails?.name || "Your Business Name",
       businessAddress: businessDetails?.address || "",
+      businessState: businessState,
       gstin: businessDetails?.gstin || "",
       billedTo,
       customerName: customerDetails?.name || billedTo,
@@ -182,7 +195,7 @@ export const createSale = async (req, res) => {
       partyMobileNo: Array.isArray(businessDetails?.companyNumber)
         ? businessDetails.companyNumber.join(", ")
         : businessDetails?.companyNumber || "",
-      placeOfSupply: req.body.placeOfSupply || "Punjab (03)",
+      placeOfSupply: placeOfSupply, //   Auto-filled from state
       reverseCharge: req.body.reverseCharge || "N",
       items: processedItems,
       subtotal: parseFloat(subtotal.toFixed(2)),
@@ -248,6 +261,55 @@ export const createSale = async (req, res) => {
     });
   }
 };
+
+//   Helper function to map state to GST code
+function getPlaceOfSupplyFromState(state) {
+  if (!state) return "Punjab (03)";
+
+  const stateCodes = {
+    "Jammu and Kashmir": "01",
+    "Himachal Pradesh": "02",
+    Punjab: "03",
+    Chandigarh: "04",
+    Uttarakhand: "05",
+    Haryana: "06",
+    Delhi: "07",
+    Rajasthan: "08",
+    "Uttar Pradesh": "09",
+    Bihar: "10",
+    Sikkim: "11",
+    "Arunachal Pradesh": "12",
+    Nagaland: "13",
+    Manipur: "14",
+    Mizoram: "15",
+    Tripura: "16",
+    Meghalaya: "17",
+    Assam: "18",
+    "West Bengal": "19",
+    Jharkhand: "20",
+    Odisha: "21",
+    Chhattisgarh: "22",
+    "Madhya Pradesh": "23",
+    Gujarat: "24",
+    "Daman and Diu": "25",
+    "Dadra and Nagar Haveli": "26",
+    Maharashtra: "27",
+    "Andhra Pradesh (Before Division)": "28",
+    Karnataka: "29",
+    Goa: "30",
+    Lakshadweep: "31",
+    Kerala: "32",
+    "Tamil Nadu": "33",
+    Puducherry: "34",
+    "Andaman and Nicobar Islands": "35",
+    Telangana: "36",
+    "Andhra Pradesh (New)": "37",
+    Ladakh: "38",
+  };
+
+  const code = stateCodes[state] || "";
+  return `${state} (${code})`;
+}
 
 // Get all sales
 export const getAllSales = async (req, res) => {
