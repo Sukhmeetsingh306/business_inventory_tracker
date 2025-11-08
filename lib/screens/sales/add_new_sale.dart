@@ -6,8 +6,10 @@ import 'package:business_inventory_app/globals_variables.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
@@ -551,76 +553,132 @@ class _AddNewSaleState extends State<AddNewSale> {
                 ),
               ),
               actions: [
-                Row(
+                Column(
                   children: [
-                    Expanded(
-                      child: AppTextButton(
-                        onPressed: () => Navigator.pop(context),
-                        buttonText: 'Cancel',
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTextButton(
+                            onPressed: () => Navigator.pop(context),
+                            buttonText: 'Cancel',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: AppTextButton(
+                            onPressed: () {
+                              if (selectedProduct == null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Please select a product'),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              if (quantity <= 0) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Quantity must be greater than 0',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              if (quantity > selectedProduct!.stock) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Insufficient stock! Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              if (!_isWeightUnit(selectedProduct!.unit) &&
+                                  quantity != quantity.roundToDouble()) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Please use whole numbers for ${selectedProduct!.unit}',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              setState(() {
+                                _selectedItems.add(<String, dynamic>{
+                                  'productId': selectedProduct!.id,
+                                  'quantity': quantity,
+                                  'description': selectedProduct!.name,
+                                  'sellingPrice': sellingPrice,
+                                  'product': selectedProduct,
+                                });
+                                _calculateTotals();
+                              });
+
+                              Navigator.pop(context);
+                            },
+                            buttonText: 'Add Item',
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: AppTextButton(
-                        onPressed: () {
-                          if (selectedProduct == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Please select a product'),
+                    sizedBoxH8(),
+                    AppTextButton(
+                      buttonText: 'Scan BarCode',
+                      onPressed: () async {
+                        String? scannedCode =
+                            await SimpleBarcodeScanner.scanBarcode(
+                              context,
+                              barcodeAppBar: const BarcodeAppBar(
+                                appBarTitle: 'Scan Product',
+                                centerTitle: false,
+                                enableBackButton: true,
+                                backButtonIcon: Icon(Icons.arrow_back_ios),
                               ),
+                              isShowFlashIcon: true,
+                              delayMillis: 2000,
+                              cameraFace: CameraFace.back,
                             );
-                            return;
-                          }
 
-                          if (quantity <= 0) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Quantity must be greater than 0',
-                                ),
+                        // User cancelled scanning
+                        if (scannedCode == null || scannedCode == "-1") return;
+
+                        // Look for product in list
+                        ProductModelApi? scannedProduct = _availableProducts
+                            .firstWhereOrNull(
+                              (p) =>
+                                  p.code.toLowerCase() ==
+                                  scannedCode.toLowerCase(),
+                            );
+
+                        if (scannedProduct == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "No product found for barcode: $scannedCode",
                               ),
-                            );
-                            return;
-                          }
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                          return;
+                        }
 
-                          if (quantity > selectedProduct!.stock) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Insufficient stock! Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          if (!_isWeightUnit(selectedProduct!.unit) &&
-                              quantity != quantity.roundToDouble()) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Please use whole numbers for ${selectedProduct!.unit}',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          setState(() {
-                            _selectedItems.add(<String, dynamic>{
-                              'productId': selectedProduct!.id,
-                              'quantity': quantity,
-                              'description': selectedProduct!.name,
-                              'sellingPrice': sellingPrice,
-                              'product': selectedProduct,
-                            });
-                            _calculateTotals();
-                          });
-
-                          Navigator.pop(context);
-                        },
-                        buttonText: 'Add Item',
-                      ),
+                        // ✅ Auto-fill product in dialog
+                        setDialogState(() {
+                          selectedProduct = scannedProduct;
+                          sellingPrice = scannedProduct.price;
+                          priceController.text = scannedProduct.price
+                              .toString();
+                          quantityController.text = '1';
+                          searchController.text = scannedProduct.name;
+                        });
+                      },
                     ),
                   ],
                 ),
@@ -713,6 +771,7 @@ class _AddNewSaleState extends State<AddNewSale> {
           'gstin': _user!.gstNumber ?? '',
           'panNumber': _user!.panNumber,
           'companyNumber': _user!.companyNumber,
+          'placeOfSupply': _user!.getPlaceOfSupply,
         };
 
         final Map<String, String>? bankDetails =
@@ -758,7 +817,7 @@ class _AddNewSaleState extends State<AddNewSale> {
           businessDetails: businessDetails,
           bankDetails: bankDetails,
           paymentDetails: paymentDetails,
-          placeOfSupply: 'Punjab (03)',
+          // placeOfSupply: 'Punjab (03)',
           reverseCharge: 'N',
           authorizedSignatory: 'Authorized Signatory',
           notes: _notesController.text.trim(),
