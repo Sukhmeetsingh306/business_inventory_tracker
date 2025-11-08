@@ -808,7 +808,6 @@ class _AddNewSaleState extends State<AddNewSale> {
         // debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
         // debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
 
-        //   Create sale via API
         final sale = await _salesControllerApi.createSale(
           context: context,
           billedTo: _customerNameController.text.trim(),
@@ -817,7 +816,6 @@ class _AddNewSaleState extends State<AddNewSale> {
           businessDetails: businessDetails,
           bankDetails: bankDetails,
           paymentDetails: paymentDetails,
-          placeOfSupply: 'Punjab (03)',
           reverseCharge: 'N',
           authorizedSignatory: 'Authorized Signatory',
           notes: _notesController.text.trim(),
