@@ -33,7 +33,6 @@ class _ProductScreenState extends State<ProductScreen> {
   bool _isLoading = false;
   bool _showSearchBar = false;
 
-  String _currentSort = 'none';
   String? _errorMessage;
   String _selectedFilter = 'None';
 
@@ -98,17 +97,19 @@ class _ProductScreenState extends State<ProductScreen> {
       ),
       builder: (context) {
         return Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              //    Header Row with Clear
+              // Header Row with Clear button
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  googleInterText(
                     "Filter Products",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 25,
                   ),
                   TextButton(
                     onPressed: () {
@@ -118,21 +119,19 @@ class _ProductScreenState extends State<ProductScreen> {
                       });
                       Navigator.pop(context);
                     },
-                    child: Text(
+                    child: googleInterText(
                       "Clear Filter",
-                      style: TextStyle(
-                        color: Colors.red.shade600,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      color: ColorTheme.color.lustRedColor,
+                      fontSize: 15,
                     ),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 6),
-              const Divider(),
+              const SizedBox(height: 8),
+              const Divider(height: 1, thickness: 1),
 
-              //    Filters
+              // Filter options separated by dividers
               _buildFilterOption("Pieces Only", "Pieces", () {
                 setState(() {
                   _filteredProducts = _products
@@ -141,7 +140,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   _selectedFilter = "Pieces";
                 });
               }),
-
+              const Divider(height: 1),
               _buildFilterOption("Weight Items (kg / g / mg)", "Weight", () {
                 setState(() {
                   _filteredProducts = _products
@@ -150,7 +149,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   _selectedFilter = "Weight";
                 });
               }),
-
+              const Divider(height: 1),
               _buildFilterOption("A → Z (Alphabetical)", "A-Z", () {
                 setState(() {
                   _filteredProducts.sort(
@@ -160,7 +159,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   _selectedFilter = "A-Z";
                 });
               }),
-
+              const Divider(height: 1),
               _buildFilterOption("Z → A (Alphabetical)", "Z-A", () {
                 setState(() {
                   _filteredProducts.sort(
@@ -170,7 +169,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   _selectedFilter = "Z-A";
                 });
               }),
-
+              const Divider(height: 1),
               _buildFilterOption("Newest", "Newest", () {
                 setState(() {
                   _filteredProducts.sort(
@@ -181,7 +180,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   _selectedFilter = "Newest";
                 });
               }),
-
+              const Divider(height: 1),
               _buildFilterOption("Oldest", "Oldest", () {
                 setState(() {
                   _filteredProducts.sort(
@@ -199,13 +198,27 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
-  ///    Reusable Tile With Checkmark
   Widget _buildFilterOption(String title, String value, VoidCallback onTap) {
     return ListTile(
-      title: Text(title),
-      trailing: _selectedFilter == value
-          ? Icon(Icons.check, color: Colors.green, size: 20)
-          : null,
+      contentPadding: EdgeInsets.zero,
+      title: googleInterTextLato(
+        title,
+        fontWeight: FontWeight.w500,
+        fontSize: 16,
+      ),
+      trailing: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: _selectedFilter == value
+            ? Icon(
+                Icons.check,
+                color: Colors.green.shade600,
+                size: 22,
+                key: ValueKey(value),
+              )
+            : const SizedBox.shrink(key: ValueKey("empty")),
+      ),
       onTap: () {
         onTap();
         Navigator.pop(context);
@@ -393,14 +406,14 @@ class _ProductScreenState extends State<ProductScreen> {
                   ),
                 ),
                 IconButton(
+                  icon: Icon(Icons.filter_list, color: Colors.black87),
+                  onPressed: _showFilterSheet,
+                ),
+                IconButton(
                   icon: Icon(Icons.search, color: Colors.black87),
                   onPressed: () {
                     setState(() => _showSearchBar = true);
                   },
-                ),
-                IconButton(
-                  icon: Icon(Icons.filter_list, color: Colors.black87),
-                  onPressed: _showFilterSheet,
                 ),
               ],
             ),
