@@ -18,6 +18,7 @@ const UserRegistrationSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      set: (value) => value?.toUpperCase(),
     },
     companyDescription: {
       type: String,
@@ -31,6 +32,7 @@ const UserRegistrationSchema = new mongoose.Schema(
     bankName: {
       type: String,
       required: true,
+      set: (value) => value?.toUpperCase(),
     },
     bankAccountNumber: {
       type: String,
@@ -40,11 +42,13 @@ const UserRegistrationSchema = new mongoose.Schema(
     bankBranch: {
       type: String,
       default: null,
+      set: (value) => value?.toUpperCase(),
     },
     ifsCode: {
       type: String,
       required: true,
       trim: true,
+      set: (value) => value?.toUpperCase(),
     },
     companyType: {
       type: String,
@@ -54,7 +58,9 @@ const UserRegistrationSchema = new mongoose.Schema(
     panNumber: {
       type: String,
       required: true,
+      set: (value) => value?.toUpperCase(),
     },
+
     addressComponents: {
       street: { type: String, trim: true },
       city: { type: String, trim: true },
