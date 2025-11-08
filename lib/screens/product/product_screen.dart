@@ -26,11 +26,13 @@ class _ProductScreenState extends State<ProductScreen> {
   late LoginModelApi _user;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
+  final TextEditingController _searchController = TextEditingController();
   List<ProductModelApi> _products = [];
-  TextEditingController _searchController = TextEditingController();
   List<ProductModelApi> _filteredProducts = [];
 
   bool _isLoading = false;
+  bool _showSearchBar = false;
+
   String? _errorMessage;
 
   @override
@@ -49,7 +51,7 @@ class _ProductScreenState extends State<ProductScreen> {
     try {
       // debugPrint('🔄 Loading products...');
       final products = await _productControllerApi.fetchProducts(context);
-      // debugPrint('✅ Loaded ${products.length} products');
+      // debugPrint('   Loaded ${products.length} products');
 
       if (mounted) {
         setState(() {
@@ -222,45 +224,59 @@ class _ProductScreenState extends State<ProductScreen> {
       onRefresh: _loadProducts,
       child: Column(
         children: [
-          // 🔍 Search Bar
-          Container(
-            padding: const EdgeInsets.all(12),
-            color: Colors.white,
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'Search product by name, code, or type...',
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _filterProducts('');
-                        },
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+          //    Search Bar (Shown only when toggled)
+          if (_showSearchBar)
+            Container(
+              padding: const EdgeInsets.all(12),
+              color: Colors.white,
+              child: TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Search product by name, code, or type...',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _searchController.clear();
+                      _filterProducts('');
+                      setState(() => _showSearchBar = false);
+                    },
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
+                onChanged: _filterProducts,
               ),
-              onChanged: _filterProducts,
             ),
-          ),
 
-          // Product count
+          //    Product count + Search Icon
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             color: Colors.white,
-            child: googleInterText(
-              '${_filteredProducts.length} Product${_filteredProducts.length != 1 ? 's' : ''} Found',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+            child: Row(
+              children: [
+                Expanded(
+                  child: googleInterText(
+                    '${_filteredProducts.length} Product${_filteredProducts.length != 1 ? 's' : ''} Found',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.search, color: Colors.black87),
+                  tooltip: "Search Products",
+                  onPressed: () {
+                    setState(() => _showSearchBar = true);
+                  },
+                ),
+              ],
             ),
           ),
 
-          // Product List
+          //    Product List
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
