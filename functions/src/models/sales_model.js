@@ -32,7 +32,7 @@ const saleItemSchema = new mongoose.Schema({
 
 const saleSchema = new mongoose.Schema(
   {
-    invoiceNo: { type: String, unique: true },
+    //invoiceNo: { type: String, unique: true },
     invoiceDate: { type: Date, default: Date.now },
     businessName: { type: String, required: true },
     businessAddress: { type: String },
