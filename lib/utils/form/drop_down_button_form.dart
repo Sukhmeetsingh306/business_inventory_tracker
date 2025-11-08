@@ -1,4 +1,3 @@
-import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -10,6 +9,7 @@ class DropDownButtonForm extends StatefulWidget {
   final String name;
   final String hintText;
   final ValueChanged<String?> onPressed;
+  final String? Function(String?)? validator;
 
   const DropDownButtonForm({
     super.key,
@@ -18,77 +18,148 @@ class DropDownButtonForm extends StatefulWidget {
     required this.name,
     required this.hintText,
     required this.onPressed,
+    this.validator,
   });
 
   @override
-  State<DropDownButtonForm> createState() => _DropDownButtonState();
+  State<DropDownButtonForm> createState() => _DropDownButtonFormState();
 }
 
-class _DropDownButtonState extends State<DropDownButtonForm> {
-  List<DropdownMenuItem<String>> _buildDropdownItems(
-    String label,
-    List<String> options,
-  ) {
-    // Remove duplicates preserving order
-    final uniqueOptions = options.toSet().toList();
+class _DropDownButtonFormState extends State<DropDownButtonForm> {
+  Future<void> _showSearchDialog() async {
+    final TextEditingController searchController = TextEditingController();
+    List<String> filteredList = widget.productCodes.toSet().toList();
 
-    List<DropdownMenuItem<String>> items = [
-      DropdownMenuItem<String>(
-        value: 'create_new',
-        child: googleInterText('+ Create New', fontSize: 16),
+    final screen = MediaQuery.of(context).size;
+    final double maxHeight = screen.height * 0.55; // Safe height
+
+    await showDialog(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (context, setStateDialog) {
+          return AlertDialog(
+            title: Text("Select ${widget.name}"),
+            content: SizedBox(
+              width: double.maxFinite,
+
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+
+                  children: [
+                    TextField(
+                      controller: searchController,
+                      decoration: InputDecoration(
+                        hintText: "Search ${widget.name}",
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        setStateDialog(() {
+                          filteredList = widget.productCodes
+                              .where(
+                                (item) => item.toLowerCase().contains(
+                                  value.toLowerCase(),
+                                ),
+                              )
+                              .toList();
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    SizedBox(
+                      height: maxHeight,
+                      width: double.maxFinite,
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          ListTile(
+                            leading: Icon(Icons.add, color: Colors.blueAccent),
+                            title: Text(
+                              "Create New",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blueAccent,
+                              ),
+                            ),
+                            onTap: () async {
+                              Navigator.pop(context);
+                              widget.onPressed("create_new");
+                            },
+                          ),
+
+                          const Divider(height: 1),
+                          ...filteredList.map((item) {
+                            return ListTile(
+                              title: Text(item),
+                              onTap: () {
+                                Navigator.pop(context);
+                                widget.onPressed(item);
+                              },
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
-    ];
-
-    items.addAll(
-      uniqueOptions.map((opt) {
-        return DropdownMenuItem<String>(value: opt, child: Text(opt));
-      }).toList(),
     );
-
-    return items;
   }
 
   @override
   Widget build(BuildContext context) {
-    final uniqueOptions = widget.productCodes.toSet().toList();
-    String? selectedValue = widget.selectedCode;
-
-    if (!uniqueOptions.contains(selectedValue)) {
-      selectedValue = null;
-    }
-
     return Column(
       children: [
         textFieldHighLight(widget.name),
-        DropdownButtonFormField<String>(
-          isExpanded: true, // Prevent overflow
-          decoration: InputDecoration(
-            hintText: widget.hintText,
-            hintStyle: GoogleFonts.getFont(
-              'Inter',
-              color: Colors.grey,
-              fontWeight: FontWeight.w400,
-              fontSize: 16,
+
+        GestureDetector(
+          onTap: () {
+            FocusScope.of(context).unfocus();
+            _showSearchDialog();
+          },
+          child: AbsorbPointer(
+            child: DropdownButtonFormField<String>(
+              isExpanded: true,
+              value: widget.selectedCode,
+              decoration: InputDecoration(
+                hintText: widget.hintText,
+                hintStyle: GoogleFonts.inter(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w400,
+                  fontSize: 16,
+                ),
+                border: OutlineInputBorder(
+                  borderSide: BorderSide(color: Colors.grey),
+                  borderRadius: BorderRadius.circular(10.0),
+                ),
+                prefixIcon: const Icon(Icons.category_outlined),
+              ),
+
+              items: const [],
+
+              hint: Text(
+                widget.selectedCode ?? widget.hintText,
+                style: GoogleFonts.inter(fontSize: 16),
+                overflow: TextOverflow.ellipsis,
+              ),
+
+              validator: widget.validator,
+              onChanged: (_) {},
             ),
-            floatingLabelBehavior: FloatingLabelBehavior.never,
-            border: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            alignLabelWithHint: true,
-            prefixIcon: Icon(Icons.category_outlined),
           ),
-          initialValue: selectedValue,
-          items: _buildDropdownItems(widget.name, uniqueOptions),
-          onChanged: widget.onPressed,
         ),
       ],
     );

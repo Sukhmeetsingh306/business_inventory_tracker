@@ -167,6 +167,7 @@ export const createSale = async (req, res) => {
     );
     const userId = req.user?.id || null;
     let businessState = "";
+    let businessDescription = "";
     let placeOfSupply = req.body.placeOfSupply || "";
 
     if (userId) {
@@ -176,12 +177,16 @@ export const createSale = async (req, res) => {
 
         placeOfSupply = getPlaceOfSupplyFromState(businessState);
       }
+      if (user.companyDescription) {
+        businessDescription = user.companyDescription;
+      }
     }
 
     const sale = new Sale({
       businessName: businessDetails?.name || "Your Business Name",
       businessAddress: businessDetails?.address || "",
       businessState: businessState,
+      businessDescription: businessDescription,
       gstin: businessDetails?.gstin || "",
       billedTo,
       customerName: customerDetails?.name || billedTo,
@@ -266,8 +271,13 @@ export const createSale = async (req, res) => {
 function getPlaceOfSupplyFromState(state) {
   if (!state) return "Punjab (03)";
 
+  // Normalize to Title Case
+  const normalizedState = state
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+
   const stateCodes = {
-    "Jammu and Kashmir": "01",
+    "Jammu And Kashmir": "01",
     "Himachal Pradesh": "02",
     Punjab: "03",
     Chandigarh: "04",
@@ -291,8 +301,8 @@ function getPlaceOfSupplyFromState(state) {
     Chhattisgarh: "22",
     "Madhya Pradesh": "23",
     Gujarat: "24",
-    "Daman and Diu": "25",
-    "Dadra and Nagar Haveli": "26",
+    "Daman And Diu": "25",
+    "Dadra And Nagar Haveli": "26",
     Maharashtra: "27",
     "Andhra Pradesh (Before Division)": "28",
     Karnataka: "29",
@@ -301,14 +311,14 @@ function getPlaceOfSupplyFromState(state) {
     Kerala: "32",
     "Tamil Nadu": "33",
     Puducherry: "34",
-    "Andaman and Nicobar Islands": "35",
+    "Andaman And Nicobar Islands": "35",
     Telangana: "36",
     "Andhra Pradesh (New)": "37",
     Ladakh: "38",
   };
 
-  const code = stateCodes[state] || "";
-  return `${state} (${code})`;
+  const code = stateCodes[normalizedState] || "";
+  return `${normalizedState} (${code})`;
 }
 
 // Get all sales

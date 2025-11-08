@@ -32,21 +32,26 @@ const saleItemSchema = new mongoose.Schema({
 
 const saleSchema = new mongoose.Schema(
   {
-    invoiceNo: { type: String, unique: true },
+    invoiceNo: { type: String },
     invoiceDate: { type: Date, default: Date.now },
-    businessName: { type: String, required: true },
+    businessName: {
+      type: String,
+      required: true,
+      set: (value) => value?.toUpperCase(),
+    },
     businessAddress: { type: String },
     businessState: { type: String },
-    gstin: { type: String },
+    businessDescription: { type: String },
+    gstin: { type: String, set: (value) => value?.toUpperCase() },
     billedTo: { type: String, required: true },
     customerName: { type: String },
     customerPhone: { type: String },
     customerEmail: { type: String },
-    customerGSTIN: { type: String },
+    customerGSTIN: { type: String, set: (value) => value?.toUpperCase() },
     customerAddress: { type: String },
     shippedTo: { type: String },
     shippingAddress: { type: String },
-    partyPAN: { type: String },
+    partyPAN: { type: String, set: (value) => value?.toUpperCase() },
     partyMobileNo: { type: String },
     placeOfSupply: { type: String, default: "" }, // Will be auto-filled from businessState
     reverseCharge: { type: String, enum: ["Y", "N"], default: "N" },
@@ -67,10 +72,10 @@ const saleSchema = new mongoose.Schema(
     },
     amountInWords: { type: String, required: true },
     bankDetails: {
-      bankName: { type: String },
-      bankBranch: { type: String },
+      bankName: { type: String, set: (value) => value?.toUpperCase() },
+      bankBranch: { type: String, set: (value) => value?.toUpperCase() },
       accountNumber: { type: String },
-      ifscCode: { type: String },
+      ifscCode: { type: String, set: (value) => value?.toUpperCase() },
     },
     termsAndConditions: [{ type: String }],
     paymentStatus: {
@@ -80,7 +85,7 @@ const saleSchema = new mongoose.Schema(
     },
     paidAmount: { type: Number, default: 0, min: 0 },
     dueAmount: { type: Number, default: 0 },
-    paymentMethod: { type: String },
+    paymentMethod: { type: String, set: (value) => value?.toUpperCase() },
     paymentDate: { type: Date },
     receiverSignature: { type: String },
     authorizedSignatory: { type: String, default: "" },
@@ -102,20 +107,17 @@ const saleSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Auto-generate invoice number
 saleSchema.pre("save", async function (next) {
   if (!this.invoiceNo) {
-    try {
-      const lastSale = await this.constructor
-        .findOne({}, {}, { sort: { createdAt: -1 } })
-        .select("invoiceNo");
+    const lastSale = await this.constructor
+      .findOne({ createdBy: this.createdBy })
+      .sort({ createdAt: -1 })
+      .select("invoiceNo");
 
-      const lastNumber =
-        lastSale && lastSale.invoiceNo ? parseInt(lastSale.invoiceNo) : 0;
-      this.invoiceNo = String(lastNumber + 1).padStart(3, "0");
-    } catch (error) {
-      this.invoiceNo = "001";
-    }
+    let lastNumber = lastSale ? parseInt(lastSale.invoiceNo) : 19; // so first becomes 020
+    if (isNaN(lastNumber)) lastNumber = 19;
+
+    this.invoiceNo = String(lastNumber + 1).padStart(3, "0");
   }
   next();
 });
@@ -127,7 +129,7 @@ saleSchema.pre("save", function (next) {
 });
 
 // Add indexes
-saleSchema.index({ invoiceNo: 1 });
+saleSchema.index({ createdBy: 1, invoiceNo: 1 }, { unique: true });
 saleSchema.index({ createdBy: 1 });
 saleSchema.index({ invoiceDate: -1 });
 saleSchema.index({ paymentStatus: 1 });
