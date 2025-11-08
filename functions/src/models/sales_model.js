@@ -32,7 +32,7 @@ const saleItemSchema = new mongoose.Schema({
 
 const saleSchema = new mongoose.Schema(
   {
-    //invoiceNo: { type: String, unique: true },
+    invoiceNo: { type: String },
     invoiceDate: { type: Date, default: Date.now },
     businessName: {
       type: String,
@@ -107,20 +107,17 @@ const saleSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Auto-generate invoice number
 saleSchema.pre("save", async function (next) {
   if (!this.invoiceNo) {
-    try {
-      const lastSale = await this.constructor
-        .findOne({}, {}, { sort: { createdAt: -1 } })
-        .select("invoiceNo");
+    const lastSale = await this.constructor
+      .findOne({ createdBy: this.createdBy })
+      .sort({ createdAt: -1 })
+      .select("invoiceNo");
 
-      const lastNumber =
-        lastSale && lastSale.invoiceNo ? parseInt(lastSale.invoiceNo) : 0;
-      this.invoiceNo = String(lastNumber + 1).padStart(3, "0");
-    } catch (error) {
-      this.invoiceNo = "001";
-    }
+    let lastNumber = lastSale ? parseInt(lastSale.invoiceNo) : 19; // so first becomes 020
+    if (isNaN(lastNumber)) lastNumber = 19;
+
+    this.invoiceNo = String(lastNumber + 1).padStart(3, "0");
   }
   next();
 });
@@ -132,7 +129,7 @@ saleSchema.pre("save", function (next) {
 });
 
 // Add indexes
-saleSchema.index({ invoiceNo: 1 });
+saleSchema.index({ createdBy: 1, invoiceNo: 1 }, { unique: true });
 saleSchema.index({ createdBy: 1 });
 saleSchema.index({ invoiceDate: -1 });
 saleSchema.index({ paymentStatus: 1 });
