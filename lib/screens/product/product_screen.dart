@@ -27,6 +27,8 @@ class _ProductScreenState extends State<ProductScreen> {
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   List<ProductModelApi> _products = [];
+  TextEditingController _searchController = TextEditingController();
+  List<ProductModelApi> _filteredProducts = [];
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -52,6 +54,7 @@ class _ProductScreenState extends State<ProductScreen> {
       if (mounted) {
         setState(() {
           _products = products;
+          _filteredProducts = products;
           _isLoading = false;
         });
       }
@@ -64,6 +67,21 @@ class _ProductScreenState extends State<ProductScreen> {
         });
       }
     }
+  }
+
+  void _filterProducts(String query) {
+    final searchLower = query.toLowerCase();
+    setState(() {
+      if (query.isEmpty) {
+        _filteredProducts = _products;
+      } else {
+        _filteredProducts = _products.where((product) {
+          return product.name.toLowerCase().contains(searchLower) ||
+              product.code.toLowerCase().contains(searchLower) ||
+              product.type.toLowerCase().contains(searchLower);
+        }).toList();
+      }
+    });
   }
 
   @override
@@ -204,23 +222,51 @@ class _ProductScreenState extends State<ProductScreen> {
       onRefresh: _loadProducts,
       child: Column(
         children: [
-          // Product count header
+          // 🔍 Search Bar
+          Container(
+            padding: const EdgeInsets.all(12),
+            color: Colors.white,
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search product by name, code, or type...',
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          _filterProducts('');
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onChanged: _filterProducts,
+            ),
+          ),
+
+          // Product count
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             color: Colors.white,
             child: googleInterText(
-              '${_products.length} Product${_products.length != 1 ? 's' : ''} Found',
+              '${_filteredProducts.length} Product${_filteredProducts.length != 1 ? 's' : ''} Found',
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
+
+          // Product List
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
-              itemCount: _products.length,
+              itemCount: _filteredProducts.length,
               itemBuilder: (context, index) {
-                final product = _products[index];
+                final product = _filteredProducts[index];
                 return _buildProductCard(product);
               },
             ),
