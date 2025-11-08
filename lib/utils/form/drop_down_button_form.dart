@@ -78,19 +78,35 @@ class _DropDownButtonFormState extends State<DropDownButtonForm> {
                     SizedBox(
                       height: maxHeight,
                       width: double.maxFinite,
-                      child: ListView.builder(
+                      child: ListView(
                         shrinkWrap: true,
-                        itemCount: filteredList.length,
-                        itemBuilder: (_, index) {
-                          final item = filteredList[index];
-                          return ListTile(
-                            title: Text(item),
-                            onTap: () {
+                        children: [
+                          ListTile(
+                            leading: Icon(Icons.add, color: Colors.blueAccent),
+                            title: Text(
+                              "Create New",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blueAccent,
+                              ),
+                            ),
+                            onTap: () async {
                               Navigator.pop(context);
-                              widget.onPressed(item);
+                              widget.onPressed("create_new");
                             },
-                          );
-                        },
+                          ),
+
+                          const Divider(height: 1),
+                          ...filteredList.map((item) {
+                            return ListTile(
+                              title: Text(item),
+                              onTap: () {
+                                Navigator.pop(context);
+                                widget.onPressed(item);
+                              },
+                            );
+                          }),
+                        ],
                       ),
                     ),
                   ],
