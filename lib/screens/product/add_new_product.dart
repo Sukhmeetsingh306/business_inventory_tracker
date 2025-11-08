@@ -24,6 +24,7 @@ class AddNewProduct extends StatefulWidget {
 
   static String routeName(String companyName) =>
       '/$companyName/product/add-product';
+  // static String routeName(String companyName) => '/add-product';
   static String routePath(String companyName) =>
       '/$companyName/product/add-product';
 
@@ -160,7 +161,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                   AppTextButton(
                     buttonText: 'Add',
                     onPressed: () async {
-                      final typedValue = controller.text.trim();
+                      final typedValue = controller.text.toUpperCase();
                       if (typedValue.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Please enter a value')),
@@ -463,11 +464,10 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     name: 'Company Name',
                                     hintText: 'Select Company Name',
                                     validator: (value) {
-                                      // Return error string if not selected (or left empty)
                                       if (value == null ||
                                           value.isEmpty ||
                                           value == 'create_new') {
-                                        return 'Please select an Company Code';
+                                        return 'Please select a Company Name';
                                       }
                                       return null;
                                     },
@@ -478,13 +478,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                                           'Company Name',
                                           companyNames,
                                         );
-                                        setState(() {
-                                          _selectedCompany = previousValue;
-                                        });
+                                        setState(
+                                          () =>
+                                              _selectedCompany = previousValue,
+                                        );
                                       } else {
-                                        setState(() {
-                                          _selectedCompany = value;
-                                        });
+                                        setState(
+                                          () => _selectedCompany = value,
+                                        );
                                       }
                                     },
                                   ),
@@ -497,11 +498,10 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     name: 'Product Category',
                                     hintText: 'Select Category Type',
                                     validator: (value) {
-                                      // Return error string if not selected (or left empty)
                                       if (value == null ||
                                           value.isEmpty ||
                                           value == 'create_new') {
-                                        return 'Please select an Product Code';
+                                        return 'Please select a Product Category';
                                       }
                                       return null;
                                     },
@@ -512,19 +512,18 @@ class _AddNewProductState extends State<AddNewProduct> {
                                           'Product Type',
                                           productTypes,
                                         );
-                                        setState(() {
-                                          _selectedType = previousValue;
-                                        });
+                                        setState(
+                                          () => _selectedType = previousValue,
+                                        );
                                       } else {
-                                        setState(() {
-                                          _selectedType = value;
-                                        });
+                                        setState(() => _selectedType = value);
                                       }
                                     },
                                   ),
                                 ),
                               ],
                             ),
+
                             sizedBoxH15(),
 
                             Row(
