@@ -33,12 +33,16 @@ class _ProductScreenState extends State<ProductScreen> {
   bool _isLoading = false;
   bool _showSearchBar = false;
 
+  String _currentSort = 'none';
   String? _errorMessage;
+  String _selectedFilter = 'None';
 
   @override
   void initState() {
     super.initState();
     _user = widget.user;
+    _filteredProducts = List.from(_products);
+
     _loadProducts();
   }
 
@@ -84,6 +88,129 @@ class _ProductScreenState extends State<ProductScreen> {
         }).toList();
       }
     });
+  }
+
+  void _showFilterSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              //    Header Row with Clear
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "Filter Products",
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _filteredProducts = List.from(_products);
+                        _selectedFilter = "None";
+                      });
+                      Navigator.pop(context);
+                    },
+                    child: Text(
+                      "Clear Filter",
+                      style: TextStyle(
+                        color: Colors.red.shade600,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 6),
+              const Divider(),
+
+              //    Filters
+              _buildFilterOption("Pieces Only", "Pieces", () {
+                setState(() {
+                  _filteredProducts = _products
+                      .where((p) => p.unit == "pieces")
+                      .toList();
+                  _selectedFilter = "Pieces";
+                });
+              }),
+
+              _buildFilterOption("Weight Items (kg / g / mg)", "Weight", () {
+                setState(() {
+                  _filteredProducts = _products
+                      .where((p) => ["kg", "g", "mg"].contains(p.unit))
+                      .toList();
+                  _selectedFilter = "Weight";
+                });
+              }),
+
+              _buildFilterOption("A → Z (Alphabetical)", "A-Z", () {
+                setState(() {
+                  _filteredProducts.sort(
+                    (a, b) =>
+                        a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+                  );
+                  _selectedFilter = "A-Z";
+                });
+              }),
+
+              _buildFilterOption("Z → A (Alphabetical)", "Z-A", () {
+                setState(() {
+                  _filteredProducts.sort(
+                    (a, b) =>
+                        b.name.toLowerCase().compareTo(a.name.toLowerCase()),
+                  );
+                  _selectedFilter = "Z-A";
+                });
+              }),
+
+              _buildFilterOption("Newest", "Newest", () {
+                setState(() {
+                  _filteredProducts.sort(
+                    (a, b) => (b.createdAt ?? DateTime(1970)).compareTo(
+                      a.createdAt ?? DateTime(1970),
+                    ),
+                  );
+                  _selectedFilter = "Newest";
+                });
+              }),
+
+              _buildFilterOption("Oldest", "Oldest", () {
+                setState(() {
+                  _filteredProducts.sort(
+                    (a, b) => (a.createdAt ?? DateTime(1970)).compareTo(
+                      b.createdAt ?? DateTime(1970),
+                    ),
+                  );
+                  _selectedFilter = "Oldest";
+                });
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  ///    Reusable Tile With Checkmark
+  Widget _buildFilterOption(String title, String value, VoidCallback onTap) {
+    return ListTile(
+      title: Text(title),
+      trailing: _selectedFilter == value
+          ? Icon(Icons.check, color: Colors.green, size: 20)
+          : null,
+      onTap: () {
+        onTap();
+        Navigator.pop(context);
+      },
+    );
   }
 
   @override
@@ -260,22 +387,24 @@ class _ProductScreenState extends State<ProductScreen> {
               children: [
                 Expanded(
                   child: googleInterText(
-                    '${_filteredProducts.length} Product${_filteredProducts.length != 1 ? 's' : ''} Found',
+                    '${_filteredProducts.length} Products Found',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 IconButton(
                   icon: Icon(Icons.search, color: Colors.black87),
-                  tooltip: "Search Products",
                   onPressed: () {
                     setState(() => _showSearchBar = true);
                   },
                 ),
+                IconButton(
+                  icon: Icon(Icons.filter_list, color: Colors.black87),
+                  onPressed: _showFilterSheet,
+                ),
               ],
             ),
           ),
-
           //    Product List
           Expanded(
             child: ListView.builder(
