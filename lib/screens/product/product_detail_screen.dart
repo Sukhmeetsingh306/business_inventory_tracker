@@ -103,11 +103,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             BarcodeWidget(
-              barcode: Barcode.code128(),
-              data: _product.code, // Could also use _product.id for uniqueness
-              width: 200,
-              height: 80,
+              barcode: Barcode.code128(), // or Barcode.ean13() if numeric
+              data: _product.code,
+              width: 260,
+              height: 100,
               drawText: true,
+              color: Colors.black,
+              backgroundColor: Colors.white,
+              margin: EdgeInsets.all(12), // quiet zone
             ),
             const SizedBox(height: 16),
             _buildBarcodeInfo(),

@@ -131,7 +131,7 @@ class _AddNewSaleState extends State<AddNewSale> {
     ].contains(unitLower);
   }
 
-  // ✅ Get appropriate help text based on unit
+  //   Get appropriate help text based on unit
   String _getQuantityHelpText(String unit) {
     if (_isWeightUnit(unit)) {
       return 'Decimal values allowed (e.g., 2.5 $unit)';
@@ -140,7 +140,7 @@ class _AddNewSaleState extends State<AddNewSale> {
     }
   }
 
-  // ✅ Format quantity for display
+  //   Format quantity for display
   String _formatQuantity(double qty, String unit) {
     if (_isWeightUnit(unit)) {
       // Show decimal for weight units (only if needed)
@@ -442,7 +442,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                   isFirstFocus = true;
                                 });
                               } else {
-                                // ✅ Auto-format for pieces (whole numbers only)
+                                //   Auto-format for pieces (whole numbers only)
                                 if (selectedProduct != null &&
                                     !_isWeightUnit(selectedProduct!.unit)) {
                                   final roundedQty = quantity
@@ -469,13 +469,13 @@ class _AddNewSaleState extends State<AddNewSale> {
                                 return 'Must be > 0';
                               }
 
-                              // ✅ Check stock availability
+                              //   Check stock availability
                               if (selectedProduct != null &&
                                   qty > selectedProduct!.stock) {
                                 return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
                               }
 
-                              // ✅ Validate whole numbers for pieces
+                              //   Validate whole numbers for pieces
                               if (selectedProduct != null &&
                                   !_isWeightUnit(selectedProduct!.unit) &&
                                   qty != qty.roundToDouble()) {
@@ -555,6 +555,58 @@ class _AddNewSaleState extends State<AddNewSale> {
               actions: [
                 Column(
                   children: [
+                    AppTextButton(
+                      buttonText: 'Scan BarCode',
+                      onPressed: () async {
+                        String? scannedCode =
+                            await SimpleBarcodeScanner.scanBarcode(
+                              context,
+                              barcodeAppBar: const BarcodeAppBar(
+                                appBarTitle: 'Scan Product',
+                                centerTitle: false,
+                                enableBackButton: true,
+                                backButtonIcon: Icon(Icons.arrow_back_ios),
+                              ),
+                              isShowFlashIcon: true,
+                              delayMillis: 2000,
+                              cameraFace: CameraFace.back,
+                            );
+
+                        // User cancelled scanning
+                        if (scannedCode == null || scannedCode == "-1") return;
+
+                        // Look for product in list
+                        ProductModelApi? scannedProduct = _availableProducts
+                            .firstWhereOrNull(
+                              (p) =>
+                                  p.code.toLowerCase() ==
+                                  scannedCode.toLowerCase(),
+                            );
+
+                        if (scannedProduct == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "No product found for barcode: $scannedCode",
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                          return;
+                        }
+
+                        //   Auto-fill product in dialog
+                        setDialogState(() {
+                          selectedProduct = scannedProduct;
+                          sellingPrice = scannedProduct.price;
+                          priceController.text = scannedProduct.price
+                              .toString();
+                          quantityController.text = '1';
+                          searchController.text = scannedProduct.name;
+                        });
+                      },
+                    ),
+                    sizedBoxH8(),
                     Row(
                       children: [
                         Expanded(
@@ -627,58 +679,6 @@ class _AddNewSaleState extends State<AddNewSale> {
                           ),
                         ),
                       ],
-                    ),
-                    sizedBoxH8(),
-                    AppTextButton(
-                      buttonText: 'Scan BarCode',
-                      onPressed: () async {
-                        String? scannedCode =
-                            await SimpleBarcodeScanner.scanBarcode(
-                              context,
-                              barcodeAppBar: const BarcodeAppBar(
-                                appBarTitle: 'Scan Product',
-                                centerTitle: false,
-                                enableBackButton: true,
-                                backButtonIcon: Icon(Icons.arrow_back_ios),
-                              ),
-                              isShowFlashIcon: true,
-                              delayMillis: 2000,
-                              cameraFace: CameraFace.back,
-                            );
-
-                        // User cancelled scanning
-                        if (scannedCode == null || scannedCode == "-1") return;
-
-                        // Look for product in list
-                        ProductModelApi? scannedProduct = _availableProducts
-                            .firstWhereOrNull(
-                              (p) =>
-                                  p.code.toLowerCase() ==
-                                  scannedCode.toLowerCase(),
-                            );
-
-                        if (scannedProduct == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                "No product found for barcode: $scannedCode",
-                              ),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                          return;
-                        }
-
-                        // ✅ Auto-fill product in dialog
-                        setDialogState(() {
-                          selectedProduct = scannedProduct;
-                          sellingPrice = scannedProduct.price;
-                          priceController.text = scannedProduct.price
-                              .toString();
-                          quantityController.text = '1';
-                          searchController.text = scannedProduct.name;
-                        });
-                      },
                     ),
                   ],
                 ),
@@ -771,7 +771,7 @@ class _AddNewSaleState extends State<AddNewSale> {
           'gstin': _user!.gstNumber ?? '',
           'panNumber': _user!.panNumber,
           'companyNumber': _user!.companyNumber,
-          'placeOfSupply': _user!.getPlaceOfSupply,
+          //  'placeOfSupply': _user!.getPlaceOfSupply,
         };
 
         final Map<String, String>? bankDetails =
@@ -808,7 +808,7 @@ class _AddNewSaleState extends State<AddNewSale> {
         // debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
         // debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
 
-        // ✅ Create sale via API
+        //   Create sale via API
         final sale = await _salesControllerApi.createSale(
           context: context,
           billedTo: _customerNameController.text.trim(),
@@ -817,7 +817,7 @@ class _AddNewSaleState extends State<AddNewSale> {
           businessDetails: businessDetails,
           bankDetails: bankDetails,
           paymentDetails: paymentDetails,
-          // placeOfSupply: 'Punjab (03)',
+          placeOfSupply: 'Punjab (03)',
           reverseCharge: 'N',
           authorizedSignatory: 'Authorized Signatory',
           notes: _notesController.text.trim(),
@@ -997,7 +997,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                 }
                                 return null;
                               },
-                              // ✅ Add prefix text
+                              //   Add prefix text
                               prefixText: '+91 ',
                             ),
 
