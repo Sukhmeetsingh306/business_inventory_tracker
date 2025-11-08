@@ -13,6 +13,7 @@ import {
   updateSaleStatus,
   partialUpdateSale,
   deleteSale,
+  exportSales,
 } from "../controllers/sales_controllers.js";
 
 import authMiddleware from "../middleware/auth_middleware.js";
@@ -27,8 +28,9 @@ salesRouter.post("/", createSale);
 salesRouter.get("/", getAllSales);
 salesRouter.get("/summary", getSalesSummary);
 salesRouter.get("/recent", getRecentSales);
-salesRouter.get("/:id", getSaleById);
+salesRouter.get("/export", exportSales);
 salesRouter.get("/invoice/:invoiceNo", getSaleByInvoiceNo);
+salesRouter.get("/:id", getSaleById);
 
 salesRouter.put("/:id", updateSale);
 salesRouter.patch("/:id", partialUpdateSale);

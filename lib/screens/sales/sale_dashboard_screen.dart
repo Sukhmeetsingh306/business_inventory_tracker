@@ -2,6 +2,8 @@
 import 'package:business_inventory_app/globals_variables.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
@@ -77,6 +79,10 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         elevation: 6,
         centerTitle: true,
         actions: [
+          IconButton(
+            onPressed: () => _showExportOptions(),
+            icon: Icon(Icons.downloading_outlined),
+          ),
           IconButton(icon: Icon(Icons.refresh), onPressed: _loadDashboardData),
         ],
       ),
@@ -445,6 +451,163 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         return Colors.orange;
       default:
         return Colors.grey;
+    }
+  }
+
+  void _showExportOptions() {
+    showModalBottomSheet(
+      context: context,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: Icon(Icons.calendar_month),
+            title: Text("Export by Month"),
+            onTap: () {
+              Navigator.pop(context);
+              _showMonthPicker();
+            },
+          ),
+          ListTile(
+            leading: Icon(Icons.event),
+            title: Text("Export by Quarter"),
+            onTap: () {
+              Navigator.pop(context);
+              _showQuarterPicker();
+            },
+          ),
+          ListTile(
+            leading: Icon(Icons.date_range),
+            title: Text("Export by Financial Year"),
+            onTap: () {
+              Navigator.pop(context);
+              _showYearPicker();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMonthPicker() {
+    final months = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => ListView.builder(
+        itemCount: months.length,
+        shrinkWrap: true,
+        itemBuilder: (_, index) => ListTile(
+          title: Text(months[index]),
+          onTap: () {
+            Navigator.pop(context);
+            exportSales("month", month: index + 1);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _showQuarterPicker() {
+    final quarters = {
+      "Q1 (Apr-Jun)": 1,
+      "Q2 (Jul-Sep)": 2,
+      "Q3 (Oct-Dec)": 3,
+      "Q4 (Jan-Mar)": 4,
+    };
+
+    showModalBottomSheet(
+      context: context,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: quarters.entries.map((q) {
+          return ListTile(
+            title: Text(q.key),
+            onTap: () {
+              Navigator.pop(context);
+              exportSales("quarter", quarter: q.value);
+            },
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  void _showYearPicker() {
+    final years = [
+      "2024-25",
+      "2025-26",
+      "2026-27",
+      "2027-28",
+      "2028-29",
+      "2029-30",
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => ListView.builder(
+        shrinkWrap: true,
+        itemCount: years.length,
+        itemBuilder: (_, index) => ListTile(
+          title: Text(years[index]),
+          onTap: () {
+            Navigator.pop(context);
+            exportSales("year", finYear: years[index]);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> exportSales(
+    String range, {
+    int? month,
+    int? quarter,
+    String? finYear,
+  }) async {
+    final pref = await SharedPreferences.getInstance();
+    final token = pref.getString("auth_token");
+
+    String url = "$webUri/sales/export?range=$range";
+
+    if (month != null) url += "&month=$month";
+    if (quarter != null) url += "&quarter=$quarter";
+    if (finYear != null) url += "&finYear=$finYear";
+
+    final response = await http.get(
+      Uri.parse(url),
+      headers: {"Authorization": "Bearer $token"},
+    );
+
+    if (response.statusCode == 200) {
+      debugPrint("✅ File downloaded successfully");
+    } else {
+      debugPrint("❌ Failed to export: ${response.body}");
     }
   }
 }

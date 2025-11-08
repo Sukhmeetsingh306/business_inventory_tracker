@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { Sale } from "../models/sales_model.js";
 import { Product } from "../models/product_models.js";
 import { UserRegistration } from "../models/user_registration_model.js";
+import { Parser } from "json2csv";
 
 // Helper function to convert number to words (Indian format)
 const numberToWords = (num) => {
@@ -1014,5 +1015,74 @@ export const deleteSale = async (req, res) => {
     });
   } finally {
     session.endSession();
+  }
+};
+
+export const exportSales = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const { range, year, month, start, end } = req.query;
+
+    let filter = { createdBy: userId };
+
+    if (range === "year" && year) {
+      filter.invoiceDate = {
+        $gte: new Date(`${year}-01-01`),
+        $lte: new Date(`${year}-12-31`),
+      };
+    }
+
+    if (range === "month" && year && month) {
+      filter.invoiceDate = {
+        $gte: new Date(`${year}-${month}-01`),
+        $lte: new Date(`${year}-${month}-31`),
+      };
+    }
+
+    if (range === "quarter" && year) {
+      const quarter = req.query.quarter; // 1, 2, 3, or 4
+      const qStart = (quarter - 1) * 3 + 1;
+      const qEnd = qStart + 2;
+
+      filter.invoiceDate = {
+        $gte: new Date(`${year}-${String(qStart).padStart(2, "0")}-01`),
+        $lte: new Date(`${year}-${String(qEnd).padStart(2, "0")}-31`),
+      };
+    }
+
+    if (start && end) {
+      filter.invoiceDate = {
+        $gte: new Date(start),
+        $lte: new Date(end),
+      };
+    }
+
+    const sales = await Sale.find(filter).sort({ invoiceDate: 1 });
+
+    if (!sales.length) {
+      return res.status(404).json({ message: "No sales found for export" });
+    }
+
+    const fields = [
+      "invoiceNo",
+      "invoiceDate",
+      "customerName",
+      "grandTotal",
+      "paymentStatus",
+    ];
+
+    const parser = new Parser({ fields });
+    const csv = parser.parse(sales);
+
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=sales_summary.csv"
+    );
+    res.set("Content-Type", "text/csv");
+    res.status(200).send(csv);
+  } catch (error) {
+    console.error("Export Error:", error);
+    res.status(500).json({ message: "Failed to export sales data" });
   }
 };
