@@ -72,6 +72,7 @@ const UserRegistrationSchema = new mongoose.Schema(
       type: String,
       default: null,
       trim: true,
+      set: (value) => value?.toUpperCase(),
     },
     address: {
       type: String,

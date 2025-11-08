@@ -10,6 +10,7 @@ class DropDownButtonForm extends StatefulWidget {
   final String name;
   final String hintText;
   final ValueChanged<String?> onPressed;
+  final String? Function(String?)? validator;
 
   const DropDownButtonForm({
     super.key,
@@ -18,6 +19,7 @@ class DropDownButtonForm extends StatefulWidget {
     required this.name,
     required this.hintText,
     required this.onPressed,
+    this.validator,
   });
 
   @override
@@ -89,6 +91,7 @@ class _DropDownButtonState extends State<DropDownButtonForm> {
           initialValue: selectedValue,
           items: _buildDropdownItems(widget.name, uniqueOptions),
           onChanged: widget.onPressed,
+          validator: widget.validator,
         ),
       ],
     );

@@ -462,6 +462,15 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     productCodes: companyNames,
                                     name: 'Company Name',
                                     hintText: 'Select Company Name',
+                                    validator: (value) {
+                                      // Return error string if not selected (or left empty)
+                                      if (value == null ||
+                                          value.isEmpty ||
+                                          value == 'create_new') {
+                                        return 'Please select an Company Code';
+                                      }
+                                      return null;
+                                    },
                                     onPressed: (value) async {
                                       if (value == 'create_new') {
                                         final previousValue = _selectedCompany;
@@ -487,6 +496,15 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     productCodes: productTypes,
                                     name: 'Product Category',
                                     hintText: 'Select Category Type',
+                                    validator: (value) {
+                                      // Return error string if not selected (or left empty)
+                                      if (value == null ||
+                                          value.isEmpty ||
+                                          value == 'create_new') {
+                                        return 'Please select an Product Code';
+                                      }
+                                      return null;
+                                    },
                                     onPressed: (value) async {
                                       if (value == 'create_new') {
                                         final previousValue = _selectedType;
@@ -519,6 +537,15 @@ class _AddNewProductState extends State<AddNewProduct> {
                                         productCodes: productCodes,
                                         name: 'HSN Code',
                                         hintText: 'Select HSN Code',
+                                        validator: (value) {
+                                          // Return error string if not selected (or left empty)
+                                          if (value == null ||
+                                              value.isEmpty ||
+                                              value == 'create_new') {
+                                            return 'Please select an HSN Code';
+                                          }
+                                          return null;
+                                        },
                                         onPressed: (value) async {
                                           if (value == 'create_new') {
                                             final previousValue = _selectedCode;

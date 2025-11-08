@@ -42,7 +42,7 @@ const saleSchema = new mongoose.Schema(
     businessAddress: { type: String },
     businessState: { type: String },
     businessDescription: { type: String },
-    gstin: { type: String },
+    gstin: { type: String, set: (value) => value?.toUpperCase() },
     billedTo: { type: String, required: true },
     customerName: { type: String },
     customerPhone: { type: String },
