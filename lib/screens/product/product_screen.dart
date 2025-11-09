@@ -435,6 +435,23 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   Widget _buildProductCard(ProductModelApi product) {
+    bool isLowStock = false;
+
+    if (product.unit.toLowerCase() == 'pieces') {
+      // Pieces based threshold
+      isLowStock = product.stock < 10;
+    } else {
+      // Weight based threshold → Convert to KG
+      double stockInKg = product.stock;
+
+      if (product.unit.toLowerCase() == 'g') {
+        stockInKg = product.stock / 1000;
+      } else if (product.unit.toLowerCase() == 'mg') {
+        stockInKg = product.stock / 1000000;
+      }
+
+      isLowStock = stockInKg < 2; // Low if under 2kg
+    }
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 12),
@@ -580,9 +597,10 @@ class _ProductScreenState extends State<ProductScreen> {
                       label: 'Stock',
                       value:
                           '${product.stock.toStringAsFixed(product.stock % 1 == 0 ? 0 : 2)} ${product.unit}',
-                      color: Colors.green,
+                      color: isLowStock ? Colors.red : Colors.green,
                     ),
                   ),
+
                   const SizedBox(width: 8),
                   // Base Price
                   Expanded(
