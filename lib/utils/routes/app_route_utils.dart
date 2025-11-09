@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:business_inventory_app/api/model/product_model_api.dart';
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
+import 'package:business_inventory_app/screens/sales/sale_export_preview_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
@@ -758,6 +759,16 @@ class AppRoutes {
           final sale = extra['sale'] as SaleModelApi;
 
           return EditSaleScreen(user: user, sale: sale);
+        },
+      ),
+      GoRoute(
+        path: '/:company/sales/sales-report-preview',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          final user = extra['user'] as LoginModelApi;
+          final sale = extra['sale'] as SaleModelApi;
+
+          return SalesExportPreviewScreen(user: user, salesData: [sale]);
         },
       ),
     ],
