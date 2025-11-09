@@ -478,16 +478,36 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => ListView.builder(
-        itemCount: months.length,
-        shrinkWrap: true,
-        itemBuilder: (_, index) => ListTile(
-          title: Text(months[index]),
-          onTap: () {
-            Navigator.pop(context);
-            exportSales("month", month: index + 1);
-          },
-        ),
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Header
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: googleInterText(
+              'Select Month',
+              color: ColorTheme.color.warehouseBackgroundColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+            ),
+          ),
+          Divider(height: 0),
+
+          // List of months
+          Expanded(
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: months.length,
+              itemBuilder: (_, index) => ListTile(
+                title: Text(months[index]),
+                onTap: () {
+                  Navigator.pop(context);
+                  exportSales("month", month: index + 1);
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -507,15 +527,32 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       ),
       builder: (_) => Column(
         mainAxisSize: MainAxisSize.min,
-        children: quarters.entries.map((q) {
-          return ListTile(
-            title: Text(q.key),
-            onTap: () {
-              Navigator.pop(context);
-              exportSales("quarter", quarter: q.value);
-            },
-          );
-        }).toList(),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: googleInterText(
+              'Select Quarter',
+              color: ColorTheme.color.warehouseBackgroundColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+            ),
+          ),
+          Divider(height: 0),
+          Expanded(
+            child: ListView(
+              shrinkWrap: true,
+              children: quarters.entries.map((q) {
+                return ListTile(
+                  title: Text(q.key),
+                  onTap: () {
+                    Navigator.pop(context);
+                    exportSales("quarter", quarter: q.value);
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -535,16 +572,33 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => ListView.builder(
-        shrinkWrap: true,
-        itemCount: years.length,
-        itemBuilder: (_, index) => ListTile(
-          title: Text(years[index]),
-          onTap: () {
-            Navigator.pop(context);
-            exportSales("year", finYear: years[index]);
-          },
-        ),
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: googleInterText(
+              'Select Financial Year',
+              color: ColorTheme.color.warehouseBackgroundColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+            ),
+          ),
+          Divider(height: 0),
+          Expanded(
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: years.length,
+              itemBuilder: (_, index) => ListTile(
+                title: Text(years[index]),
+                onTap: () {
+                  Navigator.pop(context);
+                  exportSales("year", finYear: years[index]);
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

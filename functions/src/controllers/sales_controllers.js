@@ -1040,9 +1040,12 @@ export const exportSalesPreview = async (req, res) => {
     }
 
     if (range === "year" && finYear) {
-      const [sY, eY] = finYear.split("-").map(Number);
-      startDate = new Date(`20${sY}-04-01`);
-      endDate = new Date(`20${eY}-03-31 23:59:59`);
+      const parts = finYear.split("-");
+      const fyStart = parseInt(parts[0]); // 2024
+      const fyEnd = parseInt("20" + parts[1]); // "25" → 2025
+
+      startDate = new Date(fyStart, 3, 1, 0, 0, 0); // Apr 1, Start Year
+      endDate = new Date(fyEnd, 2, 31, 23, 59, 59); // Mar 31, Next Year
     }
 
     if (!startDate) startDate = new Date(2000, 0, 1);
