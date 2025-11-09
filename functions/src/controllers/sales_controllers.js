@@ -162,6 +162,8 @@ export const createSale = async (req, res) => {
     }
 
     const grandTotal = subtotal + totalGST;
+    const paid = Number(paymentDetails?.paidAmount) || 0;
+    const due = Math.max(grandTotal - paid, 0);
     const taxableAmount = processedItems.reduce(
       (sum, item) => sum + item.costAmount,
       0
@@ -234,10 +236,8 @@ export const createSale = async (req, res) => {
         "Subject to 'Amritsar' Jurisdiction only.",
       ],
       paymentStatus: paymentDetails?.status || "Unpaid",
-      paidAmount: parseFloat(paymentDetails?.paidAmount) || 0,
-      dueAmount: parseFloat(
-        (grandTotal - (parseFloat(paymentDetails?.paidAmount) || 0)).toFixed(2)
-      ),
+      paidAmount: paid,
+      dueAmount: due,
       paymentMethod: paymentDetails?.method || "",
       paymentDate: paymentDetails?.date || null,
       authorizedSignatory:
@@ -270,7 +270,7 @@ export const createSale = async (req, res) => {
 
 //   Helper function to map state to GST code
 function getPlaceOfSupplyFromState(state) {
-  if (!state) return "Punjab (03)";
+  if (!state) return " ";
 
   // Normalize to Title Case
   const normalizedState = state
@@ -466,32 +466,32 @@ export const updatePaymentStatus = async (req, res) => {
       });
     }
 
-    sale.paidAmount = paidAmount;
+    const paid = Number(paidAmount) || 0;
+    const total = Number(sale.grandTotal) || 0;
+
+    sale.paidAmount = paid;
+    sale.dueAmount = Math.max(total - paid, 0);
     sale.paymentMethod = paymentMethod;
     sale.paymentDate = paymentDate;
-    sale.dueAmount = sale.grandTotal - paidAmount;
 
-    if (paidAmount === 0) {
-      sale.paymentStatus = "Unpaid";
-    } else if (paidAmount >= sale.grandTotal) {
-      sale.paymentStatus = "Paid";
-    } else {
-      sale.paymentStatus = "Partial";
-    }
+    // if (paidAmount === 0) {
+    //   sale.paymentStatus = "Unpaid";
+    // } else if (paidAmount >= sale.grandTotal) {
+    //   sale.paymentStatus = "Paid";
+    // } else {
+    //   sale.paymentStatus = "Partial";
+    // }
 
-    sale.updatedBy = req.user?.id || null;
+    sale.paymentStatus =
+      paid === 0 ? "Unpaid" : paid >= total ? "Paid" : "Partial";
+
+    if (paymentMethod) sale.paymentMethod = paymentMethod;
+    if (paymentDate) sale.paymentDate = paymentDate;
+
     await sale.save();
-
-    res.json({
-      success: true,
-      message: "Payment updated successfully",
-      data: sale,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    res.json({ success: true, message: "Payment updated", data: sale });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
@@ -1025,55 +1025,41 @@ export const exportSalesPreview = async (req, res) => {
 
     let startDate, endDate;
 
-    //  MONTH FILTER
     if (range === "month" && month) {
-      const year = new Date().getFullYear();
-      startDate = new Date(year, month - 1, 1);
-      endDate = new Date(year, month, 0, 23, 59, 59);
+      const y = new Date().getFullYear();
+      startDate = new Date(y, month - 1, 1);
+      endDate = new Date(y, month, 0, 23, 59, 59);
     }
 
-    //  QUARTER FILTER (Apr-Mar Indian Financial Year)
     if (range === "quarter" && quarter) {
-      const year = new Date().getFullYear();
-      const qMonths = {
-        1: [3, 5], // Apr-Jun
-        2: [6, 8], // Jul-Sep
-        3: [9, 11], // Oct-Dec
-        4: [0, 2], // Jan-Mar
-      };
-      const [startM, endM] = qMonths[quarter];
-      startDate = new Date(year, startM, 1);
-      endDate = new Date(year, endM + 1, 0, 23, 59, 59);
+      const y = new Date().getFullYear();
+      const map = { 1: [3, 5], 2: [6, 8], 3: [9, 11], 4: [0, 2] };
+      const [s, e] = map[quarter];
+      startDate = new Date(y, s, 1);
+      endDate = new Date(y, e + 1, 0, 23, 59, 59);
     }
 
-    //  FINANCIAL YEAR FILTER
     if (range === "year" && finYear) {
-      const [startY, endY] = finYear.split("-").map(Number);
-      startDate = new Date(`20${startY}-04-01`);
-      endDate = new Date(`20${endY}-03-31 23:59:59`);
+      const [sY, eY] = finYear.split("-").map(Number);
+      startDate = new Date(`20${sY}-04-01`);
+      endDate = new Date(`20${eY}-03-31 23:59:59`);
     }
 
-    //  Default (Full History)
-    if (!startDate || !endDate) {
-      startDate = new Date(2000, 0, 1);
-      endDate = new Date();
-    }
+    if (!startDate) startDate = new Date(2000, 0, 1);
+    if (!endDate) endDate = new Date();
 
-    //  Fetch Sales for this User Only
-    const sales = await Sale.find({
-      createdBy: userId,
-      invoiceDate: { $gte: startDate, $lte: endDate },
-    })
-      .sort({ invoiceDate: -1 })
-      .select("invoiceNo invoiceDate billedTo grandTotal paymentStatus");
+    const results = await Sale.find(
+      { createdBy: userId, invoiceDate: { $gte: startDate, $lte: endDate } },
+      "invoiceNo invoiceDate customerName billedTo grandTotal paymentStatus paidAmount"
+    ).sort({ invoiceDate: -1 });
 
-    return res.json({
-      success: true,
-      count: sales.length,
-      data: sales,
-    });
+    const data = results.map((s) => ({
+      ...s.toObject(),
+      pendingAmount: -Math.max(Number(s.grandTotal) - Number(s.paidAmount), 0),
+    }));
+
+    res.json({ success: true, count: data.length, data });
   } catch (err) {
-    console.error("❌ Export Preview Error:", err);
     res.status(500).json({ success: false, message: "Internal Server Error" });
   }
 };
