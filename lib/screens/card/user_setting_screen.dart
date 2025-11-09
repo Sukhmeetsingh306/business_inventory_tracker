@@ -6,6 +6,8 @@ import '../../api/controllers/login_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/code/build_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/form/appTextButton_form.dart';
+import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
 class UserSettingsScreen extends StatefulWidget {
@@ -56,27 +58,6 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
         _user = LoginModelApi.fromLogin(decodedUser);
       });
     }
-  }
-
-  Widget _buildField(
-    String label,
-    TextEditingController controller, {
-    String? Function(String?)? validator,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: TextFormField(
-        controller: controller,
-        enabled: isEditing && !_isSaving,
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-          filled: true,
-          fillColor: isEditing ? Colors.white : Colors.grey.shade100,
-        ),
-        validator: validator,
-      ),
-    );
   }
 
   Future<void> _saveProfile() async {
@@ -207,7 +188,25 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [_buildHeroSection(), _buildDetailsCard()],
+          children: [
+            _buildHeroSection(),
+            _buildDetailsCard(),
+            _buildTaxCard(),
+            _buildBankCard(),
+            Padding(
+              padding: const EdgeInsets.only(
+                right: 16.0,
+                left: 16.0,
+                top: 4,
+                bottom: 35,
+              ),
+              child: buttonWithIcon(
+                'Edit Invoice',
+                Icon(Icons.edit),
+                onPressed: () async {},
+              ),
+            ),
+          ],
         ),
       ),
       // body: Padding(
@@ -363,6 +362,122 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
               "${_user!.address}",
               Icons.location_on_outlined,
             ),
+            const Divider(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTaxCard() {
+    return Card(
+      margin: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            googleInterText(
+              'Tax Details',
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+            const SizedBox(height: 16),
+            buildDetailRow(
+              'Pan Number',
+              _user!.panNumber,
+              Icons.card_membership,
+            ),
+            const Divider(height: 24),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset('assets/icon/gst.png', scale: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'GST',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      googleInterText(
+                        "${_user!.gstNumber}",
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBankCard() {
+    return Card(
+      margin: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            googleInterText(
+              'Bank Details',
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset('assets/icon/bank.png', scale: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Name',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      googleInterText(
+                        _user!.bankName,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            buildDetailRow(
+              'Account Number',
+              _user!.bankAccountNumber,
+              Icons.account_balance,
+            ),
+            const Divider(height: 24),
+            buildDetailRow('Branch', _user!.bankBranch, Icons.location_city),
+            const Divider(height: 24),
+            buildDetailRow('IFS Code', _user!.ifsCode, Icons.code),
             const Divider(height: 24),
           ],
         ),
