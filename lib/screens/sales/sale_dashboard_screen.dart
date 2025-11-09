@@ -592,39 +592,75 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
     }
   }
 
+  Widget _buildFilterOption(String title, Widget value, VoidCallback onTap) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: googleInterTextLato(
+        title,
+        fontWeight: FontWeight.w500,
+        fontSize: 16,
+      ),
+      trailing: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: value,
+      ),
+      onTap: () {
+        Navigator.pop(context);
+        onTap();
+      },
+    );
+  }
+
   void _showExportOptions() {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text("Select Export Type"),
+        title: googleInterText("Select Export Type"),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: Icon(Icons.calendar_month),
-              title: Text("By Month"),
-              onTap: () {
-                Navigator.pop(context);
-                _showMonthPicker();
-              },
+            _buildFilterOption(
+              'By Month',
+              Icon(Icons.calendar_month),
+              () => _showMonthPicker(),
             ),
-            ListTile(
-              leading: Icon(Icons.event),
-              title: Text("By Quarter"),
-              onTap: () {
-                Navigator.pop(context);
-                _showQuarterPicker();
-              },
+            _buildFilterOption(
+              "By Quarter",
+              Icon(Icons.event),
+              () => _showQuarterPicker(),
             ),
-            ListTile(
-              leading: Icon(Icons.date_range),
-              title: Text("By Financial Year"),
-              onTap: () {
-                Navigator.pop(context);
-                _showYearPicker();
-              },
+            _buildFilterOption(
+              'By Financial Year',
+              Icon(Icons.date_range),
+              () => _showYearPicker(),
             ),
+            // ListTile(
+            //   leading: Icon(Icons.calendar_month),
+            //   title: Text("By Month"),
+            //   onTap: () {
+            //     Navigator.pop(context);
+            //     _showMonthPicker();
+            //   },
+            // ),
+            // ListTile(
+            //   leading: Icon(Icons.event),
+            //   title: Text("By Quarter"),
+            //   onTap: () {
+            //     Navigator.pop(context);
+            //     _showQuarterPicker();
+            //   },
+            // ),
+            // ListTile(
+            //   leading: Icon(Icons.date_range),
+            //   title: Text("By Financial Year"),
+            //   onTap: () {
+            //     Navigator.pop(context);
+            //     _showYearPicker();
+            //   },
+            // ),
           ],
         ),
       ),
