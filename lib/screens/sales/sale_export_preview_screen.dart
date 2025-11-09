@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
+import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/routes/navigation_routes.dart';
+import '../../utils/theme/color/color_theme.dart';
 import 'sales_report_printer.dart';
 
 class SalesExportPreviewScreen extends StatelessWidget {
   final List<dynamic> salesData;
   final dynamic user;
 
+  static String routeName(String companyName) =>
+      '/$companyName/sales/sales-report-preview';
+  static String routePath(String companyName) =>
+      '/$companyName/sales/sales-report-preview';
+
   const SalesExportPreviewScreen({
-    Key? key,
+    super.key,
     required this.salesData,
     required this.user,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -24,16 +32,22 @@ class SalesExportPreviewScreen extends StatelessWidget {
       totalPending += pending
           .abs(); // pending always stored as negative for partial/unpaid
     }
-
+    //  IconButton(
+    //             icon: const Icon(Icons.print),
+    //             onPressed: () => _printReport(context),
+    //           ),
     return Scaffold(
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        title: const Text("Sales Export Preview"),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.print),
-            onPressed: () => _printReport(context),
-          ),
-        ],
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        title: googleInterText(
+          "Sales History Preview",
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontSize: 20,
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 0,
       ),
       body: salesData.isEmpty
           ? const Center(child: Text("No data available"))
@@ -112,6 +126,73 @@ class SalesExportPreviewScreen extends StatelessWidget {
                         "Total Sales Amount:",
                         "₹ ${(totalReceived + totalPending).toStringAsFixed(2)}",
                         color: Colors.blue.shade700,
+                      ),
+                    ],
+                  ),
+                ),
+
+                Container(
+                  padding: EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 4,
+                        offset: Offset(0, -2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            try {
+                              _printReport(context);
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Error printing invoice: $e'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          icon: Icon(Icons.print),
+                          label: Text('Print Invoice'),
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(vertical: 14),
+                            side: BorderSide(
+                              color: ColorTheme.color.warehouseBackgroundColor,
+                            ),
+                            foregroundColor:
+                                ColorTheme.color.warehouseBackgroundColor,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            // // Navigate back to sales dashboard or list
+                            // context.go(
+                            //   '/${user.companyName}/sales/list',
+                            //   extra: user,
+                            // );
+                            pop(context);
+                          },
+                          icon: Icon(Icons.check),
+                          label: Text('Done'),
+                          style: ElevatedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(vertical: 14),
+                            backgroundColor:
+                                ColorTheme.color.warehouseBackgroundColor,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
                       ),
                     ],
                   ),

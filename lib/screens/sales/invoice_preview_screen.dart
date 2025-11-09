@@ -389,13 +389,13 @@ class InvoicePreviewScreen extends StatelessWidget {
               (text) => Padding(
                 padding: EdgeInsets.only(
                   bottom: 2,
-                ), // ✅ Add spacing between lines
+                ), //    Add spacing between lines
                 child: googleInterText(
                   text,
                   fontSize: 13,
                   color: Colors.grey.shade700,
-                  maxLines: 3, // ✅ Allow text to wrap
-                  overflow: TextOverflow.ellipsis, // ✅ Handle very long text
+                  maxLines: 3, //    Allow text to wrap
+                  overflow: TextOverflow.ellipsis, //    Handle very long text
                 ),
               ),
             ),
