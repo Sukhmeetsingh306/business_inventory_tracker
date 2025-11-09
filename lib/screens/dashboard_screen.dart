@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -6,11 +7,13 @@ import '../api/controllers/login_controllers_api.dart';
 import '../api/controllers/product_controllers_api.dart';
 import '../api/model/login_model_api.dart';
 import '../api/model/product_model_api.dart';
+import '../api/model/sales_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
 import 'inventory/invnetory_value_screen.dart';
 import 'product/product_screen.dart';
+import 'sales/add_new_sale.dart';
 
 class DashboardScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -27,6 +30,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late LoginModelApi _user;
   List<ProductModelApi> _products = [];
+  late SaleModelApi sale;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   final BusinessLoginController _loginUserControllers =
@@ -283,6 +287,52 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               } else {
                                 context.push(
                                   ProductScreen.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              }
+                            },
+                          ),
+                          const Divider(thickness: 1.2),
+                          _manage(
+                            'Generate Bill',
+                            icon: Icon(
+                              Icons.receipt_long_rounded,
+                              color: const Color.fromARGB(221, 56, 103, 185),
+                            ),
+                            onTap: () {
+                              if (kIsWeb) {
+                                context.go(
+                                  AddNewSale.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              } else {
+                                context.push(
+                                  AddNewSale.routeName(_user.companyName),
+                                  extra: _user,
+                                );
+                              }
+                            },
+                          ),
+                          const Divider(thickness: 1.2),
+                          _manage(
+                            'Sales Dashboard',
+                            icon: Icon(
+                              Icons.point_of_sale_outlined,
+                              color: Colors.purple.shade400,
+                            ),
+                            onTap: () {
+                              if (kIsWeb) {
+                                context.go(
+                                  SalesDashboardScreen.routeName(
+                                    _user.companyName,
+                                  ),
+                                  extra: _user,
+                                );
+                              } else {
+                                context.push(
+                                  SalesDashboardScreen.routeName(
+                                    _user.companyName,
+                                  ),
                                   extra: _user,
                                 );
                               }

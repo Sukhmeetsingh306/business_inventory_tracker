@@ -8,8 +8,6 @@ const productSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      minlength: 10,
-      maxlength: 100,
     },
     type: { type: String, required: true },
     code: { type: String, required: true },

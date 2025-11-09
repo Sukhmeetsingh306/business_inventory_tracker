@@ -7,6 +7,7 @@ import { UserRegistration } from "../models/user_registration_model.js";
 dotenv.config();
 
 const routerRegister = express();
+
 routerRegister.post("/owner/register", async (req, res) => {
   try {
     const {
@@ -17,12 +18,15 @@ routerRegister.post("/owner/register", async (req, res) => {
       companyNumber,
       bankName,
       bankAccountNumber,
+      bankBranch,
       ifsCode,
       companyType,
+      panNumber,
       gstNumber,
+      address,
+      addressComponents,
     } = req.body;
 
-    // Validate required fields
     if (
       !email ||
       !password ||
@@ -30,12 +34,15 @@ routerRegister.post("/owner/register", async (req, res) => {
       !companyNumber ||
       !bankName ||
       !bankAccountNumber ||
+      !bankBranch ||
       !ifsCode ||
-      !companyType
+      !companyType ||
+      !panNumber ||
+      !address
     ) {
       return res.status(400).json({
         message:
-          "Missing required fields: email, password, companyName, companyNumber, bankAccountNumber, ifsCode, companyType",
+          "Missing required fields: email, password, companyName, companyNumber, bankName, bankAccountNumber, ifsCode, companyType, panNumber, address",
       });
     }
 
@@ -64,9 +71,13 @@ routerRegister.post("/owner/register", async (req, res) => {
       companyNumber,
       bankName,
       bankAccountNumber,
+      bankBranch,
       ifsCode,
       companyType: normalizedCompanyType,
+      panNumber,
       gstNumber: gstNumber || null,
+      address,
+      addressComponents: addressComponents || {},
       roles: ["employer"],
     });
 
@@ -83,21 +94,33 @@ routerRegister.post("/owner/register", async (req, res) => {
         companyNumber: newUser.companyNumber,
         bankName: newUser.bankName,
         bankAccountNumber: newUser.bankAccountNumber,
+        bankBranch: newUser.bankBranch,
         ifsCode: newUser.ifsCode,
         companyType: newUser.companyType,
+        panNumber: newUser.panNumber,
         gstNumber: newUser.gstNumber,
         roles: newUser.roles,
+        address: newUser.address,
+        addressComponents: newUser.addressComponents,
       },
     });
   } catch (error) {
-    if (console.error("Error in /register:", error))
-      res.status(500).json({ message: "Internal server error" });
-
+    console.error("Error in /register:", error);
     if (error.code === 11000) {
       return res
         .status(400)
         .json({ message: "User with this email already exists." });
     }
+
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({
+        message: "Validation failed",
+        errors: messages,
+      });
+    }
+
+    return res.status(500).json({ message: "Internal server error" });
   }
 });
 
@@ -150,6 +173,8 @@ routerRegister.post("/owner/login", async (req, res) => {
       token,
       user: {
         ...userWithoutPassword,
+        bankBranch: findUser.bankBranch,
+        addressComponents: findUser.addressComponents,
         roles,
       },
     });

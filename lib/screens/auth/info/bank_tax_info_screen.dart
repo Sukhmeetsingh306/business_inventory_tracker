@@ -1,4 +1,3 @@
-import 'package:business_inventory_app/api/controllers/login_controllers_api.dart';
 import 'package:business_inventory_app/utils/code/icons_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +12,7 @@ import '../../../utils/routes/navigation_routes.dart';
 import '../../../utils/space_widget_utils.dart';
 import '../../../utils/theme/color/color_theme.dart';
 import '../../../utils/validation/termsAndConditions_core.dart';
+import 'company_address_info_screen.dart';
 
 enum SingingCharacter { proprietorship, partnership }
 
@@ -21,7 +21,7 @@ class BankTaxInfoScreen extends StatefulWidget {
     super.key,
     required this.companyName,
     required this.companyDescription,
-    required this.companyPhone,
+    required this.companyNumber,
     required this.email,
     required this.password,
   });
@@ -30,7 +30,7 @@ class BankTaxInfoScreen extends StatefulWidget {
   final String password;
   final String companyName;
   final String companyDescription;
-  final String companyPhone;
+  final List<String> companyNumber;
 
   static const String routeName = '/registration/company-info/bank-tax-info';
   static const String routePath = '/registration/company-info/bank-tax-info';
@@ -44,10 +44,10 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
 
   final TextEditingController _bankNameController = TextEditingController();
   final TextEditingController _bankAccountController = TextEditingController();
+  final TextEditingController _bankBranchController = TextEditingController();
   final TextEditingController _ifsCodeController = TextEditingController();
   final TextEditingController _gstNumberController = TextEditingController();
-
-  final BusinessLoginController _loginController = BusinessLoginController();
+  final TextEditingController _panController = TextEditingController();
 
   SingingCharacter? _character = SingingCharacter.proprietorship;
 
@@ -103,6 +103,19 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your bank account number';
+                    }
+                    return null;
+                  },
+                ),
+                sizedBoxH15(),
+                textFieldHighLight('Bank Branch'),
+                textFormField(
+                  _bankBranchController,
+                  hintText: 'Enter your bank branch',
+                  prefixIcon: Icon(Icons.location_city),
+                  (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your bank branch';
                     }
                     return null;
                   },
@@ -167,6 +180,16 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                   ),
                 ),
                 sizedBoxH15(),
+                textFieldHighLight('PAN Number'),
+                textFormField(
+                  _panController,
+                  (value) {
+                    return null;
+                  },
+                  hintText: 'Enter your PAN number',
+                  prefixIcon: Icon(Icons.card_membership),
+                ),
+                sizedBoxH15(),
                 Row(
                   children: [
                     textFieldHighLight('GST Number '),
@@ -191,6 +214,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                     return null;
                   },
                 ),
+
                 sizedBoxH20(),
                 Column(
                   children: [
@@ -200,11 +224,12 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                       buttonText: _isLoading ? 'Creating...' : 'Create Account',
                       onPressed: _isLoading
                           ? null
-                          : () async {
+                          : () {
                               if (_formKey.currentState!.validate()) {
+                                // Validate previous step data
                                 if (widget.companyName.isEmpty ||
                                     widget.companyDescription.isEmpty ||
-                                    widget.companyPhone.isEmpty) {
+                                    widget.companyNumber.isEmpty) {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -217,47 +242,73 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                                   return;
                                 }
 
-                                print(widget.email);
-                                print(widget.password);
-                                print(widget.companyName);
-                                print(widget.companyDescription);
-                                print(widget.companyPhone);
-                                print(_bankNameController.text.trim());
-                                print(_bankAccountController.text.trim());
-                                print(_ifsCodeController.text.trim());
-                                print(
-                                  _gstNumberController.text.trim().isEmpty
-                                      ? null
-                                      : _gstNumberController.text.trim(),
-                                );
-
-                                // Call your registerUser method with collected data
-                                await _loginController.registerUser(
-                                  context: context,
-                                  email: widget.email,
-                                  password: widget.password,
-                                  companyName: widget.companyName,
-                                  companyDescription: widget.companyDescription,
-                                  companyNumber: widget.companyPhone,
-                                  bankName: _bankNameController.text.trim(),
-                                  bankAccountNumber: _bankAccountController.text
-                                      .trim(),
-                                  ifsCode: _ifsCodeController.text.trim(),
-                                  companyType: _character
-                                      .toString()
-                                      .split('.')
-                                      .last
-                                      .toLowerCase(),
-                                  gstNumber: _gstNumberController.text.trim(),
-                                );
-
-                                if (mounted) {
-                                  setState(() {
-                                    _formKey.currentState!.reset();
-                                  });
-
-                                  context.go('/login-user');
+                                // Validate company type is selected
+                                if (_character == null) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          "Please select a company type.",
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return;
                                 }
+
+                                // // Debug print all data being passed
+                                // print('=== Navigating to Address Screen ===');
+                                // print('Email: ${widget.email}');
+                                // print('Password: ${widget.password}');
+                                // print('Company Name: ${widget.companyName}');
+                                // print(
+                                //   'Company Description: ${widget.companyDescription}',
+                                // );
+                                // print('Company Phone: ${widget.companyPhone}');
+                                // print(
+                                //   'Bank Name: ${_bankNameController.text.trim()}',
+                                // );
+                                // print(
+                                //   'Bank Account: ${_bankAccountController.text.trim()}',
+                                // );
+                                // print(
+                                //   'IFS Code: ${_ifsCodeController.text.trim()}',
+                                // );
+                                // print(
+                                //   'Company Type: ${_character.toString().split('.').last}',
+                                // );
+                                // print(
+                                //   'GST Number: ${_gstNumberController.text.trim().isEmpty ? 'null' : _gstNumberController.text.trim()}',
+                                // );
+                                // print('===================================');
+
+                                // Navigate to CompanyAddressScreen with all data
+                                context.push(
+                                  CompanyAddressScreen.routePath,
+                                  extra: {
+                                    'email': widget.email,
+                                    'password': widget.password,
+                                    'companyName': widget.companyName,
+                                    'companyDescription':
+                                        widget.companyDescription,
+                                    'companyNumber': widget.companyNumber,
+                                    'bankName': _bankNameController.text.trim(),
+                                    'bankAccountNumber': _bankAccountController
+                                        .text
+                                        .trim(),
+                                    'bankBranch': _bankBranchController.text,
+                                    'ifsCode': _ifsCodeController.text.trim(),
+                                    'companyType': _character
+                                        .toString()
+                                        .split('.')
+                                        .last,
+                                    'gstNumber':
+                                        _gstNumberController.text.trim().isEmpty
+                                        ? null
+                                        : _gstNumberController.text.trim(),
+                                    'panNumber': _panController.text.trim(),
+                                  },
+                                );
                               }
                             },
                     ),
@@ -320,10 +371,15 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
                   ? Center(
-                      child: pageCode(
-                        isLargeScreen,
-                        isLargeScreenWeb,
-                        bankTaxDetail(isLargeScreen, isLargeScreenWeb),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
+                        child: pageCode(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                          bankTaxDetail(isLargeScreen, isLargeScreenWeb),
+                        ),
                       ),
                     )
                   : SafeArea(
@@ -333,6 +389,9 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                           vertical: 15,
                         ),
                         child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom,
+                          ),
                           child: pageCode(
                             isLargeScreen,
                             isLargeScreenWeb,

@@ -218,7 +218,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 ? null
                 : () async {
                     if (!_formKey.currentState!.validate()) {
-                      print("⚠️ Form validation failed");
+                      //   print("⚠️ Form validation failed");
                       return;
                     }
 
@@ -245,7 +245,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                         }
                       }
                     } catch (e) {
-                      print("❌ Error during login: $e");
+                      //    print("❌ Error during login: $e");
                     } finally {
                       if (mounted) setState(() => _isLoading = false);
                     }
@@ -303,10 +303,15 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
                   ? Center(
-                      child: pageCode(
-                        isLargeScreen,
-                        isLargeScreenWeb,
-                        loginDetails(isLargeScreenWeb),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
+                        child: pageCode(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                          loginDetails(isLargeScreenWeb),
+                        ),
                       ),
                     )
                   : SafeArea(
@@ -316,6 +321,9 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                           vertical: 15,
                         ),
                         child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom,
+                          ),
                           child: pageCode(
                             isLargeScreen,
                             isLargeScreenWeb,

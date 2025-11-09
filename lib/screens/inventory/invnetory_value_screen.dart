@@ -284,10 +284,10 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
                       ),
                     ),
                   ),
-                  _buildStatCard(
-                    'Total Value of Pieces Stock (with GST)',
-                    totalValuePieces,
-                  ),
+                  // _buildStatCard(
+                  //   'Total Value of Pieces Stock (with GST)',
+                  //   totalValuePieces,
+                  // ),
                   _buildStatCard(
                     'Total Value of Weight Stock (with GST)',
                     totalValueWeight,
