@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:business_inventory_app/api/model/product_model_api.dart';
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
+import 'package:business_inventory_app/screens/sales/sale_export_preview_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
@@ -22,6 +23,9 @@ import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
 import '../../screens/sales/add_new_sale.dart';
+import '../../screens/sales/edit_sale_screen.dart';
+import '../../screens/sales/invoice_preview_screen.dart';
+import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
 
@@ -59,15 +63,27 @@ class AppRoutes {
         path: '/registration/company-info/bank-tax-info',
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
+
+          List<String> companyNumbers = [];
+          if (extra?['companyNumber'] != null) {
+            if (extra!['companyNumber'] is List) {
+              companyNumbers = List<String>.from(extra['companyNumber']);
+            } else if (extra['companyNumber'] is String) {
+              // Handle if it's a single string
+              companyNumbers = [extra['companyNumber']];
+            }
+          }
+
           return BankTaxInfoScreen(
             companyName: extra?['companyName'] ?? '',
             companyDescription: extra?['companyDescription'] ?? '',
-            companyPhone: extra?['companyPhone'] ?? '',
+            companyNumber: companyNumbers,
             email: extra?['email'] ?? '',
             password: extra?['password'] ?? '',
           );
         },
       ),
+
       GoRoute(
         path: CompanyAddressScreen.routePath,
         name: CompanyAddressScreen.routeName,
@@ -78,12 +94,14 @@ class AppRoutes {
             password: extra['password'],
             companyName: extra['companyName'],
             companyDescription: extra['companyDescription'],
-            companyPhone: extra['companyPhone'],
+            companyNumber: extra['companyNumber'],
             bankName: extra['bankName'],
             bankAccountNumber: extra['bankAccountNumber'],
             ifsCode: extra['ifsCode'],
             companyType: extra['companyType'],
             gstNumber: extra['gstNumber'],
+            bankBranch: extra['bankBranch'],
+            panNumber: extra['panNumber'],
           );
         },
       ),
@@ -541,12 +559,25 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
+          // Debug: Check what extra contains
+          // debugPrint('Extra type: ${extra.runtimeType}');
+          // debugPrint('Extra value: $extra');
+
+          // If extra is LoginModelApi directly
+          if (extra is LoginModelApi) {
+            return SalesListScreen(user: extra, sales: []);
+          }
+
           // If extra is Map with user and optional sales
-          if (extra is Map) {
-            final user = extra['user'] as LoginModelApi?;
-            final sales = extra['sales'] as List<SaleModelApi>? ?? [];
-            if (user != null) {
-              return SalesListScreen(user: user, sales: sales);
+          if (extra is Map<String, dynamic>) {
+            try {
+              final user = extra['user'] as LoginModelApi?;
+              final sales = extra['sales'] as List<SaleModelApi>? ?? [];
+              if (user != null) {
+                return SalesListScreen(user: user, sales: sales);
+              }
+            } catch (e) {
+              debugPrint('Error parsing extra Map: $e');
             }
           }
 
@@ -654,6 +685,90 @@ class AppRoutes {
               return SaleDetailScreen(user: user, sale: sale);
             },
           );
+        },
+      ),
+      // Add this route to your GoRouter configuration
+      GoRoute(
+        path: '/salesDetail/:company',
+        builder: (context, state) {
+          final extra = state.extra;
+
+          // If extra is user directly
+          if (extra is LoginModelApi) {
+            return SalesDashboardScreen(user: extra);
+          }
+
+          // If extra is Map with user
+          if (extra is Map) {
+            final user = extra['user'] as LoginModelApi?;
+            if (user != null) {
+              return SalesDashboardScreen(user: user);
+            }
+          }
+
+          // Load user from SharedPreferences
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+              return SalesDashboardScreen(user: snapshot.data!);
+            },
+          );
+        },
+      ),
+      GoRoute(
+        path: '/:company/sales/invoice-preview',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          final user = extra['user'] as LoginModelApi;
+          final sale = extra['sale'] as SaleModelApi;
+
+          return InvoicePreviewScreen(user: user, sale: sale);
+        },
+      ),
+      GoRoute(
+        path: '/:company/sales/edit/:saleId',
+        builder: (context, state) {
+          final saleId = state.pathParameters['saleId'];
+          final extra = state.extra as Map<String, dynamic>;
+          final user = extra['user'] as LoginModelApi;
+          final sale = extra['sale'] as SaleModelApi;
+
+          return EditSaleScreen(user: user, sale: sale);
+        },
+      ),
+      GoRoute(
+        path: '/:company/sales/sales-report-preview',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          final user = extra['user'] as LoginModelApi;
+          final sale = extra['sale'] as SaleModelApi;
+
+          return SalesExportPreviewScreen(user: user, salesData: [sale]);
         },
       ),
     ],

@@ -9,7 +9,7 @@ class ProductModelApi {
   final String description;
   final String type;
   final String code;
-  final double price; // Base price
+  final double price;
   final double cgst;
   final double sgst;
   final double totalGst;
@@ -18,7 +18,11 @@ class ProductModelApi {
   final double purchaseCost;
   final String? shelfCode;
   final double stock;
-  final String unit; // 'pieces', 'kg', 'g', 'mg'
+  final String unit;
+
+  // ✅ Add these two
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   ProductModelApi({
     required this.companyName,
@@ -36,7 +40,10 @@ class ProductModelApi {
     this.shelfCode,
     required this.stock,
     this.unit = 'pieces',
+    this.createdAt,
+    this.updatedAt,
   });
+
   factory ProductModelApi.fromProduct(Map<String, dynamic> json) {
     try {
       debugPrint('Parsing product JSON: $json');
@@ -57,6 +64,12 @@ class ProductModelApi {
         unit: json['unit'] ?? 'pieces',
         companyName: json['companyName'] ?? '',
         purchaseCost: (json['purchaseCost'] ?? 0).toDouble(),
+        createdAt: json['createdAt'] != null
+            ? DateTime.parse(json['createdAt'])
+            : null,
+        updatedAt: json['updatedAt'] != null
+            ? DateTime.parse(json['updatedAt'])
+            : null,
       );
     } catch (e) {
       debugPrint('❌ Error parsing product: $e');
@@ -89,4 +102,36 @@ class ProductModelApi {
 
   factory ProductModelApi.fromJson(String source) =>
       ProductModelApi.fromProduct(json.decode(source));
+
+  // In product_model_api.dart - Add this factory constructor
+
+  factory ProductModelApi.fromSaleItem({
+    required String productId,
+    required String description,
+    required String unit,
+    required double costRate,
+    required double quantity,
+    required double cgstRate,
+    required double sgstRate,
+    String? hsnSacCode,
+    String companyName = '',
+  }) {
+    return ProductModelApi(
+      id: productId,
+      name: description,
+      description: description,
+      code: hsnSacCode ?? '',
+      type: 'Other',
+      unit: unit,
+      price: costRate,
+      stock: quantity,
+      cgst: cgstRate,
+      sgst: sgstRate,
+      totalGst: cgstRate + sgstRate,
+      priceWithGst: costRate * (1 + (cgstRate + sgstRate) / 100),
+      companyName: companyName,
+      purchaseCost: costRate,
+      shelfCode: null,
+    );
+  }
 }

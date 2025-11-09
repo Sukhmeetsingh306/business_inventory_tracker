@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../fonts/google_fonts_utils.dart';
 import '../theme/color/color_theme.dart';
@@ -71,4 +72,43 @@ class AppTextButton extends StatelessWidget {
       ),
     );
   }
+}
+
+Widget buttonWithIcon(
+  String text,
+  Widget prefixIcon, {
+  final VoidCallback? onPressed,
+  final double? buttonWidth,
+  final double? buttonHeight,
+}) {
+  return SizedBox(
+    width: buttonWidth ?? double.infinity,
+    height: buttonHeight ?? 52,
+    child: ElevatedButton.icon(
+      onPressed: onPressed,
+      icon: prefixIcon,
+      label: Text(text),
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.all(
+          ColorTheme.color.warehouseBackgroundColor,
+        ),
+        foregroundColor: WidgetStateProperty.all(Colors.white),
+        shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        padding: WidgetStateProperty.all<EdgeInsets>(
+          EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        ),
+        textStyle: WidgetStateProperty.all<TextStyle>(
+          GoogleFonts.getFont(
+            'Inter',
+            color: ColorTheme.color.blackColor,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.1,
+            fontSize: 16,
+          ),
+        ),
+      ),
+    ),
+  );
 }

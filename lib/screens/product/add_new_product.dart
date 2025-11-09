@@ -24,6 +24,7 @@ class AddNewProduct extends StatefulWidget {
 
   static String routeName(String companyName) =>
       '/$companyName/product/add-product';
+  // static String routeName(String companyName) => '/add-product';
   static String routePath(String companyName) =>
       '/$companyName/product/add-product';
 
@@ -160,7 +161,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                   AppTextButton(
                     buttonText: 'Add',
                     onPressed: () async {
-                      final typedValue = controller.text.trim();
+                      final typedValue = controller.text.toUpperCase();
                       if (typedValue.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Please enter a value')),
@@ -180,9 +181,9 @@ class _AddNewProductState extends State<AddNewProduct> {
                             : '',
                         value: typedValue,
                       );
-                      debugPrint(
-                        'Add code result for $category (${success ? "Success" : "Fail"})',
-                      );
+                      //debugPrint(
+                      //   'Add code result for $category (${success ? "Success" : "Fail"})',
+                      // );
                       if (context.mounted) {
                         Navigator.pop(context, success ? typedValue : null);
                       }
@@ -228,8 +229,8 @@ class _AddNewProductState extends State<AddNewProduct> {
   void _saveProduct() async {
     if (_formKey.currentState!.validate()) {
       try {
-        debugPrint('Saving product:');
-        debugPrint('Stock: $currentStock $currentUnit');
+        //debugPrint('Saving product:');
+        //debugPrint('Stock: $currentStock $currentUnit');
 
         // Step 1: Call API to save in backend
         await _productControllerApi.addProduct(
@@ -283,7 +284,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           ),
         );
       } catch (error) {
-        debugPrint("Save Product Error: $error");
+        //debugPrint("Save Product Error: $error");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Failed to save product. Please try again.'),
@@ -327,7 +328,7 @@ class _AddNewProductState extends State<AddNewProduct> {
       _stockInputKey = UniqueKey();
     });
 
-    debugPrint('Form cleared - reset to pieces, stock = 0');
+    //debugPrint('Form cleared - reset to pieces, stock = 0');
   }
 
   @override
@@ -462,6 +463,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     productCodes: companyNames,
                                     name: 'Company Name',
                                     hintText: 'Select Company Name',
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.isEmpty ||
+                                          value == 'create_new') {
+                                        return 'Please select a Company Name';
+                                      }
+                                      return null;
+                                    },
                                     onPressed: (value) async {
                                       if (value == 'create_new') {
                                         final previousValue = _selectedCompany;
@@ -469,13 +478,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                                           'Company Name',
                                           companyNames,
                                         );
-                                        setState(() {
-                                          _selectedCompany = previousValue;
-                                        });
+                                        setState(
+                                          () =>
+                                              _selectedCompany = previousValue,
+                                        );
                                       } else {
-                                        setState(() {
-                                          _selectedCompany = value;
-                                        });
+                                        setState(
+                                          () => _selectedCompany = value,
+                                        );
                                       }
                                     },
                                   ),
@@ -487,6 +497,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     productCodes: productTypes,
                                     name: 'Product Category',
                                     hintText: 'Select Category Type',
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.isEmpty ||
+                                          value == 'create_new') {
+                                        return 'Please select a Product Category';
+                                      }
+                                      return null;
+                                    },
                                     onPressed: (value) async {
                                       if (value == 'create_new') {
                                         final previousValue = _selectedType;
@@ -494,19 +512,18 @@ class _AddNewProductState extends State<AddNewProduct> {
                                           'Product Type',
                                           productTypes,
                                         );
-                                        setState(() {
-                                          _selectedType = previousValue;
-                                        });
+                                        setState(
+                                          () => _selectedType = previousValue,
+                                        );
                                       } else {
-                                        setState(() {
-                                          _selectedType = value;
-                                        });
+                                        setState(() => _selectedType = value);
                                       }
                                     },
                                   ),
                                 ),
                               ],
                             ),
+
                             sizedBoxH15(),
 
                             Row(
@@ -517,8 +534,17 @@ class _AddNewProductState extends State<AddNewProduct> {
                                       DropDownButtonForm(
                                         selectedCode: _selectedCode,
                                         productCodes: productCodes,
-                                        name: 'HSM Code',
-                                        hintText: 'Select HSM Code',
+                                        name: 'HSN Code',
+                                        hintText: 'Select HSN Code',
+                                        validator: (value) {
+                                          // Return error string if not selected (or left empty)
+                                          if (value == null ||
+                                              value.isEmpty ||
+                                              value == 'create_new') {
+                                            return 'Please select an HSN Code';
+                                          }
+                                          return null;
+                                        },
                                         onPressed: (value) async {
                                           if (value == 'create_new') {
                                             final previousValue = _selectedCode;
@@ -547,9 +573,9 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     name: "Shelf Code",
                                     hintText: "Location of Product",
                                     onPressed: (value) async {
-                                      debugPrint(
-                                        'Shelf Code dropdown value selected: $value',
-                                      );
+                                      // //debugPrint(
+                                      //   'Shelf Code dropdown value selected: $value',
+                                      // );
                                       if (value == 'create_new') {
                                         final previousValue = _shelfCode;
                                         await _showCreateNewDialog(
@@ -559,16 +585,16 @@ class _AddNewProductState extends State<AddNewProduct> {
                                         setState(() {
                                           _shelfCode = previousValue;
                                         });
-                                        debugPrint(
-                                          'After create new dialog, _shelfCode: $_shelfCode',
-                                        );
+                                        // debugPrint(
+                                        //   'After create new dialog, _shelfCode: $_shelfCode',
+                                        // );
                                       } else {
                                         setState(() {
                                           _shelfCode = value;
                                         });
-                                        debugPrint(
-                                          'Updated _shelfCode to: $_shelfCode',
-                                        );
+                                        // debugPrint(
+                                        //   'Updated _shelfCode to: $_shelfCode',
+                                        // );
                                       }
                                     },
                                   ),

@@ -14,14 +14,17 @@ class BusinessLoginController {
     required String email,
     required String password,
     required String companyName,
+    required String panNumber,
     required String companyDescription,
-    required String companyNumber,
+    required List<String> companyNumber,
     required String bankName,
     required String bankAccountNumber,
+    required String bankBranch,
     required String ifsCode,
     required String companyType,
     required String address,
     String? gstNumber,
+    required Map<String, String> addressComponents,
   }) async {
     try {
       // Prepare the request body - matching backend expectations
@@ -31,12 +34,15 @@ class BusinessLoginController {
         'companyName': companyName,
         'companyDescription': companyDescription,
         'companyNumber': companyNumber,
+        'panNumber': panNumber,
         'bankName': bankName,
         'bankAccountNumber': bankAccountNumber,
+        'bankBranch': bankBranch,
         'ifsCode': ifsCode,
         'companyType': companyType,
         'address': address,
         'gstNumber': gstNumber ?? '',
+        'addressComponents': addressComponents,
       };
 
       // Debug: Print the request body

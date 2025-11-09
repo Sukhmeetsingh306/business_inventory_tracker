@@ -22,24 +22,28 @@ class CompanyAddressScreen extends StatefulWidget {
     required this.password,
     required this.companyName,
     required this.companyDescription,
-    required this.companyPhone,
+    required this.companyNumber,
     required this.bankName,
     required this.bankAccountNumber,
     required this.ifsCode,
     required this.companyType,
+    required this.panNumber,
+    required this.bankBranch,
     this.gstNumber,
   });
 
   final String email;
   final String password;
+  final String panNumber;
   final String companyName;
   final String companyDescription;
-  final String companyPhone;
+  final List<String> companyNumber;
   final String bankName;
   final String bankAccountNumber;
   final String ifsCode;
   final String companyType;
   final String? gstNumber;
+  final String bankBranch;
 
   static const String routeName = '/registration/company-info/address';
   static const String routePath = '/registration/company-info/address';
@@ -204,6 +208,17 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
 
                                 // Build complete address
                                 String fullAddress = _buildFullAddress();
+                                final addressComponents = {
+                                  'street': _streetController.text.trim(),
+                                  'city': _cityController.text.trim(),
+                                  'state': _stateController.text.trim(),
+                                  'postalCode': _postalCodeController.text
+                                      .trim(),
+                                  'country':
+                                      _countryController.text.trim().isEmpty
+                                      ? 'India'
+                                      : _countryController.text.trim(),
+                                };
 
                                 // print('=== Registration Data ===');
                                 // print('Email: ${widget.email}');
@@ -230,13 +245,16 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
                                     companyName: widget.companyName,
                                     companyDescription:
                                         widget.companyDescription,
-                                    companyNumber: widget.companyPhone,
+                                    companyNumber: widget.companyNumber,
                                     bankName: widget.bankName,
                                     bankAccountNumber: widget.bankAccountNumber,
                                     ifsCode: widget.ifsCode,
                                     companyType: widget.companyType,
                                     gstNumber: widget.gstNumber ?? '',
                                     address: fullAddress,
+                                    panNumber: widget.panNumber,
+                                    bankBranch: widget.bankBranch,
+                                    addressComponents: addressComponents,
                                   );
 
                                   if (mounted) {

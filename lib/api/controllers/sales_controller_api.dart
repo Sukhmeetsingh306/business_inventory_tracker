@@ -8,12 +8,14 @@ import '../model/sales_model_api.dart';
 
 class SalesControllersApi {
   // Create Sale
+  // api/controllers/sales_controller_api.dart
+
   Future<SaleModelApi?> createSale({
     required BuildContext context,
     required String billedTo,
     required List<Map<String, dynamic>> items,
     required Map<String, String> customerDetails,
-    required Map<String, String> businessDetails,
+    required Map<String, dynamic> businessDetails,
     Map<String, String>? shippingDetails,
     Map<String, String>? bankDetails,
     Map<String, dynamic>? paymentDetails,
@@ -45,6 +47,8 @@ class SalesControllersApi {
       };
 
       debugPrint('Creating sale with ${items.length} items');
+      debugPrint('Business PAN: ${businessDetails['panNumber']}');
+      debugPrint('Business Phones: ${businessDetails['companyNumber']}');
 
       final response = await http
           .post(
@@ -60,9 +64,9 @@ class SalesControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 201 && responseData['success'] == true) {
-        debugPrint(
-          'Sale created successfully: ${responseData['data']['invoiceNo']}',
-        );
+        // debugPrint(
+        //   'Sale created successfully: ${responseData['data']['invoiceNo']}',
+        // );
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -135,7 +139,7 @@ class SalesControllersApi {
         '$webUri/sales',
       ).replace(queryParameters: queryParams);
 
-      debugPrint('Fetching sales from: $uri');
+      // debugPrint('Fetching sales from: $uri');
 
       final response = await http
           .get(
@@ -381,6 +385,288 @@ class SalesControllersApi {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Failed to cancel sale'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return false;
+    }
+  }
+
+  // api/controllers/sales_controllers_api.dart
+
+  // Update Sale (Complete Update)
+  Future<SaleModelApi?> updateSale({
+    required BuildContext context,
+    required String saleId,
+    required List<Map<String, dynamic>> items,
+    required Map<String, String> customerDetails,
+    Map<String, dynamic>? paymentDetails,
+    String? notes,
+    required String webUri,
+  }) async {
+    try {
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final requestBody = {
+        'items': items,
+        'customerDetails': customerDetails,
+        if (paymentDetails != null) 'paymentDetails': paymentDetails,
+        if (notes != null) 'notes': notes,
+      };
+
+      //  debugPrint('Updating sale $saleId with ${items.length} items');
+
+      final response = await http
+          .put(
+            Uri.parse('$webUri/sales/$saleId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && responseData['success'] == true) {
+        // debugPrint(
+        //   'Sale updated successfully: ${responseData['data']['invoiceNo']}',
+        // );
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Sale updated successfully! Invoice: ${responseData['data']['invoiceNo']}',
+              ),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+
+        return SaleModelApi.fromJson(responseData['data']);
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(responseData['message'] ?? 'Update sale failed'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return null;
+      }
+    } catch (e) {
+      debugPrint('Update sale error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return null;
+    }
+  }
+
+  // Update Sale Status (Mark as Confirmed, Draft, Cancelled, etc.)
+  Future<bool> updateSaleStatus({
+    required BuildContext context,
+    required String saleId,
+    required String status, // 'Confirmed', 'Draft', 'Cancelled', 'Returned'
+    required String webUri,
+  }) async {
+    try {
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final requestBody = {'status': status};
+
+      final response = await http
+          .patch(
+            Uri.parse('$webUri/sales/$saleId/status'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && responseData['success'] == true) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Sale status updated to $status'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        return true;
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(responseData['message'] ?? 'Status update failed'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Update sale status error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to update sale status'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return false;
+    }
+  }
+
+  // Partial Update Sale (Update specific fields only)
+  Future<SaleModelApi?> partialUpdateSale({
+    required BuildContext context,
+    required String saleId,
+    Map<String, String>? customerDetails,
+    Map<String, dynamic>? paymentDetails,
+    String? notes,
+    String? status,
+    required String webUri,
+  }) async {
+    try {
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final requestBody = <String, dynamic>{};
+
+      if (customerDetails != null)
+        requestBody['customerDetails'] = customerDetails;
+      if (paymentDetails != null)
+        requestBody['paymentDetails'] = paymentDetails;
+      if (notes != null) requestBody['notes'] = notes;
+      if (status != null) requestBody['status'] = status;
+
+      //  debugPrint('Partial updating sale $saleId');
+
+      final response = await http
+          .patch(
+            Uri.parse('$webUri/sales/$saleId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && responseData['success'] == true) {
+        //debugPrint('Sale partially updated successfully');
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Sale updated successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+
+        return SaleModelApi.fromJson(responseData['data']);
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(responseData['message'] ?? 'Update failed'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return null;
+      }
+    } catch (e) {
+      debugPrint('Partial update sale error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return null;
+    }
+  }
+
+  // Delete Sale (Permanently remove)
+  Future<bool> deleteSale({
+    required BuildContext context,
+    required String saleId,
+    required String webUri,
+  }) async {
+    try {
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final response = await http
+          .delete(
+            Uri.parse('$webUri/sales/$saleId'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && responseData['success'] == true) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Sale deleted successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        return true;
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(responseData['message'] ?? 'Delete failed'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Delete sale error: ${e.toString()}');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to delete sale'),
             backgroundColor: Colors.red,
           ),
         );

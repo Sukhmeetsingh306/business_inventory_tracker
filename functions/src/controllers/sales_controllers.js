@@ -2,6 +2,8 @@
 import mongoose from "mongoose";
 import { Sale } from "../models/sales_model.js";
 import { Product } from "../models/product_models.js";
+import { UserRegistration } from "../models/user_registration_model.js";
+import { Parser } from "json2csv";
 
 // Helper function to convert number to words (Indian format)
 const numberToWords = (num) => {
@@ -108,14 +110,24 @@ export const createSale = async (req, res) => {
         throw new Error(`Product with ID ${item.productId} not found`);
       }
 
-      if (product.stock < item.quantity) {
+      const quantity = parseFloat(item.quantity);
+
+      if (isNaN(quantity) || quantity <= 0) {
         throw new Error(
-          `Insufficient stock for ${product.name}. Available: ${product.stock}, Required: ${item.quantity}`
+          `Invalid quantity for ${product.name}: ${item.quantity}`
         );
       }
 
-      const sellingPrice = item.sellingPrice || product.price;
-      const costAmount = item.quantity * sellingPrice;
+      const availableStock = parseFloat(product.stock);
+      if (availableStock < quantity) {
+        throw new Error(
+          `Insufficient stock for ${product.name}. Available: ${availableStock} ${product.unit}, Required: ${quantity} ${product.unit}`
+        );
+      }
+
+      const sellingPrice =
+        parseFloat(item.sellingPrice) || parseFloat(product.price);
+      const costAmount = quantity * sellingPrice;
       const cgstAmount = (costAmount * product.cgst) / 100;
       const sgstAmount = (costAmount * product.sgst) / 100;
       const totalGstForItem = cgstAmount + sgstAmount;
@@ -126,9 +138,9 @@ export const createSale = async (req, res) => {
         description: item.description || product.name,
         hsnSacCode: product.code,
         size: item.size || "",
-        quantity: item.quantity,
+        quantity: parseFloat(quantity.toFixed(2)),
         unit: product.unit,
-        costRate: sellingPrice,
+        costRate: parseFloat(sellingPrice.toFixed(2)),
         costAmount: parseFloat(costAmount.toFixed(2)),
         sgstRate: product.sgst,
         sgstAmount: parseFloat(sgstAmount.toFixed(2)),
@@ -139,26 +151,45 @@ export const createSale = async (req, res) => {
         productId: product._id,
       });
 
-      totalQuantity += item.quantity;
+      totalQuantity += quantity;
       subtotal += costAmount;
       totalCGST += cgstAmount;
       totalSGST += sgstAmount;
       totalGST += totalGstForItem;
 
-      product.stock -= item.quantity;
+      product.stock = parseFloat((product.stock - quantity).toFixed(2));
       await product.save({ session });
     }
 
     const grandTotal = subtotal + totalGST;
+    const paid = Number(paymentDetails?.paidAmount) || 0;
+    const due = Math.max(grandTotal - paid, 0);
     const taxableAmount = processedItems.reduce(
       (sum, item) => sum + item.costAmount,
       0
     );
     const userId = req.user?.id || null;
+    let businessState = "";
+    let businessDescription = "";
+    let placeOfSupply = req.body.placeOfSupply || "";
+
+    if (userId) {
+      const user = await UserRegistration.findById(userId);
+      if (user && user.addressComponents && user.addressComponents.state) {
+        businessState = user.addressComponents.state;
+
+        placeOfSupply = getPlaceOfSupplyFromState(businessState);
+      }
+      if (user.companyDescription) {
+        businessDescription = user.companyDescription;
+      }
+    }
 
     const sale = new Sale({
       businessName: businessDetails?.name || "Your Business Name",
       businessAddress: businessDetails?.address || "",
+      businessState: businessState,
+      businessDescription: businessDescription,
       gstin: businessDetails?.gstin || "",
       billedTo,
       customerName: customerDetails?.name || billedTo,
@@ -168,9 +199,11 @@ export const createSale = async (req, res) => {
       customerAddress: customerDetails?.address || "",
       shippedTo: shippingDetails?.shippedTo || "",
       shippingAddress: shippingDetails?.address || "",
-      partyPAN: customerDetails?.pan || "",
-      partyMobileNo: customerDetails?.mobile || customerDetails?.phone || "",
-      placeOfSupply: req.body.placeOfSupply || "Punjab (03)",
+      partyPAN: businessDetails?.panNumber || "",
+      partyMobileNo: Array.isArray(businessDetails?.companyNumber)
+        ? businessDetails.companyNumber.join(", ")
+        : businessDetails?.companyNumber || "",
+      placeOfSupply: placeOfSupply, //   Auto-filled from state
       reverseCharge: req.body.reverseCharge || "N",
       items: processedItems,
       subtotal: parseFloat(subtotal.toFixed(2)),
@@ -178,7 +211,7 @@ export const createSale = async (req, res) => {
       totalSGST: parseFloat(totalSGST.toFixed(2)),
       totalGST: parseFloat(totalGST.toFixed(2)),
       grandTotal: parseFloat(grandTotal.toFixed(2)),
-      totalQuantity,
+      totalQuantity: parseFloat(totalQuantity.toFixed(2)),
       taxSummary: {
         hsnSac: processedItems[0]?.hsnSacCode,
         taxRate:
@@ -191,10 +224,10 @@ export const createSale = async (req, res) => {
       },
       amountInWords: numberToWords(Math.round(grandTotal)),
       bankDetails: bankDetails || {
-        bankName: "HDFC BANK",
-        branch: "THE MALL ROAD",
-        accountNumber: "01152000003933",
-        ifscCode: "HDFC0000115",
+        bankName: "",
+        bankBranch: "",
+        accountNumber: "",
+        ifscCode: "",
       },
       termsAndConditions: [
         "E & O.E",
@@ -203,10 +236,12 @@ export const createSale = async (req, res) => {
         "Subject to 'Amritsar' Jurisdiction only.",
       ],
       paymentStatus: paymentDetails?.status || "Unpaid",
-      paidAmount: paymentDetails?.paidAmount || 0,
+      paidAmount: paid,
+      dueAmount: due,
       paymentMethod: paymentDetails?.method || "",
       paymentDate: paymentDetails?.date || null,
-      authorizedSignatory: req.body.authorizedSignatory || "Narinder Singh",
+      authorizedSignatory:
+        req.body.authorizedSignatory || "Authorized Signatory",
       createdBy: userId,
       notes: req.body.notes || "",
     });
@@ -224,12 +259,68 @@ export const createSale = async (req, res) => {
     await session.abortTransaction();
     session.endSession();
 
+    console.error("Create sale error:", error);
+
     res.status(400).json({
       success: false,
       message: error.message,
     });
   }
 };
+
+//   Helper function to map state to GST code
+function getPlaceOfSupplyFromState(state) {
+  if (!state) return " ";
+
+  // Normalize to Title Case
+  const normalizedState = state
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+
+  const stateCodes = {
+    "Jammu And Kashmir": "01",
+    "Himachal Pradesh": "02",
+    Punjab: "03",
+    Chandigarh: "04",
+    Uttarakhand: "05",
+    Haryana: "06",
+    Delhi: "07",
+    Rajasthan: "08",
+    "Uttar Pradesh": "09",
+    Bihar: "10",
+    Sikkim: "11",
+    "Arunachal Pradesh": "12",
+    Nagaland: "13",
+    Manipur: "14",
+    Mizoram: "15",
+    Tripura: "16",
+    Meghalaya: "17",
+    Assam: "18",
+    "West Bengal": "19",
+    Jharkhand: "20",
+    Odisha: "21",
+    Chhattisgarh: "22",
+    "Madhya Pradesh": "23",
+    Gujarat: "24",
+    "Daman And Diu": "25",
+    "Dadra And Nagar Haveli": "26",
+    Maharashtra: "27",
+    "Andhra Pradesh (Before Division)": "28",
+    Karnataka: "29",
+    Goa: "30",
+    Lakshadweep: "31",
+    Kerala: "32",
+    "Tamil Nadu": "33",
+    Puducherry: "34",
+    "Andaman And Nicobar Islands": "35",
+    Telangana: "36",
+    "Andhra Pradesh (New)": "37",
+    Ladakh: "38",
+  };
+
+  const code = stateCodes[normalizedState] || "";
+  return `${normalizedState} (${code})`;
+}
 
 // Get all sales
 export const getAllSales = async (req, res) => {
@@ -375,32 +466,32 @@ export const updatePaymentStatus = async (req, res) => {
       });
     }
 
-    sale.paidAmount = paidAmount;
+    const paid = Number(paidAmount) || 0;
+    const total = Number(sale.grandTotal) || 0;
+
+    sale.paidAmount = paid;
+    sale.dueAmount = Math.max(total - paid, 0);
     sale.paymentMethod = paymentMethod;
     sale.paymentDate = paymentDate;
-    sale.dueAmount = sale.grandTotal - paidAmount;
 
-    if (paidAmount === 0) {
-      sale.paymentStatus = "Unpaid";
-    } else if (paidAmount >= sale.grandTotal) {
-      sale.paymentStatus = "Paid";
-    } else {
-      sale.paymentStatus = "Partial";
-    }
+    // if (paidAmount === 0) {
+    //   sale.paymentStatus = "Unpaid";
+    // } else if (paidAmount >= sale.grandTotal) {
+    //   sale.paymentStatus = "Paid";
+    // } else {
+    //   sale.paymentStatus = "Partial";
+    // }
 
-    sale.updatedBy = req.user?.id || null;
+    sale.paymentStatus =
+      paid === 0 ? "Unpaid" : paid >= total ? "Paid" : "Partial";
+
+    if (paymentMethod) sale.paymentMethod = paymentMethod;
+    if (paymentDate) sale.paymentDate = paymentDate;
+
     await sale.save();
-
-    res.json({
-      success: true,
-      message: "Payment updated successfully",
-      data: sale,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    res.json({ success: true, message: "Payment updated", data: sale });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
@@ -559,5 +650,419 @@ export const getRecentSales = async (req, res) => {
       success: false,
       message: error.message,
     });
+  }
+};
+
+export const updateSale = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { id } = req.params;
+    const { items, customerDetails, paymentDetails, notes } = req.body;
+
+    // Find the existing sale
+    const existingSale = await Sale.findById(id).session(session);
+
+    if (!existingSale) {
+      await session.abortTransaction();
+      return res.status(404).json({
+        success: false,
+        message: "Sale not found",
+      });
+    }
+
+    // Check authorization
+    if (existingSale.createdBy.toString() !== req.user.id) {
+      await session.abortTransaction();
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this sale",
+      });
+    }
+
+    // Restore stock for old items
+    for (const oldItem of existingSale.items) {
+      await Product.findByIdAndUpdate(
+        oldItem.productId,
+        { $inc: { stock: oldItem.quantity } },
+        { session }
+      );
+    }
+
+    // Process new items
+    let subtotal = 0;
+    let totalCGST = 0;
+    let totalSGST = 0;
+    let totalQuantity = 0;
+
+    const processedItems = await Promise.all(
+      items.map(async (item, index) => {
+        const product = await Product.findById(item.productId).session(session);
+
+        if (!product) {
+          throw new Error(`Product not found: ${item.productId}`);
+        }
+
+        // Check stock availability
+        if (product.stock < item.quantity) {
+          throw new Error(
+            `Insufficient stock for ${product.name}. Available: ${product.stock}, Required: ${item.quantity}`
+          );
+        }
+
+        // Deduct stock
+        await Product.findByIdAndUpdate(
+          item.productId,
+          { $inc: { stock: -item.quantity } },
+          { session }
+        );
+
+        const costRate = item.sellingPrice || product.price;
+        const amount = item.quantity * costRate;
+        const cgstAmount = (amount * product.cgst) / 100;
+        const sgstAmount = (amount * product.sgst) / 100;
+
+        subtotal += amount;
+        totalCGST += cgstAmount;
+        totalSGST += sgstAmount;
+        totalQuantity += item.quantity;
+
+        return {
+          srNo: index + 1,
+          productId: product._id,
+          description: item.description || product.name,
+          hsnSacCode: product.hsnSacCode || product.code,
+          quantity: item.quantity,
+          unit: product.unit,
+          costRate: costRate,
+          cgstRate: product.cgst,
+          cgstAmount: cgstAmount,
+          sgstRate: product.sgst,
+          sgstAmount: sgstAmount,
+          amount: amount + cgstAmount + sgstAmount,
+        };
+      })
+    );
+
+    const totalGST = totalCGST + totalSGST;
+    const grandTotal = subtotal + totalGST;
+
+    // Calculate payment details
+    let paidAmount = existingSale.paidAmount;
+    let paymentStatus = existingSale.paymentStatus;
+
+    if (paymentDetails) {
+      if (paymentDetails.status === "Paid") {
+        paidAmount = grandTotal;
+        paymentStatus = "Paid";
+      } else if (paymentDetails.status === "Unpaid") {
+        paidAmount = 0;
+        paymentStatus = "Unpaid";
+      } else if (paymentDetails.status === "Partial") {
+        paidAmount = paymentDetails.paidAmount || 0;
+        paymentStatus = "Partial";
+      }
+    }
+
+    const dueAmount = grandTotal - paidAmount;
+
+    // Update sale
+    const updatedSale = await Sale.findByIdAndUpdate(
+      id,
+      {
+        items: processedItems,
+        customerName: customerDetails.name,
+        customerPhone: customerDetails.phone,
+        customerEmail: customerDetails.email,
+        customerAddress: customerDetails.address,
+        customerGSTIN: customerDetails.gstin,
+        subtotal,
+        totalCGST,
+        totalSGST,
+        totalGST,
+        grandTotal,
+        totalQuantity,
+        paidAmount,
+        dueAmount,
+        paymentStatus,
+        paymentMethod: paymentDetails?.method || existingSale.paymentMethod,
+        notes: notes || existingSale.notes,
+        updatedAt: new Date(),
+      },
+      { new: true, session }
+    ).populate("items.productId");
+
+    await session.commitTransaction();
+
+    res.json({
+      success: true,
+      message: "Sale updated successfully",
+      data: updatedSale,
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    console.error("Update sale error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  } finally {
+    session.endSession();
+  }
+};
+
+// Update Sale Status
+export const updateSaleStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    // Validate status
+    const validStatuses = ["Confirmed", "Draft", "Cancelled", "Returned"];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status. Must be one of: ${validStatuses.join(", ")}`,
+      });
+    }
+
+    const sale = await Sale.findById(id);
+
+    if (!sale) {
+      return res.status(404).json({
+        success: false,
+        message: "Sale not found",
+      });
+    }
+
+    // Check authorization
+    if (sale.createdBy.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this sale",
+      });
+    }
+
+    // Update status
+    sale.status = status;
+    sale.updatedAt = new Date();
+    await sale.save();
+
+    res.json({
+      success: true,
+      message: `Sale status updated to ${status}`,
+      data: sale,
+    });
+  } catch (error) {
+    console.error("Update sale status error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Partial Update Sale
+export const partialUpdateSale = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { customerDetails, paymentDetails, notes, status } = req.body;
+
+    const sale = await Sale.findById(id);
+
+    if (!sale) {
+      return res.status(404).json({
+        success: false,
+        message: "Sale not found",
+      });
+    }
+
+    // Check authorization
+    if (sale.createdBy.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this sale",
+      });
+    }
+
+    // Update customer details if provided
+    if (customerDetails) {
+      if (customerDetails.name) sale.customerName = customerDetails.name;
+      if (customerDetails.phone) sale.customerPhone = customerDetails.phone;
+      if (customerDetails.email) sale.customerEmail = customerDetails.email;
+      if (customerDetails.address)
+        sale.customerAddress = customerDetails.address;
+      if (customerDetails.gstin) sale.customerGSTIN = customerDetails.gstin;
+    }
+
+    // Update payment details if provided
+    if (paymentDetails) {
+      if (paymentDetails.status) {
+        sale.paymentStatus = paymentDetails.status;
+
+        if (paymentDetails.status === "Paid") {
+          sale.paidAmount = sale.grandTotal;
+        } else if (paymentDetails.status === "Unpaid") {
+          sale.paidAmount = 0;
+        } else if (
+          paymentDetails.status === "Partial" &&
+          paymentDetails.paidAmount
+        ) {
+          sale.paidAmount = paymentDetails.paidAmount;
+        }
+
+        sale.dueAmount = sale.grandTotal - sale.paidAmount;
+      }
+
+      if (paymentDetails.method) {
+        sale.paymentMethod = paymentDetails.method;
+      }
+    }
+
+    // Update notes if provided
+    if (notes !== undefined) {
+      sale.notes = notes;
+    }
+
+    // Update status if provided
+    if (status) {
+      const validStatuses = ["Confirmed", "Draft", "Cancelled", "Returned"];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid status. Must be one of: ${validStatuses.join(
+            ", "
+          )}`,
+        });
+      }
+      sale.status = status;
+    }
+
+    sale.updatedAt = new Date();
+    await sale.save();
+
+    res.json({
+      success: true,
+      message: "Sale updated successfully",
+      data: sale,
+    });
+  } catch (error) {
+    console.error("Partial update sale error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Delete Sale (Permanently remove and restore stock)
+export const deleteSale = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { id } = req.params;
+
+    const sale = await Sale.findById(id).session(session);
+
+    if (!sale) {
+      await session.abortTransaction();
+      return res.status(404).json({
+        success: false,
+        message: "Sale not found",
+      });
+    }
+
+    // Check authorization
+    if (sale.createdBy.toString() !== req.user.id) {
+      await session.abortTransaction();
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to delete this sale",
+      });
+    }
+
+    // Restore stock for all items
+    for (const item of sale.items) {
+      await Product.findByIdAndUpdate(
+        item.productId,
+        { $inc: { stock: item.quantity } },
+        { session }
+      );
+    }
+
+    // Delete the sale
+    await Sale.findByIdAndDelete(id).session(session);
+
+    await session.commitTransaction();
+
+    res.json({
+      success: true,
+      message: "Sale deleted successfully and stock restored",
+      data: {
+        deletedSaleId: id,
+        itemsRestored: sale.items.length,
+        stockRestored: true,
+      },
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    console.error("Delete sale error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  } finally {
+    session.endSession();
+  }
+};
+
+export const exportSalesPreview = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { range, month, quarter, finYear } = req.query;
+
+    let startDate, endDate;
+
+    if (range === "month" && month) {
+      const y = new Date().getFullYear();
+      startDate = new Date(y, month - 1, 1);
+      endDate = new Date(y, month, 0, 23, 59, 59);
+    }
+
+    if (range === "quarter" && quarter) {
+      const y = new Date().getFullYear();
+      const map = { 1: [3, 5], 2: [6, 8], 3: [9, 11], 4: [0, 2] };
+      const [s, e] = map[quarter];
+      startDate = new Date(y, s, 1);
+      endDate = new Date(y, e + 1, 0, 23, 59, 59);
+    }
+
+    if (range === "year" && finYear) {
+      const parts = finYear.split("-");
+      const fyStart = parseInt(parts[0]); // 2024
+      const fyEnd = parseInt("20" + parts[1]); // "25" → 2025
+
+      startDate = new Date(fyStart, 3, 1, 0, 0, 0); // Apr 1, Start Year
+      endDate = new Date(fyEnd, 2, 31, 23, 59, 59); // Mar 31, Next Year
+    }
+
+    if (!startDate) startDate = new Date(2000, 0, 1);
+    if (!endDate) endDate = new Date();
+
+    const results = await Sale.find(
+      { createdBy: userId, invoiceDate: { $gte: startDate, $lte: endDate } },
+      "invoiceNo invoiceDate customerName billedTo grandTotal paymentStatus paidAmount"
+    ).sort({ invoiceDate: -1 });
+
+    const data = results.map((s) => ({
+      ...s.toObject(),
+      pendingAmount: -Math.max(Number(s.grandTotal) - Number(s.paidAmount), 0),
+    }));
+
+    res.json({ success: true, count: data.length, data });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Internal Server Error" });
   }
 };

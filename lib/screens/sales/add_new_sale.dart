@@ -6,7 +6,10 @@ import 'package:business_inventory_app/globals_variables.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
@@ -14,6 +17,7 @@ import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'invoice_preview_screen.dart';
 
 class AddNewSale extends StatefulWidget {
   final LoginModelApi user;
@@ -35,8 +39,7 @@ class _AddNewSaleState extends State<AddNewSale> {
   final TextEditingController _customerNameController = TextEditingController();
   final TextEditingController _customerPhoneController =
       TextEditingController();
-  final TextEditingController _customerEmailController =
-      TextEditingController();
+  final TextEditingController _mailController = TextEditingController();
   final TextEditingController _customerAddressController =
       TextEditingController();
   final TextEditingController _customerGSTINController =
@@ -72,6 +75,22 @@ class _AddNewSaleState extends State<AddNewSale> {
     _loadProducts();
   }
 
+  final List<String> mailDomains = [
+    'gmail.com',
+    'yahoo.com',
+    'icloud.com',
+    'outlook.com',
+  ];
+  String selectedDomain = 'gmail.com';
+
+  void _updateMail() {
+    String mail = _mailController.text.split('@')[0];
+    _mailController.text = '$mail@$selectedDomain';
+    _mailController.selection = TextSelection.fromPosition(
+      TextPosition(offset: mail.length),
+    );
+  }
+
   Future<void> _loadUserData() async {
     final pref = await SharedPreferences.getInstance();
     final userJson = pref.getString('user');
@@ -95,10 +114,64 @@ class _AddNewSaleState extends State<AddNewSale> {
     }
   }
 
+  bool _isWeightUnit(String unit) {
+    final unitLower = unit.toLowerCase();
+    return [
+      'kg',
+      'g',
+      'mg',
+      'gram',
+      'kilogram',
+      'litre',
+      'liter',
+      'l',
+      'ml',
+      'millilitre',
+      'milliliter',
+    ].contains(unitLower);
+  }
+
+  //   Get appropriate help text based on unit
+  String _getQuantityHelpText(String unit) {
+    if (_isWeightUnit(unit)) {
+      return 'Decimal values allowed (e.g., 2.5 $unit)';
+    } else {
+      return 'Whole numbers only for $unit';
+    }
+  }
+
+  //   Format quantity for display
+  String _formatQuantity(double qty, String unit) {
+    if (_isWeightUnit(unit)) {
+      // Show decimal for weight units (only if needed)
+      return qty.toStringAsFixed(qty == qty.toInt() ? 0 : 2);
+    } else {
+      // Show whole number for pieces
+      return qty.toInt().toString();
+    }
+  }
+
   void _showAddItemDialog() {
     ProductModelApi? selectedProduct;
     double quantity = 1.0;
     double sellingPrice = 0.0;
+
+    List<ProductModelApi> filteredProducts = _availableProducts;
+    TextEditingController searchController = TextEditingController();
+    TextEditingController quantityController = TextEditingController(text: '1');
+    TextEditingController priceController = TextEditingController();
+
+    final quantityFocusNode = FocusNode();
+    bool isFirstFocus = true;
+
+    quantityFocusNode.addListener(() {
+      if (quantityFocusNode.hasFocus &&
+          isFirstFocus &&
+          quantityController.text == '1') {
+        quantityController.clear();
+        isFirstFocus = false;
+      }
+    });
 
     showDialog(
       context: context,
@@ -111,131 +184,503 @@ class _AddNewSaleState extends State<AddNewSale> {
               ),
               title: googleInterText('Add Item to Sale'),
               content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Product Dropdown
-                    DropdownButtonFormField<ProductModelApi>(
-                      decoration: InputDecoration(
-                        labelText: 'Select Product',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      items: _availableProducts.map((product) {
-                        return DropdownMenuItem(
-                          value: product,
-                          child: Text(
-                            '${product.name} (Stock: ${product.stock} ${product.unit})',
-                            overflow: TextOverflow.ellipsis,
+                child: SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.85,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Search Product Section
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          textFieldHighLight('Search Product'),
+                          textFormField(
+                            searchController,
+                            (value) =>
+                                value!.isEmpty ? 'Enter Product Name' : null,
+                            labelText: 'Type product name, code, or type...',
+                            hintText: 'Type product name, code, or type...',
+                            prefixIcon: Icon(Icons.search),
+                            suffixIcon: searchController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: Icon(Icons.clear),
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        searchController.clear();
+                                        filteredProducts = _availableProducts;
+                                      });
+                                    },
+                                  )
+                                : null,
+                            onChanged: (value) {
+                              setDialogState(() {
+                                if (value.isEmpty) {
+                                  filteredProducts = _availableProducts;
+                                } else {
+                                  filteredProducts = _availableProducts.where((
+                                    product,
+                                  ) {
+                                    final searchLower = value.toLowerCase();
+                                    final nameLower = product.name
+                                        .toLowerCase();
+                                    final codeLower = product.code
+                                        .toLowerCase();
+                                    final typeLower = product.type
+                                        .toLowerCase();
+
+                                    return nameLower.contains(searchLower) ||
+                                        codeLower.contains(searchLower) ||
+                                        typeLower.contains(searchLower);
+                                  }).toList();
+                                }
+                              });
+                            },
                           ),
-                        );
-                      }).toList(),
-                      onChanged: (product) {
-                        setDialogState(() {
-                          selectedProduct = product;
-                          sellingPrice = product?.price ?? 0.0;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 15),
 
-                    // Quantity Input
-                    TextFormField(
-                      decoration: InputDecoration(
-                        labelText: 'Quantity',
-                        hintText: selectedProduct != null
-                            ? 'Available: ${selectedProduct!.stock} ${selectedProduct!.unit}'
-                            : 'Enter quantity',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      onChanged: (value) {
-                        quantity = double.tryParse(value) ?? 1.0;
-                      },
-                    ),
-                    const SizedBox(height: 15),
+                          SizedBox(height: 10),
 
-                    // Selling Price Input
-                    TextFormField(
-                      decoration: InputDecoration(
-                        labelText: 'Selling Price (Per Unit)',
+                          // Selected Product Display
+                          if (selectedProduct != null)
+                            Container(
+                              padding: EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: Colors.green.shade200,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.check_circle,
+                                    color: Colors.green,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          selectedProduct!.name,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.price}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey.shade700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(Icons.close, size: 20),
+                                    padding: EdgeInsets.zero,
+                                    constraints: BoxConstraints(),
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        selectedProduct = null;
+                                        sellingPrice = 0.0;
+                                        priceController.clear();
+                                      });
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                          SizedBox(height: 10),
+
+                          // Product List
+                          if (searchController.text.isNotEmpty &&
+                              selectedProduct == null)
+                            Container(
+                              height: 200,
+                              decoration: BoxDecoration(
+                                border: Border.all(color: Colors.grey.shade300),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: filteredProducts.isEmpty
+                                  ? Center(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(16.0),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.search_off,
+                                              size: 48,
+                                              color: Colors.grey.shade400,
+                                            ),
+                                            SizedBox(height: 8),
+                                            Text(
+                                              'No products found',
+                                              style: TextStyle(
+                                                color: Colors.grey.shade600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    )
+                                  : ListView.builder(
+                                      shrinkWrap: true,
+                                      itemCount: filteredProducts.length,
+                                      itemBuilder: (context, index) {
+                                        final product = filteredProducts[index];
+                                        final isOutOfStock = product.stock <= 0;
+
+                                        return ListTile(
+                                          dense: true,
+                                          enabled: !isOutOfStock,
+                                          leading: Icon(
+                                            Icons.inventory_2,
+                                            color: isOutOfStock
+                                                ? Colors.red
+                                                : Colors.green,
+                                            size: 20,
+                                          ),
+                                          title: Text(
+                                            product.name,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: isOutOfStock
+                                                  ? Colors.grey
+                                                  : Colors.black,
+                                            ),
+                                          ),
+                                          subtitle: Text(
+                                            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.price}',
+                                            style: TextStyle(fontSize: 12),
+                                          ),
+                                          trailing: isOutOfStock
+                                              ? Container(
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.red.shade50,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                    border: Border.all(
+                                                      color: Colors.red,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    'Out of Stock',
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      color: Colors.red,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                )
+                                              : null,
+                                          onTap: isOutOfStock
+                                              ? null
+                                              : () {
+                                                  setDialogState(() {
+                                                    selectedProduct = product;
+                                                    sellingPrice =
+                                                        product.price;
+                                                    priceController.text =
+                                                        product.price
+                                                            .toString();
+                                                    searchController.clear();
+                                                    filteredProducts =
+                                                        _availableProducts;
+                                                  });
+                                                },
+                                        );
+                                      },
+                                    ),
+                            ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          textFieldHighLight('Quantity'),
+                          SizedBox(height: 8),
+                          textFormField(
+                            quantityController,
+                            focusNode: quantityFocusNode,
+                            hintText: selectedProduct != null
+                                ? 'Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
+                                : 'Enter quantity',
+                            suffixText: selectedProduct?.unit ?? '',
+                            keyboardType: TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            onChanged: (value) {
+                              if (value.isEmpty) {
+                                quantity = 1.0;
+                              } else {
+                                quantity = double.tryParse(value) ?? 1.0;
+                              }
+                            },
+                            onEditingComplete: () {
+                              if (quantityController.text.isEmpty) {
+                                setDialogState(() {
+                                  quantityController.text = '1';
+                                  quantity = 1.0;
+                                  isFirstFocus = true;
+                                });
+                              } else {
+                                //   Auto-format for pieces (whole numbers only)
+                                if (selectedProduct != null &&
+                                    !_isWeightUnit(selectedProduct!.unit)) {
+                                  final roundedQty = quantity
+                                      .round()
+                                      .toDouble();
+                                  if (roundedQty != quantity) {
+                                    setDialogState(() {
+                                      quantity = roundedQty;
+                                      quantityController.text = roundedQty
+                                          .toInt()
+                                          .toString();
+                                    });
+                                  }
+                                }
+                              }
+                            },
+                            (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Enter Quantity';
+                              }
+
+                              final qty = double.tryParse(value);
+                              if (qty == null || qty <= 0) {
+                                return 'Must be > 0';
+                              }
+
+                              //   Check stock availability
+                              if (selectedProduct != null &&
+                                  qty > selectedProduct!.stock) {
+                                return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
+                              }
+
+                              //   Validate whole numbers for pieces
+                              if (selectedProduct != null &&
+                                  !_isWeightUnit(selectedProduct!.unit) &&
+                                  qty != qty.roundToDouble()) {
+                                return 'Whole numbers only';
+                              }
+
+                              return null;
+                            },
+                          ),
+
+                          if (selectedProduct != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8.0),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.blue.shade200,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _isWeightUnit(selectedProduct!.unit)
+                                          ? Icons.scale
+                                          : Icons.format_list_numbered,
+                                      size: 16,
+                                      color: Colors.blue.shade700,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _getQuantityHelpText(
+                                          selectedProduct!.unit,
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.blue.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      // Selling Price Input
+                      textFieldHighLight('Selling Price (Per Unit)'),
+                      textFormField(
+                        priceController,
+                        (value) =>
+                            value!.isEmpty ? 'Enter Selling Price' : null,
                         hintText: selectedProduct != null
                             ? 'Default: ₹${selectedProduct!.price}'
                             : 'Enter price',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
                         prefixIcon: Icon(Icons.currency_rupee),
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: (value) {
+                          sellingPrice = double.tryParse(value) ?? 0.0;
+                        },
                       ),
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      controller: TextEditingController(
-                        text: sellingPrice.toString(),
-                      ),
-                      onChanged: (value) {
-                        sellingPrice = double.tryParse(value) ?? 0.0;
-                      },
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel'),
-                ),
-                AppTextButton(
-                  buttonText: 'Add Item',
-                  onPressed: () {
-                    if (selectedProduct == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Please select a product'),
-                        ),
-                      );
-                      return;
-                    }
+                Column(
+                  children: [
+                    AppTextButton(
+                      buttonText: 'Scan BarCode',
+                      onPressed: () async {
+                        String? scannedCode =
+                            await SimpleBarcodeScanner.scanBarcode(
+                              context,
+                              barcodeAppBar: const BarcodeAppBar(
+                                appBarTitle: 'Scan Product',
+                                centerTitle: false,
+                                enableBackButton: true,
+                                backButtonIcon: Icon(Icons.arrow_back_ios),
+                              ),
+                              isShowFlashIcon: true,
+                              delayMillis: 2000,
+                              cameraFace: CameraFace.back,
+                            );
 
-                    if (quantity <= 0) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Quantity must be greater than 0'),
-                        ),
-                      );
-                      return;
-                    }
+                        // User cancelled scanning
+                        if (scannedCode == null || scannedCode == "-1") return;
 
-                    if (quantity > selectedProduct!.stock) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Insufficient stock! Available: ${selectedProduct!.stock} ${selectedProduct!.unit}',
+                        // Look for product in list
+                        ProductModelApi? scannedProduct = _availableProducts
+                            .firstWhereOrNull(
+                              (p) =>
+                                  p.code.toLowerCase() ==
+                                  scannedCode.toLowerCase(),
+                            );
+
+                        if (scannedProduct == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "No product found for barcode: $scannedCode",
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                          return;
+                        }
+
+                        //   Auto-fill product in dialog
+                        setDialogState(() {
+                          selectedProduct = scannedProduct;
+                          sellingPrice = scannedProduct.price;
+                          priceController.text = scannedProduct.price
+                              .toString();
+                          quantityController.text = '1';
+                          searchController.text = scannedProduct.name;
+                        });
+                      },
+                    ),
+                    sizedBoxH8(),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTextButton(
+                            onPressed: () => Navigator.pop(context),
+                            buttonText: 'Cancel',
                           ),
                         ),
-                      );
-                      return;
-                    }
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: AppTextButton(
+                            onPressed: () {
+                              if (selectedProduct == null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Please select a product'),
+                                  ),
+                                );
+                                return;
+                              }
 
-                    setState(() {
-                      _selectedItems.add({
-                        'productId': selectedProduct!.id,
-                        'quantity': quantity,
-                        'description': selectedProduct!.name,
-                        'sellingPrice': sellingPrice,
-                        'product':
-                            selectedProduct, // Keep reference for display
-                      });
-                      _calculateTotals();
-                    });
+                              if (quantity <= 0) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Quantity must be greater than 0',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
 
-                    Navigator.pop(context);
-                  },
+                              if (quantity > selectedProduct!.stock) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Insufficient stock! Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              if (!_isWeightUnit(selectedProduct!.unit) &&
+                                  quantity != quantity.roundToDouble()) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Please use whole numbers for ${selectedProduct!.unit}',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              setState(() {
+                                _selectedItems.add(<String, dynamic>{
+                                  'productId': selectedProduct!.id,
+                                  'quantity': quantity,
+                                  'description': selectedProduct!.name,
+                                  'sellingPrice': sellingPrice,
+                                  'product': selectedProduct,
+                                });
+                                _calculateTotals();
+                              });
+
+                              Navigator.pop(context);
+                            },
+                            buttonText: 'Add Item',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             );
@@ -313,35 +758,56 @@ class _AddNewSaleState extends State<AddNewSale> {
         // Customer details
         final customerDetails = {
           'name': _customerNameController.text.trim(),
-          'phone': _customerPhoneController.text.trim(),
-          'email': _customerEmailController.text.trim(),
+          'phone': '+91${_customerPhoneController.text.trim()}',
+          'email': _mailController.text.trim(),
           'address': _customerAddressController.text.trim(),
           'gstin': _customerGSTINController.text.trim(),
         };
 
         // Business details
-        final businessDetails = {
+        final Map<String, dynamic> businessDetails = {
           'name': _user!.companyName,
           'address': _user!.address ?? '',
-          'gstin': '', // Add if you have GSTIN in user model
+          'gstin': _user!.gstNumber ?? '',
+          'panNumber': _user!.panNumber,
+          'companyNumber': _user!.companyNumber,
+          //  'placeOfSupply': _user!.getPlaceOfSupply,
         };
 
-        // Bank details (optional)
-        final bankDetails = {
-          'bankName': 'HDFC BANK',
-          'branch': 'THE MALL ROAD',
-          'accountNumber': '01152000003933',
-          'ifscCode': 'HDFC0000115',
-        };
+        final Map<String, String>? bankDetails =
+            (_user?.bankName != null && _user?.bankAccountNumber != null)
+            ? {
+                'bankName': _user!.bankName,
+                'bankBranch': _user?.bankBranch ?? '',
+                'accountNumber': _user!.bankAccountNumber,
+                'ifscCode': _user?.ifsCode ?? '',
+              }
+            : null;
 
         // Payment details
+        double paidAmount = 0.0;
+        if (_paymentStatus == 'Paid') {
+          paidAmount = _grandTotal;
+        } else if (_paymentStatus == 'Unpaid') {
+          paidAmount = 0.0;
+        } else if (_paymentStatus == 'Partial') {
+          paidAmount = double.tryParse(_paidAmountController.text) ?? 0.0;
+        }
+
         final paymentDetails = {
           'status': _paymentStatus,
-          'paidAmount': double.tryParse(_paidAmountController.text) ?? 0.0,
+          'paidAmount': paidAmount,
           'method': _paymentMethod,
         };
 
-        // Create sale via API
+        // debugPrint('📤 Bank Details being sent:');
+        // debugPrint('bankName: ${bankDetails?['bankName']}');
+        // debugPrint(
+        //   'bankBranch: ${bankDetails?['bankBranch']}',
+        // ); // Should show value
+        // debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
+        // debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
+
         final sale = await _salesControllerApi.createSale(
           context: context,
           billedTo: _customerNameController.text.trim(),
@@ -350,26 +816,41 @@ class _AddNewSaleState extends State<AddNewSale> {
           businessDetails: businessDetails,
           bankDetails: bankDetails,
           paymentDetails: paymentDetails,
-          placeOfSupply: 'Punjab (03)',
           reverseCharge: 'N',
-          authorizedSignatory: 'Narinder Singh',
+          authorizedSignatory: 'Authorized Signatory',
           notes: _notesController.text.trim(),
           webUri: webUri,
         );
 
-        if (sale != null) {
-          _clearForm();
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
-                backgroundColor: Colors.green,
-              ),
-            );
-          }
+        if (sale != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  InvoicePreviewScreen(user: _user!, sale: sale),
+            ),
+          ).then((_) {
+            _clearForm();
+          });
         }
       } catch (e) {
         debugPrint('Create sale error: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to create sale: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       } finally {
         setState(() {
           _isCreatingSale = false;
@@ -382,7 +863,7 @@ class _AddNewSaleState extends State<AddNewSale> {
     setState(() {
       _customerNameController.clear();
       _customerPhoneController.clear();
-      _customerEmailController.clear();
+      _mailController.clear();
       _customerAddressController.clear();
       _customerGSTINController.clear();
       _notesController.clear();
@@ -478,8 +959,8 @@ class _AddNewSaleState extends State<AddNewSale> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Customer Information Section
-                            textFieldHighLight('Customer Information'),
                             sizedBoxH15(),
+                            textFieldHighLight('Customer Name'),
                             textFormField(
                               _customerNameController,
                               prefixIcon: Icon(Icons.person),
@@ -492,27 +973,90 @@ class _AddNewSaleState extends State<AddNewSale> {
                               },
                             ),
                             sizedBoxH15(),
+                            textFieldHighLight('Phone Number'),
                             textFormField(
                               _customerPhoneController,
                               prefixIcon: Icon(Icons.phone),
-                              hintText: 'Phone Number',
+                              hintText: '9876543210',
                               keyboardType: TextInputType.phone,
+                              maxLength: 10,
                               (value) {
                                 if (value == null || value.isEmpty) {
                                   return 'Phone number is required';
                                 }
+                                if (value.length != 10) {
+                                  return 'Phone number must be exactly 10 digits';
+                                }
+                                if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+                                  return 'Phone number must contain only digits';
+                                }
+                                if (!value.startsWith(RegExp(r'[6-9]'))) {
+                                  return 'Phone number must start with 6, 7, 8, or 9';
+                                }
                                 return null;
+                              },
+                              //   Add prefix text
+                              prefixText: '+91 ',
+                            ),
+
+                            sizedBoxH15(),
+                            textFieldHighLight('Customer Email (Optional)'),
+                            textFormField(
+                              _mailController,
+                              prefixIcon: Icon(Icons.email_rounded),
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              hintText: 'customerMail@$selectedDomain',
+                              (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your mail';
+                                } else if (!RegExp(
+                                  r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
+                                ).hasMatch(value)) {
+                                  return 'Please enter a valid mail';
+                                }
+                                return null;
+                              },
+                              suffixIcon: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: selectedDomain,
+                                  alignment: Alignment.centerRight,
+                                  onChanged: (String? newValue) {
+                                    if (newValue != null) {
+                                      setState(() {
+                                        selectedDomain = newValue;
+                                        _updateMail();
+                                      });
+                                    }
+                                  },
+                                  items: mailDomains
+                                      .map<DropdownMenuItem<String>>((
+                                        String domain,
+                                      ) {
+                                        return DropdownMenuItem<String>(
+                                          value: domain,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                "@$domain",
+                                                style: TextStyle(fontSize: 14),
+                                              ), // Smaller dropdown icon
+                                            ],
+                                          ),
+                                        );
+                                      })
+                                      .toList(),
+                                ),
+                              ),
+                              keyboardType: TextInputType.emailAddress,
+                              autofillHints: [AutofillHints.email],
+                              onChanged: (value) {
+                                _updateMail();
                               },
                             ),
                             sizedBoxH15(),
-                            textFormField(
-                              _customerEmailController,
-                              prefixIcon: Icon(Icons.email),
-                              hintText: 'Email (Optional)',
-                              keyboardType: TextInputType.emailAddress,
-                              (value) => null,
-                            ),
-                            sizedBoxH15(),
+                            textFieldHighLight('Address'),
                             textFormField(
                               _customerAddressController,
                               prefixIcon: Icon(Icons.location_on),
@@ -522,10 +1066,11 @@ class _AddNewSaleState extends State<AddNewSale> {
                               (value) => null,
                             ),
                             sizedBoxH15(),
+                            textFieldHighLight('GST IN (Optional)'),
                             textFormField(
                               _customerGSTINController,
                               prefixIcon: Icon(Icons.credit_card),
-                              hintText: 'GSTIN (Optional)',
+                              hintText: 'GST IN',
                               (value) => null,
                             ),
                             sizedBoxH15(),
@@ -542,11 +1087,40 @@ class _AddNewSaleState extends State<AddNewSale> {
                                   onPressed: _showAddItemDialog,
                                   icon: Icon(Icons.add),
                                   label: Text('Add Item'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: ColorTheme
-                                        .color
-                                        .warehouseBackgroundColor,
-                                    foregroundColor: Colors.white,
+                                  style: ButtonStyle(
+                                    backgroundColor: WidgetStateProperty.all(
+                                      ColorTheme.color.warehouseBackgroundColor,
+                                    ),
+                                    foregroundColor: WidgetStateProperty.all(
+                                      Colors.white,
+                                    ),
+                                    shape:
+                                        WidgetStateProperty.all<
+                                          RoundedRectangleBorder
+                                        >(
+                                          RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                        ),
+                                    padding:
+                                        WidgetStateProperty.all<EdgeInsets>(
+                                          EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 14,
+                                          ),
+                                        ),
+                                    textStyle:
+                                        WidgetStateProperty.all<TextStyle>(
+                                          GoogleFonts.getFont(
+                                            'Inter',
+                                            color: ColorTheme.color.blackColor,
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: 0.1,
+                                            fontSize: 15,
+                                          ),
+                                        ),
                                   ),
                                 ),
                               ],
@@ -642,33 +1216,50 @@ class _AddNewSaleState extends State<AddNewSale> {
                             textFieldHighLight('Payment Information'),
                             sizedBoxH15(),
 
-                            // Wrap in SingleChildScrollView for horizontal scrolling if needed
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: IntrinsicWidth(
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width:
-                                          MediaQuery.of(context).size.width *
-                                          0.4, // 40% of screen width
-                                      child: DropdownButtonFormField<String>(
-                                        value: _paymentStatus,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      textFieldHighLight('Payment'),
+                                      DropdownButtonFormField<String>(
+                                        isExpanded: true, // Prevent overflow
                                         decoration: InputDecoration(
-                                          labelText: 'Payment',
+                                          hintText: 'Payment',
+                                          hintStyle: GoogleFonts.getFont(
+                                            'Inter',
+                                            color: Colors.grey,
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 16,
+                                          ),
+                                          floatingLabelBehavior:
+                                              FloatingLabelBehavior.never,
                                           border: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
                                             borderRadius: BorderRadius.circular(
-                                              10,
+                                              10.0,
                                             ),
                                           ),
-                                          contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
+                                          enabledBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
                                           ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
+                                          ),
+                                          alignLabelWithHint: true,
                                         ),
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                        ), // Smaller font
                                         items: ['Paid', 'Unpaid', 'Partial']
                                             .map(
                                               (status) => DropdownMenuItem(
@@ -685,32 +1276,67 @@ class _AddNewSaleState extends State<AddNewSale> {
                                         onChanged: (value) {
                                           setState(() {
                                             _paymentStatus = value!;
+                                            // Auto-fill paid amount based on status
+                                            if (_paymentStatus == 'Paid') {
+                                              // Set paid amount to grand total
+                                              _paidAmountController.text =
+                                                  _grandTotal.toStringAsFixed(
+                                                    2,
+                                                  );
+                                            } else if (_paymentStatus ==
+                                                'Unpaid') {
+                                              // Set paid amount to 0
+                                              _paidAmountController.text = '0';
+                                            }
                                           });
                                         },
                                       ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Container(
-                                      width:
-                                          MediaQuery.of(context).size.width *
-                                          0.4, // 40% of screen width
-                                      child: DropdownButtonFormField<String>(
-                                        value: _paymentMethod,
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      textFieldHighLight('Method'),
+                                      DropdownButtonFormField<String>(
+                                        isExpanded: true, // Prevent overflow
                                         decoration: InputDecoration(
-                                          labelText: 'Method',
+                                          hintText: 'Method',
+                                          hintStyle: GoogleFonts.getFont(
+                                            'Inter',
+                                            color: Colors.grey,
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 16,
+                                          ),
+                                          floatingLabelBehavior:
+                                              FloatingLabelBehavior.never,
                                           border: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
                                             borderRadius: BorderRadius.circular(
-                                              10,
+                                              10.0,
                                             ),
                                           ),
-                                          contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
+                                          enabledBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
                                           ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderSide: BorderSide(
+                                              color: Colors.grey,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10.0,
+                                            ),
+                                          ),
+                                          alignLabelWithHint: true,
                                         ),
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                        ), // Smaller font
                                         items: ['Cash', 'Card', 'UPI', 'Bank']
                                             .map(
                                               (method) => DropdownMenuItem(
@@ -730,26 +1356,109 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           });
                                         },
                                       ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            sizedBoxH15(),
+                            // Conditionally show Amount Paid field
+                            if (_paymentStatus == 'Partial') ...[
+                              textFieldHighLight('Amount Paid'),
+                              textFormField(
+                                _paidAmountController,
+                                prefixIcon: Icon(Icons.currency_rupee),
+                                hintText: 'Enter partial amount',
+                                keyboardType: TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter amount paid';
+                                  }
+                                  final amount = double.tryParse(value);
+                                  if (amount == null) {
+                                    return 'Invalid amount';
+                                  }
+                                  if (amount > _grandTotal) {
+                                    return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
+                                  }
+                                  if (amount <= 0) {
+                                    return 'Amount must be greater than 0';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              sizedBoxH15(),
+                            ],
+                            // Show info text for Paid/Unpaid status
+                            if (_paymentStatus == 'Paid')
+                              Container(
+                                padding: EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.green.shade200,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle,
+                                      color: Colors.green.shade700,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
+                                        style: TextStyle(
+                                          color: Colors.green.shade700,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
 
-                            sizedBoxH15(),
-
-                            textFormField(
-                              _paidAmountController,
-                              prefixIcon: Icon(Icons.currency_rupee),
-                              hintText: 'Amount Paid',
-                              keyboardType: TextInputType.numberWithOptions(
-                                decimal: true,
+                            if (_paymentStatus == 'Unpaid')
+                              Container(
+                                padding: EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.orange.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: Colors.orange.shade200,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline,
+                                      color: Colors.orange.shade700,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'No payment recorded. Full amount (₹${_grandTotal.toStringAsFixed(2)}) will be due',
+                                        style: TextStyle(
+                                          color: Colors.orange.shade700,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              (value) => null,
-                            ),
 
                             sizedBoxH15(),
 
+                            textFieldHighLight('Notes'),
                             textFormField(
                               _notesController,
                               prefixIcon: Icon(Icons.note),
@@ -834,7 +1543,7 @@ class _AddNewSaleState extends State<AddNewSale> {
   void dispose() {
     _customerNameController.dispose();
     _customerPhoneController.dispose();
-    _customerEmailController.dispose();
+    _mailController.dispose();
     _customerAddressController.dispose();
     _customerGSTINController.dispose();
     _notesController.dispose();

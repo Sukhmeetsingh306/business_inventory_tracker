@@ -174,6 +174,12 @@ class _UserInfoCardState extends State<UserInfoCard> {
                                   ),
                                   const SizedBox(height: 8),
                                   googleInterText(
+                                    "PAN Number: ${_user!.panNumber}",
+                                    fontSize: 16,
+                                    color: ColorTheme.color.blackColor,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  googleInterText(
                                     'Company Address: ${((_user!.address != null && _user!.address!.isNotEmpty) ? _user!.address : 'N/A')}',
                                     fontSize: 16,
                                     color: ColorTheme.color.blackColor,
@@ -211,6 +217,12 @@ class _UserInfoCardState extends State<UserInfoCard> {
                                 children: [
                                   googleInterText(
                                     "Bank Account Number: ${_user!.bankAccountNumber}",
+                                    fontSize: 16,
+                                    color: ColorTheme.color.blackColor,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  googleInterText(
+                                    "Bank Branch: ${_user!.bankBranch}",
                                     fontSize: 16,
                                     color: ColorTheme.color.blackColor,
                                   ),
