@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -354,7 +355,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Icons.settings,
                               color: Colors.blueGrey.shade400,
                             ),
-                            onTap: () {},
+                            onTap: () {
+                              if (kIsWeb) {
+                                context.go(
+                                  UserSettingsScreen.routeName(
+                                    _user.companyName,
+                                  ),
+                                  extra: _user,
+                                );
+                              } else {
+                                context.push(
+                                  UserSettingsScreen.routeName(
+                                    _user.companyName,
+                                  ),
+                                  extra: _user,
+                                );
+                              }
+                            },
                           ),
                         ],
                       ),
