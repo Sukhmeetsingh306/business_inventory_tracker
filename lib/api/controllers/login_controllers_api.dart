@@ -204,6 +204,75 @@ class BusinessLoginController {
     }
   }
 
+  // Update User Profile
+  Future<bool> updateUserProfile({
+    required BuildContext context,
+    required Map<String, dynamic> updatedFields,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString("auth_token");
+
+      if (token == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Not authenticated. Please login again."),
+          ),
+        );
+        return false;
+      }
+
+      final response = await http.put(
+        Uri.parse("$webUri/owner/update-profile"),
+        headers: {
+          "Authorization": "Bearer $token",
+          "Content-Type": "application/json",
+        },
+        body: jsonEncode(updatedFields),
+      );
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        // Update local stored user info
+        await pref.setString("user", jsonEncode(responseData["user"]));
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Profile updated successfully"),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+        return true;
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(responseData["message"] ?? "Update failed"),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
+        return false;
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Update failed: ${e.toString()}"),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+      return false;
+    }
+  }
+
   Future<void> signOutUser(BuildContext context) async {
     try {
       final SharedPreferences pref = await SharedPreferences.getInstance();

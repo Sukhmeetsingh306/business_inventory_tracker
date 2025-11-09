@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:business_inventory_app/api/model/product_model_api.dart';
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
+import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
 import 'package:business_inventory_app/screens/sales/sale_export_preview_screen.dart';
 import 'package:flutter/material.dart';
@@ -769,6 +770,60 @@ class AppRoutes {
           final sale = extra['sale'] as SaleModelApi;
 
           return SalesExportPreviewScreen(user: user, salesData: [sale]);
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/settings',
+        builder: (context, state) {
+          // 1. If state.extra is already LoginModelApi, use it
+          if (state.extra is LoginModelApi) {
+            return UserSettingsScreen(user: state.extra as LoginModelApi);
+          }
+
+          // 2. If state.extra is a String (JSON), decode it
+          if (state.extra is String) {
+            try {
+              final decoded = jsonDecode(state.extra as String);
+              final user = LoginModelApi.fromLogin(decoded);
+              return UserSettingsScreen(user: user);
+            } catch (e) {
+              print('Failed to decode user from state.extra: $e');
+            }
+          }
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              print('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          // 3. If no extra is passed, try loading from SharedPreferences
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+              return UserSettingsScreen(user: snapshot.data!);
+            },
+          );
         },
       ),
     ],
