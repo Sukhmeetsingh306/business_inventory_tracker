@@ -1018,71 +1018,62 @@ export const deleteSale = async (req, res) => {
   }
 };
 
-export const exportSales = async (req, res) => {
+export const exportSalesPreview = async (req, res) => {
   try {
     const userId = req.user.id;
+    const { range, month, quarter, finYear } = req.query;
 
-    const { range, year, month, start, end } = req.query;
+    let startDate, endDate;
 
-    let filter = { createdBy: userId };
+    //  MONTH FILTER
+    if (range === "month" && month) {
+      const year = new Date().getFullYear();
+      startDate = new Date(year, month - 1, 1);
+      endDate = new Date(year, month, 0, 23, 59, 59);
+    }
 
-    if (range === "year" && year) {
-      filter.invoiceDate = {
-        $gte: new Date(`${year}-01-01`),
-        $lte: new Date(`${year}-12-31`),
+    //  QUARTER FILTER (Apr-Mar Indian Financial Year)
+    if (range === "quarter" && quarter) {
+      const year = new Date().getFullYear();
+      const qMonths = {
+        1: [3, 5], // Apr-Jun
+        2: [6, 8], // Jul-Sep
+        3: [9, 11], // Oct-Dec
+        4: [0, 2], // Jan-Mar
       };
+      const [startM, endM] = qMonths[quarter];
+      startDate = new Date(year, startM, 1);
+      endDate = new Date(year, endM + 1, 0, 23, 59, 59);
     }
 
-    if (range === "month" && year && month) {
-      filter.invoiceDate = {
-        $gte: new Date(`${year}-${month}-01`),
-        $lte: new Date(`${year}-${month}-31`),
-      };
+    //  FINANCIAL YEAR FILTER
+    if (range === "year" && finYear) {
+      const [startY, endY] = finYear.split("-").map(Number);
+      startDate = new Date(`20${startY}-04-01`);
+      endDate = new Date(`20${endY}-03-31 23:59:59`);
     }
 
-    if (range === "quarter" && year) {
-      const quarter = req.query.quarter; // 1, 2, 3, or 4
-      const qStart = (quarter - 1) * 3 + 1;
-      const qEnd = qStart + 2;
-
-      filter.invoiceDate = {
-        $gte: new Date(`${year}-${String(qStart).padStart(2, "0")}-01`),
-        $lte: new Date(`${year}-${String(qEnd).padStart(2, "0")}-31`),
-      };
+    //  Default (Full History)
+    if (!startDate || !endDate) {
+      startDate = new Date(2000, 0, 1);
+      endDate = new Date();
     }
 
-    if (start && end) {
-      filter.invoiceDate = {
-        $gte: new Date(start),
-        $lte: new Date(end),
-      };
-    }
+    //  Fetch Sales for this User Only
+    const sales = await Sale.find({
+      createdBy: userId,
+      invoiceDate: { $gte: startDate, $lte: endDate },
+    })
+      .sort({ invoiceDate: -1 })
+      .select("invoiceNo invoiceDate billedTo grandTotal paymentStatus");
 
-    const sales = await Sale.find(filter).sort({ invoiceDate: 1 });
-
-    if (!sales.length) {
-      return res.status(404).json({ message: "No sales found for export" });
-    }
-
-    const fields = [
-      "invoiceNo",
-      "invoiceDate",
-      "customerName",
-      "grandTotal",
-      "paymentStatus",
-    ];
-
-    const parser = new Parser({ fields });
-    const csv = parser.parse(sales);
-
-    res.setHeader(
-      "Content-Disposition",
-      "attachment; filename=sales_summary.csv"
-    );
-    res.set("Content-Type", "text/csv");
-    res.status(200).send(csv);
-  } catch (error) {
-    console.error("Export Error:", error);
-    res.status(500).json({ message: "Failed to export sales data" });
+    return res.json({
+      success: true,
+      count: sales.length,
+      data: sales,
+    });
+  } catch (err) {
+    console.error("❌ Export Preview Error:", err);
+    res.status(500).json({ success: false, message: "Internal Server Error" });
   }
 };

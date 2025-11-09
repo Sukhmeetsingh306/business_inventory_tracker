@@ -1,4 +1,6 @@
 // screens/sales/sales_dashboard_screen.dart
+import 'dart:convert';
+
 import 'package:business_inventory_app/globals_variables.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'sale_export_preview_screen.dart';
 
 class SalesDashboardScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -454,44 +457,6 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
     }
   }
 
-  void _showExportOptions() {
-    showModalBottomSheet(
-      context: context,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: Icon(Icons.calendar_month),
-            title: Text("Export by Month"),
-            onTap: () {
-              Navigator.pop(context);
-              _showMonthPicker();
-            },
-          ),
-          ListTile(
-            leading: Icon(Icons.event),
-            title: Text("Export by Quarter"),
-            onTap: () {
-              Navigator.pop(context);
-              _showQuarterPicker();
-            },
-          ),
-          ListTile(
-            leading: Icon(Icons.date_range),
-            title: Text("Export by Financial Year"),
-            onTap: () {
-              Navigator.pop(context);
-              _showYearPicker();
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showMonthPicker() {
     final months = [
       "January",
@@ -594,20 +559,75 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
     final token = pref.getString("auth_token");
 
     String url = "$webUri/sales/export?range=$range";
-
     if (month != null) url += "&month=$month";
     if (quarter != null) url += "&quarter=$quarter";
     if (finYear != null) url += "&finYear=$finYear";
 
     final response = await http.get(
       Uri.parse(url),
-      headers: {"Authorization": "Bearer $token"},
+      headers: {
+        "Authorization": "Bearer $token",
+        "Accept": "application/json", //  This is required
+      },
     );
 
     if (response.statusCode == 200) {
-      debugPrint("✅ File downloaded successfully");
+      final decoded = jsonDecode(response.body);
+
+      if (decoded["success"] == true && decoded["data"] is List) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => SalesExportPreviewScreen(
+              salesData: decoded["data"],
+              user: widget.user,
+            ),
+          ),
+        );
+      } else {
+        debugPrint("❌ Unexpected Response Data: ${response.body}");
+      }
     } else {
       debugPrint("❌ Failed to export: ${response.body}");
     }
+  }
+
+  void _showExportOptions() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text("Select Export Type"),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.calendar_month),
+              title: Text("By Month"),
+              onTap: () {
+                Navigator.pop(context);
+                _showMonthPicker();
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.event),
+              title: Text("By Quarter"),
+              onTap: () {
+                Navigator.pop(context);
+                _showQuarterPicker();
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.date_range),
+              title: Text("By Financial Year"),
+              onTap: () {
+                Navigator.pop(context);
+                _showYearPicker();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
