@@ -347,7 +347,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           ListView.builder(
             shrinkWrap: true,
             physics: NeverScrollableScrollPhysics(),
-            itemCount: _recentSales.length,
+            itemCount: _recentSales.length > 5 ? 5 : _recentSales.length,
             itemBuilder: (context, index) {
               final sale = _recentSales[index];
               return _buildRecentSaleCard(sale);
