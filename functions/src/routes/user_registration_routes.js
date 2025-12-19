@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { UserRegistration } from "../models/user_registration_model.js";
+import authMiddleware from "../middleware/auth_middleware.js";
 
 dotenv.config();
 
@@ -184,31 +185,35 @@ routerRegister.post("/owner/login", async (req, res) => {
   }
 });
 
-routerRegister.put("/owner/update-profile", async (req, res) => {
-  try {
-    const userId = req.user.id;
+routerRegister.put(
+  "/owner/update-profile",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const userId = req.user.id;
 
-    const updatedData = req.body;
-    delete updatedData.password; // prevent password change here
+      const updatedData = req.body;
+      delete updatedData.password;
 
-    const updatedUser = await UserRegistration.findByIdAndUpdate(
-      userId,
-      updatedData,
-      { new: true }
-    ).select("-password");
+      const updatedUser = await UserRegistration.findByIdAndUpdate(
+        userId,
+        updatedData,
+        { new: true }
+      ).select("-password");
 
-    if (!updatedUser) {
-      return res.status(404).json({ message: "User not found." });
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found." });
+      }
+
+      return res.status(200).json({
+        message: "Profile updated successfully.",
+        user: updatedUser,
+      });
+    } catch (error) {
+      console.error("Update Profile Error:", error);
+      return res.status(500).json({ message: "Internal server error." });
     }
-
-    return res.status(200).json({
-      message: "Profile updated successfully.",
-      user: updatedUser,
-    });
-  } catch (error) {
-    console.error("Update Profile Error:", error);
-    return res.status(500).json({ message: "Internal server error." });
   }
-});
+);
 
 export { routerRegister };
