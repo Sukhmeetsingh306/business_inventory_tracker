@@ -9,6 +9,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'edit_user_profile_screen.dart';
 
 class UserSettingsScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -201,9 +202,22 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                 bottom: 35,
               ),
               child: buttonWithIcon(
-                'Edit Invoice',
-                Icon(Icons.edit),
-                onPressed: () async {},
+                'Edit Profile',
+                const Icon(Icons.edit),
+                onPressed: () async {
+                  final updatedUser = await Navigator.push<LoginModelApi>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => EditUserProfileScreen(user: _user!),
+                    ),
+                  );
+
+                  if (updatedUser != null) {
+                    setState(() {
+                      _user = updatedUser;
+                    });
+                  }
+                },
               ),
             ),
           ],
