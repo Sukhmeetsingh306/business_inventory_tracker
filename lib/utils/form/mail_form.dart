@@ -23,10 +23,8 @@ class MailForm extends StatefulWidget {
 
   final TextEditingController mailController;
   final TextEditingController otpMailController;
-
   final bool isLargeScreen;
   final bool hasError;
-
   final VoidCallback? onOtpVerified;
 
   @override
@@ -38,9 +36,12 @@ class _MailFormState extends State<MailForm> {
   bool otpVerified = false;
   bool isSendingOtp = false;
   bool isVerifyingOtp = false;
+  bool otpInputComplete = false;
 
   int otpRemainingSeconds = 0;
   Timer? otpTimer;
+
+  DateTime? _lastSnackTime;
 
   final List<String> mailDomains = [
     'gmail.com',
@@ -50,15 +51,13 @@ class _MailFormState extends State<MailForm> {
   ];
   String selectedDomain = 'gmail.com';
 
-  // 🔧 CHANGE THIS TO YOUR API BASE URL
-  //static const String baseUrl = 'https://YOUR_API_BASE_URL';
-
   @override
   void dispose() {
     otpTimer?.cancel();
     super.dispose();
   }
 
+  // ---------------- EMAIL UPDATE ----------------
   void _updateEmail() {
     final localPart = widget.mailController.text.split('@')[0];
     widget.mailController.text = '$localPart@$selectedDomain';
@@ -67,17 +66,43 @@ class _MailFormState extends State<MailForm> {
     );
   }
 
+  // ---------------- SNACKBAR (ANTI-SPAM) ----------------
+  void _showSnack(String message) {
+    final now = DateTime.now();
+    if (_lastSnackTime != null &&
+        now.difference(_lastSnackTime!).inSeconds < 5) {
+      return;
+    }
+    _lastSnackTime = now;
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // ---------------- SEND OTP ----------------
   Future<void> _sendMailOtp() async {
+    if (otpRemainingSeconds > 0) {
+      _showSnack('Please wait until OTP expires');
+      return;
+    }
+
+    if (!RegExp(
+      r'^[^@]+@[^@]+\.[^@]+',
+    ).hasMatch(widget.mailController.text.trim())) {
+      _showSnack('Enter a valid email before requesting OTP');
+      return;
+    }
+
     if (widget.mailController.text.isEmpty) {
       _showSnack('Please enter a valid email');
       return;
     }
 
-    if (otpRemainingSeconds > 0 || isSendingOtp) return;
-
     setState(() {
       isSendingOtp = true;
       otpVerified = false;
+      otpInputComplete = false;
     });
 
     try {
@@ -97,14 +122,15 @@ class _MailFormState extends State<MailForm> {
         _showSnack('Failed to send OTP');
       }
     } catch (_) {
-      _showSnack('Network error');
+      _showSnack('Network error. Try again');
     } finally {
       setState(() => isSendingOtp = false);
     }
   }
 
+  // ---------------- VERIFY OTP ----------------
   Future<void> _verifyOtp(String otp) async {
-    if (otp.length != 6 || isVerifyingOtp) return;
+    if (isVerifyingOtp) return;
 
     setState(() => isVerifyingOtp = true);
 
@@ -123,18 +149,19 @@ class _MailFormState extends State<MailForm> {
           otpVerified = true;
           otpTimer?.cancel();
         });
-
         widget.onOtpVerified?.call();
       } else {
-        _showSnack('Invalid or expired OTP');
+        setState(() => otpVerified = false);
+        _showSnack('Incorrect OTP');
       }
     } catch (_) {
-      _showSnack('Verification failed');
+      _showSnack('OTP verification failed');
     } finally {
       setState(() => isVerifyingOtp = false);
     }
   }
 
+  // ---------------- TIMER ----------------
   void _startOtpTimer() {
     otpTimer?.cancel();
     otpTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -146,12 +173,7 @@ class _MailFormState extends State<MailForm> {
     });
   }
 
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-  }
-
+  // ---------------- UI ----------------
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -221,9 +243,19 @@ class _MailFormState extends State<MailForm> {
                   if (value == null || value.isEmpty) {
                     return 'Enter OTP';
                   }
+                  if (value.length < 6) {
+                    return 'OTP must be 6 digits';
+                  }
                   return null;
                 },
-                onChanged: _verifyOtp,
+                onChanged: (value) {
+                  setState(() {
+                    otpInputComplete = value.length == 6;
+                  });
+                  if (value.length == 6) {
+                    _verifyOtp(value);
+                  }
+                },
               ),
             ),
             const SizedBox(width: 10),
@@ -241,7 +273,7 @@ class _MailFormState extends State<MailForm> {
                   buttonText: isSendingOtp
                       ? 'Sending...'
                       : otpRemainingSeconds > 0
-                      ? 'Resend (${otpRemainingSeconds}s)'
+                      ? 'Resend '
                       : 'OTP',
                   buttonWidth: 90,
                   buttonHeight: 45,
