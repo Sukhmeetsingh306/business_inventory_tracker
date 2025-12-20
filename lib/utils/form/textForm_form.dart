@@ -157,9 +157,11 @@ Widget phoneNumber(
   String? labelText,
   String? errorText,
   Widget? prefixIcon,
+  String? initialValue,
 }) {
   return IntlPhoneField(
     controller: controller,
+    initialValue: initialValue,
     decoration: InputDecoration(
       labelText: labelText,
       prefixIcon: prefixIcon,
@@ -195,7 +197,7 @@ Widget phoneNumber(
     ),
     keyboardType: TextInputType.phone,
     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-    initialCountryCode: 'US',
+    initialCountryCode: 'IN',
     dropdownTextStyle: TextStyle(color: Colors.black, fontSize: 16),
     dropdownIcon: Icon(Icons.arrow_drop_down, color: Colors.black),
     onChanged: onChanged, // This now matches the expected type
