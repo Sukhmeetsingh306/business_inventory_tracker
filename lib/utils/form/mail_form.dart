@@ -1,6 +1,11 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
+import '../../globals_variables.dart';
 import '../fonts/google_fonts_utils.dart';
 import '../space_widget_utils.dart';
 import 'appTextButton_form.dart';
@@ -10,10 +15,10 @@ class MailForm extends StatefulWidget {
   const MailForm({
     super.key,
     required this.mailController,
+    required this.otpMailController,
     required this.isLargeScreen,
     required this.hasError,
-    required this.otpMailController,
-    this.name = '',
+    this.onOtpVerified,
   });
 
   final TextEditingController mailController;
@@ -22,7 +27,7 @@ class MailForm extends StatefulWidget {
   final bool isLargeScreen;
   final bool hasError;
 
-  final String? name;
+  final VoidCallback? onOtpVerified;
 
   @override
   State<MailForm> createState() => _MailFormState();
@@ -30,6 +35,12 @@ class MailForm extends StatefulWidget {
 
 class _MailFormState extends State<MailForm> {
   bool otpMailSent = false;
+  bool otpVerified = false;
+  bool isSendingOtp = false;
+  bool isVerifyingOtp = false;
+
+  int otpRemainingSeconds = 0;
+  Timer? otpTimer;
 
   final List<String> mailDomains = [
     'gmail.com',
@@ -39,127 +50,200 @@ class _MailFormState extends State<MailForm> {
   ];
   String selectedDomain = 'gmail.com';
 
+  // 🔧 CHANGE THIS TO YOUR API BASE URL
+  //static const String baseUrl = 'https://YOUR_API_BASE_URL';
+
+  @override
+  void dispose() {
+    otpTimer?.cancel();
+    super.dispose();
+  }
+
   void _updateEmail() {
-    String mail = widget.mailController.text.split('@')[0];
-    widget.mailController.text = '$mail@$selectedDomain';
+    final localPart = widget.mailController.text.split('@')[0];
+    widget.mailController.text = '$localPart@$selectedDomain';
     widget.mailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: mail.length),
+      TextPosition(offset: localPart.length),
     );
   }
 
-  void _sendmailOTP() {
+  Future<void> _sendMailOtp() async {
     if (widget.mailController.text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Please enter a valid mail')));
+      _showSnack('Please enter a valid email');
       return;
     }
 
+    if (otpRemainingSeconds > 0 || isSendingOtp) return;
+
     setState(() {
-      otpMailSent = true;
+      isSendingOtp = true;
+      otpVerified = false;
     });
+
+    try {
+      final response = await http.post(
+        Uri.parse('$webUri/owner/send-email-otp'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': widget.mailController.text.trim()}),
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          otpMailSent = true;
+          otpRemainingSeconds = 300; // 5 minutes
+        });
+        _startOtpTimer();
+      } else {
+        _showSnack('Failed to send OTP');
+      }
+    } catch (_) {
+      _showSnack('Network error');
+    } finally {
+      setState(() => isSendingOtp = false);
+    }
+  }
+
+  Future<void> _verifyOtp(String otp) async {
+    if (otp.length != 6 || isVerifyingOtp) return;
+
+    setState(() => isVerifyingOtp = true);
+
+    try {
+      final response = await http.post(
+        Uri.parse('$webUri/owner/verify-email-otp'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': widget.mailController.text.trim(),
+          'otp': otp,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          otpVerified = true;
+          otpTimer?.cancel();
+        });
+
+        widget.onOtpVerified?.call();
+      } else {
+        _showSnack('Invalid or expired OTP');
+      }
+    } catch (_) {
+      _showSnack('Verification failed');
+    } finally {
+      setState(() => isVerifyingOtp = false);
+    }
+  }
+
+  void _startOtpTimer() {
+    otpTimer?.cancel();
+    otpTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (otpRemainingSeconds <= 0) {
+        timer.cancel();
+      } else {
+        setState(() => otpRemainingSeconds--);
+      }
+    });
+  }
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
+        /// EMAIL FIELD
         textFormField(
           widget.mailController,
-          prefixIcon: Icon(Icons.email_rounded),
+          prefixIcon: const Icon(Icons.email_rounded),
           autovalidateMode: AutovalidateMode.onUserInteraction,
           hintText: 'companyMail@$selectedDomain',
           (value) {
             if (value == null || value.isEmpty) {
-              return 'Please enter your mail';
-            } else if (!RegExp(
-              r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
-            ).hasMatch(value)) {
-              return 'Please enter a valid mail';
+              return 'Please enter your email';
+            }
+            if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+              return 'Enter a valid email';
             }
             return null;
           },
           suffixIcon: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: selectedDomain,
-              alignment: Alignment.centerRight,
-              onChanged: (String? newValue) {
-                if (newValue != null) {
+              onChanged: (value) {
+                if (value != null) {
                   setState(() {
-                    selectedDomain = newValue;
+                    selectedDomain = value;
                     _updateEmail();
                   });
                 }
               },
-              items: mailDomains.map<DropdownMenuItem<String>>((String domain) {
-                return DropdownMenuItem<String>(
-                  value: domain,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        "@$domain",
-                        style: TextStyle(fontSize: 14),
-                      ), // Smaller dropdown icon
-                    ],
-                  ),
-                );
-              }).toList(),
+              items: mailDomains
+                  .map((d) => DropdownMenuItem(value: d, child: Text('@$d')))
+                  .toList(),
             ),
           ),
           keyboardType: TextInputType.emailAddress,
-          autofillHints: [AutofillHints.email],
-          onChanged: (value) {
-            _updateEmail();
-          },
+          onChanged: (_) => _updateEmail(),
         ),
+
         sizedBoxH15(),
+
+        /// OTP LABEL
         Row(
           children: [
             googleInterText(
-              'Email Otp',
+              'Email OTP',
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
           ],
         ),
-        SizedBox(height: 4),
+        const SizedBox(height: 4),
+
+        /// OTP FIELD + BUTTON
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start, // important!
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Column(
-                children: [
-                  textFormField(
-                    widget.otpMailController,
-                    prefixIcon: Image.asset(
-                      'assets/icon/mail_otp.png',
-                      scale: 19,
-                    ),
-                    hintText: 'Eg: 865227',
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter a valid OTP';
-                      }
-                      return null;
-                    },
-                  ),
-                ],
+              child: textFormField(
+                widget.otpMailController,
+                prefixIcon: Image.asset('assets/icon/mail_otp.png', scale: 19),
+                hintText: 'Eg: 865227',
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Enter OTP';
+                  }
+                  return null;
+                },
+                onChanged: _verifyOtp,
               ),
             ),
-            SizedBox(width: 10),
+            const SizedBox(width: 10),
             Column(
               children: [
-                widget.isLargeScreen
-                    ? SizedBox(height: widget.hasError ? 8 : 2)
-                    : SizedBox(height: widget.hasError ? 14 : 8),
+                SizedBox(
+                  height: widget.isLargeScreen
+                      ? (widget.hasError ? 8 : 2)
+                      : (widget.hasError ? 14 : 8),
+                ),
                 AppTextButton(
-                  onPressed: _sendmailOTP,
-                  buttonText: 'OTP',
-                  buttonWidth: 75,
+                  onPressed: (otpRemainingSeconds > 0 || isSendingOtp)
+                      ? null
+                      : _sendMailOtp,
+                  buttonText: isSendingOtp
+                      ? 'Sending...'
+                      : otpRemainingSeconds > 0
+                      ? 'Resend (${otpRemainingSeconds}s)'
+                      : 'OTP',
+                  buttonWidth: 90,
                   buttonHeight: 45,
                   horizontalPadding: 0,
                   verticalPadding: 0,
@@ -168,13 +252,19 @@ class _MailFormState extends State<MailForm> {
             ),
           ],
         ),
-        if (otpMailSent)
-          Padding(
-            padding: const EdgeInsets.only(top: 4.0),
-            child: googleInterText(
-              'OTP has been sent to your mail',
-              fontSize: 10,
-            ),
+
+        /// STATUS MESSAGE
+        const SizedBox(height: 6),
+        if (otpVerified)
+          googleInterText(
+            'Email verified successfully',
+            fontSize: 10,
+            color: Colors.green,
+          )
+        else if (otpMailSent)
+          googleInterText(
+            'OTP sent. Expires in ${otpRemainingSeconds}s',
+            fontSize: 10,
           ),
       ],
     );
