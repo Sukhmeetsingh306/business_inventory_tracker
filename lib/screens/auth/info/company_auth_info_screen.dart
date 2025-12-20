@@ -145,62 +145,63 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                     );
                   },
                 ),
-                textFieldHighLight('Number OTP'),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start, // important!
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          textFormField(
-                            autovalidateMode:
-                                AutovalidateMode.onUserInteraction,
-                            _otpPhoneController,
-                            prefixIcon: Image.asset(
-                              'assets/icon/number_otp.png',
-                              scale: 19,
-                            ),
-                            hintText: 'Eg: 12345',
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter a valid OTP';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Column(
-                      children: [
-                        isLargeScreen
-                            ? SizedBox(height: hasError ? 8 : 2)
-                            : SizedBox(height: hasError ? 14 : 8),
-                        AppTextButton(
-                          onPressed: _sendPhoneOTP,
-                          buttonText: 'OTP',
-                          buttonWidth: 75,
-                          buttonHeight: 45,
-                          horizontalPadding: 0,
-                          verticalPadding: 0,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                if (otpPhoneSent)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4.0),
-                    child: googleInterText(
-                      'OTP has been sent to your Business Number',
-                      fontSize: 10,
-                    ),
-                  ),
+
+                // textFieldHighLight('Number OTP'),
+                // Row(
+                //   crossAxisAlignment: CrossAxisAlignment.start, // important!
+                //   children: [
+                //     Expanded(
+                //       child: Column(
+                //         children: [
+                //           textFormField(
+                //             autovalidateMode:
+                //                 AutovalidateMode.onUserInteraction,
+                //             _otpPhoneController,
+                //             prefixIcon: Image.asset(
+                //               'assets/icon/number_otp.png',
+                //               scale: 19,
+                //             ),
+                //             hintText: 'Eg: 12345',
+                //             keyboardType: TextInputType.number,
+                //             inputFormatters: [
+                //               FilteringTextInputFormatter.digitsOnly,
+                //             ],
+                //             (value) {
+                //               if (value == null || value.isEmpty) {
+                //                 return 'Please enter a valid OTP';
+                //               }
+                //               return null;
+                //             },
+                //           ),
+                //         ],
+                //       ),
+                //     ),
+                //     SizedBox(width: 10),
+                //     Column(
+                //       children: [
+                //         isLargeScreen
+                //             ? SizedBox(height: hasError ? 8 : 2)
+                //             : SizedBox(height: hasError ? 14 : 8),
+                //         AppTextButton(
+                //           onPressed: _sendPhoneOTP,
+                //           buttonText: 'OTP',
+                //           buttonWidth: 75,
+                //           buttonHeight: 45,
+                //           horizontalPadding: 0,
+                //           verticalPadding: 0,
+                //         ),
+                //       ],
+                //     ),
+                //   ],
+                // ),
+                // if (otpPhoneSent)
+                //   Padding(
+                //     padding: const EdgeInsets.only(top: 4.0),
+                //     child: googleInterText(
+                //       'OTP has been sent to your Business Number',
+                //       fontSize: 10,
+                //     ),
+                //   ),
                 sizedBoxH15(),
                 textFieldHighLight('Secondary Company Number (Optional)'),
                 FormField<PhoneNumber>(
@@ -211,7 +212,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   builder: (state) {
                     return phoneNumber(
                       _phone2Controller,
-                      prefixIcon: Icon(Icons.phone_rounded),
+                      prefixIcon: const Icon(Icons.phone_rounded),
                       '1234567890',
                       errorText: state.errorText,
                       onChanged: (phone) {
