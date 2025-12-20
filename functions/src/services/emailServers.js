@@ -45,5 +45,5 @@ export async function sendOtpEmail(toEmail, otp) {
       <p>This OTP is valid for 5 minutes.</p>
     `,
   });
-  console.log("BREVO_API_KEY:", process.env.BREVO_API_KEY);
+  // console.log("BREVO_API_KEY:", process.env.BREVO_API_KEY);
 }

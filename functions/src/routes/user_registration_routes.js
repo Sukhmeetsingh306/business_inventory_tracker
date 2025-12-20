@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import { UserRegistration } from "../models/user_registration_model.js";
 import authMiddleware from "../middleware/auth_middleware.js";
 import { sendOtpEmail } from "../services/emailServers.js";
+import { EmailOtp } from "../models/email_otp_models.js";
 
 dotenv.config();
 
@@ -45,6 +46,17 @@ routerRegister.post("/owner/register", async (req, res) => {
       return res.status(400).json({
         message:
           "Missing required fields: email, password, companyName, companyNumber, bankName, bankAccountNumber, ifsCode, companyType, panNumber, address",
+      });
+    }
+
+    const otpRecord = await EmailOtp.findOne({
+      email,
+      verified: true,
+    });
+
+    if (!otpRecord) {
+      return res.status(400).json({
+        message: "Please verify your email before registration",
       });
     }
 
@@ -229,68 +241,50 @@ routerRegister.put(
 );
 
 routerRegister.post("/owner/send-email-otp", async (req, res) => {
-  try {
-    const { email } = req.body;
+  const { email } = req.body;
 
-    if (!email) {
-      return res.status(400).json({ message: "Email is required" });
-    }
-
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiry = new Date(Date.now() + 5 * 60 * 1000);
-
-    await UserRegistration.findOneAndUpdate(
-      { email },
-      {
-        emailOtp: otp,
-        emailOtpExpiry: expiry,
-        emailVerified: false,
-      },
-      { upsert: true, new: true }
-    );
-
-    await sendOtpEmail(email, otp);
-
-    return res.status(200).json({ message: "OTP sent to email" });
-  } catch (error) {
-    console.error("Send OTP Error:", error);
-    return res.status(500).json({ message: "Failed to send OTP" });
+  if (!email) {
+    return res.status(400).json({ message: "Email is required" });
   }
+
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+  await EmailOtp.findOneAndUpdate(
+    { email },
+    {
+      otp,
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+      verified: false,
+    },
+    { upsert: true, new: true }
+  );
+
+  await sendOtpEmail(email, otp);
+
+  return res.status(200).json({ message: "OTP sent" });
 });
 
 routerRegister.post("/owner/verify-email-otp", async (req, res) => {
-  try {
-    const { email, otp } = req.body;
+  const { email, otp } = req.body;
 
-    if (!email || !otp) {
-      return res.status(400).json({ message: "Email and OTP are required" });
-    }
+  const record = await EmailOtp.findOne({ email });
 
-    const user = await UserRegistration.findOne({ email });
-
-    if (!user || !user.emailOtp) {
-      return res.status(400).json({ message: "OTP not requested" });
-    }
-
-    if (user.emailOtp !== otp) {
-      return res.status(400).json({ message: "Invalid OTP" });
-    }
-
-    if (user.emailOtpExpiry < new Date()) {
-      return res.status(400).json({ message: "OTP expired" });
-    }
-
-    user.emailVerified = true;
-    user.emailOtp = null;
-    user.emailOtpExpiry = null;
-
-    await user.save();
-
-    return res.status(200).json({ message: "Email verified successfully" });
-  } catch (error) {
-    console.error("Verify OTP Error:", error);
-    return res.status(500).json({ message: "OTP verification failed" });
+  if (!record) {
+    return res.status(400).json({ message: "OTP not requested" });
   }
+
+  if (record.expiresAt < new Date()) {
+    return res.status(400).json({ message: "OTP expired" });
+  }
+
+  if (record.otp !== otp) {
+    return res.status(400).json({ message: "Invalid OTP" });
+  }
+
+  record.verified = true;
+  await record.save();
+
+  return res.status(200).json({ message: "Email verified" });
 });
 
 export { routerRegister };
