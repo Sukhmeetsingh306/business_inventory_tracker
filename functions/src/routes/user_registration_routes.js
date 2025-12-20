@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { UserRegistration } from "../models/user_registration_model.js";
 import authMiddleware from "../middleware/auth_middleware.js";
+import { sendOtpEmail } from "../services/emailServers.js";
 
 dotenv.config();
 
@@ -53,6 +54,17 @@ routerRegister.post("/owner/register", async (req, res) => {
       return res
         .status(400)
         .json({ message: "User with this email already exists." });
+    }
+
+    const verifiedUser = await UserRegistration.findOne({
+      email,
+      emailVerified: true,
+    });
+
+    if (!verifiedUser) {
+      return res.status(400).json({
+        message: "Please verify your email before registration",
+      });
     }
 
     // Hash password
@@ -215,5 +227,70 @@ routerRegister.put(
     }
   }
 );
+
+routerRegister.post("/owner/send-email-otp", async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ message: "Email is required" });
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiry = new Date(Date.now() + 5 * 60 * 1000);
+
+    await UserRegistration.findOneAndUpdate(
+      { email },
+      {
+        emailOtp: otp,
+        emailOtpExpiry: expiry,
+        emailVerified: false,
+      },
+      { upsert: true, new: true }
+    );
+
+    await sendOtpEmail(email, otp);
+
+    return res.status(200).json({ message: "OTP sent to email" });
+  } catch (error) {
+    console.error("Send OTP Error:", error);
+    return res.status(500).json({ message: "Failed to send OTP" });
+  }
+});
+
+routerRegister.post("/owner/verify-email-otp", async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ message: "Email and OTP are required" });
+    }
+
+    const user = await UserRegistration.findOne({ email });
+
+    if (!user || !user.emailOtp) {
+      return res.status(400).json({ message: "OTP not requested" });
+    }
+
+    if (user.emailOtp !== otp) {
+      return res.status(400).json({ message: "Invalid OTP" });
+    }
+
+    if (user.emailOtpExpiry < new Date()) {
+      return res.status(400).json({ message: "OTP expired" });
+    }
+
+    user.emailVerified = true;
+    user.emailOtp = null;
+    user.emailOtpExpiry = null;
+
+    await user.save();
+
+    return res.status(200).json({ message: "Email verified successfully" });
+  } catch (error) {
+    console.error("Verify OTP Error:", error);
+    return res.status(500).json({ message: "OTP verification failed" });
+  }
+});
 
 export { routerRegister };
