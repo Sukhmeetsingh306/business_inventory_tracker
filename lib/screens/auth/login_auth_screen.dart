@@ -197,16 +197,23 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 //   ForgetPasswordScreen(),
                 // );
               },
-              child: RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
-                  children: [
-                    textSpan(
-                      'Forget Password?',
-                      fontSize: 14,
-                      color: ColorTheme.color.warehouseBackgroundColor,
-                    ),
-                  ],
+              child: GestureDetector(
+                onTap: () {
+                  isLargeScreenWeb
+                      ? context.go('/forgot-password')
+                      : context.push('/forgot-password');
+                },
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    children: [
+                      textSpan(
+                        'Forget Password?',
+                        fontSize: 14,
+                        color: ColorTheme.color.warehouseBackgroundColor,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
