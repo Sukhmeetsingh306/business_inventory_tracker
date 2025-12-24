@@ -39,6 +39,9 @@ class _MailFormState extends State<MailForm> {
   bool otpInputComplete = false;
 
   int otpRemainingSeconds = 0;
+
+  String? otpErrorText;
+
   Timer? otpTimer;
 
   DateTime? _lastSnackTime;
@@ -128,11 +131,13 @@ class _MailFormState extends State<MailForm> {
     }
   }
 
-  // ---------------- VERIFY OTP ----------------
   Future<void> _verifyOtp(String otp) async {
     if (isVerifyingOtp) return;
 
-    setState(() => isVerifyingOtp = true);
+    setState(() {
+      isVerifyingOtp = true;
+      otpErrorText = null;
+    });
 
     try {
       final response = await http.post(
@@ -147,15 +152,22 @@ class _MailFormState extends State<MailForm> {
       if (response.statusCode == 200) {
         setState(() {
           otpVerified = true;
+          otpErrorText = null;
           otpTimer?.cancel();
         });
+
         widget.onOtpVerified?.call();
       } else {
-        setState(() => otpVerified = false);
-        _showSnack('Incorrect OTP');
+        setState(() {
+          otpVerified = false;
+          otpErrorText = 'Incorrect OTP';
+        });
       }
     } catch (_) {
-      _showSnack('OTP verification failed');
+      setState(() {
+        otpVerified = false;
+        otpErrorText = 'OTP verification failed';
+      });
     } finally {
       setState(() => isVerifyingOtp = false);
     }
@@ -238,22 +250,21 @@ class _MailFormState extends State<MailForm> {
                 hintText: 'Eg: 865227',
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                autovalidateMode: AutovalidateMode.onUserInteraction,
+                autovalidateMode: AutovalidateMode.disabled,
                 (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Enter OTP';
-                  }
-                  if (value.length < 6) {
-                    return 'OTP must be 6 digits';
+                  if (otpErrorText != null) {
+                    return otpErrorText;
                   }
                   return null;
                 },
                 onChanged: (value) {
-                  setState(() {
-                    otpInputComplete = value.length == 6;
-                  });
                   if (value.length == 6) {
                     _verifyOtp(value);
+                  } else {
+                    setState(() {
+                      otpErrorText = null;
+                      otpVerified = false;
+                    });
                   }
                 },
               ),
@@ -273,7 +284,7 @@ class _MailFormState extends State<MailForm> {
                   buttonText: isSendingOtp
                       ? 'Sending...'
                       : otpRemainingSeconds > 0
-                      ? 'Resend '
+                      ? 'Sent'
                       : 'OTP',
                   buttonWidth: 90,
                   buttonHeight: 45,
