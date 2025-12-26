@@ -151,6 +151,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   Future<void> verifyOtp() async {
     if (loading) return;
 
+    if (otpController.text.trim().length != 6) {
+      _showSnack('Enter valid 6-digit OTP');
+      return;
+    }
+
     setState(() => loading = true);
 
     final response = await http.post(
@@ -166,9 +171,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
     if (response.statusCode == 200) {
       setState(() => otpVerified = true);
+
+      // ✅ Navigate only after verification
       context.push('/reset-password', extra: emailController.text.trim());
     } else {
-      _showSnack('Incorrect or expired OTP');
+      final data = jsonDecode(response.body);
+      _showSnack(data['message'] ?? 'OTP verification failed');
     }
   }
 

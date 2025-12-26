@@ -227,9 +227,6 @@ routerRegister.post("/owner/verify-email-otp", async (req, res) => {
   }
 });
 
-/* =========================================================
-   FORGOT PASSWORD
-========================================================= */
 routerRegister.post("/owner/forgot-password/send-otp", async (req, res) => {
   const { email } = req.body;
 
@@ -270,6 +267,40 @@ routerRegister.post("/owner/forgot-password/reset", async (req, res) => {
   await EmailOtp.deleteOne({ email });
 
   return res.status(200).json({ message: "Password updated successfully" });
+});
+
+routerRegister.post("/owner/forgot-password/verify-otp", async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ message: "Email and OTP required" });
+    }
+
+    const record = await EmailOtp.findOne({ email });
+
+    if (!record) {
+      return res.status(400).json({ message: "OTP not requested" });
+    }
+
+    if (record.expiresAt < new Date()) {
+      return res.status(400).json({ message: "OTP expired" });
+    }
+
+    if (record.otp !== otp) {
+      return res.status(400).json({ message: "Invalid OTP" });
+    }
+
+    record.verified = true;
+    await record.save();
+
+    return res.status(200).json({
+      message: "OTP verified successfully",
+    });
+  } catch (error) {
+    console.error("FORGOT VERIFY OTP ERROR:", error);
+    return res.status(500).json({ message: "OTP verification failed" });
+  }
 });
 
 export { routerRegister };
