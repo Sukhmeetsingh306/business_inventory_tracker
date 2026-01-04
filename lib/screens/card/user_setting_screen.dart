@@ -2,127 +2,111 @@ import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../../api/model/login_model_api.dart';
 import '../../utils/code/build_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
-import 'setting/bank_detail_setting_screen.dart';
+import '../session/user_session.dart';
 import 'setting/company_detail_setting_screen.dart';
-import 'setting/tax_detail_setting_screen.dart';
 
 class UserSettingsScreen extends StatelessWidget {
-  final LoginModelApi user;
-
-  const UserSettingsScreen({super.key, required this.user});
+  const UserSettingsScreen({super.key});
 
   static String routeName(String companyName) => '/$companyName/settings';
+
   @override
   Widget build(BuildContext context) {
-    LoginModelApi? user = this.user;
-
-    // if (user == null) {
-    //   return Scaffold(
-    //     backgroundColor: const Color(0xFFF3F4F6),
-    //     appBar: AppBar(
-    //       backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-    //       title: googleInterText(
-    //         "Settings",
-    //         color: ColorTheme.color.textWhiteColor,
-    //         fontWeight: FontWeight.w700,
-    //         fontSize: 20,
-    //       ),
-    //       elevation: 6,
-    //       centerTitle: true,
-    //     ),
-    //     body: const Center(child: CircularProgressIndicator()),
-    //   );
-    // }
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          "Settings",
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 20,
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            buildHeroSection(user),
-            sizedBoxH8(),
-            _sectionCard(
-              context,
-              title: 'Company Details',
-              subtitle: user.email,
-              icon: Icons.business_outlined,
-              onTap: () {
-                if (kIsWeb) {
-                  context.go(
-                    CompanyDetailsScreen.routeName(user.companyName),
-                    extra: user,
-                  );
-                } else {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CompanyDetailsScreen(user: user),
-                    ),
-                  );
-                }
-              },
-            ),
-            _sectionCard(
-              context,
-              title: 'Tax Details',
-              subtitle: 'PAN & GST information',
-              icon: Icons.receipt_long_outlined,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => TaxDetailsScreen(user: user),
-                  ),
-                );
-              },
-            ),
-            _sectionCard(
-              context,
-              title: 'Bank Details',
-              subtitle: user.bankName,
-              icon: Icons.account_balance_outlined,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => BankDetailsScreen(user: user),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 40),
-            _buildDetailsCard(user),
-            _buildTaxCard(user),
-            _buildBankCard(user),
-            Padding(
-              padding: const EdgeInsets.only(
-                right: 16.0,
-                left: 16.0,
-                top: 4,
-                bottom: 35,
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          return Scaffold(
+            backgroundColor: const Color(0xFFF3F4F6),
+            appBar: AppBar(
+              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+              title: googleInterText(
+                "Settings",
+                color: ColorTheme.color.textWhiteColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 20,
               ),
+              iconTheme: const IconThemeData(color: Colors.white),
+              elevation: 6,
+              centerTitle: true,
             ),
-          ],
-        ),
-      ),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F4F6),
+          appBar: AppBar(
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            title: googleInterText(
+              "Settings",
+              color: ColorTheme.color.textWhiteColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 20,
+            ),
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 6,
+            centerTitle: true,
+          ),
+          body: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                buildHeroSection(user),
+                sizedBoxH8(),
+                _sectionCard(
+                  context,
+                  title: 'Company Details',
+                  subtitle: user.email,
+                  icon: Icons.business_outlined,
+                  onTap: () {
+                    if (kIsWeb) {
+                      context.go(
+                        CompanyDetailsScreen.routeName(user.companyName),
+                      );
+                    } else {
+                      context.push(
+                        CompanyDetailsScreen.routeName(user.companyName),
+                      );
+                    }
+                  },
+                ),
+                _sectionCard(
+                  context,
+                  title: 'Tax Details',
+                  subtitle: 'PAN & GST information',
+                  icon: Icons.receipt_long_outlined,
+                  onTap: () {
+                    // context.push(
+                    //   TaxDetailsScreen.routeName(user.companyName),
+                    //   extra: user,
+                    // );
+                  },
+                ),
+                _sectionCard(
+                  context,
+                  title: 'Bank Details',
+                  subtitle: user.bankName,
+                  icon: Icons.account_balance_outlined,
+                  onTap: () {
+                    // context.push(BankDetailsScreen.routeName(user.companyName));
+                  },
+                ),
+                const SizedBox(height: 40),
+                _buildTaxCard(user),
+                _buildBankCard(user),
+                const SizedBox(height: 40),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -180,48 +164,7 @@ class UserSettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailsCard(LoginModelApi? user) {
-    return Card(
-      margin: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleInterText(
-              'Company Details',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-            const SizedBox(height: 16),
-            buildDetailRow('Email', user!.email, Icons.mail_lock_outlined),
-            const Divider(height: 24),
-            buildDetailRow(
-              'Description',
-              user.companyDescription,
-              Icons.description,
-            ),
-            const Divider(height: 24),
-            buildDetailRow(
-              'Number',
-              "${user.companyNumber}",
-              Icons.description,
-            ),
-            const Divider(height: 24),
-            buildDetailRow(
-              'Address',
-              "${user.address}",
-              Icons.location_on_outlined,
-            ),
-            const Divider(height: 24),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTaxCard(LoginModelApi? user) {
+  Widget _buildTaxCard(LoginModelApi user) {
     return Card(
       margin: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -236,11 +179,7 @@ class UserSettingsScreen extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
             const SizedBox(height: 16),
-            buildDetailRow(
-              'Pan Number',
-              user!.panNumber,
-              Icons.card_membership,
-            ),
+            buildDetailRow('Pan Number', user.panNumber, Icons.card_membership),
             const Divider(height: 24),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,7 +216,7 @@ class UserSettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBankCard(LoginModelApi? user) {
+  Widget _buildBankCard(LoginModelApi user) {
     return Card(
       margin: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -311,7 +250,7 @@ class UserSettingsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       googleInterText(
-                        user!.bankName,
+                        user.bankName,
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
