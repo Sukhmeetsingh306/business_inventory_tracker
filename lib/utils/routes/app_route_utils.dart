@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:business_inventory_app/api/model/product_model_api.dart';
+import 'package:business_inventory_app/screens/card/edit/company_edit_setting_Screen.dart';
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
@@ -20,6 +21,11 @@ import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_address_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
+import '../../screens/card/edit/bank_edit_setting_Screen.dart';
+import '../../screens/card/edit/tax_edit_setting_Screen.dart';
+import '../../screens/card/setting/bank_detail_setting_screen.dart';
+import '../../screens/card/setting/company_detail_setting_screen.dart';
+import '../../screens/card/setting/tax_detail_setting_screen.dart';
 import '../../screens/dashboard_screen.dart';
 import '../../screens/inventory/invnetory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
@@ -31,6 +37,7 @@ import '../../screens/sales/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
+import 'route_user_loader.dart';
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -840,6 +847,73 @@ class AppRoutes {
             },
           );
         },
+      ),
+
+      // GoRoute(
+      //   path: '/:company/settings',
+      //   builder: (context, state) => UserRouteBuilder(
+      //     extra: state.extra,
+      //     builder: (context, user) => UserSettingsScreen(user: user),
+      //   ),
+      // ),
+      GoRoute(
+        path: '/:company/settings/company',
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: UserRouteBuilder(
+            extra: state.extra,
+            builder: (context, user) => CompanyDetailsScreen(user: user),
+          ),
+        ),
+      ),
+
+      GoRoute(
+        path: '/:company/settings/company/edit',
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: UserRouteBuilder(
+            extra: state.extra,
+            builder: (context, user) => EditCompanyDetailsScreen(user: user),
+          ),
+        ),
+      ),
+
+      GoRoute(
+        path: '/:company/settings/tax',
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: UserRouteBuilder(
+            extra: state.extra,
+            builder: (context, user) => TaxDetailsScreen(user: user),
+          ),
+        ),
+      ),
+
+      GoRoute(
+        path: '/:company/settings/tax/edit',
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: UserRouteBuilder(
+            extra: state.extra,
+            builder: (context, user) => EditTaxDetailsScreen(user: user),
+          ),
+        ),
+      ),
+
+      GoRoute(
+        path: '/:company/settings/bank',
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: UserRouteBuilder(
+            extra: state.extra,
+            builder: (context, user) => BankDetailsScreen(user: user),
+          ),
+        ),
+      ),
+
+      GoRoute(
+        path: '/:company/settings/bank/edit',
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: UserRouteBuilder(
+            extra: state.extra,
+            builder: (context, user) => EditBankDetailsScreen(user: user),
+          ),
+        ),
       ),
     ],
   );
