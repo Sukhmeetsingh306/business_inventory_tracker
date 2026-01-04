@@ -5,6 +5,11 @@ import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
+import '../../api/model/login_model_api.dart';
+import '../session/user_session.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../utils/code/icons_code.dart';
 import '../../utils/code/upper_part_code.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
@@ -242,13 +247,19 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                         if (loginSuccess) {
                           if (!mounted) return;
 
-                          setState(() {
-                            _formKey.currentState!.reset();
-                          });
+                          final pref = await SharedPreferences.getInstance();
+                          final userJson = pref.getString('user');
 
-                          if (!mounted) return;
+                          if (userJson != null) {
+                            final user = LoginModelApi.fromLogin(
+                              jsonDecode(userJson),
+                            );
+
+                            // ✅ SET GLOBAL SESSION
+                            UserSession.instance.setUser(user);
+                          }
+
                           context.go('/info-card');
-                          // materialRouteNavigator(context, UserInfoCard());
                         }
                       }
                     } catch (e) {
