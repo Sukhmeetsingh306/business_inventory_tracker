@@ -8,18 +8,16 @@ import '../api/controllers/login_controllers_api.dart';
 import '../api/controllers/product_controllers_api.dart';
 import '../api/model/login_model_api.dart';
 import '../api/model/product_model_api.dart';
-import '../api/model/sales_model_api.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
 import 'inventory/invnetory_value_screen.dart';
 import 'product/product_screen.dart';
 import 'sales/add_new_sale.dart';
+import 'session/user_session.dart';
 
 class DashboardScreen extends StatefulWidget {
-  final LoginModelApi user;
-
-  const DashboardScreen({super.key, required this.user});
+  const DashboardScreen({super.key});
 
   static const String routeName = '/dashboard';
   static String routePath = '/dashboard';
@@ -29,9 +27,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  late LoginModelApi _user;
   List<ProductModelApi> _products = [];
-  late SaleModelApi sale;
+  LoginModelApi? _user;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   final BusinessLoginController _loginUserControllers =
@@ -82,11 +79,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _user = widget.user;
+    _loadUserAndProducts();
+  }
+
+  Future<void> _loadUserAndProducts() async {
+    // Get user from session
+    _user = UserSession.instance.value;
     _loadProducts();
   }
 
   Future<void> _loadProducts() async {
+    if (_user == null) return;
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -112,6 +116,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
@@ -183,7 +202,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: ListView(
                 children: [
                   googleInterText(
-                    _user.companyName,
+                    _user!.companyName,
                     fontWeight: FontWeight.w700,
                     fontSize: 25,
                     color: Colors.black87,
@@ -194,12 +213,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     onTap: () {
                       if (kIsWeb) {
                         context.go(
-                          InventoryValueScreen.routeName(_user.companyName),
+                          InventoryValueScreen.routeName(_user!.companyName),
                           extra: {'user': _user, 'products': _products},
                         );
                       } else {
                         context.push(
-                          InventoryValueScreen.routeName(_user.companyName),
+                          InventoryValueScreen.routeName(_user!.companyName),
                           extra: {'user': _user, 'products': _products},
                         );
                       }
@@ -282,12 +301,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             onTap: () {
                               if (kIsWeb) {
                                 context.go(
-                                  ProductScreen.routeName(_user.companyName),
+                                  ProductScreen.routeName(_user!.companyName),
                                   extra: _user,
                                 );
                               } else {
                                 context.push(
-                                  ProductScreen.routeName(_user.companyName),
+                                  ProductScreen.routeName(_user!.companyName),
                                   extra: _user,
                                 );
                               }
@@ -303,12 +322,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             onTap: () {
                               if (kIsWeb) {
                                 context.go(
-                                  AddNewSale.routeName(_user.companyName),
+                                  AddNewSale.routeName(_user!.companyName),
                                   extra: _user,
                                 );
                               } else {
                                 context.push(
-                                  AddNewSale.routeName(_user.companyName),
+                                  AddNewSale.routeName(_user!.companyName),
                                   extra: _user,
                                 );
                               }
@@ -325,14 +344,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               if (kIsWeb) {
                                 context.go(
                                   SalesDashboardScreen.routeName(
-                                    _user.companyName,
+                                    _user!.companyName,
                                   ),
                                   extra: _user,
                                 );
                               } else {
                                 context.push(
                                   SalesDashboardScreen.routeName(
-                                    _user.companyName,
+                                    _user!.companyName,
                                   ),
                                   extra: _user,
                                 );
@@ -359,14 +378,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               if (kIsWeb) {
                                 context.go(
                                   UserSettingsScreen.routeName(
-                                    _user.companyName,
+                                    _user!.companyName,
                                   ),
                                   extra: _user,
                                 );
                               } else {
                                 context.push(
                                   UserSettingsScreen.routeName(
-                                    _user.companyName,
+                                    _user!.companyName,
                                   ),
                                   extra: _user,
                                 );
