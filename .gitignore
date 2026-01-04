@@ -106,7 +106,8 @@ flutter_export_environment.sh
 
 # Node Related
 **/node_modules/
-.env
+functions/.env
 
 # Ignore the globals_variable.dart file
 lib/globals_variables.dart
+lib/helper
