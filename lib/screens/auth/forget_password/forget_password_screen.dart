@@ -40,6 +40,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
   // Timer like MailForm
   int otpRemainingSeconds = 0;
+
+  String? otpErrorText;
+
   Timer? otpTimer;
 
   final List<String> mailDomains = [
@@ -120,6 +123,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
   Future<void> sendOtp() async {
     if (loading) return;
+
     if (emailController.text.trim().isEmpty) {
       _showSnack('Please enter registered email');
       return;
@@ -139,9 +143,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
       setState(() {
         otpSent = true;
         otpVerified = false;
+        otpErrorText = null;
       });
-      _startOtpTimer();
-      _otpAnimController.forward();
+
+      _startOtpTimer(); // ✅ REQUIRED
       _showSnack('OTP sent successfully');
     } else {
       _showSnack('Failed to send OTP');
@@ -151,12 +156,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   Future<void> verifyOtp() async {
     if (loading) return;
 
-    if (otpController.text.trim().length != 6) {
-      _showSnack('Enter valid 6-digit OTP');
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      otpErrorText = null;
+    });
 
     final response = await http.post(
       Uri.parse('$webUri/owner/forgot-password/verify-otp'),
@@ -172,11 +177,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     if (response.statusCode == 200) {
       setState(() => otpVerified = true);
 
-      // ✅ Navigate only after verification
       context.push('/reset-password', extra: emailController.text.trim());
     } else {
-      final data = jsonDecode(response.body);
-      _showSnack(data['message'] ?? 'OTP verification failed');
+      setState(() {
+        otpVerified = false;
+        otpErrorText = 'Incorrect OTP';
+      });
     }
   }
 
@@ -306,12 +312,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 prefixIcon: const Icon(Icons.lock),
                                 hintText: 'Eg: 865227',
                                 keyboardType: TextInputType.number,
+                                maxLength: 6,
                                 inputFormatters: [
                                   FilteringTextInputFormatter.digitsOnly,
                                 ],
-                                autovalidateMode:
-                                    AutovalidateMode.onUserInteraction,
+                                autovalidateMode: AutovalidateMode.disabled,
                                 (value) {
+                                  if (otpErrorText != null) {
+                                    return otpErrorText;
+                                  }
                                   if (value == null || value.isEmpty) {
                                     return 'Enter OTP';
                                   }
@@ -319,6 +328,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                     return 'OTP must be 6 digits';
                                   }
                                   return null;
+                                },
+                                onChanged: (_) {
+                                  if (otpErrorText != null) {
+                                    setState(() => otpErrorText = null);
+                                  }
                                 },
                               ),
                             ),
@@ -331,20 +345,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                       : 8, // align with text field error height
                                 ),
                                 AppTextButton(
-                                  onPressed:
-                                      (otpRemainingSeconds > 0 || loading)
+                                  onPressed: loading
+                                      ? null
+                                      : otpRemainingSeconds > 0
                                       ? null
                                       : () {
-                                          if (!_formKey.currentState!
-                                              .validate()) {
-                                            return;
-                                          }
                                           sendOtp();
                                         },
                                   buttonText: loading
                                       ? 'Sending...'
                                       : otpRemainingSeconds > 0
-                                      ? 'Resend'
+                                      ? 'Sent'
                                       : 'OTP',
                                   buttonWidth: 90,
                                   buttonHeight: 45,

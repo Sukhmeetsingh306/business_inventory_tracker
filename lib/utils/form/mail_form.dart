@@ -248,6 +248,7 @@ class _MailFormState extends State<MailForm> {
                 widget.otpMailController,
                 prefixIcon: Image.asset('assets/icon/mail_otp.png', scale: 19),
                 hintText: 'Eg: 865227',
+                maxLength: 6,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 autovalidateMode: AutovalidateMode.disabled,
