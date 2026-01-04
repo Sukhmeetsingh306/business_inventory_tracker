@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:go_router/go_router.dart';
 
@@ -187,6 +188,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   }
 
   Widget _forgotCard(bool isLargeScreen, bool isLargeScreenWeb) {
+    bool isOtpInactive = loading || otpRemainingSeconds > 0;
+
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
@@ -344,23 +347,45 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                       ? 2
                                       : 8, // align with text field error height
                                 ),
-                                AppTextButton(
-                                  onPressed: loading
-                                      ? null
-                                      : otpRemainingSeconds > 0
-                                      ? null
-                                      : () {
-                                          sendOtp();
-                                        },
-                                  buttonText: loading
-                                      ? 'Sending...'
-                                      : otpRemainingSeconds > 0
-                                      ? 'Sent'
-                                      : 'OTP',
-                                  buttonWidth: 90,
-                                  buttonHeight: 45,
-                                  horizontalPadding: 0,
-                                  verticalPadding: 0,
+                                SizedBox(
+                                  width: 90,
+                                  height: 45,
+                                  child: isOtpInactive
+                                      ? OutlinedButton(
+                                          onPressed: null, // inactive
+                                          style: OutlinedButton.styleFrom(
+                                            side: BorderSide(
+                                              color: ColorTheme
+                                                  .color
+                                                  .warehouseBackgroundColor,
+                                              width: 1.4,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                            ),
+                                            backgroundColor: Colors.white,
+                                          ),
+                                          child: Text(
+                                            loading ? 'Sending...' : 'Sent',
+                                            style: GoogleFonts.getFont(
+                                              'Inter',
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 16,
+                                              color: ColorTheme
+                                                  .color
+                                                  .warehouseBackgroundColor,
+                                            ),
+                                          ),
+                                        )
+                                      : AppTextButton(
+                                          onPressed: sendOtp,
+                                          buttonText: 'OTP',
+                                          buttonWidth: 90,
+                                          buttonHeight: 45,
+                                          horizontalPadding: 0,
+                                          verticalPadding: 0,
+                                        ),
                                 ),
                               ],
                             ),
@@ -379,11 +404,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                     color: Colors.green,
                   )
                 else if (otpSent)
-                  googleInterText(
-                    otpRemainingSeconds > 0
-                        ? 'OTP sent. Expires in ${otpRemainingSeconds}s'
-                        : 'OTP expired. Tap Resend.',
-                    fontSize: 10,
+                  AnimatedOpacity(
+                    duration: const Duration(milliseconds: 200),
+                    opacity: isOtpInactive ? 0.75 : 1,
+                    child: googleInterText(
+                      otpRemainingSeconds > 0
+                          ? 'OTP sent. Expires in ${otpRemainingSeconds}s'
+                          : 'OTP expired. Tap Resend.',
+                      fontSize: 10,
+                    ),
                   ),
 
                 sizedBoxH20(),
