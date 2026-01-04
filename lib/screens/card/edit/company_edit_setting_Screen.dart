@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../../api/controllers/login_controllers_api.dart';
 import '../../../api/model/login_model_api.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
 import '../../../utils/theme/color/color_theme.dart';
+import '../../session/user_session.dart';
 
 class EditCompanyDetailsScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -58,7 +61,7 @@ class _EditCompanyDetailsScreenState extends State<EditCompanyDetailsScreen> {
 
     setState(() => _saving = true);
 
-    final success = await controller.updateUserProfile(
+    final updatedUser = await controller.updateUserProfile(
       context: context,
       updatedFields: {
         "companyName": companyName.text.trim(),
@@ -67,18 +70,8 @@ class _EditCompanyDetailsScreenState extends State<EditCompanyDetailsScreen> {
         "address": address.text.trim(),
       },
     );
-
-    if (success && context.mounted) {
-      final pref = await SharedPreferences.getInstance();
-      final updatedUserJson = pref.getString('user');
-      if (updatedUserJson != null) {
-        final updatedUser = LoginModelApi.fromLogin(
-          jsonDecode(updatedUserJson),
-        );
-        Navigator.pop(context, updatedUser);
-      } else {
-        Navigator.pop(context);
-      }
+    if (updatedUser && mounted) {
+      context.pop(); // or Navigator.pop(context);
     }
 
     if (mounted) {
