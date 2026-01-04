@@ -347,45 +347,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                       ? 2
                                       : 8, // align with text field error height
                                 ),
-                                SizedBox(
-                                  width: 90,
-                                  height: 45,
-                                  child: isOtpInactive
-                                      ? OutlinedButton(
-                                          onPressed: null, // inactive
-                                          style: OutlinedButton.styleFrom(
-                                            side: BorderSide(
-                                              color: ColorTheme
-                                                  .color
-                                                  .warehouseBackgroundColor,
-                                              width: 1.4,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(16),
-                                            ),
-                                            backgroundColor: Colors.white,
-                                          ),
-                                          child: Text(
-                                            loading ? 'Sending...' : 'Sent',
-                                            style: GoogleFonts.getFont(
-                                              'Inter',
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 16,
-                                              color: ColorTheme
-                                                  .color
-                                                  .warehouseBackgroundColor,
-                                            ),
-                                          ),
-                                        )
-                                      : AppTextButton(
-                                          onPressed: sendOtp,
-                                          buttonText: 'OTP',
-                                          buttonWidth: 90,
-                                          buttonHeight: 45,
-                                          horizontalPadding: 0,
-                                          verticalPadding: 0,
-                                        ),
+                                AnimatedOpacity(
+                                  duration: const Duration(milliseconds: 180),
+                                  opacity: isOtpInactive ? 0.55 : 1,
+                                  child: AbsorbPointer(
+                                    absorbing: isOtpInactive,
+                                    child: AppTextButton(
+                                      onPressed: sendOtp,
+                                      buttonText: loading
+                                          ? 'Sending...'
+                                          : otpRemainingSeconds > 0
+                                          ? 'Sent'
+                                          : 'OTP',
+                                      buttonWidth: 90,
+                                      buttonHeight: 45,
+                                      horizontalPadding: 0,
+                                      verticalPadding: 0,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
