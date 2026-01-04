@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../globals_variables.dart' show webUri;
+import '../../screens/session/user_session.dart';
 import '../model/login_model_api.dart';
 
 class BusinessLoginController {
@@ -213,14 +214,7 @@ class BusinessLoginController {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
 
-      if (token == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Not authenticated. Please login again."),
-          ),
-        );
-        return false;
-      }
+      if (token == null) return false;
 
       final response = await http.put(
         Uri.parse("$webUri/owner/update-profile"),
@@ -234,41 +228,19 @@ class BusinessLoginController {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        // Update local stored user info
+        final updatedUser = LoginModelApi.fromLogin(responseData["user"]);
+
+        // ✅ SAVE TO STORAGE
         await pref.setString("user", jsonEncode(responseData["user"]));
 
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Profile updated successfully"),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
+        // ✅ UPDATE IN-MEMORY SESSION (THIS WAS MISSING)
+        UserSession.instance.value = updatedUser;
+
         return true;
-      } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData["message"] ?? "Update failed"),
-              backgroundColor: Colors.red,
-              duration: const Duration(seconds: 3),
-            ),
-          );
-        }
-        return false;
       }
+
+      return false;
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Update failed: ${e.toString()}"),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
       return false;
     }
   }
