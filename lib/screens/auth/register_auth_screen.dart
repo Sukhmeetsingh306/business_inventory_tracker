@@ -9,12 +9,10 @@ import '../../utils/fonts/text_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/mail_form.dart';
 import '../../utils/form/textForm_form.dart';
-import '../../utils/routes/navigation_routes.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../../utils/validation/password_validations.dart';
 import '../../utils/validation/termsAndConditions_core.dart';
-import 'info/company_auth_info_screen.dart';
 
 class RegisterAuthScreen extends StatefulWidget {
   const RegisterAuthScreen({super.key});
@@ -186,7 +184,6 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                               return;
                             }
 
-                            // 🔐 OTP CHECK (ADD THIS)
                             if (!emailOtpVerified) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
@@ -198,21 +195,20 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                               return;
                             }
 
-                            setState(() {
-                              hasError = false;
-                            });
+                            setState(() => hasError = false);
 
-                            // Collect form data
                             final email = _mailController.text.trim();
                             final password = _passwordController.text.trim();
 
                             final routeParams = {
                               'email': email,
                               'password': password,
-                              // add other fields
                             };
 
-                            // ✅ Navigate ONLY if OTP verified
+                            print("Email: $email");
+                            print("Password: $password");
+
+                            // ✅ SINGLE SOURCE OF NAVIGATION (CORRECT)
                             if (isLargeScreenWeb) {
                               GoRouter.of(context).go(
                                 '/registration/company-info',
@@ -224,14 +220,6 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                                 extra: routeParams,
                               );
                             }
-
-                            materialRouteNavigator(
-                              context,
-                              CompanyAuthInfoScreen(
-                                email: email,
-                                password: password,
-                              ),
-                            );
                           },
                         ),
                       ],

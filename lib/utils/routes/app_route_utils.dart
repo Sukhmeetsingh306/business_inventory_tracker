@@ -14,6 +14,8 @@ import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
+import '../../screens/auth/forget_password/forget_password_screen.dart';
+import '../../screens/auth/forget_password/reset_password_screen.dart';
 import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_address_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
@@ -114,6 +116,19 @@ class AppRoutes {
           return state.extra is! UserInfoCard
               ? const UserInfoCard()
               : state.extra as UserInfoCard;
+        },
+      ),
+
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) {
+          final email = state.extra as String;
+          return ResetPasswordScreen(email: email);
         },
       ),
 

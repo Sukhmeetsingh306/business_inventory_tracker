@@ -10,7 +10,6 @@ import { EmailOtp } from "../models/email_otp_models.js";
 dotenv.config();
 
 const routerRegister = express();
-
 routerRegister.post("/owner/register", async (req, res) => {
   try {
     const {
@@ -44,11 +43,11 @@ routerRegister.post("/owner/register", async (req, res) => {
       !address
     ) {
       return res.status(400).json({
-        message:
-          "Missing required fields: email, password, companyName, companyNumber, bankName, bankAccountNumber, ifsCode, companyType, panNumber, address",
+        message: "Missing required registration fields",
       });
     }
 
+    // ✅ CHECK OTP VERIFICATION (ONLY SOURCE OF TRUTH)
     const otpRecord = await EmailOtp.findOne({
       email,
       verified: true,
@@ -60,34 +59,22 @@ routerRegister.post("/owner/register", async (req, res) => {
       });
     }
 
-    // Check if user already exists by email
+    // ✅ CHECK EXISTING USER
     const existingUser = await UserRegistration.findOne({ email });
     if (existingUser) {
       return res
         .status(400)
-        .json({ message: "User with this email already exists." });
+        .json({ message: "User with this email already exists" });
     }
 
-    const verifiedUser = await UserRegistration.findOne({
-      email,
-      emailVerified: true,
-    });
-
-    if (!verifiedUser) {
-      return res.status(400).json({
-        message: "Please verify your email before registration",
-      });
-    }
-
-    // Hash password
+    // 🔐 HASH PASSWORD
     const salt = await bcrypt.genSalt(15);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    const capitalize = (str) =>
-      str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+    const normalizeCompanyType =
+      companyType.charAt(0).toUpperCase() + companyType.slice(1).toLowerCase();
 
-    const normalizedCompanyType = capitalize(companyType);
-
+    // ✅ CREATE USER (ONLY HERE)
     const newUser = new UserRegistration({
       email,
       password: hashedPassword,
@@ -98,7 +85,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       bankAccountNumber,
       bankBranch,
       ifsCode,
-      companyType: normalizedCompanyType,
+      companyType: normalizeCompanyType,
       panNumber,
       gstNumber: gstNumber || null,
       address,
@@ -106,106 +93,59 @@ routerRegister.post("/owner/register", async (req, res) => {
       roles: ["employer"],
     });
 
-    // Save to DB
     await newUser.save();
 
-    res.status(201).json({
-      message: "User registered successfully.",
-      user: {
-        id: newUser._id,
-        email: newUser.email,
-        companyName: newUser.companyName,
-        companyDescription: newUser.companyDescription,
-        companyNumber: newUser.companyNumber,
-        bankName: newUser.bankName,
-        bankAccountNumber: newUser.bankAccountNumber,
-        bankBranch: newUser.bankBranch,
-        ifsCode: newUser.ifsCode,
-        companyType: newUser.companyType,
-        panNumber: newUser.panNumber,
-        gstNumber: newUser.gstNumber,
-        roles: newUser.roles,
-        address: newUser.address,
-        addressComponents: newUser.addressComponents,
-      },
+    // 🧹 CLEANUP OTP RECORD
+    await EmailOtp.deleteOne({ email });
+
+    return res.status(201).json({
+      message: "User registered successfully",
+      userId: newUser._id,
     });
   } catch (error) {
-    console.error("Error in /register:", error);
-    if (error.code === 11000) {
-      return res
-        .status(400)
-        .json({ message: "User with this email already exists." });
-    }
+    console.error("REGISTER ERROR:", error);
 
     if (error.name === "ValidationError") {
-      const messages = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({
         message: "Validation failed",
-        errors: messages,
+        errors: Object.values(error.errors).map((e) => e.message),
       });
     }
 
     return res.status(500).json({ message: "Internal server error" });
   }
 });
-
 routerRegister.post("/owner/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // 1. Check if email and password are provided
-    if (!email || !password) {
-      return res
-        .status(400)
-        .json({ message: "Email and password are required." });
-    }
+    if (!email || !password)
+      return res.status(400).json({ message: "Email and password required" });
 
-    // 2. Find user in database by email
-    const findUser = await UserRegistration.findOne({ email });
-    if (!findUser) {
-      return res.status(400).json({ message: "Invalid email or password!." });
-    }
+    const user = await UserRegistration.findOne({ email });
+    if (!user)
+      return res.status(400).json({ message: "Invalid email or password" });
 
-    // 3. Validate password hash match
-    const isMatch = await bcrypt.compare(password, findUser.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: "Invalid email or password!." });
-    }
+    const match = await bcrypt.compare(password, user.password);
+    if (!match)
+      return res.status(400).json({ message: "Invalid email or password" });
 
-    // 4. Get roles (default employer if missing)
-    let roles = findUser.roles || [];
-    if (!roles.includes("employer")) {
-      roles.push("employer");
-    }
-
-    // 5. Generate JWT Token
     const token = jwt.sign(
-      {
-        id: findUser._id,
-        roles,
-        email: findUser.email,
-      },
+      { id: user._id, email: user.email, roles: user.roles },
       process.env.JWT_SECRET,
       { expiresIn: "3h" }
     );
 
-    // 6. Remove password before sending response
-    const { password: _, ...userWithoutPassword } = findUser._doc;
+    const { password: _, ...safeUser } = user._doc;
 
-    // 7. Send success response with token and user details
     return res.status(200).json({
-      message: "Login successful.",
+      message: "Login successful",
       token,
-      user: {
-        ...userWithoutPassword,
-        bankBranch: findUser.bankBranch,
-        addressComponents: findUser.addressComponents,
-        roles,
-      },
+      user: safeUser,
     });
   } catch (error) {
-    console.error("Error in /owner/login:", error);
-    return res.status(500).json({ message: "Internal server error." });
+    console.error("LOGIN ERROR:", error);
+    return res.status(500).json({ message: "Internal server error" });
   }
 });
 
@@ -239,13 +179,59 @@ routerRegister.put(
     }
   }
 );
-
 routerRegister.post("/owner/send-email-otp", async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ message: "Email is required" });
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    await EmailOtp.findOneAndUpdate(
+      { email },
+      {
+        otp,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        verified: false,
+      },
+      { upsert: true }
+    );
+
+    await sendOtpEmail(email, otp);
+    return res.status(200).json({ message: "OTP sent to email" });
+  } catch (error) {
+    console.error("SEND OTP ERROR:", error);
+    return res.status(500).json({ message: "Failed to send OTP" });
+  }
+});
+
+routerRegister.post("/owner/verify-email-otp", async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    const record = await EmailOtp.findOne({ email });
+    if (!record) return res.status(400).json({ message: "OTP not requested" });
+
+    if (record.expiresAt < new Date())
+      return res.status(400).json({ message: "OTP expired" });
+
+    if (record.otp !== otp)
+      return res.status(400).json({ message: "Invalid OTP" });
+
+    record.verified = true;
+    await record.save();
+
+    return res.status(200).json({ message: "Email verified successfully" });
+  } catch (error) {
+    console.error("VERIFY OTP ERROR:", error);
+    return res.status(500).json({ message: "OTP verification failed" });
+  }
+});
+
+routerRegister.post("/owner/forgot-password/send-otp", async (req, res) => {
   const { email } = req.body;
 
-  if (!email) {
-    return res.status(400).json({ message: "Email is required" });
-  }
+  const user = await UserRegistration.findOne({ email });
+  if (!user) return res.status(404).json({ message: "Account not found" });
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
@@ -256,35 +242,65 @@ routerRegister.post("/owner/send-email-otp", async (req, res) => {
       expiresAt: new Date(Date.now() + 5 * 60 * 1000),
       verified: false,
     },
-    { upsert: true, new: true }
+    { upsert: true }
   );
 
   await sendOtpEmail(email, otp);
-
   return res.status(200).json({ message: "OTP sent" });
 });
 
-routerRegister.post("/owner/verify-email-otp", async (req, res) => {
-  const { email, otp } = req.body;
+routerRegister.post("/owner/forgot-password/reset", async (req, res) => {
+  const { email, newPassword } = req.body;
 
-  const record = await EmailOtp.findOne({ email });
+  const otpRecord = await EmailOtp.findOne({ email, verified: true });
+  if (!otpRecord)
+    return res.status(400).json({ message: "OTP verification required" });
 
-  if (!record) {
-    return res.status(400).json({ message: "OTP not requested" });
+  const salt = await bcrypt.genSalt(15);
+  const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+  await UserRegistration.findOneAndUpdate(
+    { email },
+    { password: hashedPassword }
+  );
+
+  await EmailOtp.deleteOne({ email });
+
+  return res.status(200).json({ message: "Password updated successfully" });
+});
+
+routerRegister.post("/owner/forgot-password/verify-otp", async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ message: "Email and OTP required" });
+    }
+
+    const record = await EmailOtp.findOne({ email });
+
+    if (!record) {
+      return res.status(400).json({ message: "OTP not requested" });
+    }
+
+    if (record.expiresAt < new Date()) {
+      return res.status(400).json({ message: "OTP expired" });
+    }
+
+    if (record.otp !== otp) {
+      return res.status(400).json({ message: "Invalid OTP" });
+    }
+
+    record.verified = true;
+    await record.save();
+
+    return res.status(200).json({
+      message: "OTP verified successfully",
+    });
+  } catch (error) {
+    console.error("FORGOT VERIFY OTP ERROR:", error);
+    return res.status(500).json({ message: "OTP verification failed" });
   }
-
-  if (record.expiresAt < new Date()) {
-    return res.status(400).json({ message: "OTP expired" });
-  }
-
-  if (record.otp !== otp) {
-    return res.status(400).json({ message: "Invalid OTP" });
-  }
-
-  record.verified = true;
-  await record.save();
-
-  return res.status(200).json({ message: "Email verified" });
 });
 
 export { routerRegister };
