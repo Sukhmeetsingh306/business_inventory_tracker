@@ -144,7 +144,7 @@ class AppRoutes {
         builder: (context, state) {
           // 1. If state.extra is already LoginModelApi, use it
           if (state.extra is LoginModelApi) {
-            return DashboardScreen(user: state.extra as LoginModelApi);
+            return DashboardScreen();
           }
 
           // 2. If state.extra is a String (JSON), decode it
@@ -152,7 +152,7 @@ class AppRoutes {
             try {
               final decoded = jsonDecode(state.extra as String);
               final user = LoginModelApi.fromLogin(decoded);
-              return DashboardScreen(user: user);
+              return DashboardScreen();
             } catch (e) {
               print('Failed to decode user from state.extra: $e');
             }
@@ -187,7 +187,7 @@ class AppRoutes {
                   ),
                 );
               }
-              return DashboardScreen(user: snapshot.data!);
+              return DashboardScreen();
             },
           );
         },
@@ -800,7 +800,7 @@ class AppRoutes {
         builder: (context, state) {
           // 1. If state.extra is already LoginModelApi, use it
           if (state.extra is LoginModelApi) {
-            return UserSettingsScreen(user: state.extra as LoginModelApi);
+            return UserSettingsScreen();
           }
 
           // 2. If state.extra is a String (JSON), decode it
@@ -808,7 +808,7 @@ class AppRoutes {
             try {
               final decoded = jsonDecode(state.extra as String);
               final user = LoginModelApi.fromLogin(decoded);
-              return UserSettingsScreen(user: user);
+              return UserSettingsScreen();
             } catch (e) {
               print('Failed to decode user from state.extra: $e');
             }
@@ -843,7 +843,7 @@ class AppRoutes {
                   ),
                 );
               }
-              return UserSettingsScreen(user: snapshot.data!);
+              return UserSettingsScreen();
             },
           );
         },
@@ -858,22 +858,17 @@ class AppRoutes {
       // ),
       GoRoute(
         path: '/:company/settings/company',
-        pageBuilder: (context, state) => NoTransitionPage(
-          child: UserRouteBuilder(
-            extra: state.extra,
-            builder: (context, user) => CompanyDetailsScreen(user: user),
-          ),
-        ),
+        builder: (context, state) {
+          return CompanyDetailsScreen();
+        },
       ),
 
       GoRoute(
         path: '/:company/settings/company/edit',
-        pageBuilder: (context, state) => NoTransitionPage(
-          child: UserRouteBuilder(
-            extra: state.extra,
-            builder: (context, user) => EditCompanyDetailsScreen(user: user),
-          ),
-        ),
+        builder: (context, state) {
+          final user = state.extra as LoginModelApi;
+          return EditCompanyDetailsScreen(user: user);
+        },
       ),
 
       GoRoute(
