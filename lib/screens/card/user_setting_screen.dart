@@ -84,16 +84,16 @@ class UserSettingsScreen extends StatelessWidget {
                   subtitle: 'PAN & GST information',
                   icon: Icons.receipt_long_outlined,
                   onTap: () {
-                    if(kIsWeb) {
+                    if (kIsWeb) {
                       context.go(
                         TaxDetailsScreen.routeName(user.companyName),
                         extra: user,
                       );
                     } else {
-                    context.push(
-                      TaxDetailsScreen.routeName(user.companyName),
-                      extra: user,
-                    );
+                      context.push(
+                        TaxDetailsScreen.routeName(user.companyName),
+                        extra: user,
+                      );
                     }
                   },
                 ),
@@ -107,7 +107,6 @@ class UserSettingsScreen extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 40),
-                _buildTaxCard(user),
                 _buildBankCard(user),
                 const SizedBox(height: 40),
               ],
@@ -167,58 +166,6 @@ class UserSettingsScreen extends StatelessWidget {
               const Icon(Icons.chevron_right, color: Colors.grey),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTaxCard(LoginModelApi user) {
-    return Card(
-      margin: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleInterText(
-              'Tax Details',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-            const SizedBox(height: 16),
-            buildDetailRow('Pan Number', user.panNumber, Icons.card_membership),
-            const Divider(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Image.asset('assets/icon/gst.png', scale: 22),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'GST',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      googleInterText(
-                        "${user.gstNumber}",
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-          ],
         ),
       ),
     );
