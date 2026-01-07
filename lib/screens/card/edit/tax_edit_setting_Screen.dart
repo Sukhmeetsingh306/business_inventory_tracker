@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../api/controllers/login_controllers_api.dart';
 import '../../../api/model/login_model_api.dart';
+import '../../../utils/code/text_code.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
 import '../../../utils/space_widget_utils.dart' show sizedBoxH20;
@@ -200,15 +201,5 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
       fillColor: Colors.grey.shade50,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     );
-  }
-}
-
-class UpperCaseTextFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    return newValue.copyWith(text: newValue.text.toUpperCase());
   }
 }
