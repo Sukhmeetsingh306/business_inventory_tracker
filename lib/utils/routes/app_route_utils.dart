@@ -37,7 +37,7 @@ import '../../screens/sales/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
-import 'route_user_loader.dart';
+import '../../helper/route_user_loader.dart';
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -849,13 +849,6 @@ class AppRoutes {
         },
       ),
 
-      // GoRoute(
-      //   path: '/:company/settings',
-      //   builder: (context, state) => UserRouteBuilder(
-      //     extra: state.extra,
-      //     builder: (context, user) => UserSettingsScreen(user: user),
-      //   ),
-      // ),
       GoRoute(
         path: '/:company/settings/company-detail',
         builder: (context, state) {
