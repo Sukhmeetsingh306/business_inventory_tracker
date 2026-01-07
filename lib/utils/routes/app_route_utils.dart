@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:business_inventory_app/api/model/product_model_api.dart';
 import 'package:business_inventory_app/screens/card/edit/company_edit_setting_Screen.dart';
+import 'package:business_inventory_app/screens/card/setting/account_setting_screen.dart';
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
@@ -891,6 +892,14 @@ class AppRoutes {
         builder: (context, state) {
           final user = state.extra as LoginModelApi;
           return EditBankDetailsScreen(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: '/:companyName/settings/account',
+        builder: (context, state) {
+          final companyName = state.pathParameters['companyName']!;
+          return AccountSettingScreen(companyName: companyName);
         },
       ),
     ],

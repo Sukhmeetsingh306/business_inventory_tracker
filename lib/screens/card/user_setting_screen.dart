@@ -10,6 +10,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
 import '../session/user_session.dart';
+import 'setting/account_setting_screen.dart';
 import 'setting/company_detail_setting_screen.dart';
 import 'setting/tax_detail_setting_screen.dart';
 
@@ -113,6 +114,23 @@ class UserSettingsScreen extends StatelessWidget {
                       context.push(
                         BankDetailsScreen.routeName(user.companyName),
                         extra: user,
+                      );
+                    }
+                  },
+                ),
+                _sectionCard(
+                  context,
+                  title: 'Account',
+                  subtitle: 'Preference & Info',
+                  icon: Icons.account_circle,
+                  onTap: () {
+                    if (kIsWeb) {
+                      context.go(
+                        AccountSettingScreen.routeName(user.companyName),
+                      );
+                    } else {
+                      context.push(
+                        AccountSettingScreen.routeName(user.companyName),
                       );
                     }
                   },

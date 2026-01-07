@@ -325,4 +325,91 @@ routerRegister.post("/owner/forgot-password/verify-otp", async (req, res) => {
   }
 });
 
+
+// 🔐 SEND OTP FOR DELETE ACCOUNT
+routerRegister.post(
+  "/owner/delete-account/send-otp",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const userId = req.user.id;
+
+      const user = await UserRegistration.findById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+      await EmailOtp.findOneAndUpdate(
+        { email: user.email },
+        {
+          otp,
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+          verified: false,
+        },
+        { upsert: true }
+      );
+
+      await sendOtpEmail(user.email, otp);
+
+      return res.status(200).json({
+        message: "OTP sent to registered email",
+      });
+    } catch (error) {
+      console.error("DELETE OTP ERROR:", error);
+      return res.status(500).json({ message: "Failed to send OTP" });
+    }
+  }
+);
+
+// ❌ VERIFY OTP & DELETE ACCOUNT
+routerRegister.post(
+  "/owner/delete-account/confirm",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const { otp } = req.body;
+      const userId = req.user.id;
+
+      if (!otp) {
+        return res.status(400).json({ message: "OTP is required" });
+      }
+
+      const user = await UserRegistration.findById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const record = await EmailOtp.findOne({ email: user.email });
+
+      if (!record) {
+        return res.status(400).json({ message: "OTP not requested" });
+      }
+
+      if (record.expiresAt < new Date()) {
+        return res.status(400).json({ message: "OTP expired" });
+      }
+
+      if (record.otp !== otp) {
+        return res.status(400).json({ message: "Invalid OTP" });
+      }
+
+      // 🔥 DELETE USER ACCOUNT
+      await UserRegistration.findByIdAndDelete(userId);
+
+      // 🧹 CLEAN OTP RECORD
+      await EmailOtp.deleteOne({ email: user.email });
+
+      return res.status(200).json({
+        message: "Account deleted successfully",
+      });
+    } catch (error) {
+      console.error("DELETE ACCOUNT ERROR:", error);
+      return res.status(500).json({ message: "Failed to delete account" });
+    }
+  }
+);
+
+
 export { routerRegister };
