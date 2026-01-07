@@ -85,39 +85,23 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
           color: Colors.white,
           fontWeight: FontWeight.w700,
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 6,
         centerTitle: true,
-        actions: [
-          if (_saving)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: CircularProgressIndicator(color: Colors.white),
-            )
-          else
-            TextButton(
-              onPressed: _save,
-              child: googleInterText(
-                "UPDATE",
-                fontSize: 12,
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-        ],
       ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
-          children: [
-            _sectionCard(),
-            const SizedBox(height: 24),
-            buttonWithIcon(
-              'Save Changes',
-              const Icon(Icons.save, color: Colors.white),
-              onPressed: _saving ? null : _save,
-            ),
-            sizedBoxH20(),
-          ],
+          children: [_sectionCard(), const SizedBox(height: 24), sizedBoxH20()],
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.only(right: 16, left: 16, top: 4, bottom: 35),
+        child: buttonWithIcon(
+          'Save Changes',
+          const Icon(Icons.save, color: Colors.white),
+          onPressed: _saving ? null : _save,
         ),
       ),
     );
