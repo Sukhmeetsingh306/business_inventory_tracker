@@ -1,14 +1,12 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../api/controllers/login_controllers_api.dart';
 import '../../../api/model/login_model_api.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
+import '../../../utils/space_widget_utils.dart' show sizedBoxH20;
 import '../../../utils/theme/color/color_theme.dart';
-import '../../session/user_session.dart';
 
 class EditCompanyDetailsScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -27,33 +25,85 @@ class _EditCompanyDetailsScreenState extends State<EditCompanyDetailsScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _saving = false;
 
-  late TextEditingController companyName;
-  late TextEditingController companyDescription;
-  late TextEditingController companyNumber;
-  late TextEditingController address;
+  /// Controllers
+  late TextEditingController companyNameController;
+  late TextEditingController descriptionController;
+  late TextEditingController phone1Controller;
+  late TextEditingController phone2Controller;
 
-  final controller = BusinessLoginController();
+  late TextEditingController streetController;
+  late TextEditingController cityController;
+  late TextEditingController stateController;
+  late TextEditingController pincodeController;
+  late TextEditingController countryController;
+
+  int descriptionCount = 0;
+
+  final BusinessLoginController _controller = BusinessLoginController();
 
   @override
   void initState() {
     super.initState();
-    companyName = TextEditingController(text: widget.user.companyName);
-    companyDescription = TextEditingController(
+
+    final numbers = widget.user.companyNumber;
+    final addressParts = (widget.user.address ?? '').split(',');
+
+    companyNameController = TextEditingController(
+      text: widget.user.companyName,
+    );
+
+    descriptionController = TextEditingController(
       text: widget.user.companyDescription,
     );
-    companyNumber = TextEditingController(
-      text: widget.user.companyNumber.join(', '),
+    descriptionCount = descriptionController.text.length;
+
+    phone1Controller = TextEditingController(
+      text: numbers.isNotEmpty ? numbers[0].replaceAll('+91', '') : '',
     );
-    address = TextEditingController(text: widget.user.address ?? "");
+
+    phone2Controller = TextEditingController(
+      text: numbers.length > 1 ? numbers[1].replaceAll('+91', '') : '',
+    );
+
+    streetController = TextEditingController(
+      text: addressParts.isNotEmpty ? addressParts[0] : '',
+    );
+    cityController = TextEditingController(
+      text: addressParts.length > 1 ? addressParts[1] : '',
+    );
+    stateController = TextEditingController(
+      text: addressParts.length > 2 ? addressParts[2] : '',
+    );
+    pincodeController = TextEditingController(
+      text: addressParts.length > 3 ? addressParts[3] : '',
+    );
+    countryController = TextEditingController(
+      text: addressParts.length > 4 ? addressParts[4] : 'India',
+    );
   }
 
   @override
   void dispose() {
-    companyName.dispose();
-    companyDescription.dispose();
-    companyNumber.dispose();
-    address.dispose();
+    companyNameController.dispose();
+    descriptionController.dispose();
+    phone1Controller.dispose();
+    phone2Controller.dispose();
+    streetController.dispose();
+    cityController.dispose();
+    stateController.dispose();
+    pincodeController.dispose();
+    countryController.dispose();
     super.dispose();
+  }
+
+  String _buildAddress() {
+    return [
+      streetController.text.trim(),
+      cityController.text.trim(),
+      stateController.text.trim(),
+      pincodeController.text.trim(),
+      countryController.text.trim(),
+    ].where((e) => e.isNotEmpty).join(', ');
   }
 
   Future<void> _save() async {
@@ -61,22 +111,24 @@ class _EditCompanyDetailsScreenState extends State<EditCompanyDetailsScreen> {
 
     setState(() => _saving = true);
 
-    final updatedUser = await controller.updateUserProfile(
+    final numbers = <String>[
+      '+91${phone1Controller.text.trim()}',
+      if (phone2Controller.text.trim().isNotEmpty)
+        '+91${phone2Controller.text.trim()}',
+    ];
+
+    final success = await _controller.updateUserProfile(
       context: context,
       updatedFields: {
-        "companyName": companyName.text.trim(),
-        "companyDescription": companyDescription.text.trim(),
-        "companyNumber": [companyNumber.text.trim()],
-        "address": address.text.trim(),
+        "companyName": companyNameController.text.trim(),
+        "companyDescription": descriptionController.text.trim(),
+        "companyNumber": numbers,
+        "address": _buildAddress(),
       },
     );
-    if (updatedUser && mounted) {
-      context.pop(); // or Navigator.pop(context);
-    }
 
-    if (mounted) {
-      setState(() => _saving = false);
-    }
+    if (success && mounted) context.pop();
+    if (mounted) setState(() => _saving = false);
   }
 
   @override
@@ -87,60 +139,50 @@ class _EditCompanyDetailsScreenState extends State<EditCompanyDetailsScreen> {
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
         title: googleInterText(
           "Edit Company",
-          color: ColorTheme.color.textWhiteColor,
+          color: Colors.white,
           fontWeight: FontWeight.w700,
-          fontSize: 20,
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
         centerTitle: true,
         actions: [
           if (_saving)
             const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Center(
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
+              padding: EdgeInsets.all(16),
+              child: CircularProgressIndicator(color: Colors.white),
             )
           else
             TextButton(
               onPressed: _save,
               child: googleInterText(
                 "UPDATE",
+                fontSize: 12,
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
-                fontSize: 16,
               ),
             ),
         ],
       ),
       body: Form(
         key: _formKey,
-        child: SingleChildScrollView(
+        child: ListView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildCompanyInfoCard(),
-              const SizedBox(height: 24),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: buttonWithIcon(
-                  'Save Changes',
-                  const Icon(Icons.save, color: Colors.white),
-                  onPressed: _saving ? null : _save,
-                ),
-              ),
-            ],
-          ),
+          children: [
+            _sectionCard(),
+            const SizedBox(height: 24),
+            buttonWithIcon(
+              'Save Changes',
+              const Icon(Icons.save, color: Colors.white),
+              onPressed: _saving ? null : _save,
+            ),
+            sizedBoxH20(),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildCompanyInfoCard() {
+  Widget _sectionCard() {
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -153,68 +195,108 @@ class _EditCompanyDetailsScreenState extends State<EditCompanyDetailsScreen> {
               color: ColorTheme.color.warehouseBackgroundColor,
             ),
             const SizedBox(height: 20),
-            _buildField("Company Name *", companyName),
+
+            _field("Company Name *", companyNameController),
+
             const SizedBox(height: 16),
-            _buildField("Description *", companyDescription, maxLines: 3),
+            _descriptionField(),
+
             const SizedBox(height: 16),
-            _buildField("Contact Number *", companyNumber),
+            _phoneField("Primary Contact *", phone1Controller),
+
             const SizedBox(height: 16),
-            _buildField("Address *", address, maxLines: 3),
+            _phoneField("Secondary Contact (Optional)", phone2Controller),
+
+            const SizedBox(height: 20),
+            googleInterText("Address", fontWeight: FontWeight.w600),
+
+            const SizedBox(height: 12),
+            _field("Street", streetController),
+            const SizedBox(height: 12),
+            _field("City", cityController),
+            const SizedBox(height: 12),
+            _field("State", stateController),
+            const SizedBox(height: 12),
+            _field(
+              "Pincode",
+              pincodeController,
+              keyboardType: TextInputType.number,
+              maxLength: 7,
+            ),
+            const SizedBox(height: 12),
+            _field("Country", countryController),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildField(
-    String label,
-    TextEditingController controller, {
-    int maxLines = 1,
-  }) {
+  Widget _descriptionField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey.shade700,
-            fontWeight: FontWeight.w500,
-          ),
+        _field(
+          "Description *",
+          descriptionController,
+          maxLines: 3,
+          maxLength: 100,
+          onChanged: (v) => setState(() => descriptionCount = v.length),
         ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          maxLines: maxLines,
-          decoration: InputDecoration(
-            hintText: label,
-            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: ColorTheme.color.warehouseBackgroundColor,
-                width: 2,
-              ),
-            ),
-            filled: true,
-            fillColor: Colors.grey.shade50,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-          ),
-          validator: (v) =>
-              v == null || v.trim().isEmpty ? "$label is required" : null,
-        ),
+        // Align(
+        //   alignment: Alignment.centerRight,
+        //   child: Text(
+        //     "$descriptionCount / 100",
+        //     style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        //   ),
+        // ),
       ],
+    );
+  }
+
+  Widget _phoneField(String label, TextEditingController controller) {
+    return _field(
+      label,
+      controller,
+      keyboardType: TextInputType.phone,
+      maxLength: 10,
+      prefixText: '+91 ',
+      validator: (v) {
+        if (label.contains('*') && (v == null || v.length != 10)) {
+          return "Enter valid 10-digit number";
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    int maxLines = 1,
+    int? maxLength,
+    TextInputType keyboardType = TextInputType.text,
+    String? prefixText,
+    Function(String)? onChanged,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixText: prefixText,
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      validator:
+          validator ??
+          (v) => label.contains('*') && (v == null || v.isEmpty)
+              ? '$label required'
+              : null,
     );
   }
 }
