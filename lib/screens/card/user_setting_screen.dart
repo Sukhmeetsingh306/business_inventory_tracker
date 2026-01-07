@@ -10,6 +10,7 @@ import '../../utils/theme/color/color_theme.dart';
 
 import '../session/user_session.dart';
 import 'setting/company_detail_setting_screen.dart';
+import 'setting/tax_detail_setting_screen.dart';
 
 class UserSettingsScreen extends StatelessWidget {
   const UserSettingsScreen({super.key});
@@ -83,10 +84,17 @@ class UserSettingsScreen extends StatelessWidget {
                   subtitle: 'PAN & GST information',
                   icon: Icons.receipt_long_outlined,
                   onTap: () {
-                    // context.push(
-                    //   TaxDetailsScreen.routeName(user.companyName),
-                    //   extra: user,
-                    // );
+                    if(kIsWeb) {
+                      context.go(
+                        TaxDetailsScreen.routeName(user.companyName),
+                        extra: user,
+                      );
+                    } else {
+                    context.push(
+                      TaxDetailsScreen.routeName(user.companyName),
+                      extra: user,
+                    );
+                    }
                   },
                 ),
                 _sectionCard(

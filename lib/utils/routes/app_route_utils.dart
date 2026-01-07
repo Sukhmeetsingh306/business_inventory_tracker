@@ -872,23 +872,18 @@ class AppRoutes {
       ),
 
       GoRoute(
-        path: '/:company/settings/tax',
-        pageBuilder: (context, state) => NoTransitionPage(
-          child: UserRouteBuilder(
-            extra: state.extra,
-            builder: (context, user) => TaxDetailsScreen(user: user),
-          ),
-        ),
+        path: '/:company/settings/tax-detail',
+        builder: (context, state) {
+          return TaxDetailsScreen();
+        },
       ),
 
       GoRoute(
-        path: '/:company/settings/tax/edit',
-        pageBuilder: (context, state) => NoTransitionPage(
-          child: UserRouteBuilder(
-            extra: state.extra,
-            builder: (context, user) => EditTaxDetailsScreen(user: user),
-          ),
-        ),
+        path: '/:company/settings/tax-detail/edit',
+        builder: (context, state) {
+          final user = state.extra as LoginModelApi;
+          return EditTaxDetailsScreen(user: user);
+        },
       ),
 
       GoRoute(
