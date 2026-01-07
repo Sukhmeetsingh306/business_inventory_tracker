@@ -21,7 +21,7 @@ class CompanyDetailsScreen extends StatelessWidget {
   const CompanyDetailsScreen({super.key});
 
   static String routeName(String companyName) =>
-      '/$companyName/settings/company';
+      '/$companyName/settings/company-detail';
 
   Future<void> _reloadUser(BuildContext context) async {
     final pref = await SharedPreferences.getInstance();

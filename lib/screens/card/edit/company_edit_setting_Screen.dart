@@ -12,7 +12,7 @@ class EditCompanyDetailsScreen extends StatefulWidget {
   final LoginModelApi user;
 
   static String routeName(String companyName) =>
-      '/$companyName/settings/company/edit';
+      '/$companyName/settings/company-detail/edit';
 
   const EditCompanyDetailsScreen({super.key, required this.user});
 
