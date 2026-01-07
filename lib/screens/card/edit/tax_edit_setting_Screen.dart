@@ -44,28 +44,30 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
     super.dispose();
   }
 
-  /// ---------------- SAVE ----------------
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _saving = true);
 
     try {
-      final gstValue = gstController.text.trim().toUpperCase();
+      final gstText = gstController.text.trim().toUpperCase();
+
+      final Map<String, dynamic> updatedFields = {
+        "panNumber": panController.text.trim().toUpperCase(),
+
+        "gstNumber": gstText.isEmpty ? null : gstText,
+      };
 
       final success = await _controller.updateUserProfile(
         context: context,
-        updatedFields: {
-          "panNumber": panController.text.trim().toUpperCase(),
-          "gstNumber": gstValue.isEmpty ? null : gstValue,
-        },
+        updatedFields: updatedFields,
       );
 
       if (success && mounted) {
         context.pop();
       }
     } catch (e) {
-      debugPrint('Error saving tax details: $e');
+      debugPrint("GST update error: $e");
     } finally {
       if (mounted) setState(() => _saving = false);
     }

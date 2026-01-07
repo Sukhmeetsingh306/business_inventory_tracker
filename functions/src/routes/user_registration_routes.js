@@ -156,12 +156,33 @@ routerRegister.put(
     try {
       const userId = req.user.id;
 
-      const updatedData = req.body;
+      const updatedData = { ...req.body };
       delete updatedData.password;
+
+      const updateQuery = {};
+
+      if ("gstNumber" in updatedData) {
+        if (updatedData.gstNumber === null) {
+          updateQuery.$unset = { gstNumber: "" };
+        } else {
+          updateQuery.$set = {
+            ...updateQuery.$set,
+            gstNumber: updatedData.gstNumber,
+          };
+        }
+        delete updatedData.gstNumber;
+      }
+
+      if (Object.keys(updatedData).length > 0) {
+        updateQuery.$set = {
+          ...updateQuery.$set,
+          ...updatedData,
+        };
+      }
 
       const updatedUser = await UserRegistration.findByIdAndUpdate(
         userId,
-        updatedData,
+        updateQuery,
         { new: true }
       ).select("-password");
 
@@ -179,6 +200,7 @@ routerRegister.put(
     }
   }
 );
+
 routerRegister.post("/owner/send-email-otp", async (req, res) => {
   try {
     const { email } = req.body;
