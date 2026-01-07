@@ -857,14 +857,14 @@ class AppRoutes {
       //   ),
       // ),
       GoRoute(
-        path: '/:company/settings/company',
+        path: '/:company/settings/company-detail',
         builder: (context, state) {
           return CompanyDetailsScreen();
         },
       ),
 
       GoRoute(
-        path: '/:company/settings/company/edit',
+        path: '/:company/settings/company-detail/edit',
         builder: (context, state) {
           final user = state.extra as LoginModelApi;
           return EditCompanyDetailsScreen(user: user);
@@ -887,23 +887,18 @@ class AppRoutes {
       ),
 
       GoRoute(
-        path: '/:company/settings/bank',
-        pageBuilder: (context, state) => NoTransitionPage(
-          child: UserRouteBuilder(
-            extra: state.extra,
-            builder: (context, user) => BankDetailsScreen(user: user),
-          ),
-        ),
+        path: '/:company/settings/bank-detail',
+        builder: (context, state) {
+          return BankDetailsScreen();
+        },
       ),
 
       GoRoute(
-        path: '/:company/settings/bank/edit',
-        pageBuilder: (context, state) => NoTransitionPage(
-          child: UserRouteBuilder(
-            extra: state.extra,
-            builder: (context, user) => EditBankDetailsScreen(user: user),
-          ),
-        ),
+        path: '/:company/settings/bank-detail/edit',
+        builder: (context, state) {
+          final user = state.extra as LoginModelApi;
+          return EditBankDetailsScreen(user: user);
+        },
       ),
     ],
   );

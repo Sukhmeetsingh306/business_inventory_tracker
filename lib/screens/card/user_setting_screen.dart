@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/card/setting/bank_detail_setting_screen.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/foundation.dart';
@@ -103,11 +104,19 @@ class UserSettingsScreen extends StatelessWidget {
                   subtitle: user.bankName,
                   icon: Icons.account_balance_outlined,
                   onTap: () {
-                    // context.push(BankDetailsScreen.routeName(user.companyName));
+                    if (kIsWeb) {
+                      context.go(
+                        BankDetailsScreen.routeName(user.companyName),
+                        extra: user,
+                      );
+                    } else {
+                      context.push(
+                        BankDetailsScreen.routeName(user.companyName),
+                        extra: user,
+                      );
+                    }
                   },
                 ),
-                const SizedBox(height: 40),
-                _buildBankCard(user),
                 const SizedBox(height: 40),
               ],
             ),
@@ -166,66 +175,6 @@ class UserSettingsScreen extends StatelessWidget {
               const Icon(Icons.chevron_right, color: Colors.grey),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBankCard(LoginModelApi user) {
-    return Card(
-      margin: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleInterText(
-              'Bank Details',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Image.asset('assets/icon/bank.png', scale: 22),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Name',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      googleInterText(
-                        user.bankName,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            buildDetailRow(
-              'Account Number',
-              user.bankAccountNumber,
-              Icons.account_balance,
-            ),
-            const Divider(height: 24),
-            buildDetailRow('Branch', user.bankBranch, Icons.location_city),
-            const Divider(height: 24),
-            buildDetailRow('IFS Code', user.ifsCode, Icons.code),
-            const Divider(height: 24),
-          ],
         ),
       ),
     );
