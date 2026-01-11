@@ -47,11 +47,10 @@ class AppRoutes {
       GoRoute(
         path: '/login-user',
         builder: (context, state) {
-          return state.extra is! LoginAuthScreen
-              ? const LoginAuthScreen()
-              : state.extra as LoginAuthScreen;
+          return LoginAuthScreen(user: state.extra as LoginModelApi?);
         },
       ),
+
       GoRoute(
         path: '/registration',
         builder: (context, state) {
@@ -114,16 +113,6 @@ class AppRoutes {
             bankBranch: extra['bankBranch'],
             panNumber: extra['panNumber'],
           );
-        },
-      ),
-
-      GoRoute(
-        path: '/info-card',
-        builder: (context, state) {
-          //return UserInfoCard();
-          return state.extra is! UserInfoCard
-              ? const UserInfoCard()
-              : state.extra as UserInfoCard;
         },
       ),
 
@@ -900,6 +889,14 @@ class AppRoutes {
         builder: (context, state) {
           final companyName = state.pathParameters['companyName']!;
           return AccountSettingScreen(companyName: companyName);
+        },
+      ),
+      GoRoute(
+        path: '/:companyName/info-card',
+        builder: (context, state) {
+          return UserInfoCard(
+            user: state.extra as LoginModelApi?, // ✅ safe
+          );
         },
       ),
     ],
