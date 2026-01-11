@@ -14,8 +14,10 @@ class UserInfoCard extends StatefulWidget {
 
   const UserInfoCard({super.key, this.user});
 
-  static const String routeName = '/info-card';
-  static const String routePath = '/info-card';
+  static String routeName(String companyName) => '/$companyName/info-card';
+
+  // static const String routeName = '/info-card';
+  // static const String routePath = '/info-card';
 
   @override
   State<UserInfoCard> createState() => _UserInfoCardState();
@@ -60,21 +62,22 @@ class _UserInfoCardState extends State<UserInfoCard> {
             ),
             elevation: 4,
             centerTitle: true,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.logout, color: Colors.white),
-                onPressed: () => _loginUserControllers.signOutUser(context),
-              ),
-            ],
+            iconTheme: const IconThemeData(color: Colors.white),
+            // actions: [
+            //   IconButton(
+            //     icon: const Icon(Icons.logout, color: Colors.white),
+            //     onPressed: () => _loginUserControllers.signOutUser(context),
+            //   ),
+            // ],
           ),
           body: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () {
-              if (kIsWeb) {
-                context.go('/dashboard', extra: user);
-              } else {
-                context.push('/dashboard', extra: user);
-              }
+              // if (kIsWeb) {
+              //   context.go('/dashboard', extra: user);
+              // } else {
+              //   context.push('/dashboard', extra: user);
+              // }
             },
             child: Padding(
               padding: const EdgeInsets.all(20.0),

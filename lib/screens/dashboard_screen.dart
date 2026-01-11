@@ -150,11 +150,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             tooltip: 'Reload Data',
             onPressed: _loadProducts,
           ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
-            tooltip: 'Logout',
-            onPressed: () => _loginUserControllers.signOutUser(context),
-          ),
+          // IconButton(
+          //   icon: const Icon(Icons.logout, color: Colors.white),
+          //   tooltip: 'Logout',
+          //   onPressed: () => _loginUserControllers.signOutUser(context),
+          // ),
         ],
       ),
       body: _isLoading
