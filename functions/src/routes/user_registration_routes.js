@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { UserRegistration } from "../models/user_registration_model.js";
 import authMiddleware from "../middleware/auth_middleware.js";
-import { sendOtpEmail } from "../services/emailServers.js";
+import { sendOtpEmail, sendDeleteAccountOtpEmail } from "../services/emailServers.js";
 import { EmailOtp } from "../models/email_otp_models.js";
 
 dotenv.config();
@@ -351,7 +351,7 @@ routerRegister.post(
         { upsert: true }
       );
 
-      await sendOtpEmail(user.email, otp);
+      await sendDeleteAccountOtpEmail(user.email, otp);
 
       return res.status(200).json({
         message: "OTP sent to registered email",
