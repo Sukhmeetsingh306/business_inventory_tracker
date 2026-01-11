@@ -113,8 +113,6 @@ class BankDetailsScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 24),
-
-                        const Divider(height: 24),
                         buildDetailRow(
                           'Bank Name',
                           user.bankName,
