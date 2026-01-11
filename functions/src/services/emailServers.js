@@ -46,6 +46,62 @@ export async function sendOtpEmail(toEmail, otp) {
   });
 }
 
+// 🔐 ACCOUNT CREATION OTP
+export async function sendRegisterOtpEmail(toEmail, otp) {
+  if (!process.env.SENDER_EMAIL || !process.env.SENDER_NAME) {
+    throw new Error("SENDER_EMAIL or SENDER_NAME missing in environment");
+  }
+
+  await transporter.sendMail({
+    from: `"${process.env.SENDER_NAME}" <${process.env.SENDER_EMAIL}>`,
+    to: toEmail,
+    subject: "Inventory Manager – Verify Your Account",
+    html: `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+        <h2 style="color:#0246a6;">Welcome to Inventory Manager</h2>
+        <p>Thank you for creating an account.</p>
+        <p>Your verification OTP is:</p>
+        <h1 style="letter-spacing:4px;">${otp}</h1>
+        <p>This OTP is valid for <strong>5 minutes</strong>.</p>
+        <p>Please enter this code to complete your registration.</p>
+        <hr />
+        <p style="font-size:12px;color:#666;">
+          If you did not request this, please ignore this email.
+        </p>
+      </div>
+    `,
+  });
+}
+
+// 🔁 FORGOT PASSWORD OTP
+export async function sendForgotPasswordOtpEmail(toEmail, otp) {
+  if (!process.env.SENDER_EMAIL || !process.env.SENDER_NAME) {
+    throw new Error("SENDER_EMAIL or SENDER_NAME missing in environment");
+  }
+
+  await transporter.sendMail({
+    from: `"${process.env.SENDER_NAME}" <${process.env.SENDER_EMAIL}>`,
+    to: toEmail,
+    subject: "Inventory Manager – Reset Your Password",
+    html: `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+        <h2 style="color:#0246a6;">Password Reset Request</h2>
+        <p>We received a request to reset your Inventory Manager password.</p>
+        <p>Your OTP is:</p>
+        <h1 style="letter-spacing:4px;">${otp}</h1>
+        <p>This OTP is valid for <strong>5 minutes</strong>.</p>
+        <p>Enter this code to create a new password.</p>
+        <hr />
+        <p style="font-size:12px;color:#666;">
+          If you did not request a password reset, you can safely ignore this email.
+        </p>
+      </div>
+    `,
+  });
+}
+
+
+
 export async function sendDeleteAccountOtpEmail(toEmail, otp) {
   await transporter.sendMail({
     from: `"${process.env.SENDER_NAME}" <${process.env.SENDER_EMAIL}>`,

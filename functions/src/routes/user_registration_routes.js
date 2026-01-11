@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { UserRegistration } from "../models/user_registration_model.js";
 import authMiddleware from "../middleware/auth_middleware.js";
-import { sendOtpEmail, sendDeleteAccountOtpEmail } from "../services/emailServers.js";
+import { sendOtpEmail, sendDeleteAccountOtpEmail , sendRegisterOtpEmail, sendForgotPasswordOtpEmail} from "../services/emailServers.js";
 import { EmailOtp } from "../models/email_otp_models.js";
 
 dotenv.config();
@@ -218,7 +218,7 @@ routerRegister.post("/owner/send-email-otp", async (req, res) => {
       { upsert: true }
     );
 
-    await sendOtpEmail(email, otp);
+    await sendRegisterOtpEmail(email, otp);
     return res.status(200).json({ message: "OTP sent to email" });
   } catch (error) {
     console.error("SEND OTP ERROR:", error);
@@ -267,9 +267,12 @@ routerRegister.post("/owner/forgot-password/send-otp", async (req, res) => {
     { upsert: true }
   );
 
-  await sendOtpEmail(email, otp);
+  // 🔁 Forgot-password specific email template
+  await sendForgotPasswordOtpEmail(email, otp);
+
   return res.status(200).json({ message: "OTP sent" });
 });
+
 
 routerRegister.post("/owner/forgot-password/reset", async (req, res) => {
   const { email, newPassword } = req.body;
