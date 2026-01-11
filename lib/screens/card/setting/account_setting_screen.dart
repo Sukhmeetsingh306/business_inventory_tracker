@@ -1,6 +1,9 @@
+import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../api/controllers/login_controllers_api.dart';
 import '../../../api/model/login_model_api.dart';
@@ -75,6 +78,40 @@ class AccountSettingScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 24),
+
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            if (kIsWeb) {
+                              context.go(
+                                UserInfoCard.routeName(user.companyName),
+                                extra: user,
+                              );
+                            } else {
+                              context.push(
+                                UserInfoCard.routeName(user.companyName),
+                                extra: user,
+                              );
+                            }
+                          },
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.account_box,
+                                color:
+                                    ColorTheme.color.warehouseBackgroundColor,
+                              ),
+                              const SizedBox(width: 14),
+                              googleInterText(
+                                'Account Details',
+                                fontSize: 17,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Divider(height: 24),
                         InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () => _confirmLogout(context, controller),
