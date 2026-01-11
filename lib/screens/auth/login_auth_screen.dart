@@ -19,7 +19,8 @@ import '../../utils/theme/color/color_theme.dart';
 import '../../utils/validation/password_validations.dart';
 
 class LoginAuthScreen extends StatefulWidget {
-  const LoginAuthScreen({super.key});
+  const LoginAuthScreen({super.key, this.user});
+  final LoginModelApi? user;
 
   static String routeName = '/login-user';
   static String routePath = '/login-user';
@@ -54,6 +55,16 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
     _mailController.selection = TextSelection.fromPosition(
       TextPosition(offset: mail.length),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Initialize session once if empty
+    if (UserSession.instance.value == null && widget.user != null) {
+      UserSession.instance.value = widget.user;
+    }
   }
 
   Widget loginDetails(bool isLargeScreenWeb) {
@@ -254,12 +265,10 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                             final user = LoginModelApi.fromLogin(
                               jsonDecode(userJson),
                             );
-
-                            // ✅ SET GLOBAL SESSION
                             UserSession.instance.setUser(user);
-                          }
 
-                          context.go('/info-card');
+                            context.go('/dashboard', extra: user);
+                          }
                         }
                       }
                     } catch (e) {
