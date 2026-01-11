@@ -129,24 +129,6 @@ class AccountSettingScreen extends StatelessWidget {
     );
   }
 
-  Widget _actionTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: ListTile(
-        leading: Icon(icon, color: color),
-        title: googleInterText(title, fontWeight: FontWeight.w600),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-        onTap: onTap,
-      ),
-    );
-  }
-
   // ================= LOGOUT =================
   void _confirmLogout(
     BuildContext context,
@@ -260,16 +242,16 @@ class AccountSettingScreen extends StatelessWidget {
                                 Navigator.pop(ctx);
 
                                 // Now send OTP
-                                // final sent = await controller.sendDeleteOtp();
+                                final sent = await controller.sendDeleteOtp();
 
-                                // if (!sent && context.mounted) {
-                                //   ScaffoldMessenger.of(context).showSnackBar(
-                                //     const SnackBar(
-                                //       content: Text('Failed to send OTP'),
-                                //     ),
-                                //   );
-                                //   return;
-                                // }
+                                if (!sent && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Failed to send OTP'),
+                                    ),
+                                  );
+                                  return;
+                                }
 
                                 _showOtpDialog(context, controller);
                               }
@@ -302,6 +284,7 @@ class AccountSettingScreen extends StatelessWidget {
   ) {
     final otpController = TextEditingController();
     bool deleting = false;
+    bool canDelete = false;
 
     showDialog(
       context: context,
@@ -333,6 +316,11 @@ class AccountSettingScreen extends StatelessWidget {
                       }
                       return null;
                     },
+                    onChanged: (v) {
+                      setState(() {
+                        canDelete = v.trim().length == 6;
+                      });
+                    },
                     keyboardType: TextInputType.number,
                     hintText: 'Enter OTP',
                   ),
@@ -352,7 +340,7 @@ class AccountSettingScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: AppTextButton(
-                        onPressed: deleting
+                        onPressed: (!canDelete || deleting)
                             ? null
                             : () async {
                                 setState(() => deleting = true);
@@ -376,17 +364,10 @@ class AccountSettingScreen extends StatelessWidget {
                                   setState(() => deleting = false);
                                 }
                               },
-
                         buttonText: 'Delete',
-                        gradientColors: deleting
-                            ? const [
-                                Color(0xFFEF4444), // red
-                                Color(0xFFDC2626), // dark red
-                              ]
-                            : const [
-                                Color(0xFF9CA3AF), // disabled grey
-                                Color(0xFF9CA3AF),
-                              ],
+                        gradientColors: canDelete
+                            ? const [Color(0xFFEF4444), Color(0xFFDC2626)]
+                            : const [Color(0xFF9CA3AF), Color(0xFF9CA3AF)],
                         color: Colors.white,
                       ),
                     ),
