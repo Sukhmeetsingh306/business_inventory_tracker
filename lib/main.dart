@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'utils/routes/app_route_utils.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(BusinessInventoryApp());
+
+  await GoogleFonts.pendingFonts([GoogleFonts.inter()]);
+  runApp(const BusinessInventoryApp());
 }
 
 class BusinessInventoryApp extends StatelessWidget {
