@@ -20,36 +20,36 @@ samples, guidance on mobile development, and a full API reference.
 ## Sales Functionality
 
 ┌─────────────────────────────────────────────────────────────┐
-│                    FLUTTER (Frontend)                        │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  Sales Screen UI                                     │   │
-│  │  - Select products                                   │   │
-│  │  - Enter customer details                            │   │
-│  │  - Show invoice preview                              │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                          │                                   │
-│                          │ HTTP Request                      │
-│                          │ POST /api/sales                   │
-│                          ▼                                   │
+│                    FLUTTER (Frontend)                       │
+│  ┌─────────────────────────────────────────────────────┐    │
+│  │  Sales Screen UI                                    │    │
+│  │  - Select products                                  │    │
+│  │  - Enter customer details                           │    │
+│  │  - Show invoice preview                             │    │
+│  └─────────────────────────────────────────────────────┘    │
+│                          │                                  │
+│                          │ HTTP Request                     │
+│                          │ POST /api/sales                  │
+│                          ▼                                  │
 └─────────────────────────────────────────────────────────────┘
 
-┌─────────────────────────────────────────────────────────────┐
-│                  NODE.JS (Backend)                           │
+┌────────────────────────────────────────────────────────────┐
+│                  NODE.JS (Backend)                         │
 │  ┌─────────────────────────────────────────────────────┐   │
-│  │  Sales Controller                                    │   │
-│  │  ✓ Validates data                                    │   │
-│  │  ✓ Checks stock availability                         │   │
-│  │  ✓ Calculates totals, GST, amounts                   │   │
-│  │  ✓ Reduces product stock (inventory)                 │   │
-│  │  ✓ Saves sale to MongoDB                             │   │
-│  │  ✓ Returns success/error response                    │   │
+│  │  Sales Controller                                   │   │
+│  │  ✓ Validates data                                   │   │
+│  │  ✓ Checks stock availability                        │   │
+│  │  ✓ Calculates totals, GST, amounts                  │   │
+│  │  ✓ Reduces product stock (inventory)                │   │
+│  │  ✓ Saves sale to MongoDB                            │   │
+│  │  ✓ Returns success/error response                   │   │
 │  └─────────────────────────────────────────────────────┘   │
-│                          │                                   │
-│                          ▼                                   │
+│                          │                                 │
+│                          ▼                                 │
 │  ┌─────────────────────────────────────────────────────┐   │
-│  │              MongoDB Database                        │   │
-│  │  - Sales Collection                                  │   │
-│  │  - Products Collection (stock updated)               │   │
+│  │              MongoDB Database                       │   │
+│  │  - Sales Collection                                 │   │
+│  │  - Products Collection (stock updated)              │   │
 │  └─────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
 
@@ -77,9 +77,9 @@ samples, guidance on mobile development, and a full API reference.
 └─────────────────────────────────────────────┘
 
 
-┌─────────────────────────────────────────────────────────────┐
-│              TOP 10 PRODUCTS BY REVENUE                     │
-├─────────────────────────────────────────────────────────────┤
+┌────────────────────────────────────────────────────────────┐
+│              TOP 10 PRODUCTS BY REVENUE                    │
+├────────────────────────────────────────────────────────────┤
 │ Rank │ Product      │ Quantity Sold │ Revenue              │
 ├──────┼──────────────┼───────────────┼──────────────────────┤
 │  1   │ PVC Pipe     │     350       │ ₹3,36,357            │
@@ -87,14 +87,14 @@ samples, guidance on mobile development, and a full API reference.
 │  3   │ Cement Bag   │     150       │ ₹75,000              │
 │  4   │ Paint        │     120       │ ₹60,000              │
 │  5   │ Tiles        │     100       │ ₹50,000              │
-│  ...                                                         │
-└─────────────────────────────────────────────────────────────┘
+│  ...                                                       │
+└────────────────────────────────────────────────────────────┘
 
 
-| Syntax    | Meaning                                                            |
-| --------- | ------------------------------------------------------------------ |
+| Syntax    | Meaning                                                           |
+| --------- | ----------------------------------------------------------------- |
 | $match    | Aggregation stage: filter documents                                |
-| $group    | Aggregation stage: group documents                                 |
-| $sum,$avg | Aggregation operator: compute sum/average                          |
-| "$field"  | Reference: use value from given field in each document             |
-| "field"   | Literal string: not used for field reference in aggregation stages |
+| $group    | Aggregation stage: group documents                                |
+| $sum,$avg | Aggregation operator: compute sum/average                         |
+| "$field"   | Reference: use value from given field in each document             |
+| "field"    | Literal string: not used for field reference in aggregation stages |

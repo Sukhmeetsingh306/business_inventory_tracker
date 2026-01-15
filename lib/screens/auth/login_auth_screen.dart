@@ -5,6 +5,11 @@ import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
+import '../../api/model/login_model_api.dart';
+import '../session/user_session.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../utils/code/icons_code.dart';
 import '../../utils/code/upper_part_code.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
@@ -14,7 +19,8 @@ import '../../utils/theme/color/color_theme.dart';
 import '../../utils/validation/password_validations.dart';
 
 class LoginAuthScreen extends StatefulWidget {
-  const LoginAuthScreen({super.key});
+  const LoginAuthScreen({super.key, this.user});
+  final LoginModelApi? user;
 
   static String routeName = '/login-user';
   static String routePath = '/login-user';
@@ -49,6 +55,16 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
     _mailController.selection = TextSelection.fromPosition(
       TextPosition(offset: mail.length),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Initialize session once if empty
+    if (UserSession.instance.value == null && widget.user != null) {
+      UserSession.instance.value = widget.user;
+    }
   }
 
   Widget loginDetails(bool isLargeScreenWeb) {
@@ -197,16 +213,23 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 //   ForgetPasswordScreen(),
                 // );
               },
-              child: RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
-                  children: [
-                    textSpan(
-                      'Forget Password?',
-                      fontSize: 14,
-                      color: ColorTheme.color.warehouseBackgroundColor,
-                    ),
-                  ],
+              child: GestureDetector(
+                onTap: () {
+                  isLargeScreenWeb
+                      ? context.go('/forgot-password')
+                      : context.push('/forgot-password');
+                },
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    children: [
+                      textSpan(
+                        'Forget Password?',
+                        fontSize: 14,
+                        color: ColorTheme.color.warehouseBackgroundColor,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -235,13 +258,17 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                         if (loginSuccess) {
                           if (!mounted) return;
 
-                          setState(() {
-                            _formKey.currentState!.reset();
-                          });
+                          final pref = await SharedPreferences.getInstance();
+                          final userJson = pref.getString('user');
 
-                          if (!mounted) return;
-                          context.go('/info-card');
-                          // materialRouteNavigator(context, UserInfoCard());
+                          if (userJson != null) {
+                            final user = LoginModelApi.fromLogin(
+                              jsonDecode(userJson),
+                            );
+                            UserSession.instance.setUser(user);
+
+                            context.go('/dashboard', extra: user);
+                          }
                         }
                       }
                     } catch (e) {

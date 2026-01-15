@@ -184,11 +184,32 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                 textFormField(
                   _panController,
                   (value) {
+                    final v = value?.trim().toUpperCase() ?? '';
+
+                    // 1️⃣ Empty
+                    if (v.isEmpty) {
+                      return 'PAN is required';
+                    }
+
+                    // 2️⃣ Length
+                    if (v.length < 10) {
+                      return 'PAN must be 10 characters';
+                    }
+
+                    // 3️⃣ Format
+                    // final panRegex = RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$');
+                    // if (!panRegex.hasMatch(v)) {
+                    //   return 'Enter valid PAN (ABCDE1234F)';
+                    // }
+
                     return null;
                   },
                   hintText: 'Enter your PAN number',
-                  prefixIcon: Icon(Icons.card_membership),
+                  maxLength: 10,
+                  prefixIcon: const Icon(Icons.card_membership),
+                  inputFormatters: [UpperCaseTextFormatter()],
                 ),
+
                 sizedBoxH15(),
                 Row(
                   children: [
@@ -202,17 +223,22 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                 ),
                 textFormField(
                   _gstNumberController,
-                  hintText: 'Enter your tax identification number (optional)',
-                  prefixIcon: Image.asset('assets/icon/gst.png', scale: 19),
                   (value) {
-                    // No validation error if empty, only check if non-empty and invalid
-                    if (value != null && value.isNotEmpty) {
-                      // Add GST format validation here if needed
-                      // e.g., regex checks if GST number pattern matches
-                      // if (!isValidGST(value)) return 'Invalid GST number format';
+                    final v = value?.trim().toUpperCase() ?? '';
+
+                    // ✅ Optional
+                    if (v.isEmpty) return null;
+
+                    if (v.length != 15) {
+                      return 'GST number must be exactly 15 characters';
                     }
+
                     return null;
                   },
+                  hintText: 'Enter your tax identification number (optional)',
+                  prefixIcon: Image.asset('assets/icon/gst.png', scale: 19),
+                  maxLength: 15,
+                  inputFormatters: [UpperCaseTextFormatter()],
                 ),
 
                 sizedBoxH20(),

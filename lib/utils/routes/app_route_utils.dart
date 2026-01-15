@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:business_inventory_app/api/model/product_model_api.dart';
+import 'package:business_inventory_app/screens/card/edit/company_edit_setting_Screen.dart';
+import 'package:business_inventory_app/screens/card/setting/account_setting_screen.dart';
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
+import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
 import 'package:business_inventory_app/screens/sales/sale_export_preview_screen.dart';
 import 'package:flutter/material.dart';
@@ -13,10 +16,17 @@ import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
+import '../../screens/auth/forget_password/forget_password_screen.dart';
+import '../../screens/auth/forget_password/reset_password_screen.dart';
 import '../../screens/auth/info/bank_tax_info_screen.dart';
 import '../../screens/auth/info/company_address_info_screen.dart';
 import '../../screens/auth/info/company_auth_info_screen.dart';
 import '../../screens/auth/register_auth_screen.dart';
+import '../../screens/card/edit/bank_edit_setting_Screen.dart';
+import '../../screens/card/edit/tax_edit_setting_Screen.dart';
+import '../../screens/card/setting/bank_detail_setting_screen.dart';
+import '../../screens/card/setting/company_detail_setting_screen.dart';
+import '../../screens/card/setting/tax_detail_setting_screen.dart';
 import '../../screens/dashboard_screen.dart';
 import '../../screens/inventory/invnetory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
@@ -28,6 +38,7 @@ import '../../screens/sales/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
+import '../../helper/route_user_loader.dart';
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -36,11 +47,10 @@ class AppRoutes {
       GoRoute(
         path: '/login-user',
         builder: (context, state) {
-          return state.extra is! LoginAuthScreen
-              ? const LoginAuthScreen()
-              : state.extra as LoginAuthScreen;
+          return LoginAuthScreen(user: state.extra as LoginModelApi?);
         },
       ),
+
       GoRoute(
         path: '/registration',
         builder: (context, state) {
@@ -107,12 +117,15 @@ class AppRoutes {
       ),
 
       GoRoute(
-        path: '/info-card',
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+
+      GoRoute(
+        path: '/reset-password',
         builder: (context, state) {
-          //return UserInfoCard();
-          return state.extra is! UserInfoCard
-              ? const UserInfoCard()
-              : state.extra as UserInfoCard;
+          final email = state.extra as String;
+          return ResetPasswordScreen(email: email);
         },
       ),
 
@@ -121,7 +134,7 @@ class AppRoutes {
         builder: (context, state) {
           // 1. If state.extra is already LoginModelApi, use it
           if (state.extra is LoginModelApi) {
-            return DashboardScreen(user: state.extra as LoginModelApi);
+            return DashboardScreen();
           }
 
           // 2. If state.extra is a String (JSON), decode it
@@ -129,7 +142,7 @@ class AppRoutes {
             try {
               final decoded = jsonDecode(state.extra as String);
               final user = LoginModelApi.fromLogin(decoded);
-              return DashboardScreen(user: user);
+              return DashboardScreen();
             } catch (e) {
               print('Failed to decode user from state.extra: $e');
             }
@@ -164,7 +177,7 @@ class AppRoutes {
                   ),
                 );
               }
-              return DashboardScreen(user: snapshot.data!);
+              return DashboardScreen();
             },
           );
         },
@@ -769,6 +782,121 @@ class AppRoutes {
           final sale = extra['sale'] as SaleModelApi;
 
           return SalesExportPreviewScreen(user: user, salesData: [sale]);
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/settings',
+        builder: (context, state) {
+          // 1. If state.extra is already LoginModelApi, use it
+          if (state.extra is LoginModelApi) {
+            return UserSettingsScreen();
+          }
+
+          // 2. If state.extra is a String (JSON), decode it
+          if (state.extra is String) {
+            try {
+              final decoded = jsonDecode(state.extra as String);
+              final user = LoginModelApi.fromLogin(decoded);
+              return UserSettingsScreen();
+            } catch (e) {
+              print('Failed to decode user from state.extra: $e');
+            }
+          }
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+
+            try {
+              final decodedUser = jsonDecode(userJson);
+              return LoginModelApi.fromLogin(decodedUser);
+            } catch (e) {
+              print('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          // 3. If no extra is passed, try loading from SharedPreferences
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+              return UserSettingsScreen();
+            },
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/settings/company-detail',
+        builder: (context, state) {
+          return CompanyDetailsScreen();
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/settings/company-detail/edit',
+        builder: (context, state) {
+          final user = state.extra as LoginModelApi;
+          return EditCompanyDetailsScreen(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/settings/tax-detail',
+        builder: (context, state) {
+          return TaxDetailsScreen();
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/settings/tax-detail/edit',
+        builder: (context, state) {
+          final user = state.extra as LoginModelApi;
+          return EditTaxDetailsScreen(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/settings/bank-detail',
+        builder: (context, state) {
+          return BankDetailsScreen();
+        },
+      ),
+
+      GoRoute(
+        path: '/:company/settings/bank-detail/edit',
+        builder: (context, state) {
+          final user = state.extra as LoginModelApi;
+          return EditBankDetailsScreen(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: '/:companyName/settings/account',
+        builder: (context, state) {
+          final companyName = state.pathParameters['companyName']!;
+          return AccountSettingScreen(companyName: companyName);
+        },
+      ),
+      GoRoute(
+        path: '/:companyName/info-card',
+        builder: (context, state) {
+          return UserInfoCard(
+            user: state.extra as LoginModelApi?, // ✅ safe
+          );
         },
       ),
     ],

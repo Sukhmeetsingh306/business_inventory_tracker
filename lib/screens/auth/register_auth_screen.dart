@@ -9,12 +9,10 @@ import '../../utils/fonts/text_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/mail_form.dart';
 import '../../utils/form/textForm_form.dart';
-import '../../utils/routes/navigation_routes.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../../utils/validation/password_validations.dart';
 import '../../utils/validation/termsAndConditions_core.dart';
-import 'info/company_auth_info_screen.dart';
 
 class RegisterAuthScreen extends StatefulWidget {
   const RegisterAuthScreen({super.key});
@@ -41,6 +39,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
   bool otpSent = false;
   bool otpMailSent = false;
   bool hasError = false;
+  bool emailOtpVerified = false;
 
   final passwordFocusNode = FocusNode();
   final passwordConfirmationFocusNode = FocusNode();
@@ -80,9 +79,12 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                 SizedBox(height: 4),
                 MailForm(
                   mailController: _mailController,
+                  otpMailController: _otpMailController,
                   isLargeScreen: isLargeScreen,
                   hasError: hasError,
-                  otpMailController: _otpMailController,
+                  onOtpVerified: () {
+                    setState(() => emailOtpVerified = true);
+                  },
                 ),
                 sizedBoxH15(),
                 textFieldHighLight('Password'),
@@ -177,57 +179,46 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                         AppTextButton(
                           buttonText: "Create Account",
                           onPressed: () {
-                            if (_formKey.currentState!.validate()) {
-                              setState(() {
-                                hasError = false;
-                              });
+                            if (!_formKey.currentState!.validate()) {
+                              setState(() => hasError = true);
+                              return;
+                            }
 
-                              // Collect all form data
-                              final email = _mailController.text.trim();
-                              final password = _passwordController.text.trim();
-
-                              // Add more form fields as per your controllers here...
-
-                              // Print the details for debugging
-                              // print("Email: $email");
-                              // print("Password: $password");
-                              // Print other fields similarly
-
-                              // Navigate using GoRouter and pass the data using extra
-                              final routeParams = {
-                                'email': email,
-                                'password': password,
-                                // include all other required form data here
-                              };
-
-                              if (isLargeScreenWeb) {
-                                GoRouter.of(context).go(
-                                  '/registration/company-info',
-                                  extra: routeParams,
-                                );
-                              } else {
-                                GoRouter.of(context).push(
-                                  '/registration/company-info',
-                                  extra: routeParams,
-                                );
-                              }
-
-                              // Optionally, you can also use materialRouteNavigator to push the next screen widget
-                              // Pass the data to the next screen constructor if needed
-                              materialRouteNavigator(
-                                context,
-                                CompanyAuthInfoScreen(
-                                  email: email,
-                                  password: password,
-                                  // pass other data if your next screen expects them
+                            if (!emailOtpVerified) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Please verify your email OTP before continuing',
+                                  ),
                                 ),
                               );
-                            } else {
-                              setState(() {
-                                hasError = true;
-                              });
-                              // Show error UI or messages
                               return;
+                            }
+
+                            setState(() => hasError = false);
+
+                            final email = _mailController.text.trim();
+                            final password = _passwordController.text.trim();
+
+                            final routeParams = {
+                              'email': email,
+                              'password': password,
+                            };
+
+                            print("Email: $email");
+                            print("Password: $password");
+
+                            // ✅ SINGLE SOURCE OF NAVIGATION (CORRECT)
+                            if (isLargeScreenWeb) {
+                              GoRouter.of(context).go(
+                                '/registration/company-info',
+                                extra: routeParams,
+                              );
+                            } else {
+                              GoRouter.of(context).push(
+                                '/registration/company-info',
+                                extra: routeParams,
+                              );
                             }
                           },
                         ),
