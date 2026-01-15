@@ -62,11 +62,21 @@ class _MailFormState extends State<MailForm> {
 
   // ---------------- EMAIL UPDATE ----------------
   void _updateEmail() {
-    final localPart = widget.mailController.text.split('@')[0];
-    widget.mailController.text = '$localPart@$selectedDomain';
-    widget.mailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: localPart.length),
-    );
+    final text = widget.mailController.text;
+
+    // If user already typed '@', don't fight them
+    if (text.contains('@')) return;
+
+    final local = text.isEmpty ? '' : text;
+    final updated = '$local@$selectedDomain';
+
+    // Only update if value is actually different
+    if (widget.mailController.text != updated) {
+      widget.mailController.value = TextEditingValue(
+        text: updated,
+        selection: TextSelection.collapsed(offset: local.length),
+      );
+    }
   }
 
   // ---------------- SNACKBAR (ANTI-SPAM) ----------------
@@ -222,7 +232,7 @@ class _MailFormState extends State<MailForm> {
             ),
           ),
           keyboardType: TextInputType.emailAddress,
-          onChanged: (_) => _updateEmail(),
+          onTap: _updateEmail,
         ),
 
         sizedBoxH15(),

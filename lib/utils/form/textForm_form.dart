@@ -92,6 +92,7 @@ Widget textFormField(
   TextInputType? keyboardType,
   Iterable<String>? autofillHints,
   void Function(String)? onChanged,
+  void Function()? onTap,
   void Function()? onEditingComplete,
   bool? obscureText,
   AutovalidateMode? autovalidateMode,
@@ -147,6 +148,7 @@ Widget textFormField(
     enabled: enabled,
     onEditingComplete: onEditingComplete,
     textAlignVertical: TextAlignVertical.top,
+    onTap: onTap,
   );
 }
 
