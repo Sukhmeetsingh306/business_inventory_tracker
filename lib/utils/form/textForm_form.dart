@@ -68,6 +68,17 @@ import 'package:intl_phone_field/phone_number.dart';
 //     inputFormatters: inputFormatters,
 //   );
 // }
+final TextStyle _inputHintStyle = GoogleFonts.inter(
+  color: Colors.grey,
+  fontWeight: FontWeight.w400,
+  fontSize: 16,
+);
+
+final TextStyle _inputTextStyle = GoogleFonts.inter(
+  color: Colors.black,
+  fontWeight: FontWeight.w400,
+  fontSize: 16,
+);
 
 Widget textFormField(
   TextEditingController controller,
@@ -93,7 +104,6 @@ Widget textFormField(
 }) {
   final bool isObscured = obscureText ?? false;
 
-  // Rule: Obscured text fields MUST be single-line
   final int safeMaxLines = isObscured ? 1 : (maxLines ?? 1);
   final int? safeMinLines = isObscured ? 1 : minLines;
 
@@ -105,35 +115,25 @@ Widget textFormField(
       hintText: hintText,
       prefixIcon: prefixIcon,
       prefixText: prefixText,
-      hintStyle: GoogleFonts.getFont(
-        'Inter',
-        color: Colors.grey,
-        fontWeight: FontWeight.w400,
-        fontSize: 16,
-      ),
+      hintStyle: _inputHintStyle,
       labelText: labelText,
       suffixIcon: suffixIcon,
       floatingLabelBehavior: FloatingLabelBehavior.never,
       border: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.grey),
+        borderSide: const BorderSide(color: Colors.grey),
         borderRadius: BorderRadius.circular(10.0),
       ),
       enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.grey),
+        borderSide: const BorderSide(color: Colors.grey),
         borderRadius: BorderRadius.circular(10.0),
       ),
       focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.grey),
+        borderSide: const BorderSide(color: Colors.grey),
         borderRadius: BorderRadius.circular(10.0),
       ),
       alignLabelWithHint: true,
     ),
-    style: GoogleFonts.getFont(
-      'Inter',
-      color: Colors.black,
-      fontWeight: FontWeight.w400,
-      fontSize: 16,
-    ),
+    style: _inputTextStyle,
     keyboardType: keyboardType,
     autofillHints: autofillHints,
     validator: validator,

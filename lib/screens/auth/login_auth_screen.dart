@@ -61,10 +61,16 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   void initState() {
     super.initState();
 
-    // Initialize session once if empty
     if (UserSession.instance.value == null && widget.user != null) {
       UserSession.instance.value = widget.user;
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
   }
 
   Widget loginDetails(bool isLargeScreenWeb) {
@@ -106,8 +112,8 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 SizedBox(height: 4),
                 textFormField(
                   _mailController,
-                  prefixIcon: Icon(Icons.email_rounded),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  prefixIcon: const Icon(Icons.email_rounded),
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'companyMail@$selectedDomain',
                   (value) {
                     if (value == null || value.isEmpty) {
@@ -127,33 +133,23 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                         if (newValue != null) {
                           setState(() {
                             selectedDomain = newValue;
-                            _updateMail();
+                            _updateMail(); // ONLY here
                           });
                         }
                       },
-                      items: mailDomains.map<DropdownMenuItem<String>>((
-                        String domain,
-                      ) {
+                      items: mailDomains.map((domain) {
                         return DropdownMenuItem<String>(
                           value: domain,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                "@$domain",
-                                style: TextStyle(fontSize: 14),
-                              ), // Smaller dropdown icon
-                            ],
+                          child: Text(
+                            "@$domain",
+                            style: const TextStyle(fontSize: 14),
                           ),
                         );
                       }).toList(),
                     ),
                   ),
                   keyboardType: TextInputType.emailAddress,
-                  autofillHints: [AutofillHints.email],
-                  onChanged: (value) {
-                    _updateMail();
-                  },
+                  autofillHints: const [AutofillHints.email],
                 ),
                 SizedBox(height: 15),
                 Row(
@@ -169,7 +165,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 textFormField(
                   _passwordController,
                   prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
