@@ -180,7 +180,16 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                   ),
                 ),
                 sizedBoxH15(),
-                textFieldHighLight('PAN Number'),
+                Row(
+                  children: [
+                    textFieldHighLight('PAN Number '),
+                    googleInterText(
+                      '(Optional)',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ],
+                ),
                 textFormField(
                   _panController,
                   (value) {
@@ -188,11 +197,11 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
 
                     // 1️⃣ Empty
                     if (v.isEmpty) {
-                      return 'PAN is required';
+                      return null;
                     }
 
                     // 2️⃣ Length
-                    if (v.length < 10) {
+                    if (v.length != 10) {
                       return 'PAN must be 10 characters';
                     }
 
@@ -332,7 +341,10 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                                         _gstNumberController.text.trim().isEmpty
                                         ? null
                                         : _gstNumberController.text.trim(),
-                                    'panNumber': _panController.text.trim(),
+                                    'panNumber':
+                                        _panController.text.trim().isEmpty
+                                        ? null
+                                        : _panController.text.trim(),
                                   },
                                 );
                               }
