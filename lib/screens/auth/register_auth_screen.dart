@@ -46,6 +46,18 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
 
   String? fullPhoneNumber;
 
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
+  }
+
   Widget registerCode(bool isLargeScreen, bool isLargeScreenWeb) {
     return Container(
       padding: const EdgeInsets.all(28),
@@ -92,7 +104,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                 textFormField(
                   _passwordController,
                   prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
@@ -127,7 +139,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                 textFormField(
                   _confirmPasswordController,
                   prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {

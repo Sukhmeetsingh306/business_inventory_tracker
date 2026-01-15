@@ -44,6 +44,17 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
   bool hasError = false;
   bool otpPhoneSent = false;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
+  }
+
   void _sendPhoneOTP() {
     if (_phoneController.text.isEmpty) {
       ScaffoldMessenger.of(
@@ -90,7 +101,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   _companyController,
                   prefixIcon: Icon(Icons.business_rounded),
                   hintText: 'Eg: ABC Pvt Ltd',
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your name';
@@ -126,7 +137,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                 ),
                 textFieldHighLight('Company Number (Primary)'),
                 FormField<PhoneNumber>(
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   validator: (phone) {
                     if (_phoneController.text.isEmpty) {
                       return 'Please enter your phone number';
@@ -205,7 +216,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                 sizedBoxH15(),
                 textFieldHighLight('Secondary Company Number (Optional)'),
                 FormField<PhoneNumber>(
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   validator: (phone) {
                     return null;
                   },

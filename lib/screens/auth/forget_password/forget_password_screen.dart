@@ -87,6 +87,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         Tween<Offset>(begin: const Offset(0, -0.1), end: Offset.zero).animate(
           CurvedAnimation(parent: _otpAnimController, curve: Curves.easeOut),
         );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
   }
 
   @override
@@ -224,7 +231,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                 textFormField(
                   emailController,
                   prefixIcon: Icon(Icons.email_rounded),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'companyMail@$selectedDomain',
                   (value) {
                     if (value == null || value.isEmpty) {

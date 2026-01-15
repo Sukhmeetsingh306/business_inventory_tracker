@@ -194,7 +194,7 @@ class _MailFormState extends State<MailForm> {
         textFormField(
           widget.mailController,
           prefixIcon: const Icon(Icons.email_rounded),
-          autovalidateMode: AutovalidateMode.onUserInteraction,
+          autovalidateMode: AutovalidateMode.disabled,
           hintText: 'companyMail@$selectedDomain',
           (value) {
             if (value == null || value.isEmpty) {
