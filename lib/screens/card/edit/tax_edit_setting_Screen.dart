@@ -52,9 +52,10 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
 
     try {
       final gstText = gstController.text.trim().toUpperCase();
+      final panNumber = panController.text.trim().toUpperCase();
 
       final Map<String, dynamic> updatedFields = {
-        "panNumber": panController.text.trim().toUpperCase(),
+        "panNumber": panNumber.isEmpty ? null : panNumber,
 
         "gstNumber": gstText.isEmpty ? null : gstText,
       };
@@ -139,15 +140,15 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
       maxLength: 10,
       textCapitalization: TextCapitalization.characters,
       inputFormatters: [UpperCaseTextFormatter()],
-      decoration: _decoration('PAN Number *'),
+      decoration: _decoration('PAN Number (Optional)'),
       validator: (v) {
         final value = v?.trim().toUpperCase() ?? '';
 
         if (value.isEmpty) {
-          return 'PAN is required';
+          return null;
         }
 
-        if (value.length < 10) {
+        if (value.length != 10) {
           return 'PAN must be 10 characters';
         }
 
