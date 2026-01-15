@@ -103,24 +103,39 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                 SizedBox(height: 4),
                 textFormField(
                   _passwordController,
-                  prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.disabled,
-                  hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter a password';
                     }
+
                     if (value.length < 8) {
                       return 'Password must be at least 8 characters long';
                     }
-                    RegExp regex = RegExp(
-                      r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
-                    );
-                    if (!regex.hasMatch(value)) {
-                      return 'Password must contain at least one uppercase letter, one number, and one special character';
+
+                    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                      return 'Add at least one uppercase letter';
                     }
+
+                    if (!RegExp(r'[a-z]').hasMatch(value)) {
+                      return 'Add at least one lowercase letter';
+                    }
+
+                    if (!RegExp(r'\d').hasMatch(value)) {
+                      return 'Add at least one number';
+                    }
+
+                    // Symbols + currency signs (no letters, no digits, no emoji)
+                    final symbolRegex = RegExp(r'[!-/:-@[-`{-~₹$€£¥₩₺₦₱฿₪₫]');
+
+                    if (!symbolRegex.hasMatch(value)) {
+                      return 'Add at least one special symbol';
+                    }
+
                     return null;
                   },
+                  prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
+                  autovalidateMode: AutovalidateMode.disabled,
+                  hintText: 'ABc123@345',
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscureText ? Icons.visibility_off : Icons.visibility,
@@ -133,6 +148,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                   ),
                   obscureText: _obscureText,
                 ),
+
                 sizedBoxH15(),
                 textFieldHighLight('Confirm Password'),
                 SizedBox(height: 4),
@@ -145,18 +161,30 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                     if (value == null || value.isEmpty) {
                       return 'Please enter a password';
                     }
+
                     if (value.length < 8) {
                       return 'Password must be at least 8 characters long';
                     }
-                    RegExp regex = RegExp(
-                      r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
-                    );
-                    if (!regex.hasMatch(value)) {
-                      return 'Password must contain at least one uppercase letter, one number, and one special character';
+
+                    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                      return 'Add at least one uppercase letter';
                     }
-                    if (value != _passwordController.text) {
-                      return 'Passwords do not match';
+
+                    if (!RegExp(r'[a-z]').hasMatch(value)) {
+                      return 'Add at least one lowercase letter';
                     }
+
+                    if (!RegExp(r'\d').hasMatch(value)) {
+                      return 'Add at least one number';
+                    }
+
+                    // Symbols + currency signs (no letters, no digits, no emoji)
+                    final symbolRegex = RegExp(r'[!-/:-@[-`{-~₹$€£¥₩₺₦₱฿₪₫]');
+
+                    if (!symbolRegex.hasMatch(value)) {
+                      return 'Add at least one special symbol';
+                    }
+
                     return null;
                   },
                   suffixIcon: IconButton(
