@@ -115,7 +115,7 @@ class TaxDetailsScreen extends StatelessWidget {
                         const SizedBox(height: 24),
                         buildDetailRow(
                           'Pan Number',
-                          user.panNumber,
+                          "${user.panNumber}",
                           Icons.card_membership,
                         ),
                         const Divider(height: 24),
