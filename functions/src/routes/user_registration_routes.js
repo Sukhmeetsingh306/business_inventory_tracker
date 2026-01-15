@@ -39,7 +39,6 @@ routerRegister.post("/owner/register", async (req, res) => {
       !bankBranch ||
       !ifsCode ||
       !companyType ||
-      !panNumber ||
       !address
     ) {
       return res.status(400).json({
@@ -86,7 +85,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       bankBranch,
       ifsCode,
       companyType: normalizeCompanyType,
-      panNumber,
+      panNumber: panNumber || null,
       gstNumber: gstNumber || null,
       address,
       addressComponents: addressComponents || {},
