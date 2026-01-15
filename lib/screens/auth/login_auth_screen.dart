@@ -50,11 +50,21 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   String selectedDomain = 'gmail.com';
 
   void _updateMail() {
-    String mail = _mailController.text.split('@')[0];
-    _mailController.text = '$mail@$selectedDomain';
-    _mailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: mail.length),
-    );
+    final text = _mailController.text;
+
+    // If user already typed '@', don't fight them
+    if (text.contains('@')) return;
+
+    final local = text.isEmpty ? '' : text;
+    final updated = '$local@$selectedDomain';
+
+    // Only update if value is actually different
+    if (_mailController.text != updated) {
+      _mailController.value = TextEditingValue(
+        text: updated,
+        selection: TextSelection.collapsed(offset: local.length),
+      );
+    }
   }
 
   @override
@@ -133,7 +143,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                         if (newValue != null) {
                           setState(() {
                             selectedDomain = newValue;
-                            _updateMail(); // ONLY here
+                            _updateMail();
                           });
                         }
                       },
@@ -150,6 +160,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                   ),
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
+                  onTap: _updateMail,
                 ),
                 SizedBox(height: 15),
                 Row(
@@ -171,15 +182,30 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                     if (value == null || value.isEmpty) {
                       return 'Please enter a password';
                     }
+
                     if (value.length < 8) {
                       return 'Password must be at least 8 characters long';
                     }
-                    RegExp regex = RegExp(
-                      r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
-                    );
-                    if (!regex.hasMatch(value)) {
-                      return 'Password must contain at least one uppercase letter, one number, and one special character';
+
+                    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                      return 'Add at least one uppercase letter';
                     }
+
+                    if (!RegExp(r'[a-z]').hasMatch(value)) {
+                      return 'Add at least one lowercase letter';
+                    }
+
+                    if (!RegExp(r'\d').hasMatch(value)) {
+                      return 'Add at least one number';
+                    }
+
+                    // Symbols + currency signs (no letters, no digits, no emoji)
+                    final symbolRegex = RegExp(r'[!-/:-@[-`{-~₹$€£¥₩₺₦₱฿₪₫]');
+
+                    if (!symbolRegex.hasMatch(value)) {
+                      return 'Add at least one special symbol';
+                    }
+
                     return null;
                   },
                   suffixIcon: IconButton(
