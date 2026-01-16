@@ -56,8 +56,10 @@ class _AddNewProductState extends State<AddNewProduct> {
   String? _selectedCode;
   String? _shelfCode;
   String? _selectedCompany;
+  String currentUnit = 'pieces';
 
   bool _isAdding = false;
+  bool _priceIncludesGst = false;
 
   List<String> productTypes = [];
   List<String> productCodes = [];
@@ -69,7 +71,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   double sgst = 0.0;
   double totalGST = 0.0;
   double finalPrice = 0.0;
-  String currentUnit = 'pieces';
+  double _basePriceComputed = 0.0;
 
   @override
   void initState() {
@@ -117,9 +119,25 @@ class _AddNewProductState extends State<AddNewProduct> {
   }
 
   void _calculatePriceWithGST() {
-    double basePrice = double.tryParse(_priceController.text) ?? 0.0;
+    final entered = double.tryParse(_priceController.text) ?? 0.0;
+
     setState(() {
-      finalPrice = basePrice + (basePrice * totalGST / 100);
+      if (_priceIncludesGst) {
+        // User entered FINAL price → derive BASE price
+        if (totalGST > 0) {
+          final base = entered / (1 + totalGST / 100);
+          finalPrice = entered;
+          _priceController.value = _priceController.value; // keep as-is
+          _basePriceComputed = base;
+        } else {
+          finalPrice = entered;
+          _basePriceComputed = entered;
+        }
+      } else {
+        // User entered BASE price → derive FINAL price
+        finalPrice = entered + (entered * totalGST / 100);
+        _basePriceComputed = entered;
+      }
     });
   }
 
@@ -570,7 +588,8 @@ class _AddNewProductState extends State<AddNewProduct> {
                                   child: DropDownButtonForm(
                                     selectedCode: _shelfCode,
                                     productCodes: shelfCode,
-                                    name: "Shelf Code",
+                                    name: "Shelf Codes",
+                                    //name:isLargeScreenWeb ? "Shelf Code (Optional)" : "Shelf Code",,
                                     hintText: "Location of Product",
                                     onPressed: (value) async {
                                       // //debugPrint(
@@ -623,38 +642,108 @@ class _AddNewProductState extends State<AddNewProduct> {
                             ),
                             sizedBoxH15(),
                             Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                textFieldHighLight('Sale Price (Per Piece)'),
+                                textFieldHighLight(
+                                  'Sale Price (Per Piece / Kg)',
+                                ),
+                                const SizedBox(height: 6),
+
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    ChoiceChip(
+                                      label: const Text('Excluding GST'),
+                                      selected: !_priceIncludesGst,
+                                      showCheckmark: true,
+                                      checkmarkColor: Colors.white,
+                                      selectedColor:
+                                          ColorTheme.color.chipSelectedColor,
+                                      backgroundColor:
+                                          ColorTheme.color.chipUnselectedColor,
+                                      labelStyle: TextStyle(
+                                        color: !_priceIncludesGst
+                                            ? Colors.white
+                                            : Colors.black87,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      onSelected: (_) {
+                                        setState(() {
+                                          _priceIncludesGst = false;
+                                          _calculatePriceWithGST();
+                                        });
+                                      },
+                                    ),
+                                    const SizedBox(width: 10),
+                                    ChoiceChip(
+                                      label: const Text('Including GST'),
+                                      selected: _priceIncludesGst,
+                                      showCheckmark: true,
+                                      checkmarkColor: Colors.white,
+                                      selectedColor:
+                                          ColorTheme.color.chipSelectedColor,
+                                      backgroundColor:
+                                          ColorTheme.color.chipUnselectedColor,
+                                      labelStyle: TextStyle(
+                                        color: _priceIncludesGst
+                                            ? Colors.white
+                                            : Colors.black87,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      onSelected: (_) {
+                                        setState(() {
+                                          _priceIncludesGst = true;
+                                          _calculatePriceWithGST();
+                                        });
+                                      },
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 8),
+
                                 textFormField(
                                   _priceController,
-                                  hintText: '6000',
-                                  prefixIcon: Icon(
+                                  hintText: _priceIncludesGst
+                                      ? 'Final price (incl. GST)'
+                                      : 'Base price (excl. GST)',
+                                  prefixIcon: const Icon(
                                     Icons.currency_rupee_outlined,
                                     size: 22,
                                   ),
-                                  keyboardType: TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                                  (value) => value!.isEmpty
-                                      ? 'Enter product price'
-                                      : null,
-                                  onChanged: (value) =>
-                                      _calculatePriceWithGST(),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  (value) =>
+                                      value!.isEmpty ? 'Enter price' : null,
+                                  onChanged: (_) => _calculatePriceWithGST(),
                                 ),
                               ],
                             ),
+
                             sizedBoxH15(),
                             GstFields(
                               key: _gstFieldsKey,
                               onGstChanged: _updateGST,
                             ),
                             sizedBoxH15(),
-                            Center(
-                              child: googleInterText(
-                                "Price (including GST): ₹${finalPrice.toStringAsFixed(2)}",
-                                fontSize: 16,
-                              ),
+                            Column(
+                              children: [
+                                googleInterText(
+                                  "Base Price: ₹${_basePriceComputed.toStringAsFixed(2)}",
+                                  fontSize: 14,
+                                ),
+                                const SizedBox(height: 4),
+                                googleInterText(
+                                  "Final Price (incl. GST): ₹${finalPrice.toStringAsFixed(2)}",
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ],
                             ),
+
                             sizedBoxH15(),
                             StockInputWidget(
                               key: _stockInputKey,
