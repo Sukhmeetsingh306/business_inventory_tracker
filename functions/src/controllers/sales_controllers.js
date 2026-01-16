@@ -235,10 +235,10 @@ export const createSale = async (req, res) => {
         "Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.",
         "Subject to 'Amritsar' Jurisdiction only.",
       ],
-      paymentStatus: paymentDetails?.status || "Unpaid",
+      paymentStatus: paymentDetails?.status || "Paid",
       paidAmount: paid,
       dueAmount: due,
-      paymentMethod: paymentDetails?.method || "",
+      paymentMethod: paymentDetails?.method || "Cash",
       paymentDate: paymentDetails?.date || null,
       authorizedSignatory:
         req.body.authorizedSignatory || "Authorized Signatory",

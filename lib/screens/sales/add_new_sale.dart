@@ -56,7 +56,7 @@ class _AddNewSaleState extends State<AddNewSale> {
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
 
-  String _paymentStatus = 'Unpaid';
+  String _paymentStatus = 'Paid';
   String _paymentMethod = 'Cash';
 
   // Calculated totals
@@ -73,6 +73,8 @@ class _AddNewSaleState extends State<AddNewSale> {
     _loadUserData();
     _user = widget.user;
     _loadProducts();
+
+    _paidAmountController.text = _grandTotal.toStringAsFixed(2);
   }
 
   final List<String> mailDomains = [
@@ -1220,7 +1222,8 @@ class _AddNewSaleState extends State<AddNewSale> {
                                     children: [
                                       textFieldHighLight('Payment'),
                                       DropdownButtonFormField<String>(
-                                        isExpanded: true, // Prevent overflow
+                                        isExpanded: true,
+                                        initialValue: _paymentStatus,
                                         decoration: InputDecoration(
                                           hintText: 'Payment',
                                           hintStyle: GoogleFonts.getFont(
@@ -1297,7 +1300,8 @@ class _AddNewSaleState extends State<AddNewSale> {
                                     children: [
                                       textFieldHighLight('Method'),
                                       DropdownButtonFormField<String>(
-                                        isExpanded: true, // Prevent overflow
+                                        isExpanded: true,
+                                        initialValue: _paymentMethod,
                                         decoration: InputDecoration(
                                           hintText: 'Method',
                                           hintStyle: GoogleFonts.getFont(
