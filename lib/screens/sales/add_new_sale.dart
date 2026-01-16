@@ -1366,32 +1366,113 @@ class _AddNewSaleState extends State<AddNewSale> {
                             // Conditionally show Amount Paid field
                             if (_paymentStatus == 'Partial') ...[
                               textFieldHighLight('Amount Paid'),
-                              textFormField(
-                                _paidAmountController,
-                                prefixIcon: Icon(Icons.currency_rupee),
-                                hintText: 'Enter partial amount',
-                                keyboardType: TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
-                                (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter amount paid';
+                              Focus(
+                                onFocusChange: (hasFocus) {
+                                  if (hasFocus) {
+                                    final text = _paidAmountController.text
+                                        .trim();
+                                    if (text == '0' ||
+                                        text == '0.0' ||
+                                        text == '0.00') {
+                                      _paidAmountController
+                                          .clear(); // show hint instead
+                                    }
                                   }
-                                  final amount = double.tryParse(value);
-                                  if (amount == null) {
-                                    return 'Invalid amount';
-                                  }
-                                  if (amount > _grandTotal) {
-                                    return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
-                                  }
-                                  if (amount <= 0) {
-                                    return 'Amount must be greater than 0';
-                                  }
-                                  return null;
                                 },
+                                child: textFormField(
+                                  _paidAmountController,
+                                  prefixIcon: const Icon(Icons.currency_rupee),
+                                  hintText: 'Enter partial amount',
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  onChanged: (value) {
+                                    final entered =
+                                        double.tryParse(value) ?? 0.0;
+
+                                    if (entered > _grandTotal) {
+                                      _paidAmountController.text = _grandTotal
+                                          .toStringAsFixed(2);
+                                      _paidAmountController.selection =
+                                          TextSelection.fromPosition(
+                                            TextPosition(
+                                              offset: _paidAmountController
+                                                  .text
+                                                  .length,
+                                            ),
+                                          );
+                                    }
+
+                                    setState(() {}); // refresh balance view
+                                  },
+                                  (value) {
+                                    if (value == null || value.isEmpty) {
+                                      return 'Please enter amount paid';
+                                    }
+                                    final amount = double.tryParse(value);
+                                    if (amount == null) {
+                                      return 'Invalid amount';
+                                    }
+                                    if (amount > _grandTotal) {
+                                      return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
+                                    }
+                                    if (amount <= 0) {
+                                      return 'Amount must be greater than 0';
+                                    }
+                                    return null;
+                                  },
+                                ),
                               ),
                               sizedBoxH15(),
+
+                              // Balance info (same style as Unpaid)
+                              Builder(
+                                builder: (_) {
+                                  final paid =
+                                      double.tryParse(
+                                        _paidAmountController.text,
+                                      ) ??
+                                      0.0;
+                                  final balance = (_grandTotal - paid).clamp(
+                                    0.0,
+                                    _grandTotal,
+                                  );
+
+                                  return Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange.shade50,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: Colors.orange.shade200,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.info_outline,
+                                          color: Colors.orange.shade700,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'Balance due: ₹${balance.toStringAsFixed(2)}',
+                                            style: TextStyle(
+                                              color: Colors.orange.shade700,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
                             ],
+
                             // Show info text for Paid/Unpaid status
                             if (_paymentStatus == 'Paid')
                               Container(
