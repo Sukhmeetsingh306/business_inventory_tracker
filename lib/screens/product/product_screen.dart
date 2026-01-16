@@ -254,7 +254,11 @@ class _ProductScreenState extends State<ProductScreen> {
               if (kIsWeb) {
                 context.go(AddNewProduct.routeName(_user.companyName));
               } else {
-                context.push(AddNewProduct.routeName(_user.companyName));
+                context.push(AddNewProduct.routeName(_user.companyName)).then((
+                  _,
+                ) {
+                  _loadProducts();
+                });
               }
             },
           ),
@@ -468,10 +472,14 @@ class _ProductScreenState extends State<ProductScreen> {
               extra: data,
             );
           } else {
-            context.push(
-              ProductDetailScreen.routeName(_user.companyName, product.id),
-              extra: data,
-            );
+            context
+                .push(
+                  ProductDetailScreen.routeName(_user.companyName, product.id),
+                  extra: data,
+                )
+                .then((_) {
+                  _loadProducts();
+                });
           }
         },
 
