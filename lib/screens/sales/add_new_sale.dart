@@ -755,14 +755,18 @@ class _AddNewSaleState extends State<AddNewSale> {
           };
         }).toList();
 
-        // Customer details
-        final customerDetails = {
+        final Map<String, String> customerDetails = {
           'name': _customerNameController.text.trim(),
           'phone': '+91${_customerPhoneController.text.trim()}',
-          'email': _mailController.text.trim(),
           'address': _customerAddressController.text.trim(),
           'gstin': _customerGSTINController.text.trim(),
         };
+
+        // Add email only if user entered it
+        final email = _mailController.text.trim();
+        if (email.isNotEmpty) {
+          customerDetails['email'] = email;
+        }
 
         // Business details
         final Map<String, dynamic> businessDetails = {
@@ -1003,18 +1007,22 @@ class _AddNewSaleState extends State<AddNewSale> {
                             textFieldHighLight('Customer Email (Optional)'),
                             textFormField(
                               _mailController,
-                              prefixIcon: Icon(Icons.email_rounded),
+                              prefixIcon: const Icon(Icons.email_rounded),
                               autovalidateMode:
                                   AutovalidateMode.onUserInteraction,
                               hintText: 'customerMail@$selectedDomain',
                               (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your mail';
-                                } else if (!RegExp(
-                                  r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
-                                ).hasMatch(value)) {
-                                  return 'Please enter a valid mail';
+                                // OPTIONAL FIELD
+                                if (value == null || value.trim().isEmpty) {
+                                  return null; // allow empty
                                 }
+
+                                if (!RegExp(
+                                  r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
+                                ).hasMatch(value.trim())) {
+                                  return 'Please enter a valid email';
+                                }
+
                                 return null;
                               },
                               suffixIcon: DropdownButtonHideUnderline(
@@ -1029,31 +1037,20 @@ class _AddNewSaleState extends State<AddNewSale> {
                                       });
                                     }
                                   },
-                                  items: mailDomains
-                                      .map<DropdownMenuItem<String>>((
-                                        String domain,
-                                      ) {
-                                        return DropdownMenuItem<String>(
-                                          value: domain,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                "@$domain",
-                                                style: TextStyle(fontSize: 14),
-                                              ), // Smaller dropdown icon
-                                            ],
-                                          ),
-                                        );
-                                      })
-                                      .toList(),
+                                  items: mailDomains.map((domain) {
+                                    return DropdownMenuItem<String>(
+                                      value: domain,
+                                      child: Text(
+                                        "@$domain",
+                                        style: const TextStyle(fontSize: 14),
+                                      ),
+                                    );
+                                  }).toList(),
                                 ),
                               ),
                               keyboardType: TextInputType.emailAddress,
-                              autofillHints: [AutofillHints.email],
-                              onChanged: (value) {
-                                _updateMail();
-                              },
+                              autofillHints: const [AutofillHints.email],
+                              onTap: _updateMail,
                             ),
                             sizedBoxH15(),
                             textFieldHighLight('Address'),
