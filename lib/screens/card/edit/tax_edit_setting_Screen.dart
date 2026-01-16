@@ -139,7 +139,10 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
       controller: panController,
       maxLength: 10,
       textCapitalization: TextCapitalization.characters,
-      inputFormatters: [UpperCaseTextFormatter()],
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+        UpperCaseTextFormatter(),
+      ],
       decoration: _decoration('PAN Number (Optional)'),
       validator: (v) {
         final value = v?.trim().toUpperCase() ?? '';

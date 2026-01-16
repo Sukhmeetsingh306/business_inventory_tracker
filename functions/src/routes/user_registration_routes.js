@@ -160,21 +160,36 @@ routerRegister.put(
 
       const updateQuery = {};
 
+      // 🔁 GST HANDLING (already present)
       if ("gstNumber" in updatedData) {
         if (updatedData.gstNumber === null) {
-          updateQuery.$unset = { gstNumber: "" };
+          updateQuery.$unset = { ...(updateQuery.$unset || {}), gstNumber: "" };
         } else {
           updateQuery.$set = {
-            ...updateQuery.$set,
+            ...(updateQuery.$set || {}),
             gstNumber: updatedData.gstNumber,
           };
         }
         delete updatedData.gstNumber;
       }
 
+      // 🆕 PAN HANDLING (same behavior as GST)
+      if ("panNumber" in updatedData) {
+        if (updatedData.panNumber === null) {
+          updateQuery.$unset = { ...(updateQuery.$unset || {}), panNumber: "" };
+        } else {
+          updateQuery.$set = {
+            ...(updateQuery.$set || {}),
+            panNumber: updatedData.panNumber,
+          };
+        }
+        delete updatedData.panNumber;
+      }
+
+      // Other fields
       if (Object.keys(updatedData).length > 0) {
         updateQuery.$set = {
-          ...updateQuery.$set,
+          ...(updateQuery.$set || {}),
           ...updatedData,
         };
       }
@@ -199,6 +214,7 @@ routerRegister.put(
     }
   }
 );
+
 
 routerRegister.post("/owner/send-email-otp", async (req, res) => {
   try {
