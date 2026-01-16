@@ -305,10 +305,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   extra: _user,
                                 );
                               } else {
-                                context.push(
-                                  ProductScreen.routeName(_user!.companyName),
-                                  extra: _user,
-                                );
+                                context
+                                    .push(
+                                      ProductScreen.routeName(
+                                        _user!.companyName,
+                                      ),
+                                      extra: _user,
+                                    )
+                                    .then((_) {
+                                      _loadProducts(); // 🔄 Auto refresh on return
+                                    });
                               }
                             },
                           ),
@@ -326,10 +332,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   extra: _user,
                                 );
                               } else {
-                                context.push(
-                                  AddNewSale.routeName(_user!.companyName),
-                                  extra: _user,
-                                );
+                                context
+                                    .push(
+                                      AddNewSale.routeName(_user!.companyName),
+                                      extra: _user,
+                                    )
+                                    .then((_) {
+                                      _loadProducts();
+                                    });
                               }
                             },
                           ),
@@ -349,12 +359,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   extra: _user,
                                 );
                               } else {
-                                context.push(
-                                  SalesDashboardScreen.routeName(
-                                    _user!.companyName,
-                                  ),
-                                  extra: _user,
-                                );
+                                context
+                                    .push(
+                                      SalesDashboardScreen.routeName(
+                                        _user!.companyName,
+                                      ),
+                                      extra: _user,
+                                    )
+                                    .then((_) {
+                                      _loadProducts();
+                                    });
                               }
                             },
                           ),
