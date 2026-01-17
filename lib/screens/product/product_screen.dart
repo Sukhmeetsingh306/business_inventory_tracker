@@ -438,6 +438,27 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
+  String formatStock(ProductModelApi product) {
+    if (product.unit == 'pieces') {
+      return '${product.stock.toStringAsFixed(product.stock % 1 == 0 ? 0 : 2)} pieces';
+    }
+
+    // weight (stored in kg)
+    double stockInKg = product.stock;
+
+    int kgPart = stockInKg.floor();
+    double decimalPart = stockInKg - kgPart;
+    int gPart = (decimalPart * 1000).floor();
+    int mgPart = ((stockInKg - kgPart - gPart / 1000) * 1000000).round();
+
+    final parts = <String>[];
+    if (kgPart > 0) parts.add('$kgPart kg');
+    if (gPart > 0) parts.add('$gPart g');
+    if (mgPart > 0) parts.add('$mgPart mg');
+
+    return parts.isEmpty ? '0 kg' : parts.join(' ');
+  }
+
   Widget _buildProductCard(ProductModelApi product) {
     bool isLowStock = false;
 
@@ -603,8 +624,7 @@ class _ProductScreenState extends State<ProductScreen> {
                     child: _buildInfoChip(
                       icon: Icons.inventory_2_outlined,
                       label: 'Stock',
-                      value:
-                          '${product.stock.toStringAsFixed(product.stock % 1 == 0 ? 0 : 2)} ${product.unit}',
+                      value: formatStock(product),
                       color: isLowStock ? Colors.red : Colors.green,
                     ),
                   ),

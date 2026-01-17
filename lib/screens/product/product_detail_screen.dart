@@ -219,6 +219,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     double totalSgstAmount = totalStockPrice * (sgst / 100);
     double purchaseCost = _product.purchaseCost;
 
+    if (_product.unit == 'pieces') {
+      isLowStock = _product.stock < 10;
+    } else {
+      // weight is stored in kg
+      isLowStock = _product.stock < 2.0; // below 2 kg
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
