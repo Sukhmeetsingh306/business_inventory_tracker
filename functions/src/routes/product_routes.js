@@ -27,7 +27,9 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
       totalGst,
       priceWithGst,
       unit,
+      isPriceIncludingGst,
     } = req.body;
+
 
     const userId = req.user.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
@@ -56,12 +58,13 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
       type: type || productType,
       code: code || productCode,
       price: price || productPrice,
+      priceWithGst: priceWithGst || price || productPrice,
+      isPriceIncludingGst: Boolean(isPriceIncludingGst), 
       companyName,
       purchaseCost,
       cgst: cgst || 0,
       sgst: sgst || 0,
       totalGst: totalGst || 0,
-      priceWithGst: priceWithGst || price || productPrice,
       shelfCode: req.body.shelfCode || productSelfCode,
       stock: req.body.stock || productStock || 0,
       unit: unit || "pieces",
