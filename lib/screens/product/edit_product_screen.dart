@@ -70,11 +70,19 @@ class _EditProductScreenState extends State<EditProductScreen> {
   double cgst = 0.0;
   double sgst = 0.0;
   double totalGST = 0.0;
+  double _basePriceComputed = 0.0;
 
   // Use getter to avoid setState during build
   double get finalPrice {
-    double basePrice = double.tryParse(_priceController.text) ?? 0.0;
-    return basePrice + (basePrice * totalGST / 100);
+    final entered = double.tryParse(_priceController.text) ?? 0.0;
+
+    if (_priceIncludesGst) {
+      // User entered FINAL price
+      return entered;
+    } else {
+      // User entered BASE price
+      return entered + (entered * totalGST / 100);
+    }
   }
 
   Key _gstFieldsKey = UniqueKey();
@@ -119,14 +127,18 @@ class _EditProductScreenState extends State<EditProductScreen> {
         currentStock % 1 == 0 ? 0 : 2,
       );
     } else {
-      // For weight units, parse currentStock to kg, g, mg parts and set controllers accordingly
-      int kg = currentStock.floor();
-      int g = ((currentStock - kg) * 1000).floor();
-      int mg = (((currentStock - kg) * 1000000) - (g * 1000)).round();
+      final k = currentStock.floor();
+      final gVal = ((currentStock - k) * 1000).floor();
+      final mVal = (((currentStock - k) * 1000000) - (gVal * 1000)).round();
 
-      _kgController.text = kg.toString();
-      _gController.text = g.toString();
-      _mgController.text = mg.toString();
+      _kgController.text = k.toString();
+      _gController.text = gVal.toString();
+      _mgController.text = mVal.toString();
+
+      // 🔑 Sync controllers into state variables
+      kg = k;
+      g = gVal;
+      mg = mVal;
     }
 
     cgst = product.cgst;
@@ -134,6 +146,18 @@ class _EditProductScreenState extends State<EditProductScreen> {
     totalGST = product.totalGst;
 
     _isInitialized = true;
+
+    // Restore GST mode exactly as saved
+    _priceIncludesGst = product.isPriceIncludingGst;
+
+    // Show the correct value in the field
+    _priceController.text = _priceIncludesGst
+        ? product.priceWithGst.toStringAsFixed(
+            2,
+          ) // user had entered final price
+        : product.price.toStringAsFixed(2); // user had entered base price
+
+    _calculatePriceWithGST();
 
     _loadCodes();
   }
@@ -168,14 +192,27 @@ class _EditProductScreenState extends State<EditProductScreen> {
   }
 
   void _updateGST(double cgstValue, double sgstValue, double totalGstValue) {
-    // Schedule setState for after the current build
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() {
-          cgst = cgstValue;
-          sgst = sgstValue;
-          totalGST = totalGstValue;
-        });
+    if (!mounted) return;
+    setState(() {
+      cgst = cgstValue;
+      sgst = sgstValue;
+      totalGST = totalGstValue;
+      _calculatePriceWithGST();
+    });
+  }
+
+  void _calculatePriceWithGST() {
+    final entered = double.tryParse(_priceController.text) ?? 0.0;
+
+    setState(() {
+      if (_priceIncludesGst) {
+        if (totalGST > 0) {
+          _basePriceComputed = entered / (1 + totalGST / 100);
+        } else {
+          _basePriceComputed = entered;
+        }
+      } else {
+        _basePriceComputed = entered;
       }
     });
   }
@@ -200,6 +237,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
           sgst: sgst,
           totalGst: totalGST,
           priceWithGst: finalPrice,
+          isPriceIncludingGst: _priceIncludesGst, // 🔑 ADD THIS
           productSelfCode: _shelfCode,
           productStock: currentStock,
           unit: currentUnit,
@@ -554,43 +592,54 @@ class _EditProductScreenState extends State<EditProductScreen> {
               ),
               sizedBoxH15(),
               // Price
-              textFieldHighLight('Sale Price (Per Unit)'),
+              textFieldHighLight(
+                _priceIncludesGst
+                    ? 'Sale Price (Including GST)'
+                    : 'Sale Price (Excluding GST)',
+              ),
               textFormField(
                 _priceController,
-                hintText: '6000',
+                hintText: _priceIncludesGst
+                    ? 'Final price (incl. GST)'
+                    : 'Base price (excl. GST)',
                 prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                (value) => value!.isEmpty ? 'Enter product price' : null,
-                onChanged: (value) {
-                  // Just rebuild to recalculate finalPrice
-                  setState(() {});
-                },
+                (value) => value!.isEmpty ? 'Enter price' : null,
+                onChanged: (_) => _calculatePriceWithGST(),
               ),
               sizedBoxH15(),
-
               // GST Fields
               GstFields(
+                key: _gstFieldsKey,
                 isIncludingGst: _priceIncludesGst,
-                onGstChanged: (cgst, sgst, total) {
-                  setState(() {
-                    this.cgst = cgst;
-                    this.sgst = sgst;
-                    totalGST = total;
-                  });
-                },
+                onGstChanged: _updateGST,
+                initialCgst: cgst,
+                initialSgst: sgst,
               ),
+
               sizedBoxH15(),
 
-              // Price with GST
               Center(
-                child: googleInterText(
-                  "Price (including GST): ₹${finalPrice.toStringAsFixed(2)}",
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                child: Column(
+                  children: [
+                    googleInterText(
+                      _priceIncludesGst
+                          ? "Base Price (computed): ₹${_basePriceComputed.toStringAsFixed(2)}"
+                          : "Base Price: ₹${_basePriceComputed.toStringAsFixed(2)}",
+                      fontSize: 14,
+                    ),
+                    const SizedBox(height: 4),
+                    googleInterText(
+                      "Final Price (incl. GST): ₹${finalPrice.toStringAsFixed(2)}",
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ],
                 ),
               ),
+
               sizedBoxH20(),
 
               // Stock Management Section
@@ -812,29 +861,29 @@ class _EditProductScreenState extends State<EditProductScreen> {
               ),
               sizedBoxH20(),
 
-              // Shelf Code
-              if (_shelfCode != null && _shelfCode!.isNotEmpty) ...[
-                textFieldHighLight('Shelf Location'),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.location_on_outlined, size: 20),
-                      const SizedBox(width: 8),
-                      Text(_shelfCode!),
-                    ],
-                  ),
-                ),
-                sizedBoxH20(),
-              ],
+              // // Shelf Code
+              // if (_shelfCode != null && _shelfCode!.isNotEmpty) ...[
+              //   textFieldHighLight('Shelf Location'),
+              //   Container(
+              //     padding: const EdgeInsets.symmetric(
+              //       horizontal: 12,
+              //       vertical: 16,
+              //     ),
+              //     decoration: BoxDecoration(
+              //       color: Colors.grey.shade100,
+              //       borderRadius: BorderRadius.circular(8),
+              //       border: Border.all(color: Colors.grey.shade300),
+              //     ),
+              //     child: Row(
+              //       children: [
+              //         const Icon(Icons.location_on_outlined, size: 20),
+              //         const SizedBox(width: 8),
+              //         Text(_shelfCode!),
+              //       ], v
+              //     ),
+              //   ),
+              //   sizedBoxH20(),
+              // ],
 
               // Update Button
               SizedBox(
