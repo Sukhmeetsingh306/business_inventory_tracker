@@ -60,6 +60,7 @@ class _AddNewProductState extends State<AddNewProduct> {
 
   bool _isAdding = false;
   bool _priceIncludesGst = false;
+  bool _canShowMessage = true;
 
   List<String> productTypes = [];
   List<String> productCodes = [];
@@ -244,13 +245,23 @@ class _AddNewProductState extends State<AddNewProduct> {
     }
   }
 
+  void _showOnceFor2Seconds(SnackBar snackBar) {
+    if (!_canShowMessage) return;
+
+    _canShowMessage = false;
+
+    ScaffoldMessenger.of(context).showSnackBar(snackBar);
+
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        _canShowMessage = true;
+      }
+    });
+  }
+
   void _saveProduct() async {
     if (_formKey.currentState!.validate()) {
       try {
-        //debugPrint('Saving product:');
-        //debugPrint('Stock: $currentStock $currentUnit');
-
-        // Step 1: Call API to save in backend
         await _productControllerApi.addProduct(
           context: context,
           productName: _nameController.text.trim(),
@@ -270,31 +281,12 @@ class _AddNewProductState extends State<AddNewProduct> {
           webUri: webUri,
         );
 
-        // Step 2: Save locally (if you still want local reference)
-        final Map<String, dynamic> newProduct = {
-          'name': _nameController.text.trim(),
-          'description': _descriptionController.text.trim(),
-          'type': _selectedType,
-          'code': _selectedCode,
-          'price': double.tryParse(_priceController.text) ?? 0,
-          'cgst': cgst,
-          'sgst': sgst,
-          'totalGst': totalGST,
-          'priceWithGst': finalPrice,
-          'companyName': _selectedCompany,
-          'purchaseCost': double.tryParse(_purchaseCostController.text) ?? 0,
-          'stock': currentStock,
-          'unit': currentUnit,
-          'shelfCode': _shelfCode,
-        };
-
         setState(() {
-          _savedProducts.add(newProduct);
-          _clearForm(); // This now properly resets everything including stock widget
+          _clearForm();
         });
 
-        // Step 3: Show confirmation
-        ScaffoldMessenger.of(context).showSnackBar(
+        // 🟢 Success
+        _showOnceFor2Seconds(
           const SnackBar(
             content: Text('Product added successfully!'),
             backgroundColor: Colors.green,
@@ -302,14 +294,47 @@ class _AddNewProductState extends State<AddNewProduct> {
           ),
         );
       } catch (error) {
-        //debugPrint("Save Product Error: $error");
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to save product. Please try again.'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        final msg = error.toString().toLowerCase();
+
+        // 🟡 Duplicate product
+        if (msg.contains('already') || msg.contains('exists')) {
+          _showOnceFor2Seconds(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.orange.shade50,
+              elevation: 0,
+              content: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    color: Colors.orange.shade200,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'A product with the name "${_nameController.text.trim()}" already exists.',
+                      style: TextStyle(
+                        color: Colors.orange.shade700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        } else {
+          // 🔴 Other errors
+          _showOnceFor2Seconds(
+            const SnackBar(
+              content: Text('Failed to save product. Please try again.'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
@@ -671,6 +696,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                                       onSelected: (_) {
                                         setState(() {
                                           _priceIncludesGst = false;
+                                          _gstFieldsKey = UniqueKey();
                                           _calculatePriceWithGST();
                                         });
                                       },
@@ -726,8 +752,12 @@ class _AddNewProductState extends State<AddNewProduct> {
                             sizedBoxH15(),
                             GstFields(
                               key: _gstFieldsKey,
+                              isIncludingGst: _priceIncludesGst,
                               onGstChanged: _updateGST,
+                              initialCgst: cgst,
+                              initialSgst: sgst,
                             ),
+
                             sizedBoxH15(),
                             Column(
                               children: [

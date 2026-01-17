@@ -22,13 +22,13 @@ class ProductControllersApi {
     required double priceWithGst,
     String? productSelfCode,
     required double productStock,
-    required double purchaseCost, // NEW
+    required double purchaseCost,
     required String companyName,
     required String unit,
     required String webUri,
   }) async {
     try {
-      final ProductModelApi product = ProductModelApi(
+      final product = ProductModelApi(
         id: "",
         name: productName,
         description: productDescription,
@@ -46,56 +46,27 @@ class ProductControllersApi {
         shelfCode: productSelfCode,
       );
 
-      final SharedPreferences pref = await SharedPreferences.getInstance();
-      final String? token = pref.getString('auth_token');
-
-      //debugPrint('Adding product with stock: $productStock $unit');
-
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
       if (token == null) throw Exception('User not authenticated');
 
-      final response = await http
-          .post(
-            Uri.parse('$webUri/product/add-product'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(product.toProduct()),
-          )
-          .timeout(const Duration(seconds: 10));
+      final response = await http.post(
+        Uri.parse('$webUri/product/add-product'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(product.toProduct()),
+      );
 
       final responseData = jsonDecode(response.body);
 
-      if (response.statusCode == 201) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Product added successfully!")),
-          );
-        }
-      } else if (response.statusCode == 409) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(responseData['message'])));
-        }
-      } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Add product failed'),
-            ),
-          );
-        }
+      if (response.statusCode != 201) {
+        // 🔴 Important: throw so UI can react properly
+        throw Exception(responseData['message'] ?? 'Add product failed');
       }
     } catch (e) {
-      debugPrint('Add product error: ${e.toString()}');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-          ),
-        );
-      }
+      rethrow; // let UI decide how to show it
     }
   }
 
