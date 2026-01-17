@@ -8,12 +8,14 @@ class GstFields extends StatefulWidget {
   final Function(double cgst, double sgst, double totalGst) onGstChanged;
   final double? initialCgst;
   final double? initialSgst;
+  final bool isIncludingGst;
 
   const GstFields({
     super.key,
     required this.onGstChanged,
     this.initialCgst,
     this.initialSgst,
+    required this.isIncludingGst,
   });
 
   @override
@@ -77,6 +79,37 @@ class _GstFieldsState extends State<GstFields> {
   }
 
   @override
+  void didUpdateWidget(covariant GstFields oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    // Defer changes until the current build frame is done
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      // Switched to "Including GST"
+      if (widget.isIncludingGst && !oldWidget.isIncludingGst) {
+        _cgstController.clear();
+        _sgstController.clear();
+
+        setState(() {
+          cgst = 0;
+          sgst = 0;
+          totalGST = 0;
+        });
+
+        widget.onGstChanged(0, 0, 0);
+      }
+
+      // Switched back to "Excluding GST"
+      if (!widget.isIncludingGst && oldWidget.isIncludingGst) {
+        _cgstController.text = '0';
+        _sgstController.text = '0';
+        _calculateGST();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _cgstController.dispose();
     _sgstController.dispose();
@@ -124,7 +157,19 @@ class _GstFieldsState extends State<GstFields> {
                           'assets/icon/gst.png',
                           scale: 19,
                         ),
-                        (value) => value!.isEmpty ? "Enter CGST Value" : null,
+                        (value) {
+                          if (widget.isIncludingGst) {
+                            if (value == null || value.trim().isEmpty) {
+                              return "Enter CGST";
+                            }
+                            final v = double.tryParse(value);
+                            if (v == null || v <= 0) {
+                              return "Invalid CGST";
+                            }
+                          }
+                          return null;
+                        },
+
                         onChanged: (value) => _calculateGST(),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
@@ -154,7 +199,19 @@ class _GstFieldsState extends State<GstFields> {
                           'assets/icon/gst.png',
                           scale: 19,
                         ),
-                        (value) => value!.isEmpty ? "Enter SGST Value" : null,
+                        (value) {
+                          if (widget.isIncludingGst) {
+                            if (value == null || value.trim().isEmpty) {
+                              return "Enter SGST";
+                            }
+                            final v = double.tryParse(value);
+                            if (v == null || v <= 0) {
+                              return "Invalid SGST";
+                            }
+                          }
+                          return null;
+                        },
+
                         onChanged: (value) => _calculateGST(),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
