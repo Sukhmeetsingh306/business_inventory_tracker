@@ -9,11 +9,12 @@ class ProductModelApi {
   final String description;
   final String type;
   final String code;
-  final double price;
+  final double price; // base
+  final double priceWithGst; // final
+  final bool isPriceIncludingGst; // 🔑
   final double cgst;
   final double sgst;
   final double totalGst;
-  final double priceWithGst;
   final String companyName;
   final double purchaseCost;
   final String? shelfCode;
@@ -25,6 +26,7 @@ class ProductModelApi {
   final DateTime? updatedAt;
 
   ProductModelApi({
+    required this.isPriceIncludingGst,
     required this.companyName,
     required this.purchaseCost,
     required this.id,
@@ -58,7 +60,8 @@ class ProductModelApi {
         cgst: (json['cgst'] ?? 0).toDouble(),
         sgst: (json['sgst'] ?? 0).toDouble(),
         totalGst: (json['totalGst'] ?? 0).toDouble(),
-        priceWithGst: (json['priceWithGst'] ?? json['price'] ?? 0).toDouble(),
+        priceWithGst: (json['priceWithGst'] ?? 0).toDouble(),
+        isPriceIncludingGst: json['isPriceIncludingGst'] ?? false,
         shelfCode: json['shelfCode'],
         stock: (json['stock'] ?? 0).toDouble(),
         unit: json['unit'] ?? 'pieces',
@@ -90,6 +93,7 @@ class ProductModelApi {
       'sgst': sgst,
       'totalGst': totalGst,
       'priceWithGst': priceWithGst,
+      'isPriceIncludingGst': isPriceIncludingGst,
       'stock': stock,
       'unit': unit,
       'shelfCode': shelfCode,
@@ -116,6 +120,8 @@ class ProductModelApi {
     String? hsnSacCode,
     String companyName = '',
   }) {
+    final total = cgstRate + sgstRate;
+
     return ProductModelApi(
       id: productId,
       name: description,
@@ -123,15 +129,16 @@ class ProductModelApi {
       code: hsnSacCode ?? '',
       type: 'Other',
       unit: unit,
-      price: costRate,
+      price: costRate, // base price
       stock: quantity,
       cgst: cgstRate,
       sgst: sgstRate,
-      totalGst: cgstRate + sgstRate,
-      priceWithGst: costRate * (1 + (cgstRate + sgstRate) / 100),
+      totalGst: total,
+      priceWithGst: costRate * (1 + total / 100),
       companyName: companyName,
       purchaseCost: costRate,
       shelfCode: null,
+      isPriceIncludingGst: false, // ✅ explicit and correct
     );
   }
 }

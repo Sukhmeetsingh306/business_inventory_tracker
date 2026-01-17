@@ -16,6 +16,7 @@ class ProductControllersApi {
     required String productType,
     required String productCode,
     required double productPrice,
+    required bool isPriceIncludingGst,
     required double cgst,
     required double sgst,
     required double totalGst,
@@ -44,6 +45,7 @@ class ProductControllersApi {
         stock: productStock,
         unit: unit,
         shelfCode: productSelfCode,
+        isPriceIncludingGst: isPriceIncludingGst,
       );
 
       final pref = await SharedPreferences.getInstance();
@@ -152,6 +154,7 @@ class ProductControllersApi {
     required double productPrice,
     required double cgst,
     required double sgst,
+    required bool isPriceIncludingGst,
     required double totalGst,
     required double priceWithGst,
     String? productSelfCode,
@@ -180,6 +183,7 @@ class ProductControllersApi {
         'sgst': sgst,
         'totalGst': totalGst,
         'priceWithGst': priceWithGst,
+        'isPriceIncludingGst': isPriceIncludingGst,
         'stock': productStock,
         'unit': unit,
         if (productSelfCode != null) 'shelfCode': productSelfCode,
