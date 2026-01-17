@@ -5,8 +5,10 @@ import 'package:barcode_widget/barcode_widget.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../api/controllers/product_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/product_model_api.dart';
+import '../../globals_variables.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'edit_product_screen.dart';
@@ -874,25 +876,46 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: googleInterText('Delete Product?'),
         content: Text(
           'Are you sure you want to delete "${_product.name}"? This action cannot be undone.',
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // TODO: Implement delete functionality
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
+          Row(
+            children: [
+              Expanded(
+                child: AppTextButton(
+                  buttonText: 'Cancel',
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppTextButton(
+                  onPressed: () async {
+                    Navigator.pop(context);
+
+                    final success = await ProductControllersApi().deleteProduct(
+                      context: context,
+                      productId: _product.id,
+                      webUri: webUri,
+                    );
+
+                    if (success && mounted) {
+                      Navigator.pop(context, true); // go back & refresh list
+                    }
+                  },
+                  gradientColors: [
+                    ColorTheme.color.deleteColor,
+                    ColorTheme.color.deleteColorDark,
+                  ],
+                  buttonText: 'Delete',
+                ),
+              ),
+            ],
           ),
         ],
       ),

@@ -153,4 +153,25 @@ productRouter.put("/:id", authMiddleware, async (req, res) => {
   }
 });
 
+productRouter.delete("/:id", authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    const product = await Product.findOneAndDelete({
+      _id: id,
+      createdBy: userId,
+    });
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    return res.json({ message: "Product deleted successfully" });
+  } catch (err) {
+    console.error("❌ Delete product error:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 export { productRouter };

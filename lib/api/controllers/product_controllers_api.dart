@@ -257,4 +257,54 @@ class ProductControllersApi {
       rethrow;
     }
   }
+
+  Future<bool> deleteProduct({
+    required BuildContext context,
+    required String productId,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final response = await http.delete(
+        Uri.parse('$webUri/product/$productId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Product deleted successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        return true;
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(data['message'] ?? 'Delete failed')),
+          );
+        }
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Delete product error: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to delete product')),
+        );
+      }
+      return false;
+    }
+  }
 }
