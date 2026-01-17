@@ -56,6 +56,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     currentStock = _product.stock;
     currentUnit = _product.unit;
 
+    _productControllersApi = ProductControllersApi();
+
     // For weight units, parse and display values as kg/g/mg
     if (currentUnit == 'kg' || currentUnit == 'g' || currentUnit == 'mg') {
       double stockInKg = currentStock;
@@ -887,27 +889,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               Expanded(
                 child: AppTextButton(
                   buttonText: 'Cancel',
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
+                  onPressed: () => Navigator.pop(context),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: AppTextButton(
                   onPressed: () async {
+                    // Close the dialog first
                     Navigator.pop(context);
 
-                    final success = await ProductControllersApi().deleteProduct(
-                      context: context,
-                      productId: _product.id,
-                      webUri: webUri,
-                    );
-
-                    if (success && mounted) {
-                      Navigator.pop(context, true); // go back & refresh list
-                    }
+                    // Now safely delete
+                    await _deleteProduct();
                   },
+
                   gradientColors: [
                     ColorTheme.color.deleteColor,
                     ColorTheme.color.deleteColorDark,
@@ -920,5 +915,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
       ),
     );
+  }
+
+  late ProductControllersApi _productControllersApi;
+
+  Future<void> _deleteProduct() async {
+    try {
+      await _productControllersApi.deleteProduct(
+        context: context,
+        productId: _product.id,
+        webUri: webUri,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Product deleted successfully'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      // Go back to product list
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to delete product'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }

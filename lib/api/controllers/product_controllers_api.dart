@@ -67,11 +67,16 @@ class ProductControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 201) {
-        //debugPrint('Product saved successfully: ${responseData['product']}');
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text("Product added successfully!")),
           );
+        }
+      } else if (response.statusCode == 409) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(responseData['message'])));
         }
       } else {
         if (context.mounted) {
