@@ -274,6 +274,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           sgst: sgst,
           totalGst: totalGST,
           priceWithGst: finalPrice,
+          isPriceIncludingGst: _priceIncludesGst,
           productSelfCode: _shelfCode ?? "",
           productStock: currentStock,
           unit: currentUnit,
