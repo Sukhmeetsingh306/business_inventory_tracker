@@ -262,13 +262,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           children: [
             _buildHeroSection(),
             _buildDetailsCard(),
-            _buildPricingCard(totalStockPrice),
+            _buildPricingCard(),
             _buildStockCard(isLowStock, formattedWeight),
-            _buildStockTotalAmountCard(
-              totalStockPrice,
-              totalCgstAmount,
-              totalSgstAmount,
-            ),
+            _buildStockTotalAmountCard(),
             _purchasePrice(purchaseCost),
             _buildAdditionalInfoCard(),
           ],
@@ -460,7 +456,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildPricingCard(double totalStockPrice) {
+  Widget _buildPricingCard() {
+    final bool includesGst = _product.isPriceIncludingGst;
+
+    final double basePrice = includesGst
+        ? (_product.totalGst > 0
+              ? _product.price / (1 + _product.totalGst / 100)
+              : _product.price)
+        : _product.price;
+
+    final double finalPrice = includesGst
+        ? _product.price
+        : _product.price + (_product.price * _product.totalGst / 100);
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -475,7 +483,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               fontWeight: FontWeight.bold,
             ),
             const SizedBox(height: 16),
-            // Base Price
+
+            // Base Price with icon (UI reference style)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -497,15 +506,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ],
                 ),
                 googleInterText(
-                  '₹${_product.price.toStringAsFixed(2)}',
+                  '₹${basePrice.toStringAsFixed(2)}',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            // GST Breakdown
+
+            // GST Breakdown (conditional)
             if (_product.totalGst > 0) ...[
+              const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -514,7 +524,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                   ),
                   Text(
-                    '₹${(_product.price * _product.cgst / 100).toStringAsFixed(2)}',
+                    '₹${(basePrice * _product.cgst / 100).toStringAsFixed(2)}',
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
                   ),
                 ],
@@ -528,14 +538,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                   ),
                   Text(
-                    '₹${(_product.price * _product.sgst / 100).toStringAsFixed(2)}',
+                    '₹${(basePrice * _product.sgst / 100).toStringAsFixed(2)}',
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
                   ),
                 ],
               ),
               const Divider(height: 24),
             ],
-            // Final Price (incl GST)
+
+            // Final Price with highlighted container (UI reference style)
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -548,12 +559,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   googleInterText(
-                    'Price (incl. GST)',
+                    includesGst
+                        ? 'Sale Price (Incl. GST)'
+                        : 'Final Price (Incl. GST)',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
                   googleInterText(
-                    '₹${_product.priceWithGst.toStringAsFixed(2)}',
+                    '₹${finalPrice.toStringAsFixed(2)}',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: ColorTheme.color.warehouseBackgroundColor,
@@ -655,11 +668,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildStockTotalAmountCard(
-    double totalStockPrice,
-    double totalCgstAmount,
-    double totalSgstAmount,
-  ) {
+  Widget _buildStockTotalAmountCard() {
+    final bool includesGst = _product.isPriceIncludingGst;
+
+    // Unit prices
+    final double baseUnit = includesGst
+        ? (_product.totalGst > 0
+              ? _product.price / (1 + _product.totalGst / 100)
+              : _product.price)
+        : _product.price;
+
+    final double finalUnit = includesGst
+        ? _product.price
+        : _product.price + (_product.price * _product.totalGst / 100);
+
+    // Totals for stock
+    final double totalBase = baseUnit * currentStock;
+    final double totalFinal = finalUnit * currentStock;
+
+    final double totalCgst = totalBase * (_product.cgst / 100);
+    final double totalSgst = totalBase * (_product.sgst / 100);
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -678,60 +707,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.currency_rupee,
-                      size: 20,
-                      color: Colors.grey.shade600,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Total Price (excl. GST)',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                  ],
-                ),
+                const Text('Total (Excl. GST)'),
                 googleInterText(
-                  '₹${totalStockPrice.toStringAsFixed(2)}',
+                  '₹${totalBase.toStringAsFixed(2)}',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Total CGST (${cgst.toStringAsFixed(1)}%)',
-                  style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-                ),
-                Text(
-                  '₹${(totalStockPrice * _product.cgst / 100).toStringAsFixed(2)}',
-                  style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
+            if (_product.totalGst > 0) ...[
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Total CGST (${_product.cgst}%)'),
+                  Text('₹${totalCgst.toStringAsFixed(2)}'),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Total SGST (${_product.sgst}%)'),
+                  Text('₹${totalSgst.toStringAsFixed(2)}'),
+                ],
+              ),
+            ],
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Total SGST (${sgst.toStringAsFixed(1)}%)',
-                  style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-                ),
-                Text(
-                  '₹${(totalStockPrice * _product.sgst / 100).toStringAsFixed(2)}',
-                  style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
-                ),
-              ],
-            ),
             const Divider(height: 24),
 
             Container(
@@ -746,12 +749,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   googleInterText(
-                    'Price (incl. GST)',
+                    'Total (Incl. GST)',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
                   googleInterText(
-                    '₹${(totalStockPrice + (totalStockPrice * _product.cgst / 100) + (totalStockPrice * _product.sgst / 100)).toStringAsFixed(2)}',
+                    '₹${totalFinal.toStringAsFixed(2)}',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: ColorTheme.color.warehouseBackgroundColor,
