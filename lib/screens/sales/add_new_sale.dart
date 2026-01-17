@@ -17,6 +17,7 @@ import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../product/weight_input_field.dart';
 import 'invoice_preview_screen.dart';
 
 class AddNewSale extends StatefulWidget {
@@ -66,6 +67,9 @@ class _AddNewSaleState extends State<AddNewSale> {
   double _totalGST = 0.0;
   double _grandTotal = 0.0;
   double _totalQuantity = 0.0;
+
+  double quantity = 1.0;
+  String selectedUnit = 'pieces';
 
   @override
   void initState() {
@@ -419,74 +423,79 @@ class _AddNewSaleState extends State<AddNewSale> {
                         children: [
                           textFieldHighLight('Quantity'),
                           SizedBox(height: 8),
-                          textFormField(
-                            quantityController,
-                            focusNode: quantityFocusNode,
-                            hintText: selectedProduct != null
-                                ? 'Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
-                                : 'Enter quantity',
-                            suffixText: selectedProduct?.unit ?? '',
-                            keyboardType: TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            onChanged: (value) {
-                              if (value.isEmpty) {
-                                quantity = 1.0;
-                              } else {
-                                quantity = double.tryParse(value) ?? 1.0;
-                              }
-                            },
-                            onEditingComplete: () {
-                              if (quantityController.text.isEmpty) {
-                                setDialogState(() {
-                                  quantityController.text = '1';
+
+                          if (selectedProduct != null &&
+                              _isWeightUnit(selectedProduct!.unit))
+                            WeightInputField(
+                              onWeightChanged: (val) {
+                                quantity =
+                                    val; // value is always in KG internally
+                              },
+                              onUnitChanged: (unit) {
+                                selectedUnit = unit; // will be "kg"
+                              },
+                            )
+                          else
+                            textFormField(
+                              quantityController,
+                              focusNode: quantityFocusNode,
+                              hintText: selectedProduct != null
+                                  ? 'Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
+                                  : 'Enter quantity',
+                              suffixText: selectedProduct?.unit ?? '',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              onChanged: (value) {
+                                if (value.isEmpty) {
                                   quantity = 1.0;
-                                  isFirstFocus = true;
-                                });
-                              } else {
-                                //   Auto-format for pieces (whole numbers only)
-                                if (selectedProduct != null &&
-                                    !_isWeightUnit(selectedProduct!.unit)) {
-                                  final roundedQty = quantity
-                                      .round()
-                                      .toDouble();
-                                  if (roundedQty != quantity) {
-                                    setDialogState(() {
-                                      quantity = roundedQty;
-                                      quantityController.text = roundedQty
-                                          .toInt()
-                                          .toString();
-                                    });
+                                } else {
+                                  quantity = double.tryParse(value) ?? 1.0;
+                                }
+                              },
+                              onEditingComplete: () {
+                                if (quantityController.text.isEmpty) {
+                                  setDialogState(() {
+                                    quantityController.text = '1';
+                                    quantity = 1.0;
+                                    isFirstFocus = true;
+                                  });
+                                } else {
+                                  if (selectedProduct != null &&
+                                      !_isWeightUnit(selectedProduct!.unit)) {
+                                    final roundedQty = quantity
+                                        .round()
+                                        .toDouble();
+                                    if (roundedQty != quantity) {
+                                      setDialogState(() {
+                                        quantity = roundedQty;
+                                        quantityController.text = roundedQty
+                                            .toInt()
+                                            .toString();
+                                      });
+                                    }
                                   }
                                 }
-                              }
-                            },
-                            (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Enter Quantity';
-                              }
+                              },
+                              (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Enter Quantity';
+                                }
 
-                              final qty = double.tryParse(value);
-                              if (qty == null || qty <= 0) {
-                                return 'Must be > 0';
-                              }
+                                final qty = double.tryParse(value);
+                                if (qty == null || qty <= 0) {
+                                  return 'Must be > 0';
+                                }
 
-                              //   Check stock availability
-                              if (selectedProduct != null &&
-                                  qty > selectedProduct!.stock) {
-                                return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
-                              }
+                                if (selectedProduct != null &&
+                                    qty > selectedProduct!.stock) {
+                                  return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
+                                }
 
-                              //   Validate whole numbers for pieces
-                              if (selectedProduct != null &&
-                                  !_isWeightUnit(selectedProduct!.unit) &&
-                                  qty != qty.roundToDouble()) {
-                                return 'Whole numbers only';
-                              }
-
-                              return null;
-                            },
-                          ),
+                                return null;
+                              },
+                            ),
 
                           if (selectedProduct != null)
                             Padding(
