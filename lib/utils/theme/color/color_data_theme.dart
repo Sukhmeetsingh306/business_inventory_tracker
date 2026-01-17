@@ -8,6 +8,8 @@ class ColorThemeData {
   final backgroundBlack = const Color.fromRGBO(15, 15, 14, 0.5);
   final deepPuceColor = const Color(0xffAC5F5F);
   final blackColor = const Color(0xff000000);
+  final deleteColor = const Color(0xFFEF4444);
+  final deleteColorDark = const Color(0xFFDC2626);
 
   // MARK: Background color
   final primaryBackground = const Color(0xff182026);
