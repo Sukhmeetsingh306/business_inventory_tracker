@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
+import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'sale_export_preview_screen.dart';
@@ -31,6 +32,8 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
   Map<String, dynamic>? _summary;
   List<SaleModelApi> _recentSales = [];
   bool _isLoading = true;
+
+  int _lastNotifiedValue = -1;
 
   @override
   void initState() {
@@ -68,6 +71,26 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: SalesNotifier.notifier,
+      builder: (_, value, ___) {
+        // Only reload when the notifier value actually changes
+        if (value != _lastNotifiedValue) {
+          _lastNotifiedValue = value;
+
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _loadDashboardData();
+            }
+          });
+        }
+
+        return _buildBody();
+      },
+    );
+  }
+
+  Widget _buildBody() {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
@@ -90,31 +113,30 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         ],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _loadDashboardData,
-              child: SingleChildScrollView(
-                physics: AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Summary Cards
-                    if (_summary != null) ...[
-                      _buildSummarySection(),
-                      SizedBox(height: 20),
-                    ],
-
-                    // Quick Actions
-                    _buildQuickActions(),
-                    SizedBox(height: 20),
-
-                    // Recent Sales
-                    _buildRecentSalesSection(),
-                  ],
-                ),
-              ),
+              child: _buildContent(),
             ),
+    );
+  }
+
+  Widget _buildContent() {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_summary != null) ...[
+            _buildSummarySection(),
+            const SizedBox(height: 20),
+          ],
+          _buildQuickActions(),
+          const SizedBox(height: 20),
+          _buildRecentSalesSection(),
+        ],
+      ),
     );
   }
 
@@ -411,7 +433,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   googleInterText(
-                    '₹${sale.grandTotal.toStringAsFixed(2)}',
+                    SalesCalc.money(SalesCalc.finalAmount(sale)),
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: Colors.green.shade700,
