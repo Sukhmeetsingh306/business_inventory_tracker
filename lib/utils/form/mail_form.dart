@@ -36,6 +36,7 @@ class _MailFormState extends State<MailForm> {
   bool otpVerified = false;
   bool isSendingOtp = false;
   bool isVerifyingOtp = false;
+  bool loading = false;
   bool otpInputComplete = false;
 
   int otpRemainingSeconds = 0;
@@ -61,22 +62,18 @@ class _MailFormState extends State<MailForm> {
   }
 
   // ---------------- EMAIL UPDATE ----------------
-  void _updateEmail() {
+  void _updateMail() {
     final text = widget.mailController.text;
 
-    // If user already typed '@', don't fight them
-    if (text.contains('@')) return;
+    // Always keep only the part before '@'
+    final local = text.split('@').first;
 
-    final local = text.isEmpty ? '' : text;
-    final updated = '$local@$selectedDomain';
+    final updated = local.isEmpty ? '' : '$local@$selectedDomain';
 
-    // Only update if value is actually different
-    if (widget.mailController.text != updated) {
-      widget.mailController.value = TextEditingValue(
-        text: updated,
-        selection: TextSelection.collapsed(offset: local.length),
-      );
-    }
+    widget.mailController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: local.length),
+    );
   }
 
   // ---------------- SNACKBAR (ANTI-SPAM) ----------------
@@ -198,6 +195,8 @@ class _MailFormState extends State<MailForm> {
   // ---------------- UI ----------------
   @override
   Widget build(BuildContext context) {
+    bool isOtpInactive = loading || otpRemainingSeconds > 0;
+
     return Column(
       children: [
         /// EMAIL FIELD
@@ -208,9 +207,9 @@ class _MailFormState extends State<MailForm> {
           hintText: 'companyMail@$selectedDomain',
           (value) {
             if (value == null || value.isEmpty) {
-              return 'Please enter your email';
+              return 'Please enter your mail';
             }
-            if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+            if (!RegExp(r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$").hasMatch(value)) {
               return 'Enter a valid email';
             }
             return null;
@@ -218,23 +217,27 @@ class _MailFormState extends State<MailForm> {
           suffixIcon: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: selectedDomain,
+              alignment: Alignment.centerRight,
               onChanged: (value) {
                 if (value != null) {
                   setState(() {
                     selectedDomain = value;
-                    _updateEmail();
+                    _updateMail();
                   });
                 }
               },
-              items: mailDomains
-                  .map((d) => DropdownMenuItem(value: d, child: Text('@$d')))
-                  .toList(),
+              items: mailDomains.map((domain) {
+                return DropdownMenuItem<String>(
+                  value: domain,
+                  child: Text("@$domain", style: const TextStyle(fontSize: 14)),
+                );
+              }).toList(),
             ),
           ),
           keyboardType: TextInputType.emailAddress,
-          onTap: _updateEmail,
+          autofillHints: const [AutofillHints.email],
+          onChanged: (_) => _updateMail(),
         ),
-
         sizedBoxH15(),
 
         /// OTP LABEL
@@ -288,19 +291,26 @@ class _MailFormState extends State<MailForm> {
                       ? (widget.hasError ? 8 : 2)
                       : (widget.hasError ? 14 : 8),
                 ),
-                AppTextButton(
-                  onPressed: (otpRemainingSeconds > 0 || isSendingOtp)
-                      ? null
-                      : _sendMailOtp,
-                  buttonText: isSendingOtp
-                      ? 'Sending...'
-                      : otpRemainingSeconds > 0
-                      ? 'Sent'
-                      : 'OTP',
-                  buttonWidth: 90,
-                  buttonHeight: 45,
-                  horizontalPadding: 0,
-                  verticalPadding: 0,
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  opacity: isOtpInactive ? 0.55 : 1,
+                  child: AbsorbPointer(
+                    absorbing: isOtpInactive,
+                    child: AppTextButton(
+                      onPressed: (otpRemainingSeconds > 0 || isSendingOtp)
+                          ? null
+                          : _sendMailOtp,
+                      buttonText: isSendingOtp
+                          ? 'Sending...'
+                          : otpRemainingSeconds > 0
+                          ? 'Sent'
+                          : 'OTP',
+                      buttonWidth: 90,
+                      buttonHeight: 45,
+                      horizontalPadding: 0,
+                      verticalPadding: 0,
+                    ),
+                  ),
                 ),
               ],
             ),

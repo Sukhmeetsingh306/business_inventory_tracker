@@ -55,10 +55,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   String selectedDomain = 'gmail.com';
 
   void _updateMail() {
-    String mail = emailController.text.split('@')[0];
-    emailController.text = '$mail@$selectedDomain';
-    emailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: mail.length),
+    final text = emailController.text;
+
+    // Always keep only the part before '@'
+    final local = text.split('@').first;
+
+    final updated = local.isEmpty ? '' : '$local@$selectedDomain';
+
+    emailController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: local.length),
     );
   }
 
@@ -255,29 +261,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                           });
                         }
                       },
-                      items: mailDomains.map<DropdownMenuItem<String>>((
-                        String domain,
-                      ) {
+                      items: mailDomains.map((domain) {
                         return DropdownMenuItem<String>(
                           value: domain,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                "@$domain",
-                                style: TextStyle(fontSize: 14),
-                              ), // Smaller dropdown icon
-                            ],
+                          child: Text(
+                            "@$domain",
+                            style: const TextStyle(fontSize: 14),
                           ),
                         );
                       }).toList(),
                     ),
                   ),
                   keyboardType: TextInputType.emailAddress,
-                  autofillHints: [AutofillHints.email],
-                  onChanged: (value) {
-                    _updateMail();
-                  },
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) => _updateMail(),
                 ),
 
                 sizedBoxH15(),

@@ -52,19 +52,15 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   void _updateMail() {
     final text = _mailController.text;
 
-    // If user already typed '@', don't fight them
-    if (text.contains('@')) return;
+    // Always keep only the part before '@'
+    final local = text.split('@').first;
 
-    final local = text.isEmpty ? '' : text;
-    final updated = '$local@$selectedDomain';
+    final updated = local.isEmpty ? '' : '$local@$selectedDomain';
 
-    // Only update if value is actually different
-    if (_mailController.text != updated) {
-      _mailController.value = TextEditingValue(
-        text: updated,
-        selection: TextSelection.collapsed(offset: local.length),
-      );
-    }
+    _mailController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: local.length),
+    );
   }
 
   @override
@@ -160,7 +156,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                   ),
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  onTap: _updateMail,
+                  onChanged: (_) => _updateMail(),
                 ),
                 SizedBox(height: 15),
                 Row(
