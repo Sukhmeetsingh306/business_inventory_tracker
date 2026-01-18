@@ -11,7 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
@@ -61,6 +60,7 @@ class _AddNewSaleState extends State<AddNewSale> {
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
   Map<String, ProductModelApi> _productByCode = {};
+  Map<String, ProductModelApi> _productByName = {};
 
   String _paymentStatus = 'Paid';
   String _paymentMethod = 'Cash';
@@ -83,6 +83,10 @@ class _AddNewSaleState extends State<AddNewSale> {
     _user = widget.user;
     _loadProducts();
     _paidAmountController.text = _grandTotal.toStringAsFixed(2);
+
+    _productByName = {
+      for (final p in _availableProducts) normalizeCode(p.name): p,
+    };
   }
 
   final List<String> mailDomains = [
@@ -166,13 +170,40 @@ class _AddNewSaleState extends State<AddNewSale> {
     }
   }
 
-  String normalizeCode(String v) {
-    return v
-        .replaceAll(RegExp(r'\s+'), '') // remove all spaces/newlines
-        .toLowerCase();
+  String normalizeCode(String input) {
+    return input.replaceAll('\n', '').replaceAll('\r', '').trim().toUpperCase();
+  }
+
+  String? extractProductName(String raw) {
+    final cleaned = normalizeCode(raw);
+
+    // Supports: EM|wei, EM#wei, WEI#test inc, etc.
+    if (cleaned.contains('|')) {
+      return cleaned.split('|').last.trim();
+    }
+    if (cleaned.contains('#')) {
+      return cleaned.split('#').last.trim();
+    }
+
+    return null; // old style barcode without name
+  }
+
+  bool _isLowStock(ProductModelApi p) {
+    if (_isWeightUnit(p.unit)) {
+      return p.stock < 2.0; // weight-based
+    } else {
+      return p.stock < 10; // pieces-based
+    }
+  }
+
+  void _rebuildProductNameMap() {
+    _productByName = {
+      for (final p in _availableProducts) normalizeCode(p.name): p,
+    };
   }
 
   void _showAddItemDialog() {
+    _rebuildProductNameMap();
     ProductModelApi? selectedProduct;
     double quantity = 1.0;
     double sellingPrice = 0.0;
@@ -251,9 +282,27 @@ class _AddNewSaleState extends State<AddNewSale> {
                                                 if (raw == null || raw.isEmpty)
                                                   return;
 
-                                                final key = normalizeCode(raw);
+                                                final name = extractProductName(
+                                                  raw,
+                                                );
+
+                                                if (name == null) {
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'Invalid barcode format: $raw',
+                                                      ),
+                                                      behavior: SnackBarBehavior
+                                                          .floating,
+                                                    ),
+                                                  );
+                                                  return;
+                                                }
+
                                                 final product =
-                                                    _productByCode[key];
+                                                    _productByName[name];
 
                                                 if (product == null) {
                                                   ScaffoldMessenger.of(
@@ -261,7 +310,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                                   ).showSnackBar(
                                                     SnackBar(
                                                       content: Text(
-                                                        'No product for barcode: $raw',
+                                                        'No product found for: $name',
                                                       ),
                                                       behavior: SnackBarBehavior
                                                           .floating,
@@ -282,6 +331,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                                 });
                                               },
                                             ),
+
                                             Align(
                                               alignment: Alignment.bottomCenter,
                                               child: Container(
@@ -357,22 +407,30 @@ class _AddNewSaleState extends State<AddNewSale> {
                           // Selected Product Display
                           if (selectedProduct != null)
                             Container(
-                              padding: EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.green.shade50,
+                                color: _isLowStock(selectedProduct!)
+                                    ? Colors.red.shade50
+                                    : Colors.green.shade50,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: Colors.green.shade200,
+                                  color: _isLowStock(selectedProduct!)
+                                      ? Colors.red.shade200
+                                      : Colors.green.shade200,
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.check_circle,
-                                    color: Colors.green,
+                                    _isLowStock(selectedProduct!)
+                                        ? Icons.warning_amber_rounded
+                                        : Icons.check_circle,
+                                    color: _isLowStock(selectedProduct!)
+                                        ? Colors.red.shade700
+                                        : Colors.green,
                                     size: 20,
                                   ),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -380,7 +438,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                       children: [
                                         Text(
                                           selectedProduct!.name,
-                                          style: TextStyle(
+                                          style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 14,
                                           ),
@@ -389,16 +447,32 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.price}',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey.shade700,
+                                            color: _isLowStock(selectedProduct!)
+                                                ? Colors.red.shade700
+                                                : Colors.grey.shade700,
                                           ),
                                         ),
+                                        if (_isLowStock(selectedProduct!))
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
+                                            child: Text(
+                                              'Low Stock',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.red.shade700,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     ),
                                   ),
                                   IconButton(
-                                    icon: Icon(Icons.close, size: 20),
+                                    icon: const Icon(Icons.close, size: 20),
                                     padding: EdgeInsets.zero,
-                                    constraints: BoxConstraints(),
+                                    constraints: const BoxConstraints(),
                                     onPressed: () {
                                       setDialogState(() {
                                         selectedProduct = null;
