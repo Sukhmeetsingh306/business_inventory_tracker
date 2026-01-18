@@ -48,6 +48,7 @@ dependencies:
   dropdown_search: ^6.0.2
   simple_barcode_scanner: ^0.4.0
   collection: ^1.19.1
+  mobile_scanner: ^7.1.4
 
 dev_dependencies:
   flutter_test:
