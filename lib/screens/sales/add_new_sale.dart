@@ -429,11 +429,14 @@ class _AddNewSaleState extends State<AddNewSale> {
                               _isWeightUnit(selectedProduct!.unit))
                             WeightInputField(
                               onWeightChanged: (val) {
-                                quantity =
-                                    val; // value is always in KG internally
+                                setDialogState(() {
+                                  quantity = val; // always in KG internally
+                                });
                               },
                               onUnitChanged: (unit) {
-                                selectedUnit = unit; // will be "kg"
+                                setDialogState(() {
+                                  selectedUnit = unit; // usually "kg"
+                                });
                               },
                             )
                           else
