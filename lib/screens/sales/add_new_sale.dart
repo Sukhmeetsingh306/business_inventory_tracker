@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
@@ -838,6 +839,9 @@ class _AddNewSaleState extends State<AddNewSale> {
         );
 
         if (sale != null && mounted) {
+          // 🔔 Notify dashboard & other listeners
+          SalesNotifier.notifyChange();
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
