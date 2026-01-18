@@ -101,20 +101,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void _showBarcodeDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: googleInterText('Product Barcode & Bill'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             BarcodeWidget(
-              barcode: Barcode.code128(), // or Barcode.ean13() if numeric
-              data: _product.code,
+              barcode: Barcode.code128(),
+              data: '${_product.code}|${_product.name}',
               width: 260,
               height: 100,
               drawText: true,
-              color: Colors.black,
-              backgroundColor: Colors.white,
-              margin: EdgeInsets.all(12), // quiet zone
             ),
             const SizedBox(height: 16),
             _buildBarcodeInfo(),
@@ -126,7 +123,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               Expanded(
                 child: AppTextButton(
                   buttonText: 'Cancel',
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.of(dialogContext).pop(),
                 ),
               ),
               const SizedBox(width: 8),
@@ -135,25 +132,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   buttonText: 'Print',
                   onPressed: () async {
                     await _printBarcodeAndBill(_product);
-                    Navigator.pop(context);
+
+                    if (!mounted) return;
+                    Navigator.of(context).pop();
                   },
                 ),
               ),
             ],
           ),
-
-          // ElevatedButton.icon(
-          //   onPressed: () async {
-          //     await _printBarcodeAndBill(_product);
-          //     Navigator.pop(context);
-          //   },
-          //   icon: Icon(Icons.print),
-          //   label: Text('Print'),
-          //   style: ElevatedButton.styleFrom(
-          //     backgroundColor: Colors.green,
-          //     foregroundColor: Colors.white,
-          //   ),
-          // ),
         ],
       ),
     );
@@ -161,6 +147,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Future<void> _printBarcodeAndBill(ProductModelApi product) async {
     final doc = pw.Document();
+    final String barcodeData = '${product.code}||${product.name}';
 
     doc.addPage(
       pw.Page(
@@ -169,16 +156,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             mainAxisAlignment: pw.MainAxisAlignment.center,
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              // Barcode widget
               pw.BarcodeWidget(
                 barcode: pw.Barcode.code128(),
-                data: product.code, // Print product code as barcode data
+                data: '${product.code}#${product.name}',
                 width: 250,
                 height: 80,
               ),
+
               pw.SizedBox(height: 5),
               pw.Text(
-                product.priceWithGst.toStringAsFixed(3),
+                product.priceWithGst.toStringAsFixed(2),
                 style: pw.TextStyle(
                   fontSize: 20,
                   fontWeight: pw.FontWeight.bold,
