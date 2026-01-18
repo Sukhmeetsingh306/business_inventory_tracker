@@ -7,8 +7,10 @@ import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,8 +57,10 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   // State variables
   bool _isCreatingSale = false;
+
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
+  Map<String, ProductModelApi> _productByCode = {};
 
   String _paymentStatus = 'Paid';
   String _paymentMethod = 'Cash';
@@ -78,7 +82,6 @@ class _AddNewSaleState extends State<AddNewSale> {
     _loadUserData();
     _user = widget.user;
     _loadProducts();
-
     _paidAmountController.text = _grandTotal.toStringAsFixed(2);
   }
 
@@ -112,10 +115,15 @@ class _AddNewSaleState extends State<AddNewSale> {
   Future<void> _loadProducts() async {
     try {
       final products = await _productControllerApi.fetchProducts(context);
+
       setState(() {
         _availableProducts = products;
+
+        _productByCode = {for (final p in products) normalizeCode(p.code): p};
       });
+
       debugPrint('Loaded ${products.length} products');
+      debugPrint('Barcode map size: ${_productByCode.length}');
     } catch (e) {
       debugPrint('Error loading products: $e');
     }
@@ -156,6 +164,12 @@ class _AddNewSaleState extends State<AddNewSale> {
       // Show whole number for pieces
       return qty.toInt().toString();
     }
+  }
+
+  String normalizeCode(String v) {
+    return v
+        .replaceAll(RegExp(r'\s+'), '') // remove all spaces/newlines
+        .toLowerCase();
   }
 
   void _showAddItemDialog() {
@@ -200,6 +214,76 @@ class _AddNewSaleState extends State<AddNewSale> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (!kIsWeb)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: SizedBox(
+                                height: 220,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Stack(
+                                    children: [
+                                      MobileScanner(
+                                        onDetect: (capture) {
+                                          final barcode =
+                                              capture.barcodes.firstOrNull;
+                                          final raw = barcode?.rawValue;
+
+                                          if (raw == null || raw.isEmpty)
+                                            return;
+
+                                          final key = normalizeCode(raw);
+                                          final product = _productByCode[key];
+
+                                          if (product == null) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'No product for barcode: $raw',
+                                                ),
+                                                behavior:
+                                                    SnackBarBehavior.floating,
+                                              ),
+                                            );
+                                            return;
+                                          }
+
+                                          // Instant POS-style fill
+                                          setDialogState(() {
+                                            selectedProduct = product;
+                                            sellingPrice = product.price;
+                                            priceController.text = product.price
+                                                .toString();
+                                            quantityController.text = '1';
+                                            searchController.text =
+                                                product.name;
+                                          });
+                                        },
+                                      ),
+
+                                      Align(
+                                        alignment: Alignment.bottomCenter,
+                                        child: Container(
+                                          height: 36,
+                                          color: Colors.black.withOpacity(0.5),
+                                          alignment: Alignment.center,
+                                          child: const Text(
+                                            'Align barcode inside frame',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+
                           textFieldHighLight('Search Product'),
                           textFormField(
                             searchController,
@@ -570,57 +654,13 @@ class _AddNewSaleState extends State<AddNewSale> {
               actions: [
                 Column(
                   children: [
-                    AppTextButton(
-                      buttonText: 'Scan BarCode',
-                      onPressed: () async {
-                        String? scannedCode =
-                            await SimpleBarcodeScanner.scanBarcode(
-                              context,
-                              barcodeAppBar: const BarcodeAppBar(
-                                appBarTitle: 'Scan Product',
-                                centerTitle: false,
-                                enableBackButton: true,
-                                backButtonIcon: Icon(Icons.arrow_back_ios),
-                              ),
-                              isShowFlashIcon: true,
-                              delayMillis: 2000,
-                              cameraFace: CameraFace.back,
-                            );
-
-                        // User cancelled scanning
-                        if (scannedCode == null || scannedCode == "-1") return;
-
-                        // Look for product in list
-                        ProductModelApi? scannedProduct = _availableProducts
-                            .firstWhereOrNull(
-                              (p) =>
-                                  p.code.toLowerCase() ==
-                                  scannedCode.toLowerCase(),
-                            );
-
-                        if (scannedProduct == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                "No product found for barcode: $scannedCode",
-                              ),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                          return;
-                        }
-
-                        //   Auto-fill product in dialog
-                        setDialogState(() {
-                          selectedProduct = scannedProduct;
-                          sellingPrice = scannedProduct.price;
-                          priceController.text = scannedProduct.price
-                              .toString();
-                          quantityController.text = '1';
-                          searchController.text = scannedProduct.name;
-                        });
-                      },
-                    ),
+                    if (kIsWeb)
+                      AppTextButton(
+                        buttonText: 'Scan BarCode',
+                        onPressed: () {
+                          // Optional: focus a hidden TextField for hardware scanners
+                        },
+                      ),
                     sizedBoxH8(),
                     Row(
                       children: [
