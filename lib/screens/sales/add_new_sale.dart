@@ -214,76 +214,100 @@ class _AddNewSaleState extends State<AddNewSale> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (!kIsWeb)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: SizedBox(
-                                height: 220,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Stack(
-                                    children: [
-                                      MobileScanner(
-                                        onDetect: (capture) {
-                                          final barcode =
-                                              capture.barcodes.firstOrNull;
-                                          final raw = barcode?.rawValue;
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            switchInCurve: Curves.easeOut,
+                            switchOutCurve: Curves.easeIn,
+                            transitionBuilder: (child, animation) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: SizeTransition(
+                                  sizeFactor: animation,
+                                  axisAlignment: -1,
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child:
+                                (!kIsWeb &&
+                                    selectedProduct == null &&
+                                    searchController.text.isEmpty)
+                                ? Padding(
+                                    key: const ValueKey('scanner'),
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: SizedBox(
+                                      height: 220,
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Stack(
+                                          children: [
+                                            MobileScanner(
+                                              onDetect: (capture) {
+                                                final barcode = capture
+                                                    .barcodes
+                                                    .firstOrNull;
+                                                final raw = barcode?.rawValue;
 
-                                          if (raw == null || raw.isEmpty)
-                                            return;
+                                                if (raw == null || raw.isEmpty)
+                                                  return;
 
-                                          final key = normalizeCode(raw);
-                                          final product = _productByCode[key];
+                                                final key = normalizeCode(raw);
+                                                final product =
+                                                    _productByCode[key];
 
-                                          if (product == null) {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  'No product for barcode: $raw',
-                                                ),
-                                                behavior:
-                                                    SnackBarBehavior.floating,
-                                              ),
-                                            );
-                                            return;
-                                          }
+                                                if (product == null) {
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'No product for barcode: $raw',
+                                                      ),
+                                                      behavior: SnackBarBehavior
+                                                          .floating,
+                                                    ),
+                                                  );
+                                                  return;
+                                                }
 
-                                          // Instant POS-style fill
-                                          setDialogState(() {
-                                            selectedProduct = product;
-                                            sellingPrice = product.price;
-                                            priceController.text = product.price
-                                                .toString();
-                                            quantityController.text = '1';
-                                            searchController.text =
-                                                product.name;
-                                          });
-                                        },
-                                      ),
-
-                                      Align(
-                                        alignment: Alignment.bottomCenter,
-                                        child: Container(
-                                          height: 36,
-                                          color: Colors.black.withOpacity(0.5),
-                                          alignment: Alignment.center,
-                                          child: const Text(
-                                            'Align barcode inside frame',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
+                                                setDialogState(() {
+                                                  selectedProduct = product;
+                                                  sellingPrice = product.price;
+                                                  priceController.text = product
+                                                      .price
+                                                      .toString();
+                                                  quantityController.text = '1';
+                                                  searchController.text =
+                                                      product.name;
+                                                });
+                                              },
                                             ),
-                                          ),
+                                            Align(
+                                              alignment: Alignment.bottomCenter,
+                                              child: Container(
+                                                height: 36,
+                                                color: Colors.black.withOpacity(
+                                                  0.5,
+                                                ),
+                                                alignment: Alignment.center,
+                                                child: const Text(
+                                                  'Align barcode inside frame',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                                    ),
+                                  )
+                                : const SizedBox(key: ValueKey('empty')),
+                          ),
 
+                          const SizedBox(height: 10),
                           textFieldHighLight('Search Product'),
                           textFormField(
                             searchController,
