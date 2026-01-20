@@ -75,6 +75,9 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     _loadUserData();
     _user = widget.user;
     _loadProducts();
+    if (_customerEmailController.text.isEmpty) {
+      selectedDomain = 'gmail.com';
+    }
   }
 
   Future<void> _loadUserData() async {
@@ -1040,6 +1043,44 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     );
   }
 
+  void _syncDomainFromTypedEmail(String value) {
+    if (value.isEmpty || !value.contains('@')) {
+      // If user clears or hasn't typed domain yet, keep default gmail
+      setState(() => selectedDomain = 'gmail.com');
+      return;
+    }
+
+    final typedDomain = value.split('@').last.toLowerCase();
+
+    if (mailDomains.contains(typedDomain)) {
+      if (selectedDomain != typedDomain) {
+        setState(() => selectedDomain = typedDomain);
+      }
+    } else {
+      // Unknown domain → clear dropdown selection
+      if (selectedDomain != null) {
+        setState(() => selectedDomain = null);
+      }
+    }
+  }
+
+  void _applyDefaultDomainWhileTyping(String value) {
+    // If user already typed '@', don't interfere
+    if (value.contains('@')) {
+      _syncDomainFromTypedEmail(value);
+      return;
+    }
+
+    // Auto-append gmail.com visually
+    final local = value.trim();
+    final updated = '$local@${selectedDomain ?? "gmail.com"}';
+
+    _customerEmailController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: local.length),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1163,11 +1204,9 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                       _customerEmailController,
                       prefixIcon: const Icon(Icons.email_rounded),
                       autovalidateMode: AutovalidateMode.onUserInteraction,
-                      hintText: 'customer@example.com',
+                      hintText: 'username@gmail.com',
                       (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return null; // Email is optional
-                        }
+                        if (value == null || value.trim().isEmpty) return null;
                         if (!RegExp(
                           r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
                         ).hasMatch(value.trim())) {
@@ -1175,23 +1214,35 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                         }
                         return null;
                       },
+                      onChanged: (value) {
+                        _applyDefaultDomainWhileTyping(value);
+                      },
                       suffixIcon: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: selectedDomain,
                           hint: const Text('@domain'),
-                          alignment: Alignment.centerRight,
                           onChanged: (String? newValue) {
                             setState(() {
                               if (newValue == 'clear') {
                                 _customerEmailController.clear();
-                                selectedDomain = null;
+                                selectedDomain = 'gmail.com';
                               } else {
                                 selectedDomain = newValue;
-                                _updateMail(); // append domain
+                                _applyDefaultDomainWhileTyping(
+                                  _customerEmailController.text
+                                      .split('@')
+                                      .first,
+                                );
                               }
                             });
                           },
                           items: [
+                            ...mailDomains.map(
+                              (d) => DropdownMenuItem<String>(
+                                value: d,
+                                child: Text('@$d'),
+                              ),
+                            ),
                             const DropdownMenuItem<String>(
                               value: 'clear',
                               child: Text(
@@ -1199,17 +1250,9 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                                 style: TextStyle(color: Colors.red),
                               ),
                             ),
-                            ...mailDomains.map(
-                              (d) => DropdownMenuItem<String>(
-                                value: d,
-                                child: Text('@$d'),
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
                     ),
 
                     sizedBoxH15(), textFieldHighLight('Address'),
