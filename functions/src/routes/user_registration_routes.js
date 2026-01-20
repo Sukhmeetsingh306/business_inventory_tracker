@@ -6,6 +6,9 @@ import { UserRegistration } from "../models/user_registration_model.js";
 import authMiddleware from "../middleware/auth_middleware.js";
 import { sendOtpEmail, sendDeleteAccountOtpEmail , sendRegisterOtpEmail, sendForgotPasswordOtpEmail} from "../services/emailServers.js";
 import { EmailOtp } from "../models/email_otp_models.js";
+import { Product } from "../models/product_models.js";
+import { Sale } from "../models/sales_model.js";
+import { UserCodes } from "../models/user_code_models.js";
 
 dotenv.config();
 
@@ -413,14 +416,17 @@ routerRegister.post(
         return res.status(400).json({ message: "Invalid OTP" });
       }
 
-      // 🔥 DELETE USER ACCOUNT
-      await UserRegistration.findByIdAndDelete(userId);
-
-      // 🧹 CLEAN OTP RECORD
-      await EmailOtp.deleteOne({ email: user.email });
+      // 🔥 FULL WIPE OF USER DATA
+     await Promise.all([
+      Product.deleteMany({ createdBy: userId }),
+      Sale.deleteMany({ createdBy: userId }),
+      UserCodes.deleteOne({ userEmail: user.email }),
+      EmailOtp.deleteOne({ email: user.email }),
+      UserRegistration.findByIdAndDelete(userId),
+    ]);
 
       return res.status(200).json({
-        message: "Account deleted successfully",
+        message: "Account and all related data deleted successfully",
       });
     } catch (error) {
       console.error("DELETE ACCOUNT ERROR:", error);
@@ -428,6 +434,5 @@ routerRegister.post(
     }
   }
 );
-
 
 export { routerRegister };
