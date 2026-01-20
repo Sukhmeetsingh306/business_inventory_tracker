@@ -198,12 +198,26 @@ class BusinessLoginController {
         body: jsonEncode({'otp': otp}),
       );
 
+      final data = jsonDecode(response.body);
+
       if (response.statusCode == 200) {
         await signOutUser(context);
         return true;
       }
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data['message'] ?? 'Delete failed')),
+        );
+      }
+
       return false;
-    } catch (_) {
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
       return false;
     }
   }
