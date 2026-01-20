@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 
+import '../../utils/code/text_code.dart';
 import '../model/sales_model_api.dart';
 
 class SalesControllersApi {
@@ -69,24 +70,19 @@ class SalesControllersApi {
         // );
 
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Sale created! Invoice: ${responseData['data']['invoiceNo']}',
-              ),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            'Sale created! Invoice: ${responseData['data']['invoiceNo']}',
+            backgroundColor: Colors.green,
           );
         }
 
         return SaleModelApi.fromJson(responseData['data']);
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Create sale failed'),
-              backgroundColor: Colors.red,
-            ),
+          showAppSnackBar(
+            context,
+            responseData['message'] ?? 'Create sale failed',
           );
         }
         return null;
@@ -94,12 +90,7 @@ class SalesControllersApi {
     } catch (e) {
       debugPrint('Create sale error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Error: ${e.toString()}');
       }
       return null;
     }
@@ -164,19 +155,16 @@ class SalesControllersApi {
 
       if (context.mounted) {
         final responseData = jsonDecode(response.body);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(responseData['message'] ?? 'Failed to fetch sales'),
-          ),
+        showAppSnackBar(
+          context,
+          responseData['message'] ?? 'Failed to fetch sales',
         );
       }
       return [];
     } catch (e) {
       debugPrint('Fetch sales error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to connect: ${e.toString()}')),
-        );
+        showAppSnackBar(context, 'Failed to connect: ${e.toString()}');
       }
       return [];
     }
@@ -301,34 +289,23 @@ class SalesControllersApi {
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Payment updated successfully'),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            'Payment updated successfully',
+            backgroundColor: Colors.green,
           );
         }
         return true;
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Update failed'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          showAppSnackBar(context, responseData['message'] ?? 'Update failed');
         }
         return false;
       }
     } catch (e) {
       debugPrint('Update payment error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to update payment'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Failed to update payment');
       }
       return false;
     }
@@ -360,34 +337,23 @@ class SalesControllersApi {
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Sale cancelled and inventory restored'),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            'Sale cancelled and inventory restored',
+            backgroundColor: Colors.green,
           );
         }
         return true;
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Cancel failed'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          showAppSnackBar(context, responseData['message'] ?? 'Cancel failed');
         }
         return false;
       }
     } catch (e) {
       debugPrint('Cancel sale error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to cancel sale'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Failed to cancel sale');
       }
       return false;
     }
@@ -439,24 +405,19 @@ class SalesControllersApi {
         // );
 
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Sale updated successfully! Invoice: ${responseData['data']['invoiceNo']}',
-              ),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            'Sale updated successfully! Invoice: ${responseData['data']['invoiceNo']}',
+            backgroundColor: Colors.green,
           );
         }
 
         return SaleModelApi.fromJson(responseData['data']);
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Update sale failed'),
-              backgroundColor: Colors.red,
-            ),
+          showAppSnackBar(
+            context,
+            responseData['message'] ?? 'Update sale failed',
           );
         }
         return null;
@@ -464,12 +425,7 @@ class SalesControllersApi {
     } catch (e) {
       debugPrint('Update sale error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Error: ${e.toString()}');
       }
       return null;
     }
@@ -505,21 +461,18 @@ class SalesControllersApi {
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Sale status updated to $status'),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            'Sale status updated to $status',
+            backgroundColor: Colors.green,
           );
         }
         return true;
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Status update failed'),
-              backgroundColor: Colors.red,
-            ),
+          showAppSnackBar(
+            context,
+            responseData['message'] ?? 'Status update failed',
           );
         }
         return false;
@@ -527,12 +480,7 @@ class SalesControllersApi {
     } catch (e) {
       debugPrint('Update sale status error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to update sale status'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Failed to update sale status');
       }
       return false;
     }
@@ -582,35 +530,24 @@ class SalesControllersApi {
         //debugPrint('Sale partially updated successfully');
 
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Sale updated successfully'),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            'Sale updated successfully',
+            backgroundColor: Colors.green,
           );
         }
 
         return SaleModelApi.fromJson(responseData['data']);
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Update failed'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          showAppSnackBar(context, responseData['message'] ?? 'Update failed');
         }
         return null;
       }
     } catch (e) {
       debugPrint('Partial update sale error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Error: ${e.toString()}');
       }
       return null;
     }
@@ -642,34 +579,23 @@ class SalesControllersApi {
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Sale deleted successfully'),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            'Sale deleted successfully',
+            backgroundColor: Colors.green,
           );
         }
         return true;
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Delete failed'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          showAppSnackBar(context, responseData['message'] ?? 'Delete failed');
         }
         return false;
       }
     } catch (e) {
       debugPrint('Delete sale error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to delete sale'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Failed to delete sale');
       }
       return false;
     }

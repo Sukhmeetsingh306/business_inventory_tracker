@@ -225,12 +225,10 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                             }
 
                             if (!emailOtpVerified) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Please verify your email OTP before continuing',
-                                  ),
-                                ),
+                              showAppSnackBar(
+                                context,
+                                'Please verify your email OTP before continuing',
+                                backgroundColor: Colors.greenAccent,
                               );
                               return;
                             }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:business_inventory_app/api/model/product_model_api.dart';
+import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -118,12 +119,10 @@ class ProductControllersApi {
         //debugPrint('❌ Error response: ${response.statusCode}');
         if (context.mounted) {
           final responseData = jsonDecode(response.body);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                responseData['message'] ?? 'Failed to fetch products',
-              ),
-            ),
+
+          showAppSnackBar(
+            context,
+            responseData['message'] ?? 'Failed to fetch products',
           );
         }
         return [];
@@ -132,10 +131,9 @@ class ProductControllersApi {
       debugPrint('❌ Fetch products error: ${e.toString()}');
       debugPrint('Stack trace: ${StackTrace.current}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to connect to server: ${e.toString()}'),
-          ),
+        showAppSnackBar(
+          context,
+          'Failed to connect to server: ${e.toString()}',
         );
       }
       return [];
@@ -207,32 +205,21 @@ class ProductControllersApi {
       if (response.statusCode == 200) {
         debugPrint('Product updated successfully');
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Product updated successfully!"),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            "Product updated successfully!",
+            backgroundColor: Colors.green,
           );
         }
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Update failed'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          showAppSnackBar(context, responseData['message'] ?? 'Update failed');
         }
       }
     } catch (e) {
       debugPrint('Update product error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Something went wrong. Please try again.');
       }
       rethrow;
     }
@@ -261,28 +248,23 @@ class ProductControllersApi {
 
       if (response.statusCode == 200) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Product deleted successfully'),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            'Product deleted successfully',
+            backgroundColor: Colors.green,
           );
         }
         return true;
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(data['message'] ?? 'Delete failed')),
-          );
+          showAppSnackBar(context, data['message'] ?? 'Delete failed');
         }
         return false;
       }
     } catch (e) {
       debugPrint('Delete product error: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to delete product')),
-        );
+        showAppSnackBar(context, 'Failed to delete product');
       }
       return false;
     }
