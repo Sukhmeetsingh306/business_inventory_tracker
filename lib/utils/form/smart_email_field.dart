@@ -1,6 +1,5 @@
-// widgets/smart_email_field.dart
+// lib/widgets/smart_email_field.dart
 import 'package:flutter/material.dart';
-
 import 'textForm_form.dart';
 
 class SmartEmailField extends StatefulWidget {
@@ -27,7 +26,42 @@ class _SmartEmailFieldState extends State<SmartEmailField> {
   @override
   void initState() {
     super.initState();
-    selectedDomain = widget.defaultDomain;
+
+    final text = widget.controller.text.trim();
+
+    if (text.isEmpty) {
+      selectedDomain = widget.defaultDomain;
+    } else if (text.contains('@')) {
+      final domain = text.split('@').last.toLowerCase();
+      if (widget.domains.contains(domain)) {
+        selectedDomain = domain;
+      } else {
+        selectedDomain = null;
+      }
+    } else {
+      selectedDomain = widget.defaultDomain;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SmartEmailField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    final text = widget.controller.text.trim();
+
+    if (text.isEmpty) {
+      selectedDomain = widget.defaultDomain;
+    } else if (text.contains('@')) {
+      final domain = text.split('@').last.toLowerCase();
+
+      if (widget.domains.contains(domain)) {
+        selectedDomain = domain;
+      } else {
+        selectedDomain = null; // custom domain
+      }
+    } else {
+      selectedDomain = widget.defaultDomain;
+    }
   }
 
   void _syncDomainFromTypedEmail(String value) {

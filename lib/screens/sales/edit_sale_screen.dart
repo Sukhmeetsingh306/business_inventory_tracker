@@ -49,7 +49,6 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       TextEditingController();
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _paidAmountController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
 
   // API Controllers
   final ProductControllersApi _productControllerApi = ProductControllersApi();
@@ -1146,7 +1145,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     sizedBoxH15(),
                     textFieldHighLight('Customer Email (Optional)'),
                     SmartEmailField(
-                      controller: _emailController,
+                      controller: _customerEmailController,
                       hintText: 'Customer@gmail.com',
                       domains: const [
                         'gmail.com',
