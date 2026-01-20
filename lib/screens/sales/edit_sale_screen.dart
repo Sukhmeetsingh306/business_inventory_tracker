@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
 
 class EditSaleScreen extends StatefulWidget {
@@ -48,6 +49,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       TextEditingController();
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _paidAmountController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
 
   // API Controllers
   final ProductControllersApi _productControllerApi = ProductControllersApi();
@@ -75,9 +77,6 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     _loadUserData();
     _user = widget.user;
     _loadProducts();
-    if (_customerEmailController.text.isEmpty) {
-      selectedDomain = 'gmail.com';
-    }
   }
 
   Future<void> _loadUserData() async {
@@ -1027,60 +1026,6 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     }
   }
 
-  final List<String> mailDomains = [
-    'gmail.com',
-    'yahoo.com',
-    'icloud.com',
-    'outlook.com',
-  ];
-  String? selectedDomain = 'gmail.com';
-
-  void _updateMail() {
-    String mail = _customerEmailController.text.split('@')[0];
-    _customerEmailController.text = '$mail@$selectedDomain';
-    _customerEmailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: mail.length),
-    );
-  }
-
-  void _syncDomainFromTypedEmail(String value) {
-    if (value.isEmpty || !value.contains('@')) {
-      // If user clears or hasn't typed domain yet, keep default gmail
-      setState(() => selectedDomain = 'gmail.com');
-      return;
-    }
-
-    final typedDomain = value.split('@').last.toLowerCase();
-
-    if (mailDomains.contains(typedDomain)) {
-      if (selectedDomain != typedDomain) {
-        setState(() => selectedDomain = typedDomain);
-      }
-    } else {
-      // Unknown domain → clear dropdown selection
-      if (selectedDomain != null) {
-        setState(() => selectedDomain = null);
-      }
-    }
-  }
-
-  void _applyDefaultDomainWhileTyping(String value) {
-    // If user already typed '@', don't interfere
-    if (value.contains('@')) {
-      _syncDomainFromTypedEmail(value);
-      return;
-    }
-
-    // Auto-append gmail.com visually
-    final local = value.trim();
-    final updated = '$local@${selectedDomain ?? "gmail.com"}';
-
-    _customerEmailController.value = TextEditingValue(
-      text: updated,
-      selection: TextSelection.collapsed(offset: local.length),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1200,61 +1145,16 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     ),
                     sizedBoxH15(),
                     textFieldHighLight('Customer Email (Optional)'),
-                    textFormField(
-                      _customerEmailController,
-                      prefixIcon: const Icon(Icons.email_rounded),
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      hintText: 'username@gmail.com',
-                      (value) {
-                        if (value == null || value.trim().isEmpty) return null;
-                        if (!RegExp(
-                          r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
-                        ).hasMatch(value.trim())) {
-                          return 'Please enter a valid mail';
-                        }
-                        return null;
-                      },
-                      onChanged: (value) {
-                        _applyDefaultDomainWhileTyping(value);
-                      },
-                      suffixIcon: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: selectedDomain,
-                          hint: const Text('@domain'),
-                          onChanged: (String? newValue) {
-                            setState(() {
-                              if (newValue == 'clear') {
-                                _customerEmailController.clear();
-                                selectedDomain = 'gmail.com';
-                              } else {
-                                selectedDomain = newValue;
-                                _applyDefaultDomainWhileTyping(
-                                  _customerEmailController.text
-                                      .split('@')
-                                      .first,
-                                );
-                              }
-                            });
-                          },
-                          items: [
-                            ...mailDomains.map(
-                              (d) => DropdownMenuItem<String>(
-                                value: d,
-                                child: Text('@$d'),
-                              ),
-                            ),
-                            const DropdownMenuItem<String>(
-                              value: 'clear',
-                              child: Text(
-                                'Clear',
-                                style: TextStyle(color: Colors.red),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    SmartEmailField(
+                      controller: _emailController,
+                      hintText: 'Customer@gmail.com',
+                      domains: const [
+                        'gmail.com',
+                        'yahoo.com',
+                        'icloud.com',
+                        'outlook.com',
+                      ],
                     ),
-
                     sizedBoxH15(), textFieldHighLight('Address'),
 
                     textFormField(

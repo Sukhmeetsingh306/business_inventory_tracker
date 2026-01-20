@@ -18,6 +18,7 @@ import '../../api/model/login_model_api.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
+import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../product/weight_input_field.dart';
 import 'invoice_preview_screen.dart';
@@ -87,22 +88,6 @@ class _AddNewSaleState extends State<AddNewSale> {
     _productByName = {
       for (final p in _availableProducts) normalizeCode(p.name): p,
     };
-  }
-
-  final List<String> mailDomains = [
-    'gmail.com',
-    'yahoo.com',
-    'icloud.com',
-    'outlook.com',
-  ];
-  String selectedDomain = 'gmail.com';
-
-  void _updateMail() {
-    String mail = _mailController.text.split('@')[0];
-    _mailController.text = '$mail@$selectedDomain';
-    _mailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: mail.length),
-    );
   }
 
   Future<void> _loadUserData() async {
@@ -1161,52 +1146,15 @@ class _AddNewSaleState extends State<AddNewSale> {
 
                             sizedBoxH15(),
                             textFieldHighLight('Customer Email (Optional)'),
-                            textFormField(
-                              _mailController,
-                              prefixIcon: const Icon(Icons.email_rounded),
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              hintText: 'customerMail@$selectedDomain',
-                              (value) {
-                                // OPTIONAL FIELD
-                                if (value == null || value.trim().isEmpty) {
-                                  return null; // allow empty
-                                }
-
-                                if (!RegExp(
-                                  r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
-                                ).hasMatch(value.trim())) {
-                                  return 'Please enter a valid email';
-                                }
-
-                                return null;
-                              },
-                              suffixIcon: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: selectedDomain,
-                                  alignment: Alignment.centerRight,
-                                  onChanged: (String? newValue) {
-                                    if (newValue != null) {
-                                      setState(() {
-                                        selectedDomain = newValue;
-                                        _updateMail();
-                                      });
-                                    }
-                                  },
-                                  items: mailDomains.map((domain) {
-                                    return DropdownMenuItem<String>(
-                                      value: domain,
-                                      child: Text(
-                                        "@$domain",
-                                        style: const TextStyle(fontSize: 14),
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                              keyboardType: TextInputType.emailAddress,
-                              autofillHints: const [AutofillHints.email],
-                              onTap: _updateMail,
+                            SmartEmailField(
+                              controller: _mailController,
+                              hintText: 'Customer@gmail.com',
+                              domains: const [
+                                'gmail.com',
+                                'yahoo.com',
+                                'icloud.com',
+                                'outlook.com',
+                              ],
                             ),
                             sizedBoxH15(),
                             textFieldHighLight('Address'),
