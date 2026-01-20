@@ -265,6 +265,24 @@ class _ProductScreenState extends State<ProductScreen> {
         ],
       ),
       body: _buildBody(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          if (kIsWeb) {
+            context.go(AddNewProduct.routeName(_user.companyName));
+          } else {
+            context.push(AddNewProduct.routeName(_user.companyName)).then((_) {
+              _loadProducts();
+            });
+          }
+        },
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        icon: Icon(Icons.add, color: Colors.white),
+        label: googleInterText(
+          'Add Product',
+          fontSize: 16,
+          color: Colors.white,
+        ),
+      ),
     );
   }
 
