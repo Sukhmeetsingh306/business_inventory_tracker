@@ -737,9 +737,12 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         final customerDetails = {
           'name': _customerNameController.text.trim(),
           'phone': '+91${_customerPhoneController.text.trim()}',
-          'email': _customerEmailController.text.trim(),
-          'address': _customerAddressController.text.trim(),
-          'gstin': _customerGSTINController.text.trim(),
+          if (_customerEmailController.text.trim().isNotEmpty)
+            'email': _customerEmailController.text.trim(),
+          if (_customerAddressController.text.trim().isNotEmpty)
+            'address': _customerAddressController.text.trim(),
+          if (_customerGSTINController.text.trim().isNotEmpty)
+            'gstin': _customerGSTINController.text.trim(),
         };
 
         double paidAmount = 0.0;
@@ -1027,7 +1030,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     'icloud.com',
     'outlook.com',
   ];
-  String selectedDomain = 'gmail.com';
+  String? selectedDomain = 'gmail.com';
 
   void _updateMail() {
     String mail = _customerEmailController.text.split('@')[0];
@@ -1053,11 +1056,11 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         elevation: 6,
         centerTitle: true,
         actions: [
-          IconButton(
-            onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
-            icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
-            tooltip: 'Delete Sale',
-          ),
+          // IconButton(
+          //   onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
+          //   icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
+          //   tooltip: 'Delete Sale',
+          // ),
         ],
       ),
       body: SingleChildScrollView(
@@ -1158,15 +1161,16 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     textFieldHighLight('Customer Email (Optional)'),
                     textFormField(
                       _customerEmailController,
-                      prefixIcon: Icon(Icons.email_rounded),
+                      prefixIcon: const Icon(Icons.email_rounded),
                       autovalidateMode: AutovalidateMode.onUserInteraction,
-                      hintText: 'customerMail@$selectedDomain',
+                      hintText: 'customer@example.com',
                       (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter your mail';
-                        } else if (!RegExp(
+                        if (value == null || value.trim().isEmpty) {
+                          return null; // Email is optional
+                        }
+                        if (!RegExp(
                           r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
-                        ).hasMatch(value)) {
+                        ).hasMatch(value.trim())) {
                           return 'Please enter a valid mail';
                         }
                         return null;
@@ -1174,39 +1178,40 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                       suffixIcon: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: selectedDomain,
+                          hint: const Text('@domain'),
                           alignment: Alignment.centerRight,
                           onChanged: (String? newValue) {
-                            if (newValue != null) {
-                              setState(() {
+                            setState(() {
+                              if (newValue == 'clear') {
+                                _customerEmailController.clear();
+                                selectedDomain = null;
+                              } else {
                                 selectedDomain = newValue;
-                                _updateMail();
-                              });
-                            }
+                                _updateMail(); // append domain
+                              }
+                            });
                           },
-                          items: mailDomains.map<DropdownMenuItem<String>>((
-                            String domain,
-                          ) {
-                            return DropdownMenuItem<String>(
-                              value: domain,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    "@$domain",
-                                    style: TextStyle(fontSize: 14),
-                                  ), // Smaller dropdown icon
-                                ],
+                          items: [
+                            const DropdownMenuItem<String>(
+                              value: 'clear',
+                              child: Text(
+                                'Clear',
+                                style: TextStyle(color: Colors.red),
                               ),
-                            );
-                          }).toList(),
+                            ),
+                            ...mailDomains.map(
+                              (d) => DropdownMenuItem<String>(
+                                value: d,
+                                child: Text('@$d'),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       keyboardType: TextInputType.emailAddress,
-                      autofillHints: [AutofillHints.email],
-                      onChanged: (value) {
-                        _updateMail();
-                      },
+                      autofillHints: const [AutofillHints.email],
                     ),
+
                     sizedBoxH15(), textFieldHighLight('Address'),
 
                     textFormField(
