@@ -16,7 +16,7 @@ class BusinessInventoryApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Business Inventory App',
+      title: 'Inventory Manager',
       routerConfig: AppRoutes.router,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
