@@ -8,11 +8,25 @@ const saleItemSchema = new mongoose.Schema({
   size: { type: String },
   quantity: { type: Number, required: true },
   unit: {
-    type: String,
-    required: true,
-    enum: ["pieces", "kg", "g", "mg"],
-    default: "pieces",
-  },
+  type: String,
+  required: true,
+  enum: [
+    "pieces",
+    "kg",
+    "g",
+    "mg",
+    "gram",
+    "kilogram",
+    "litre",
+    "liter",
+    "l",
+    "ml",
+    "millilitre",
+    "milliliter",
+  ],
+  default: "pieces",
+},
+
   costRate: { type: Number, required: true },
   costAmount: { type: Number, required: true },
   sgstRate: { type: Number, default: 0 },
@@ -114,13 +128,14 @@ saleSchema.pre("save", async function (next) {
       .sort({ createdAt: -1 })
       .select("invoiceNo");
 
-    let lastNumber = lastSale ? parseInt(lastSale.invoiceNo) : 19; // so first becomes 020
-    if (isNaN(lastNumber)) lastNumber = 19;
+    let lastNumber = lastSale ? parseInt(lastSale.invoiceNo) : 0;
+    if (isNaN(lastNumber)) lastNumber = 0;
 
     this.invoiceNo = String(lastNumber + 1).padStart(3, "0");
   }
   next();
 });
+
 
 // Calculate due amount before saving
 saleSchema.pre("save", function (next) {

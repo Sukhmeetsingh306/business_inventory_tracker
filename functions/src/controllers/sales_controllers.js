@@ -4,6 +4,7 @@ import { Sale } from "../models/sales_model.js";
 import { Product } from "../models/product_models.js";
 import { UserRegistration } from "../models/user_registration_model.js";
 import { Parser } from "json2csv";
+import { getNextInvoiceNumber } from "../utils/invoice_counter.js";
 
 // Helper function to convert number to words (Indian format)
 const numberToWords = (num) => {
@@ -74,7 +75,6 @@ const numberToWords = (num) => {
 
   return result.trim() + " Only";
 };
-
 // Create Sale
 export const createSale = async (req, res) => {
   const session = await mongoose.startSession();
@@ -127,6 +127,7 @@ export const createSale = async (req, res) => {
 
       const sellingPrice =
         parseFloat(item.sellingPrice) || parseFloat(product.price);
+
       const costAmount = quantity * sellingPrice;
       const cgstAmount = (costAmount * product.cgst) / 100;
       const sgstAmount = (costAmount * product.sgst) / 100;
@@ -164,11 +165,14 @@ export const createSale = async (req, res) => {
     const grandTotal = subtotal + totalGST;
     const paid = Number(paymentDetails?.paidAmount) || 0;
     const due = Math.max(grandTotal - paid, 0);
+
     const taxableAmount = processedItems.reduce(
       (sum, item) => sum + item.costAmount,
       0
     );
+
     const userId = req.user?.id || null;
+
     let businessState = "";
     let businessDescription = "";
     let placeOfSupply = req.body.placeOfSupply || "";
@@ -177,41 +181,50 @@ export const createSale = async (req, res) => {
       const user = await UserRegistration.findById(userId);
       if (user && user.addressComponents && user.addressComponents.state) {
         businessState = user.addressComponents.state;
-
         placeOfSupply = getPlaceOfSupplyFromState(businessState);
       }
-      if (user.companyDescription) {
+      if (user?.companyDescription) {
         businessDescription = user.companyDescription;
       }
     }
 
+    const safeBusinessName =
+      businessDetails?.name?.trim() || "YOUR BUSINESS";
+
     const sale = new Sale({
-      businessName: businessDetails?.name || "Your Business Name",
+      businessName: safeBusinessName,
       businessAddress: businessDetails?.address || "",
       businessState: businessState,
       businessDescription: businessDescription,
       gstin: businessDetails?.gstin || "",
+
       billedTo,
       customerName: customerDetails?.name || billedTo,
       customerPhone: customerDetails?.phone || "",
       customerEmail: customerDetails?.email || "",
       customerGSTIN: customerDetails?.gstin || "",
       customerAddress: customerDetails?.address || "",
+
       shippedTo: shippingDetails?.shippedTo || "",
       shippingAddress: shippingDetails?.address || "",
+
       partyPAN: businessDetails?.panNumber || "",
       partyMobileNo: Array.isArray(businessDetails?.companyNumber)
         ? businessDetails.companyNumber.join(", ")
         : businessDetails?.companyNumber || "",
-      placeOfSupply: placeOfSupply, //   Auto-filled from state
+
+      placeOfSupply: placeOfSupply,
       reverseCharge: req.body.reverseCharge || "N",
+
       items: processedItems,
+
       subtotal: parseFloat(subtotal.toFixed(2)),
       totalCGST: parseFloat(totalCGST.toFixed(2)),
       totalSGST: parseFloat(totalSGST.toFixed(2)),
       totalGST: parseFloat(totalGST.toFixed(2)),
       grandTotal: parseFloat(grandTotal.toFixed(2)),
       totalQuantity: parseFloat(totalQuantity.toFixed(2)),
+
       taxSummary: {
         hsnSac: processedItems[0]?.hsnSacCode,
         taxRate:
@@ -222,26 +235,32 @@ export const createSale = async (req, res) => {
         sgstAmount: parseFloat(totalSGST.toFixed(2)),
         totalTax: parseFloat(totalGST.toFixed(2)),
       },
+
       amountInWords: numberToWords(Math.round(grandTotal)),
+
       bankDetails: bankDetails || {
         bankName: "",
         bankBranch: "",
         accountNumber: "",
         ifscCode: "",
       },
+
       termsAndConditions: [
         "E & O.E",
         "Goods once sold will not be taken back.",
         "Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.",
         "Subject to 'Amritsar' Jurisdiction only.",
       ],
+
       paymentStatus: paymentDetails?.status || "Paid",
       paidAmount: paid,
       dueAmount: due,
       paymentMethod: paymentDetails?.method || "Cash",
       paymentDate: paymentDetails?.date || null,
+
       authorizedSignatory:
         req.body.authorizedSignatory || "Authorized Signatory",
+
       createdBy: userId,
       notes: req.body.notes || "",
     });
@@ -267,6 +286,7 @@ export const createSale = async (req, res) => {
     });
   }
 };
+
 
 //   Helper function to map state to GST code
 function getPlaceOfSupplyFromState(state) {
