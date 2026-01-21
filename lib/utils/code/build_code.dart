@@ -38,13 +38,20 @@ Widget buildDropdownField({
   required List<String> items,
   required ValueChanged<String?> onChanged,
 }) {
+  // Normalize DB value to match items (case-insensitive)
+  final String? safeValue = value == null
+      ? null
+      : items.firstWhere(
+          (e) => e.toLowerCase() == value.toLowerCase(),
+          orElse: () => '',
+        );
+
   return Column(
     children: [
       textFieldHighLight(name),
-
       DropdownButtonFormField<String>(
         isExpanded: true,
-        initialValue: value,
+        value: (safeValue != null && safeValue.isNotEmpty) ? safeValue : null,
         decoration: InputDecoration(
           hintText: hintText,
           hintStyle: GoogleFonts.getFont(

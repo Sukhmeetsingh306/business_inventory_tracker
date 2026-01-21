@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../utils/code/build_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
@@ -1367,156 +1368,139 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     sizedBoxH15(),
 
                     // Payment Section
+                    // Payment Section
                     textFieldHighLight('Payment Information'),
                     sizedBoxH15(),
 
                     Row(
                       children: [
                         Expanded(
-                          child: Column(
-                            children: [
-                              textFieldHighLight('Payment'),
-                              DropdownButtonFormField<String>(
-                                isExpanded: true, // Prevent overflow
-                                decoration: InputDecoration(
-                                  hintText: 'Payment',
-                                  hintStyle: GoogleFonts.getFont(
-                                    'Inter',
-                                    color: Colors.grey,
-                                    fontWeight: FontWeight.w400,
-                                    fontSize: 16,
-                                  ),
-                                  floatingLabelBehavior:
-                                      FloatingLabelBehavior.never,
-                                  border: OutlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.grey),
-                                    borderRadius: BorderRadius.circular(10.0),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.grey),
-                                    borderRadius: BorderRadius.circular(10.0),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.grey),
-                                    borderRadius: BorderRadius.circular(10.0),
-                                  ),
-                                  alignLabelWithHint: true,
-                                ),
-                                items: ['Paid', 'Unpaid', 'Partial']
-                                    .map(
-                                      (status) => DropdownMenuItem(
-                                        value: status,
-                                        child: Text(
-                                          status,
-                                          style: TextStyle(fontSize: 14),
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (value) {
-                                  setState(() {
-                                    _paymentStatus = value!;
-                                    // Auto-fill paid amount based on status
-                                    if (_paymentStatus == 'Paid') {
-                                      // Set paid amount to grand total
-                                      _paidAmountController.text = _grandTotal
-                                          .toStringAsFixed(2);
-                                    } else if (_paymentStatus == 'Unpaid') {
-                                      // Set paid amount to 0
-                                      _paidAmountController.text = '0';
-                                    }
-                                  });
-                                },
-                              ),
-                            ],
+                          child: buildDropdownField(
+                            name: 'Payment',
+                            hintText: 'Payment',
+                            value: _paymentStatus,
+                            items: const ['Paid', 'Partial', 'Unpaid'],
+                            onChanged: (value) {
+                              setState(() {
+                                _paymentStatus = value!;
+                              });
+                            },
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            children: [
-                              textFieldHighLight('Method'),
-                              DropdownButtonFormField<String>(
-                                isExpanded: true, // Prevent overflow
-                                decoration: InputDecoration(
-                                  hintText: 'Method',
-                                  hintStyle: GoogleFonts.getFont(
-                                    'Inter',
-                                    color: Colors.grey,
-                                    fontWeight: FontWeight.w400,
-                                    fontSize: 16,
-                                  ),
-                                  floatingLabelBehavior:
-                                      FloatingLabelBehavior.never,
-                                  border: OutlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.grey),
-                                    borderRadius: BorderRadius.circular(10.0),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.grey),
-                                    borderRadius: BorderRadius.circular(10.0),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(color: Colors.grey),
-                                    borderRadius: BorderRadius.circular(10.0),
-                                  ),
-                                  alignLabelWithHint: true,
-                                ),
-                                items: ['Cash', 'Card', 'UPI', 'Bank']
-                                    .map(
-                                      (method) => DropdownMenuItem(
-                                        value: method,
-                                        child: Text(
-                                          method,
-                                          style: TextStyle(fontSize: 14),
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (value) {
-                                  setState(() {
-                                    _paymentMethod = value!;
-                                  });
-                                },
-                              ),
-                            ],
+                          child: buildDropdownField(
+                            name: 'Method',
+                            hintText: 'Method',
+                            value: _paymentMethod,
+                            items: const ['Cash', 'Card', 'UPI', 'Bank'],
+                            onChanged: (value) {
+                              setState(() {
+                                _paymentMethod = value!;
+                              });
+                            },
                           ),
                         ),
                       ],
                     ),
                     sizedBoxH15(),
 
-                    // Conditional Amount Paid Field
+                    // Conditionally show Amount Paid field
                     if (_paymentStatus == 'Partial') ...[
                       textFieldHighLight('Amount Paid'),
-                      textFormField(
-                        _paidAmountController,
-                        prefixIcon: Icon(Icons.currency_rupee),
-                        hintText: 'Enter partial amount',
-                        keyboardType: TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter amount paid';
+                      Focus(
+                        onFocusChange: (hasFocus) {
+                          if (hasFocus) {
+                            final text = _paidAmountController.text.trim();
+                            if (text == '0' ||
+                                text == '0.0' ||
+                                text == '0.00') {
+                              _paidAmountController.clear();
+                            }
                           }
-                          final amount = double.tryParse(value);
-                          if (amount == null) {
-                            return 'Invalid amount';
-                          }
-                          if (amount > _grandTotal) {
-                            return 'Cannot exceed ₹${_grandTotal.toStringAsFixed(2)}';
-                          }
-                          if (amount <= 0) {
-                            return 'Amount must be greater than 0';
-                          }
-                          return null;
                         },
+                        child: textFormField(
+                          _paidAmountController,
+                          prefixIcon: const Icon(Icons.currency_rupee),
+                          hintText: 'Enter partial amount',
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          onChanged: (value) {
+                            final entered = double.tryParse(value) ?? 0.0;
+
+                            if (entered > _grandTotal) {
+                              _paidAmountController.text = _grandTotal
+                                  .toStringAsFixed(2);
+                              _paidAmountController.selection =
+                                  TextSelection.fromPosition(
+                                    TextPosition(
+                                      offset: _paidAmountController.text.length,
+                                    ),
+                                  );
+                            }
+
+                            setState(() {});
+                          },
+                          (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter amount paid';
+                            }
+                            final amount = double.tryParse(value);
+                            if (amount == null) return 'Invalid amount';
+                            if (amount > _grandTotal) {
+                              return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
+                            }
+                            if (amount <= 0)
+                              return 'Amount must be greater than 0';
+                            return null;
+                          },
+                        ),
                       ),
                       sizedBoxH15(),
+
+                      Builder(
+                        builder: (_) {
+                          final paid =
+                              double.tryParse(_paidAmountController.text) ??
+                              0.0;
+                          final balance = (_grandTotal - paid).clamp(
+                            0.0,
+                            _grandTotal,
+                          );
+
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.orange.shade200),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline,
+                                  color: Colors.orange.shade700,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Balance due: ₹${balance.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      color: Colors.orange.shade700,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ],
 
-                    // Info boxes for Paid/Unpaid
                     if (_paymentStatus == 'Paid')
                       Container(
                         padding: EdgeInsets.all(12),
@@ -1546,7 +1530,6 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                           ],
                         ),
                       ),
-
                     if (_paymentStatus == 'Unpaid')
                       Container(
                         padding: EdgeInsets.all(12),
@@ -1577,8 +1560,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                         ),
                       ),
 
-                    if (_paymentStatus == 'Paid' || _paymentStatus == 'Unpaid')
-                      sizedBoxH15(),
+                    sizedBoxH15(),
 
                     textFieldHighLight('Notes'),
                     textFormField(
