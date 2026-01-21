@@ -65,9 +65,9 @@ class SalesControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 201 && responseData['success'] == true) {
-        // debugPrint(
-        //   'Sale created successfully: ${responseData['data']['invoiceNo']}',
-        // );
+        debugPrint(
+          'Sale created successfully: ${responseData['data']['invoiceNo']}',
+        );
 
         if (context.mounted) {
           showAppSnackBar(
@@ -79,6 +79,9 @@ class SalesControllersApi {
 
         return SaleModelApi.fromJson(responseData['data']);
       } else {
+        debugPrint('Status: ${response.statusCode}');
+        debugPrint('Body: ${response.body}');
+
         if (context.mounted) {
           showAppSnackBar(
             context,
