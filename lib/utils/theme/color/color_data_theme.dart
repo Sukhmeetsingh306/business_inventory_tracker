@@ -14,7 +14,7 @@ class ColorThemeData {
   // MARK: Background color
   final primaryBackground = const Color(0xff182026);
   final secondaryBackgroundColor = const Color(0xff101518);
-  final warehouseBackgroundColor = const Color.fromARGB(255, 2, 70, 166);
+  final warehouseBackgroundColor = const Color.fromRGBO(2, 70, 166, 1);
 
   // MARK: Text Color
   final textWhiteColor = const Color(0xffFFFFFF);
