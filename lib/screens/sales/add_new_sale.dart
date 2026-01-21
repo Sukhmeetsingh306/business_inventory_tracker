@@ -1327,59 +1327,44 @@ class _AddNewSaleState extends State<AddNewSale> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Column(
-                                    children: [
-                                      textFieldHighLight('Payment'),
-                                      buildDropdownField(
-                                        hintText: 'Payment',
-                                        value: _paymentStatus,
-                                        items: const [
-                                          'Paid',
-                                          'Partial',
-                                          'Unpaid',
-                                        ],
-                                        onChanged: (value) {
-                                          setState(() {
-                                            _paymentStatus = value!;
-                                            // Auto-fill paid amount based on status
-                                            if (_paymentStatus == 'Paid') {
-                                              // Set paid amount to grand total
-                                              _paidAmountController.text =
-                                                  _grandTotal.toStringAsFixed(
-                                                    2,
-                                                  );
-                                            } else if (_paymentStatus ==
-                                                'Unpaid') {
-                                              // Set paid amount to 0
-                                              _paidAmountController.text = '0';
-                                            }
-                                          });
-                                        },
-                                      ),
-                                    ],
+                                  child: buildDropdownField(
+                                    name: 'Payment',
+                                    hintText: 'Payment',
+                                    value: _paymentStatus,
+                                    items: const ['Paid', 'Partial', 'Unpaid'],
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _paymentStatus = value!;
+                                        // Auto-fill paid amount based on status
+                                        if (_paymentStatus == 'Paid') {
+                                          // Set paid amount to grand total
+                                          _paidAmountController.text =
+                                              _grandTotal.toStringAsFixed(2);
+                                        } else if (_paymentStatus == 'Unpaid') {
+                                          // Set paid amount to 0
+                                          _paidAmountController.text = '0';
+                                        }
+                                      });
+                                    },
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: Column(
-                                    children: [
-                                      textFieldHighLight('Method'),
-                                      buildDropdownField(
-                                        hintText: 'Method',
-                                        value: _paymentMethod,
-                                        items: const [
-                                          'Cash',
-                                          'Card',
-                                          'UPI',
-                                          'Bank',
-                                        ],
-                                        onChanged: (value) {
-                                          setState(() {
-                                            _paymentMethod = value!;
-                                          });
-                                        },
-                                      ),
+                                  child: buildDropdownField(
+                                    name: 'Method',
+                                    hintText: 'Method',
+                                    value: _paymentMethod,
+                                    items: const [
+                                      'Cash',
+                                      'Card',
+                                      'UPI',
+                                      'Bank',
                                     ],
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _paymentMethod = value!;
+                                      });
+                                    },
                                   ),
                                 ),
                               ],
