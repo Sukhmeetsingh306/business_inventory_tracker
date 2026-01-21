@@ -1,0 +1,16 @@
+flutter_native_splash: 
+  android: true
+  ios: true
+  web: true
+
+  color: '#fefffe'
+  image: 'assets/logo/app_logo1.png'
+  branding: 'assets/logo/app/branding-new.png'
+
+  android_12:
+    color: '#fefffe'
+    image: 'assets/logo/app/android/android-image.png'
+    branding: 'assets/logo/app/android/android-image.png'
+
+# after change run
+# dart run flutter_native_splash:create --path=native_splash.yaml
