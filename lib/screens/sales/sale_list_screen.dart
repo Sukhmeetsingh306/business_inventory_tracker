@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
+import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'invoice_pdf.dart';
@@ -39,6 +40,27 @@ class _SalesListScreenState extends State<SalesListScreen> {
     } else {
       _loadSales();
     }
+
+    SalesNotifier.notifier.addListener(_onSalesChanged);
+
+    if (widget.sales.isNotEmpty) {
+      _sales = widget.sales;
+      _isLoading = false;
+    } else {
+      _loadSales();
+    }
+  }
+
+  void _onSalesChanged() {
+    if (mounted) {
+      _loadSales();
+    }
+  }
+
+  @override
+  void dispose() {
+    SalesNotifier.notifier.removeListener(_onSalesChanged);
+    super.dispose();
   }
 
   Future<void> _loadSales() async {
@@ -50,6 +72,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
       final sales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
+        limit: 1000, // or any large number
         status: _filterStatus == 'All' ? null : _filterStatus,
         paymentStatus: _filterPaymentStatus == 'All'
             ? null
