@@ -26,66 +26,98 @@ class SalesListScreen extends StatefulWidget {
 
 class _SalesListScreenState extends State<SalesListScreen> {
   final SalesControllersApi _salesController = SalesControllersApi();
+  final ScrollController _scrollController = ScrollController();
+
   List<SaleModelApi> _sales = [];
   bool _isLoading = true;
+  bool _isFetchingMore = false;
+  bool _hasMore = true;
+
+  int _page = 1;
+  final int _limit = 20;
+
   String _filterStatus = 'All';
   String _filterPaymentStatus = 'All';
 
   @override
   void initState() {
     super.initState();
-    if (widget.sales.isNotEmpty) {
-      _sales = widget.sales;
-      _isLoading = false;
-    } else {
-      _loadSales();
-    }
+
+    _loadSales(reset: true);
+
+    _scrollController.addListener(() {
+      if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 200 &&
+          !_isFetchingMore &&
+          _hasMore) {
+        _loadSales();
+      }
+    });
 
     SalesNotifier.notifier.addListener(_onSalesChanged);
-
-    if (widget.sales.isNotEmpty) {
-      _sales = widget.sales;
-      _isLoading = false;
-    } else {
-      _loadSales();
-    }
   }
 
   void _onSalesChanged() {
     if (mounted) {
-      _loadSales();
+      _loadSales(reset: true);
     }
   }
 
   @override
   void dispose() {
+    _scrollController.dispose();
     SalesNotifier.notifier.removeListener(_onSalesChanged);
     super.dispose();
   }
 
-  Future<void> _loadSales() async {
-    setState(() {
-      _isLoading = true;
-    });
+  Future<void> _loadSales({bool reset = false}) async {
+    if (_isFetchingMore || !_hasMore) return;
+
+    if (reset) {
+      _page = 1;
+      _hasMore = true;
+      _sales.clear();
+      setState(() => _isLoading = true);
+    }
+
+    setState(() => _isFetchingMore = true);
 
     try {
       final sales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
-        limit: 1000, // or any large number
+        page: _page,
+        limit: _limit,
         status: _filterStatus == 'All' ? null : _filterStatus,
         paymentStatus: _filterPaymentStatus == 'All'
             ? null
             : _filterPaymentStatus,
       );
 
+      if (!mounted) return;
+
       setState(() {
-        _sales = sales;
+        // 🔴 HARD STOP: no more data
+        if (sales.isEmpty) {
+          _hasMore = false;
+        } else {
+          _sales.addAll(sales);
+          _page++;
+
+          // If backend returned less than limit, this was the last page
+          if (sales.length < _limit) {
+            _hasMore = false;
+          }
+        }
+
         _isLoading = false;
+        _isFetchingMore = false;
       });
     } catch (e) {
+      if (!mounted) return;
       debugPrint('Error loading sales: $e');
       setState(() {
+        _isFetchingMore = false;
         _isLoading = false;
       });
     }
@@ -170,11 +202,19 @@ class _SalesListScreenState extends State<SalesListScreen> {
               ),
             )
           : RefreshIndicator(
-              onRefresh: _loadSales,
+              onRefresh: () => _loadSales(reset: true),
               child: ListView.builder(
-                padding: EdgeInsets.all(16),
-                itemCount: _sales.length,
+                controller: _scrollController,
+                padding: const EdgeInsets.all(16),
+                itemCount: _sales.length + (_hasMore ? 1 : 0),
                 itemBuilder: (context, index) {
+                  if (index == _sales.length) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+
                   final sale = _sales[index];
                   return _buildSaleCard(sale);
                 },
