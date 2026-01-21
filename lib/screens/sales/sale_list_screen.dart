@@ -1,5 +1,6 @@
 // screens/sales/sales_list_screen.dart
 import 'package:business_inventory_app/globals_variables.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,7 @@ import '../../api/model/sales_model_api.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'add_new_sale.dart';
 import 'invoice_pdf.dart';
 
 class SalesListScreen extends StatefulWidget {
@@ -25,6 +27,8 @@ class SalesListScreen extends StatefulWidget {
 }
 
 class _SalesListScreenState extends State<SalesListScreen> {
+  LoginModelApi? _user;
+
   final SalesControllersApi _salesController = SalesControllersApi();
   final ScrollController _scrollController = ScrollController();
 
@@ -35,6 +39,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   int _page = 1;
   final int _limit = 20;
+  int _lastNotifiedValue = -1;
 
   String _filterStatus = 'All';
   String _filterPaymentStatus = 'All';
@@ -53,25 +58,17 @@ class _SalesListScreenState extends State<SalesListScreen> {
         _loadSales();
       }
     });
-
-    SalesNotifier.notifier.addListener(_onSalesChanged);
-  }
-
-  void _onSalesChanged() {
-    if (mounted) {
-      _loadSales(reset: true);
-    }
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
-    SalesNotifier.notifier.removeListener(_onSalesChanged);
     super.dispose();
   }
 
   Future<void> _loadSales({bool reset = false}) async {
-    if (_isFetchingMore || !_hasMore) return;
+    // 🔓 Allow reset to bypass pagination guards
+    if (!reset && (_isFetchingMore || !_hasMore)) return;
 
     if (reset) {
       _page = 1;
@@ -97,14 +94,12 @@ class _SalesListScreenState extends State<SalesListScreen> {
       if (!mounted) return;
 
       setState(() {
-        // 🔴 HARD STOP: no more data
         if (sales.isEmpty) {
           _hasMore = false;
         } else {
           _sales.addAll(sales);
           _page++;
 
-          // If backend returned less than limit, this was the last page
           if (sales.length < _limit) {
             _hasMore = false;
           }
@@ -115,7 +110,6 @@ class _SalesListScreenState extends State<SalesListScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      debugPrint('Error loading sales: $e');
       setState(() {
         _isFetchingMore = false;
         _isLoading = false;
@@ -153,6 +147,25 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: SalesNotifier.notifier,
+      builder: (_, value, ___) {
+        if (value != _lastNotifiedValue) {
+          _lastNotifiedValue = value;
+
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _loadSales(reset: true); // 🔥 ALWAYS RESET
+            }
+          });
+        }
+
+        return _buildScaffold();
+      },
+    );
+  }
+
+  Widget _buildScaffold() {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
@@ -171,7 +184,10 @@ class _SalesListScreenState extends State<SalesListScreen> {
             icon: Icon(Icons.filter_list),
             onPressed: _showFilterDialog,
           ),
-          IconButton(icon: Icon(Icons.refresh), onPressed: _loadSales),
+          IconButton(
+            icon: Icon(Icons.refresh),
+            onPressed: () => _loadSales(reset: true),
+          ),
         ],
       ),
       body: _isLoading
@@ -221,11 +237,22 @@ class _SalesListScreenState extends State<SalesListScreen> {
               ),
             ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          context.push(
-            '/${widget.user.companyName}/sales/add-sale',
-            extra: {'user': widget.user},
-          );
+        onPressed: () async {
+          if (kIsWeb) {
+            context.go(
+              AddNewSale.routeName(widget.user.companyName),
+              extra: _user,
+            );
+          } else {
+            final result = await context.push(
+              AddNewSale.routeName(widget.user.companyName),
+              extra: _user,
+            );
+
+            if (mounted && result == true) {
+              _loadSales(reset: true);
+            }
+          }
         },
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
         icon: Icon(Icons.add, color: Colors.white),
@@ -528,7 +555,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                       _filterPaymentStatus = tempPaymentStatus;
                     });
                     Navigator.pop(context);
-                    _loadSales();
+                    _loadSales(reset: true);
                   },
                   child: Text('Apply'),
                 ),
