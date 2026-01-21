@@ -984,6 +984,12 @@ class _AddNewSaleState extends State<AddNewSale> {
             ),
           ).then((_) {
             _clearForm();
+            if (mounted) {
+              SalesNotifier.notifyChange();
+
+              // Pop AddNewSale and return to SalesList
+              Navigator.pop(context, true);
+            }
           });
         }
       } catch (e) {
