@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:business_inventory_app/api/controllers/product_controllers_api.dart';
 import 'package:business_inventory_app/api/model/product_model_api.dart';
 import 'package:business_inventory_app/globals_variables.dart';
+import 'package:business_inventory_app/utils/code/build_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
@@ -1329,58 +1330,14 @@ class _AddNewSaleState extends State<AddNewSale> {
                                   child: Column(
                                     children: [
                                       textFieldHighLight('Payment'),
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        initialValue: _paymentStatus,
-                                        decoration: InputDecoration(
-                                          hintText: 'Payment',
-                                          hintStyle: GoogleFonts.getFont(
-                                            'Inter',
-                                            color: Colors.grey,
-                                            fontWeight: FontWeight.w400,
-                                            fontSize: 16,
-                                          ),
-                                          floatingLabelBehavior:
-                                              FloatingLabelBehavior.never,
-                                          border: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          focusedBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          alignLabelWithHint: true,
-                                        ),
-                                        items: ['Paid', 'Unpaid', 'Partial']
-                                            .map(
-                                              (status) => DropdownMenuItem(
-                                                value: status,
-                                                child: Text(
-                                                  status,
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
+                                      buildDropdownField(
+                                        hintText: 'Payment',
+                                        value: _paymentStatus,
+                                        items: const [
+                                          'Paid',
+                                          'Partial',
+                                          'Unpaid',
+                                        ],
                                         onChanged: (value) {
                                           setState(() {
                                             _paymentStatus = value!;
@@ -1407,58 +1364,15 @@ class _AddNewSaleState extends State<AddNewSale> {
                                   child: Column(
                                     children: [
                                       textFieldHighLight('Method'),
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        initialValue: _paymentMethod,
-                                        decoration: InputDecoration(
-                                          hintText: 'Method',
-                                          hintStyle: GoogleFonts.getFont(
-                                            'Inter',
-                                            color: Colors.grey,
-                                            fontWeight: FontWeight.w400,
-                                            fontSize: 16,
-                                          ),
-                                          floatingLabelBehavior:
-                                              FloatingLabelBehavior.never,
-                                          border: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          focusedBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          alignLabelWithHint: true,
-                                        ),
-                                        items: ['Cash', 'Card', 'UPI', 'Bank']
-                                            .map(
-                                              (method) => DropdownMenuItem(
-                                                value: method,
-                                                child: Text(
-                                                  method,
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
+                                      buildDropdownField(
+                                        hintText: 'Method',
+                                        value: _paymentMethod,
+                                        items: const [
+                                          'Cash',
+                                          'Card',
+                                          'UPI',
+                                          'Bank',
+                                        ],
                                         onChanged: (value) {
                                           setState(() {
                                             _paymentMethod = value!;
