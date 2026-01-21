@@ -1,5 +1,7 @@
 // screens/sales/sales_list_screen.dart
 import 'package:business_inventory_app/globals_variables.dart';
+import 'package:business_inventory_app/utils/code/build_code.dart';
+import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -496,68 +498,108 @@ class _SalesListScreenState extends State<SalesListScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               title: googleInterText('Filter Sales'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: tempStatus,
-                    decoration: InputDecoration(
-                      labelText: 'Status',
-                      border: OutlineInputBorder(),
-                    ),
-                    items:
-                        ['All', 'Confirmed', 'Draft', 'Cancelled', 'Returned']
-                            .map(
-                              (status) => DropdownMenuItem(
-                                value: status,
-                                child: Text(status),
-                              ),
-                            )
-                            .toList(),
-                    onChanged: (value) {
-                      setDialogState(() {
-                        tempStatus = value!;
-                      });
-                    },
-                  ),
-                  SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    value: tempPaymentStatus,
-                    decoration: InputDecoration(
-                      labelText: 'Payment Status',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: ['All', 'Paid', 'Unpaid', 'Partial', 'Pending']
-                        .map(
-                          (status) => DropdownMenuItem(
-                            value: status,
-                            child: Text(status),
+              content: SizedBox(
+                width: MediaQuery.of(context).size.width * 0.8,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: buildDropdownField(
+                            name: 'Status',
+                            hintText: 'All',
+                            value: tempStatus,
+                            items: const [
+                              'All',
+                              'Confirmed',
+                              'Draft',
+                              'Cancelled',
+                              'Returned',
+                            ],
+                            onChanged: (value) {
+                              setDialogState(() {
+                                tempStatus = value!;
+                              });
+                            },
                           ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      setDialogState(() {
-                        tempPaymentStatus = value!;
-                      });
-                    },
-                  ),
-                ],
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: buildDropdownField(
+                            name: 'Payment',
+                            hintText: 'All',
+                            value: tempPaymentStatus,
+                            items: const [
+                              'All',
+                              'Paid',
+                              'Unpaid',
+                              'Partial',
+                              'Pending',
+                            ],
+                            onChanged: (value) {
+                              setDialogState(() {
+                                tempPaymentStatus = value!;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    setState(() {
-                      _filterStatus = tempStatus;
-                      _filterPaymentStatus = tempPaymentStatus;
-                    });
-                    Navigator.pop(context);
-                    _loadSales(reset: true);
-                  },
-                  child: Text('Apply'),
+                Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTextButton(
+                            gradientColors: [
+                              ColorTheme.color.deleteColor,
+                              ColorTheme.color.deleteColorDark,
+                            ],
+                            buttonText: 'Clear',
+                            onPressed: () {
+                              setDialogState(() {
+                                tempStatus = 'All';
+                                tempPaymentStatus = 'All';
+                              });
+
+                              // Also apply immediately
+                              setState(() {
+                                _filterStatus = 'All';
+                                _filterPaymentStatus = 'All';
+                              });
+
+                              Navigator.pop(context);
+                              _loadSales(reset: true);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: AppTextButton(
+                            buttonText: 'Cancel',
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    AppTextButton(
+                      buttonText: 'Apply',
+                      onPressed: () {
+                        setState(() {
+                          _filterStatus = tempStatus;
+                          _filterPaymentStatus = tempPaymentStatus;
+                        });
+                        Navigator.pop(context);
+                        _loadSales(reset: true);
+                      },
+                    ),
+                  ],
                 ),
               ],
             );
