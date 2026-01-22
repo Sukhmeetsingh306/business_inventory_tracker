@@ -9,12 +9,10 @@ import '../../utils/fonts/text_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/mail_form.dart';
 import '../../utils/form/textForm_form.dart';
-import '../../utils/routes/navigation_routes.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../../utils/validation/password_validations.dart';
 import '../../utils/validation/termsAndConditions_core.dart';
-import 'info/company_auth_info_screen.dart';
 
 class RegisterAuthScreen extends StatefulWidget {
   const RegisterAuthScreen({super.key});
@@ -41,11 +39,24 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
   bool otpSent = false;
   bool otpMailSent = false;
   bool hasError = false;
+  bool emailOtpVerified = false;
 
   final passwordFocusNode = FocusNode();
   final passwordConfirmationFocusNode = FocusNode();
 
   String? fullPhoneNumber;
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
+  }
 
   Widget registerCode(bool isLargeScreen, bool isLargeScreenWeb) {
     return Container(
@@ -80,33 +91,51 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                 SizedBox(height: 4),
                 MailForm(
                   mailController: _mailController,
+                  otpMailController: _otpMailController,
                   isLargeScreen: isLargeScreen,
                   hasError: hasError,
-                  otpMailController: _otpMailController,
+                  onOtpVerified: () {
+                    setState(() => emailOtpVerified = true);
+                  },
                 ),
                 sizedBoxH15(),
                 textFieldHighLight('Password'),
                 SizedBox(height: 4),
                 textFormField(
                   _passwordController,
-                  prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter a password';
                     }
+
                     if (value.length < 8) {
                       return 'Password must be at least 8 characters long';
                     }
-                    RegExp regex = RegExp(
-                      r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
-                    );
-                    if (!regex.hasMatch(value)) {
-                      return 'Password must contain at least one uppercase letter, one number, and one special character';
+
+                    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                      return 'Add at least one uppercase letter';
                     }
+
+                    if (!RegExp(r'[a-z]').hasMatch(value)) {
+                      return 'Add at least one lowercase letter';
+                    }
+
+                    if (!RegExp(r'\d').hasMatch(value)) {
+                      return 'Add at least one number';
+                    }
+
+                    // Symbols + currency signs (no letters, no digits, no emoji)
+                    final symbolRegex = RegExp(r'[!-/:-@[-`{-~₹$€£¥₩₺₦₱฿₪₫]');
+
+                    if (!symbolRegex.hasMatch(value)) {
+                      return 'Add at least one special symbol';
+                    }
+
                     return null;
                   },
+                  prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
+                  autovalidateMode: AutovalidateMode.disabled,
+                  hintText: 'ABc123@345',
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscureText ? Icons.visibility_off : Icons.visibility,
@@ -119,30 +148,43 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                   ),
                   obscureText: _obscureText,
                 ),
+
                 sizedBoxH15(),
                 textFieldHighLight('Confirm Password'),
                 SizedBox(height: 4),
                 textFormField(
                   _confirmPasswordController,
                   prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter a password';
                     }
+
                     if (value.length < 8) {
                       return 'Password must be at least 8 characters long';
                     }
-                    RegExp regex = RegExp(
-                      r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
-                    );
-                    if (!regex.hasMatch(value)) {
-                      return 'Password must contain at least one uppercase letter, one number, and one special character';
+
+                    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                      return 'Add at least one uppercase letter';
                     }
-                    if (value != _passwordController.text) {
-                      return 'Passwords do not match';
+
+                    if (!RegExp(r'[a-z]').hasMatch(value)) {
+                      return 'Add at least one lowercase letter';
                     }
+
+                    if (!RegExp(r'\d').hasMatch(value)) {
+                      return 'Add at least one number';
+                    }
+
+                    // Symbols + currency signs (no letters, no digits, no emoji)
+                    final symbolRegex = RegExp(r'[!-/:-@[-`{-~₹$€£¥₩₺₦₱฿₪₫]');
+
+                    if (!symbolRegex.hasMatch(value)) {
+                      return 'Add at least one special symbol';
+                    }
+
                     return null;
                   },
                   suffixIcon: IconButton(
@@ -177,57 +219,44 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                         AppTextButton(
                           buttonText: "Create Account",
                           onPressed: () {
-                            if (_formKey.currentState!.validate()) {
-                              setState(() {
-                                hasError = false;
-                              });
+                            if (!_formKey.currentState!.validate()) {
+                              setState(() => hasError = true);
+                              return;
+                            }
 
-                              // Collect all form data
-                              final email = _mailController.text.trim();
-                              final password = _passwordController.text.trim();
-
-                              // Add more form fields as per your controllers here...
-
-                              // Print the details for debugging
-                              print("Email: $email");
-                              print("Password: $password");
-                              // Print other fields similarly
-
-                              // Navigate using GoRouter and pass the data using extra
-                              final routeParams = {
-                                'email': email,
-                                'password': password,
-                                // include all other required form data here
-                              };
-
-                              if (isLargeScreenWeb) {
-                                GoRouter.of(context).go(
-                                  '/registration/company-info',
-                                  extra: routeParams,
-                                );
-                              } else {
-                                GoRouter.of(context).push(
-                                  '/registration/company-info',
-                                  extra: routeParams,
-                                );
-                              }
-
-                              // Optionally, you can also use materialRouteNavigator to push the next screen widget
-                              // Pass the data to the next screen constructor if needed
-                              materialRouteNavigator(
+                            if (!emailOtpVerified) {
+                              showAppSnackBar(
                                 context,
-                                CompanyAuthInfoScreen(
-                                  email: email,
-                                  password: password,
-                                  // pass other data if your next screen expects them
-                                ),
+                                'Please verify your email OTP before continuing',
+                                backgroundColor: Colors.greenAccent,
+                              );
+                              return;
+                            }
+
+                            setState(() => hasError = false);
+
+                            final email = _mailController.text.trim();
+                            final password = _passwordController.text.trim();
+
+                            final routeParams = {
+                              'email': email,
+                              'password': password,
+                            };
+
+                            print("Email: $email");
+                            print("Password: $password");
+
+                            // ✅ SINGLE SOURCE OF NAVIGATION (CORRECT)
+                            if (isLargeScreenWeb) {
+                              GoRouter.of(context).go(
+                                '/registration/company-info',
+                                extra: routeParams,
                               );
                             } else {
-                              setState(() {
-                                hasError = true;
-                              });
-                              // Show error UI or messages
-                              return;
+                              GoRouter.of(context).push(
+                                '/registration/company-info',
+                                extra: routeParams,
+                              );
                             }
                           },
                         ),
@@ -293,6 +322,9 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               return isLargeScreen
                   ? Center(
                       child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
                         child: pageCode(
                           isLargeScreen,
                           isLargeScreenWeb,
@@ -302,8 +334,11 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                     )
                   : SafeArea(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(30, 15, 30, 0),
+                        padding: const EdgeInsets.fromLTRB(30, 15, 30, 0),
                         child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom,
+                          ),
                           child: pageCode(
                             isLargeScreen,
                             isLargeScreenWeb,

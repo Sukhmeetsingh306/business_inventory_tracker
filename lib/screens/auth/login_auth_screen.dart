@@ -5,6 +5,11 @@ import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
+import '../../api/model/login_model_api.dart';
+import '../session/user_session.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../utils/code/icons_code.dart';
 import '../../utils/code/upper_part_code.dart';
 import '../../utils/fonts/text_fonts_utils.dart';
@@ -14,7 +19,8 @@ import '../../utils/theme/color/color_theme.dart';
 import '../../utils/validation/password_validations.dart';
 
 class LoginAuthScreen extends StatefulWidget {
-  const LoginAuthScreen({super.key});
+  const LoginAuthScreen({super.key, this.user});
+  final LoginModelApi? user;
 
   static String routeName = '/login-user';
   static String routePath = '/login-user';
@@ -44,11 +50,33 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   String selectedDomain = 'gmail.com';
 
   void _updateMail() {
-    String mail = _mailController.text.split('@')[0];
-    _mailController.text = '$mail@$selectedDomain';
-    _mailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: mail.length),
+    final text = _mailController.text;
+
+    // Always keep only the part before '@'
+    final local = text.split('@').first;
+
+    final updated = local.isEmpty ? '' : '$local@$selectedDomain';
+
+    _mailController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: local.length),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (UserSession.instance.value == null && widget.user != null) {
+      UserSession.instance.value = widget.user;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
   }
 
   Widget loginDetails(bool isLargeScreenWeb) {
@@ -90,8 +118,8 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 SizedBox(height: 4),
                 textFormField(
                   _mailController,
-                  prefixIcon: Icon(Icons.email_rounded),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  prefixIcon: const Icon(Icons.email_rounded),
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'companyMail@$selectedDomain',
                   (value) {
                     if (value == null || value.isEmpty) {
@@ -115,29 +143,20 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                           });
                         }
                       },
-                      items: mailDomains.map<DropdownMenuItem<String>>((
-                        String domain,
-                      ) {
+                      items: mailDomains.map((domain) {
                         return DropdownMenuItem<String>(
                           value: domain,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                "@$domain",
-                                style: TextStyle(fontSize: 14),
-                              ), // Smaller dropdown icon
-                            ],
+                          child: Text(
+                            "@$domain",
+                            style: const TextStyle(fontSize: 14),
                           ),
                         );
                       }).toList(),
                     ),
                   ),
                   keyboardType: TextInputType.emailAddress,
-                  autofillHints: [AutofillHints.email],
-                  onChanged: (value) {
-                    _updateMail();
-                  },
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) => _updateMail(),
                 ),
                 SizedBox(height: 15),
                 Row(
@@ -153,21 +172,36 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 textFormField(
                   _passwordController,
                   prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter a password';
                     }
+
                     if (value.length < 8) {
                       return 'Password must be at least 8 characters long';
                     }
-                    RegExp regex = RegExp(
-                      r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
-                    );
-                    if (!regex.hasMatch(value)) {
-                      return 'Password must contain at least one uppercase letter, one number, and one special character';
+
+                    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                      return 'Add at least one uppercase letter';
                     }
+
+                    if (!RegExp(r'[a-z]').hasMatch(value)) {
+                      return 'Add at least one lowercase letter';
+                    }
+
+                    if (!RegExp(r'\d').hasMatch(value)) {
+                      return 'Add at least one number';
+                    }
+
+                    // Symbols + currency signs (no letters, no digits, no emoji)
+                    final symbolRegex = RegExp(r'[!-/:-@[-`{-~₹$€£¥₩₺₦₱฿₪₫]');
+
+                    if (!symbolRegex.hasMatch(value)) {
+                      return 'Add at least one special symbol';
+                    }
+
                     return null;
                   },
                   suffixIcon: IconButton(
@@ -197,16 +231,23 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 //   ForgetPasswordScreen(),
                 // );
               },
-              child: RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
-                  children: [
-                    textSpan(
-                      'Forget Password?',
-                      fontSize: 14,
-                      color: ColorTheme.color.warehouseBackgroundColor,
-                    ),
-                  ],
+              child: GestureDetector(
+                onTap: () {
+                  isLargeScreenWeb
+                      ? context.go('/forgot-password')
+                      : context.push('/forgot-password');
+                },
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    children: [
+                      textSpan(
+                        'Forget Password?',
+                        fontSize: 14,
+                        color: ColorTheme.color.warehouseBackgroundColor,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -218,7 +259,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 ? null
                 : () async {
                     if (!_formKey.currentState!.validate()) {
-                      print("⚠️ Form validation failed");
+                      //   print("⚠️ Form validation failed");
                       return;
                     }
 
@@ -235,17 +276,21 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                         if (loginSuccess) {
                           if (!mounted) return;
 
-                          setState(() {
-                            _formKey.currentState!.reset();
-                          });
+                          final pref = await SharedPreferences.getInstance();
+                          final userJson = pref.getString('user');
 
-                          if (!mounted) return;
-                          context.go('/info-card');
-                          // materialRouteNavigator(context, UserInfoCard());
+                          if (userJson != null) {
+                            final user = LoginModelApi.fromLogin(
+                              jsonDecode(userJson),
+                            );
+                            UserSession.instance.setUser(user);
+
+                            context.go('/dashboard', extra: user);
+                          }
                         }
                       }
                     } catch (e) {
-                      print("❌ Error during login: $e");
+                      //    print("❌ Error during login: $e");
                     } finally {
                       if (mounted) setState(() => _isLoading = false);
                     }
@@ -303,10 +348,15 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
                   ? Center(
-                      child: pageCode(
-                        isLargeScreen,
-                        isLargeScreenWeb,
-                        loginDetails(isLargeScreenWeb),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
+                        child: pageCode(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                          loginDetails(isLargeScreenWeb),
+                        ),
                       ),
                     )
                   : SafeArea(
@@ -316,6 +366,9 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                           vertical: 15,
                         ),
                         child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom,
+                          ),
                           child: pageCode(
                             isLargeScreen,
                             isLargeScreenWeb,

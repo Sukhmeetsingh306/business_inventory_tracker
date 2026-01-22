@@ -24,6 +24,7 @@ class AddNewProduct extends StatefulWidget {
 
   static String routeName(String companyName) =>
       '/$companyName/product/add-product';
+  // static String routeName(String companyName) => '/add-product';
   static String routePath(String companyName) =>
       '/$companyName/product/add-product';
 
@@ -55,8 +56,11 @@ class _AddNewProductState extends State<AddNewProduct> {
   String? _selectedCode;
   String? _shelfCode;
   String? _selectedCompany;
+  String currentUnit = 'pieces';
 
   bool _isAdding = false;
+  bool _priceIncludesGst = false;
+  bool _canShowMessage = true;
 
   List<String> productTypes = [];
   List<String> productCodes = [];
@@ -68,7 +72,7 @@ class _AddNewProductState extends State<AddNewProduct> {
   double sgst = 0.0;
   double totalGST = 0.0;
   double finalPrice = 0.0;
-  String currentUnit = 'pieces';
+  double _basePriceComputed = 0.0;
 
   @override
   void initState() {
@@ -116,9 +120,25 @@ class _AddNewProductState extends State<AddNewProduct> {
   }
 
   void _calculatePriceWithGST() {
-    double basePrice = double.tryParse(_priceController.text) ?? 0.0;
+    final entered = double.tryParse(_priceController.text) ?? 0.0;
+
     setState(() {
-      finalPrice = basePrice + (basePrice * totalGST / 100);
+      if (_priceIncludesGst) {
+        // User entered FINAL price → derive BASE price
+        if (totalGST > 0) {
+          final base = entered / (1 + totalGST / 100);
+          finalPrice = entered;
+          _priceController.value = _priceController.value; // keep as-is
+          _basePriceComputed = base;
+        } else {
+          finalPrice = entered;
+          _basePriceComputed = entered;
+        }
+      } else {
+        // User entered BASE price → derive FINAL price
+        finalPrice = entered + (entered * totalGST / 100);
+        _basePriceComputed = entered;
+      }
     });
   }
 
@@ -160,7 +180,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                   AppTextButton(
                     buttonText: 'Add',
                     onPressed: () async {
-                      final typedValue = controller.text.trim();
+                      final typedValue = controller.text.toUpperCase();
                       if (typedValue.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Please enter a value')),
@@ -180,9 +200,9 @@ class _AddNewProductState extends State<AddNewProduct> {
                             : '',
                         value: typedValue,
                       );
-                      debugPrint(
-                        'Add code result for $category (${success ? "Success" : "Fail"})',
-                      );
+                      //debugPrint(
+                      //   'Add code result for $category (${success ? "Success" : "Fail"})',
+                      // );
                       if (context.mounted) {
                         Navigator.pop(context, success ? typedValue : null);
                       }
@@ -225,13 +245,23 @@ class _AddNewProductState extends State<AddNewProduct> {
     }
   }
 
+  void _showOnceFor2Seconds(SnackBar snackBar) {
+    if (!_canShowMessage) return;
+
+    _canShowMessage = false;
+
+    ScaffoldMessenger.of(context).showSnackBar(snackBar);
+
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        _canShowMessage = true;
+      }
+    });
+  }
+
   void _saveProduct() async {
     if (_formKey.currentState!.validate()) {
       try {
-        debugPrint('Saving product:');
-        debugPrint('Stock: $currentStock $currentUnit');
-
-        // Step 1: Call API to save in backend
         await _productControllerApi.addProduct(
           context: context,
           productName: _nameController.text.trim(),
@@ -244,6 +274,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           sgst: sgst,
           totalGst: totalGST,
           priceWithGst: finalPrice,
+          isPriceIncludingGst: _priceIncludesGst,
           productSelfCode: _shelfCode ?? "",
           productStock: currentStock,
           unit: currentUnit,
@@ -251,31 +282,12 @@ class _AddNewProductState extends State<AddNewProduct> {
           webUri: webUri,
         );
 
-        // Step 2: Save locally (if you still want local reference)
-        final Map<String, dynamic> newProduct = {
-          'name': _nameController.text.trim(),
-          'description': _descriptionController.text.trim(),
-          'type': _selectedType,
-          'code': _selectedCode,
-          'price': double.tryParse(_priceController.text) ?? 0,
-          'cgst': cgst,
-          'sgst': sgst,
-          'totalGst': totalGST,
-          'priceWithGst': finalPrice,
-          'companyName': _selectedCompany,
-          'purchaseCost': double.tryParse(_purchaseCostController.text) ?? 0,
-          'stock': currentStock,
-          'unit': currentUnit,
-          'shelfCode': _shelfCode,
-        };
-
         setState(() {
-          _savedProducts.add(newProduct);
-          _clearForm(); // This now properly resets everything including stock widget
+          _clearForm();
         });
 
-        // Step 3: Show confirmation
-        ScaffoldMessenger.of(context).showSnackBar(
+        // 🟢 Success
+        _showOnceFor2Seconds(
           const SnackBar(
             content: Text('Product added successfully!'),
             backgroundColor: Colors.green,
@@ -283,14 +295,47 @@ class _AddNewProductState extends State<AddNewProduct> {
           ),
         );
       } catch (error) {
-        debugPrint("Save Product Error: $error");
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to save product. Please try again.'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        final msg = error.toString().toLowerCase();
+
+        // 🟡 Duplicate product
+        if (msg.contains('already') || msg.contains('exists')) {
+          _showOnceFor2Seconds(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.orange.shade50,
+              elevation: 0,
+              content: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    color: Colors.orange.shade200,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'A product with the name "${_nameController.text.trim()}" already exists.',
+                      style: TextStyle(
+                        color: Colors.orange.shade700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        } else {
+          // 🔴 Other errors
+          _showOnceFor2Seconds(
+            const SnackBar(
+              content: Text('Failed to save product. Please try again.'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
@@ -327,7 +372,7 @@ class _AddNewProductState extends State<AddNewProduct> {
       _stockInputKey = UniqueKey();
     });
 
-    debugPrint('Form cleared - reset to pieces, stock = 0');
+    //debugPrint('Form cleared - reset to pieces, stock = 0');
   }
 
   @override
@@ -462,6 +507,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     productCodes: companyNames,
                                     name: 'Company Name',
                                     hintText: 'Select Company Name',
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.isEmpty ||
+                                          value == 'create_new') {
+                                        return 'Please select a Company Name';
+                                      }
+                                      return null;
+                                    },
                                     onPressed: (value) async {
                                       if (value == 'create_new') {
                                         final previousValue = _selectedCompany;
@@ -469,13 +522,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                                           'Company Name',
                                           companyNames,
                                         );
-                                        setState(() {
-                                          _selectedCompany = previousValue;
-                                        });
+                                        setState(
+                                          () =>
+                                              _selectedCompany = previousValue,
+                                        );
                                       } else {
-                                        setState(() {
-                                          _selectedCompany = value;
-                                        });
+                                        setState(
+                                          () => _selectedCompany = value,
+                                        );
                                       }
                                     },
                                   ),
@@ -487,6 +541,14 @@ class _AddNewProductState extends State<AddNewProduct> {
                                     productCodes: productTypes,
                                     name: 'Product Category',
                                     hintText: 'Select Category Type',
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.isEmpty ||
+                                          value == 'create_new') {
+                                        return 'Please select a Product Category';
+                                      }
+                                      return null;
+                                    },
                                     onPressed: (value) async {
                                       if (value == 'create_new') {
                                         final previousValue = _selectedType;
@@ -494,19 +556,18 @@ class _AddNewProductState extends State<AddNewProduct> {
                                           'Product Type',
                                           productTypes,
                                         );
-                                        setState(() {
-                                          _selectedType = previousValue;
-                                        });
+                                        setState(
+                                          () => _selectedType = previousValue,
+                                        );
                                       } else {
-                                        setState(() {
-                                          _selectedType = value;
-                                        });
+                                        setState(() => _selectedType = value);
                                       }
                                     },
                                   ),
                                 ),
                               ],
                             ),
+
                             sizedBoxH15(),
 
                             Row(
@@ -517,8 +578,17 @@ class _AddNewProductState extends State<AddNewProduct> {
                                       DropDownButtonForm(
                                         selectedCode: _selectedCode,
                                         productCodes: productCodes,
-                                        name: 'HSM Code',
-                                        hintText: 'Select HSM Code',
+                                        name: 'HSN Code',
+                                        hintText: 'Select HSN Code',
+                                        validator: (value) {
+                                          // Return error string if not selected (or left empty)
+                                          if (value == null ||
+                                              value.isEmpty ||
+                                              value == 'create_new') {
+                                            return 'Please select an HSN Code';
+                                          }
+                                          return null;
+                                        },
                                         onPressed: (value) async {
                                           if (value == 'create_new') {
                                             final previousValue = _selectedCode;
@@ -544,12 +614,13 @@ class _AddNewProductState extends State<AddNewProduct> {
                                   child: DropDownButtonForm(
                                     selectedCode: _shelfCode,
                                     productCodes: shelfCode,
-                                    name: "Shelf Code",
+                                    name: "Shelf Codes",
+                                    //name:isLargeScreenWeb ? "Shelf Code (Optional)" : "Shelf Code",,
                                     hintText: "Location of Product",
                                     onPressed: (value) async {
-                                      debugPrint(
-                                        'Shelf Code dropdown value selected: $value',
-                                      );
+                                      // //debugPrint(
+                                      //   'Shelf Code dropdown value selected: $value',
+                                      // );
                                       if (value == 'create_new') {
                                         final previousValue = _shelfCode;
                                         await _showCreateNewDialog(
@@ -559,16 +630,16 @@ class _AddNewProductState extends State<AddNewProduct> {
                                         setState(() {
                                           _shelfCode = previousValue;
                                         });
-                                        debugPrint(
-                                          'After create new dialog, _shelfCode: $_shelfCode',
-                                        );
+                                        // debugPrint(
+                                        //   'After create new dialog, _shelfCode: $_shelfCode',
+                                        // );
                                       } else {
                                         setState(() {
                                           _shelfCode = value;
                                         });
-                                        debugPrint(
-                                          'Updated _shelfCode to: $_shelfCode',
-                                        );
+                                        // debugPrint(
+                                        //   'Updated _shelfCode to: $_shelfCode',
+                                        // );
                                       }
                                     },
                                   ),
@@ -597,38 +668,113 @@ class _AddNewProductState extends State<AddNewProduct> {
                             ),
                             sizedBoxH15(),
                             Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                textFieldHighLight('Sale Price (Per Piece)'),
+                                textFieldHighLight(
+                                  'Sale Price (Per Piece / Kg)',
+                                ),
+                                const SizedBox(height: 6),
+
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    ChoiceChip(
+                                      label: const Text('Excluding GST'),
+                                      selected: !_priceIncludesGst,
+                                      showCheckmark: true,
+                                      checkmarkColor: Colors.white,
+                                      selectedColor:
+                                          ColorTheme.color.chipSelectedColor,
+                                      backgroundColor:
+                                          ColorTheme.color.chipUnselectedColor,
+                                      labelStyle: TextStyle(
+                                        color: !_priceIncludesGst
+                                            ? Colors.white
+                                            : Colors.black87,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      onSelected: (_) {
+                                        setState(() {
+                                          _priceIncludesGst = false;
+                                          _gstFieldsKey = UniqueKey();
+                                          _calculatePriceWithGST();
+                                        });
+                                      },
+                                    ),
+                                    const SizedBox(width: 10),
+                                    ChoiceChip(
+                                      label: const Text('Including GST'),
+                                      selected: _priceIncludesGst,
+                                      showCheckmark: true,
+                                      checkmarkColor: Colors.white,
+                                      selectedColor:
+                                          ColorTheme.color.chipSelectedColor,
+                                      backgroundColor:
+                                          ColorTheme.color.chipUnselectedColor,
+                                      labelStyle: TextStyle(
+                                        color: _priceIncludesGst
+                                            ? Colors.white
+                                            : Colors.black87,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      onSelected: (_) {
+                                        setState(() {
+                                          _priceIncludesGst = true;
+                                          _calculatePriceWithGST();
+                                        });
+                                      },
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 8),
+
                                 textFormField(
                                   _priceController,
-                                  hintText: '6000',
-                                  prefixIcon: Icon(
+                                  hintText: _priceIncludesGst
+                                      ? 'Final price (incl. GST)'
+                                      : 'Base price (excl. GST)',
+                                  prefixIcon: const Icon(
                                     Icons.currency_rupee_outlined,
                                     size: 22,
                                   ),
-                                  keyboardType: TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                                  (value) => value!.isEmpty
-                                      ? 'Enter product price'
-                                      : null,
-                                  onChanged: (value) =>
-                                      _calculatePriceWithGST(),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  (value) =>
+                                      value!.isEmpty ? 'Enter price' : null,
+                                  onChanged: (_) => _calculatePriceWithGST(),
                                 ),
                               ],
                             ),
+
                             sizedBoxH15(),
                             GstFields(
                               key: _gstFieldsKey,
+                              isIncludingGst: _priceIncludesGst,
                               onGstChanged: _updateGST,
+                              initialCgst: cgst,
+                              initialSgst: sgst,
                             ),
+
                             sizedBoxH15(),
-                            Center(
-                              child: googleInterText(
-                                "Price (including GST): ₹${finalPrice.toStringAsFixed(2)}",
-                                fontSize: 16,
-                              ),
+                            Column(
+                              children: [
+                                googleInterText(
+                                  "Base Price: ₹${_basePriceComputed.toStringAsFixed(2)}",
+                                  fontSize: 14,
+                                ),
+                                const SizedBox(height: 4),
+                                googleInterText(
+                                  "Final Price (incl. GST): ₹${finalPrice.toStringAsFixed(2)}",
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ],
                             ),
+
                             sizedBoxH15(),
                             StockInputWidget(
                               key: _stockInputKey,

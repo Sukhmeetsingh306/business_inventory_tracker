@@ -26,15 +26,22 @@ class _ProductScreenState extends State<ProductScreen> {
   late LoginModelApi _user;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
+  final TextEditingController _searchController = TextEditingController();
   List<ProductModelApi> _products = [];
+  List<ProductModelApi> _filteredProducts = [];
 
   bool _isLoading = false;
+  bool _showSearchBar = false;
+
   String? _errorMessage;
+  String _selectedFilter = 'None';
 
   @override
   void initState() {
     super.initState();
     _user = widget.user;
+    _filteredProducts = List.from(_products);
+
     _loadProducts();
   }
 
@@ -47,11 +54,12 @@ class _ProductScreenState extends State<ProductScreen> {
     try {
       // debugPrint('🔄 Loading products...');
       final products = await _productControllerApi.fetchProducts(context);
-      // debugPrint('✅ Loaded ${products.length} products');
+      // debugPrint('   Loaded ${products.length} products');
 
       if (mounted) {
         setState(() {
           _products = products;
+          _filteredProducts = products;
           _isLoading = false;
         });
       }
@@ -64,6 +72,158 @@ class _ProductScreenState extends State<ProductScreen> {
         });
       }
     }
+  }
+
+  void _filterProducts(String query) {
+    final searchLower = query.toLowerCase();
+    setState(() {
+      if (query.isEmpty) {
+        _filteredProducts = _products;
+      } else {
+        _filteredProducts = _products.where((product) {
+          return product.name.toLowerCase().contains(searchLower) ||
+              product.code.toLowerCase().contains(searchLower) ||
+              product.type.toLowerCase().contains(searchLower);
+        }).toList();
+      }
+    });
+  }
+
+  void _showFilterSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Header Row with Clear button
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  googleInterText(
+                    "Filter Products",
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 25,
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _filteredProducts = List.from(_products);
+                        _selectedFilter = "None";
+                      });
+                      Navigator.pop(context);
+                    },
+                    child: googleInterText(
+                      "Clear Filter",
+                      color: ColorTheme.color.lustRedColor,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+              const Divider(height: 1, thickness: 1),
+
+              // Filter options separated by dividers
+              _buildFilterOption("Pieces Only", "Pieces", () {
+                setState(() {
+                  _filteredProducts = _products
+                      .where((p) => p.unit == "pieces")
+                      .toList();
+                  _selectedFilter = "Pieces";
+                });
+              }),
+              const Divider(height: 1),
+              _buildFilterOption("Weight Items (kg / g / mg)", "Weight", () {
+                setState(() {
+                  _filteredProducts = _products
+                      .where((p) => ["kg", "g", "mg"].contains(p.unit))
+                      .toList();
+                  _selectedFilter = "Weight";
+                });
+              }),
+              const Divider(height: 1),
+              _buildFilterOption("A → Z (Alphabetical)", "A-Z", () {
+                setState(() {
+                  _filteredProducts.sort(
+                    (a, b) =>
+                        a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+                  );
+                  _selectedFilter = "A-Z";
+                });
+              }),
+              const Divider(height: 1),
+              _buildFilterOption("Z → A (Alphabetical)", "Z-A", () {
+                setState(() {
+                  _filteredProducts.sort(
+                    (a, b) =>
+                        b.name.toLowerCase().compareTo(a.name.toLowerCase()),
+                  );
+                  _selectedFilter = "Z-A";
+                });
+              }),
+              const Divider(height: 1),
+              _buildFilterOption("Newest", "Newest", () {
+                setState(() {
+                  _filteredProducts.sort(
+                    (a, b) => (b.createdAt ?? DateTime(1970)).compareTo(
+                      a.createdAt ?? DateTime(1970),
+                    ),
+                  );
+                  _selectedFilter = "Newest";
+                });
+              }),
+              const Divider(height: 1),
+              _buildFilterOption("Oldest", "Oldest", () {
+                setState(() {
+                  _filteredProducts.sort(
+                    (a, b) => (a.createdAt ?? DateTime(1970)).compareTo(
+                      b.createdAt ?? DateTime(1970),
+                    ),
+                  );
+                  _selectedFilter = "Oldest";
+                });
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildFilterOption(String title, String value, VoidCallback onTap) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: googleInterTextLato(
+        title,
+        fontWeight: FontWeight.w500,
+        fontSize: 16,
+      ),
+      trailing: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: _selectedFilter == value
+            ? Icon(
+                Icons.check,
+                color: Colors.green.shade600,
+                size: 22,
+                key: ValueKey(value),
+              )
+            : const SizedBox.shrink(key: ValueKey("empty")),
+      ),
+      onTap: () {
+        onTap();
+        Navigator.pop(context);
+      },
+    );
   }
 
   @override
@@ -94,13 +254,35 @@ class _ProductScreenState extends State<ProductScreen> {
               if (kIsWeb) {
                 context.go(AddNewProduct.routeName(_user.companyName));
               } else {
-                context.push(AddNewProduct.routeName(_user.companyName));
+                context.push(AddNewProduct.routeName(_user.companyName)).then((
+                  _,
+                ) {
+                  _loadProducts();
+                });
               }
             },
           ),
         ],
       ),
       body: _buildBody(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          if (kIsWeb) {
+            context.go(AddNewProduct.routeName(_user.companyName));
+          } else {
+            context.push(AddNewProduct.routeName(_user.companyName)).then((_) {
+              _loadProducts();
+            });
+          }
+        },
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        icon: Icon(Icons.add, color: Colors.white),
+        label: googleInterText(
+          'Add Product',
+          fontSize: 16,
+          color: Colors.white,
+        ),
+      ),
     );
   }
 
@@ -204,23 +386,67 @@ class _ProductScreenState extends State<ProductScreen> {
       onRefresh: _loadProducts,
       child: Column(
         children: [
-          // Product count header
+          //    Search Bar (Shown only when toggled)
+          if (_showSearchBar)
+            Container(
+              padding: const EdgeInsets.all(12),
+              color: Colors.white,
+              child: TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Search product by name, code, or type...',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _searchController.clear();
+                      _filterProducts('');
+                      setState(() => _showSearchBar = false);
+                    },
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onChanged: _filterProducts,
+              ),
+            ),
+
+          //    Product count + Search Icon
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             color: Colors.white,
-            child: googleInterText(
-              '${_products.length} Product${_products.length != 1 ? 's' : ''} Found',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+            child: Row(
+              children: [
+                Expanded(
+                  child: googleInterText(
+                    '${_filteredProducts.length} Products Found',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.filter_list, color: Colors.black87),
+                  onPressed: _showFilterSheet,
+                ),
+                IconButton(
+                  icon: Icon(Icons.search, color: Colors.black87),
+                  onPressed: () {
+                    setState(() => _showSearchBar = true);
+                  },
+                ),
+              ],
             ),
           ),
+          //    Product List
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
-              itemCount: _products.length,
+              itemCount: _filteredProducts.length,
               itemBuilder: (context, index) {
-                final product = _products[index];
+                final product = _filteredProducts[index];
                 return _buildProductCard(product);
               },
             ),
@@ -230,7 +456,45 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
+  String formatStock(ProductModelApi product) {
+    if (product.unit == 'pieces') {
+      return '${product.stock.toStringAsFixed(product.stock % 1 == 0 ? 0 : 2)} pieces';
+    }
+
+    // weight (stored in kg)
+    double stockInKg = product.stock;
+
+    int kgPart = stockInKg.floor();
+    double decimalPart = stockInKg - kgPart;
+    int gPart = (decimalPart * 1000).floor();
+    int mgPart = ((stockInKg - kgPart - gPart / 1000) * 1000000).round();
+
+    final parts = <String>[];
+    if (kgPart > 0) parts.add('$kgPart kg');
+    if (gPart > 0) parts.add('$gPart g');
+    if (mgPart > 0) parts.add('$mgPart mg');
+
+    return parts.isEmpty ? '0 kg' : parts.join(' ');
+  }
+
   Widget _buildProductCard(ProductModelApi product) {
+    bool isLowStock = false;
+
+    if (product.unit.toLowerCase() == 'pieces') {
+      // Pieces based threshold
+      isLowStock = product.stock < 10;
+    } else {
+      // Weight based threshold → Convert to KG
+      double stockInKg = product.stock;
+
+      if (product.unit.toLowerCase() == 'g') {
+        stockInKg = product.stock / 1000;
+      } else if (product.unit.toLowerCase() == 'mg') {
+        stockInKg = product.stock / 1000000;
+      }
+
+      isLowStock = stockInKg < 2; // Low if under 2kg
+    }
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 12),
@@ -247,10 +511,14 @@ class _ProductScreenState extends State<ProductScreen> {
               extra: data,
             );
           } else {
-            context.push(
-              ProductDetailScreen.routeName(_user.companyName, product.id),
-              extra: data,
-            );
+            context
+                .push(
+                  ProductDetailScreen.routeName(_user.companyName, product.id),
+                  extra: data,
+                )
+                .then((_) {
+                  _loadProducts();
+                });
           }
         },
 
@@ -374,11 +642,11 @@ class _ProductScreenState extends State<ProductScreen> {
                     child: _buildInfoChip(
                       icon: Icons.inventory_2_outlined,
                       label: 'Stock',
-                      value:
-                          '${product.stock.toStringAsFixed(product.stock % 1 == 0 ? 0 : 2)} ${product.unit}',
-                      color: Colors.green,
+                      value: formatStock(product),
+                      color: isLowStock ? Colors.red : Colors.green,
                     ),
                   ),
+
                   const SizedBox(width: 8),
                   // Base Price
                   Expanded(

@@ -5,6 +5,7 @@ import cors from "cors";
 import { routerRegister } from "./src/routes/user_registration_routes.js";
 import { productRouter } from "./src/routes/product_routes.js";
 import { codesRouter } from "./src/routes/user_code_routes.js";
+import { salesRouter } from "./src/routes/sales_routes.js";
 
 dotenv.config(); // Load .env variables
 
@@ -18,6 +19,7 @@ app.use(cors());
 app.use(routerRegister);
 app.use("/product", productRouter);
 app.use("/product/codes", codesRouter);
+app.use("/sales", salesRouter);
 
 if (!uri) {
   console.error("MongoDB URI is not defined. Please check your .env file.");

@@ -9,14 +9,14 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
   try {
     const {
       name,
-      description,
-      type,
-      code,
-      price,
       productName,
+      description,
       productDescription,
+      type,
       productType,
+      code,
       productCode,
+      price,
       productPrice,
       companyName,
       purchaseCost,
@@ -27,39 +27,63 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
       totalGst,
       priceWithGst,
       unit,
+      isPriceIncludingGst,
     } = req.body;
+
 
     const userId = req.user.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
+    const finalName = (name || productName || "").trim();
+
+    if (!finalName) {
+      return res.status(400).json({ message: "Product name is required" });
+    }
+
+    // 🔒 Check if product with same name already exists for this user
+    const existing = await Product.findOne({
+      createdBy: userId,
+      name: new RegExp(`^${finalName}$`, "i"), // case-insensitive match
+    });
+
+    if (existing) {
+      return res.status(409).json({
+        message: "A product with this name already exists",
+      });
+    }
+
     const normalizedProduct = {
-      name: name || productName,
+      name: finalName,
       description: description || productDescription,
       type: type || productType,
       code: code || productCode,
       price: price || productPrice,
+      priceWithGst: priceWithGst || price || productPrice,
+      isPriceIncludingGst: Boolean(isPriceIncludingGst), 
       companyName,
       purchaseCost,
       cgst: cgst || 0,
       sgst: sgst || 0,
       totalGst: totalGst || 0,
-      priceWithGst: priceWithGst || price || productPrice,
       shelfCode: req.body.shelfCode || productSelfCode,
       stock: req.body.stock || productStock || 0,
       unit: unit || "pieces",
-      createdBy: req.user.id,
+      createdBy: userId,
     };
 
     const newProduct = new Product(normalizedProduct);
     const saved = await newProduct.save();
-    res
-      .status(201)
-      .json({ message: "Product added successfully", product: saved });
+
+    res.status(201).json({
+      message: "Product added successfully",
+      product: saved,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Internal server error" });
   }
 });
+
 
 productRouter.get("/", authMiddleware, async (req, res) => {
   try {
@@ -152,5 +176,27 @@ productRouter.put("/:id", authMiddleware, async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 });
+
+productRouter.delete("/:id", authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    const product = await Product.findOneAndDelete({
+      _id: id,
+      createdBy: userId,
+    });
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    res.json({ message: "Product deleted successfully" });
+  } catch (err) {
+    console.error("❌ Error deleting product:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 
 export { productRouter };

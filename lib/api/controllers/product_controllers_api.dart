@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:business_inventory_app/api/model/product_model_api.dart';
+import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -16,19 +17,20 @@ class ProductControllersApi {
     required String productType,
     required String productCode,
     required double productPrice,
+    required bool isPriceIncludingGst,
     required double cgst,
     required double sgst,
     required double totalGst,
     required double priceWithGst,
     String? productSelfCode,
     required double productStock,
-    required double purchaseCost, // NEW
+    required double purchaseCost,
     required String companyName,
     required String unit,
     required String webUri,
   }) async {
     try {
-      final ProductModelApi product = ProductModelApi(
+      final product = ProductModelApi(
         id: "",
         name: productName,
         description: productDescription,
@@ -44,53 +46,30 @@ class ProductControllersApi {
         stock: productStock,
         unit: unit,
         shelfCode: productSelfCode,
+        isPriceIncludingGst: isPriceIncludingGst,
       );
 
-      final SharedPreferences pref = await SharedPreferences.getInstance();
-      final String? token = pref.getString('auth_token');
-
-      //debugPrint('Adding product with stock: $productStock $unit');
-
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
       if (token == null) throw Exception('User not authenticated');
 
-      final response = await http
-          .post(
-            Uri.parse('$webUri/product/add-product'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(product.toProduct()),
-          )
-          .timeout(const Duration(seconds: 10));
+      final response = await http.post(
+        Uri.parse('$webUri/product/add-product'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(product.toProduct()),
+      );
 
       final responseData = jsonDecode(response.body);
 
-      if (response.statusCode == 201) {
-        //debugPrint('Product saved successfully: ${responseData['product']}');
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Product added successfully!")),
-          );
-        }
-      } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Add product failed'),
-            ),
-          );
-        }
+      if (response.statusCode != 201) {
+        // 🔴 Important: throw so UI can react properly
+        throw Exception(responseData['message'] ?? 'Add product failed');
       }
     } catch (e) {
-      debugPrint('Add product error: ${e.toString()}');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-          ),
-        );
-      }
+      rethrow; // let UI decide how to show it
     }
   }
 
@@ -140,12 +119,10 @@ class ProductControllersApi {
         //debugPrint('❌ Error response: ${response.statusCode}');
         if (context.mounted) {
           final responseData = jsonDecode(response.body);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                responseData['message'] ?? 'Failed to fetch products',
-              ),
-            ),
+
+          showAppSnackBar(
+            context,
+            responseData['message'] ?? 'Failed to fetch products',
           );
         }
         return [];
@@ -154,10 +131,9 @@ class ProductControllersApi {
       debugPrint('❌ Fetch products error: ${e.toString()}');
       debugPrint('Stack trace: ${StackTrace.current}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to connect to server: ${e.toString()}'),
-          ),
+        showAppSnackBar(
+          context,
+          'Failed to connect to server: ${e.toString()}',
         );
       }
       return [];
@@ -176,6 +152,7 @@ class ProductControllersApi {
     required double productPrice,
     required double cgst,
     required double sgst,
+    required bool isPriceIncludingGst,
     required double totalGst,
     required double priceWithGst,
     String? productSelfCode,
@@ -204,6 +181,7 @@ class ProductControllersApi {
         'sgst': sgst,
         'totalGst': totalGst,
         'priceWithGst': priceWithGst,
+        'isPriceIncludingGst': isPriceIncludingGst,
         'stock': productStock,
         'unit': unit,
         if (productSelfCode != null) 'shelfCode': productSelfCode,
@@ -227,34 +205,68 @@ class ProductControllersApi {
       if (response.statusCode == 200) {
         debugPrint('Product updated successfully');
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Product updated successfully!"),
-              backgroundColor: Colors.green,
-            ),
+          showAppSnackBar(
+            context,
+            "Product updated successfully!",
+            backgroundColor: Colors.green,
           );
         }
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(responseData['message'] ?? 'Update failed'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          showAppSnackBar(context, responseData['message'] ?? 'Update failed');
         }
       }
     } catch (e) {
       debugPrint('Update product error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, 'Something went wrong. Please try again.');
       }
       rethrow;
+    }
+  }
+
+  Future<bool> deleteProduct({
+    required BuildContext context,
+    required String productId,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final response = await http.delete(
+        Uri.parse('$webUri/product/$productId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        if (context.mounted) {
+          showAppSnackBar(
+            context,
+            'Product deleted successfully',
+            backgroundColor: Colors.green,
+          );
+        }
+        return true;
+      } else {
+        if (context.mounted) {
+          showAppSnackBar(context, data['message'] ?? 'Delete failed');
+        }
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Delete product error: $e');
+      if (context.mounted) {
+        showAppSnackBar(context, 'Failed to delete product');
+      }
+      return false;
     }
   }
 }

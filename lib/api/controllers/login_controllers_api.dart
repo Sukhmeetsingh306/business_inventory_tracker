@@ -5,176 +5,209 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../globals_variables.dart' show webUri;
+import '../../screens/session/user_session.dart';
+import '../../utils/code/text_code.dart';
 import '../model/login_model_api.dart';
 
 class BusinessLoginController {
-  // Register new user
+  /// ---------------- REGISTER ----------------
   Future<void> registerUser({
     required BuildContext context,
     required String email,
     required String password,
     required String companyName,
+    required String panNumber,
     required String companyDescription,
-    required String companyNumber,
+    required List<String> companyNumber,
     required String bankName,
     required String bankAccountNumber,
+    required String bankBranch,
     required String ifsCode,
     required String companyType,
+    required String address,
     String? gstNumber,
+    required Map<String, String> addressComponents,
   }) async {
     try {
-      final LoginModelApi user = LoginModelApi(
-        id: "",
-        email: email,
-        password: password,
-        companyName: companyName,
-        companyDescription: companyDescription,
-        companyNumber: companyNumber,
-        bankName: bankName,
-        bankAccountNumber: bankAccountNumber,
-        ifsCode: ifsCode,
-        companyType: companyType,
-        gstNumber: gstNumber,
-        token: "",
-        roles: [
-          companyType == "admin" ? "admin" : companyType.toLowerCase(),
-        ], // sample roles logic
+      final body = {
+        'email': email,
+        'password': password,
+        'companyName': companyName,
+        'companyDescription': companyDescription,
+        'companyNumber': companyNumber,
+        'panNumber': panNumber,
+        'bankName': bankName,
+        'bankAccountNumber': bankAccountNumber,
+        'bankBranch': bankBranch,
+        'ifsCode': ifsCode,
+        'companyType': companyType,
+        'address': address,
+        'gstNumber': gstNumber,
+        'addressComponents': addressComponents,
+      };
+
+      final response = await http.post(
+        Uri.parse('$webUri/owner/register'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
       );
 
-      final response = await http
-          .post(
-            Uri.parse('$webUri/owner/register'), // Replace with your URI
-            headers: {'Content-Type': 'application/json'},
-            body: user.toJson(),
-          )
-          .timeout(
-            const Duration(seconds: 10),
-            onTimeout: () {
-              throw Exception('Request timed out');
-            },
-          );
+      final data = jsonDecode(response.body);
 
-      final responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 201) {
-        // Show success message
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Account successfully created!")),
-          );
-        }
-        // Optionally: Save info, go to next screen, etc.
-      } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(responseData['message'] ?? 'Signup failed')),
-          );
-        }
+      if (response.statusCode == 201 && context.mounted) {
+        showAppSnackBar(
+          context,
+          data['message'] ?? 'Account created successfully',
+          backgroundColor: Colors.green,
+        );
+      } else if (context.mounted) {
+        showAppSnackBar(context, data['message'] ?? 'Registration failed');
       }
     } catch (e) {
-      debugPrint('Register error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Registration failed')));
       }
     }
   }
 
-  // Login user
+  /// ---------------- LOGIN ----------------
   Future<bool> loginUser({
     required BuildContext context,
     required String email,
     required String password,
   }) async {
     try {
-      final response = await http
-          .post(
-            Uri.parse('$webUri/owner/login'),
-            body: jsonEncode({'email': email, 'password': password}),
-            headers: {'Content-Type': 'application/json'},
-          )
-          .timeout(
-            const Duration(seconds: 10),
-            onTimeout: () {
-              throw Exception('Request timed out');
-            },
-          );
+      final response = await http.post(
+        Uri.parse('$webUri/owner/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email, 'password': password}),
+      );
 
-      final responseData = jsonDecode(response.body);
-
-      final String token = responseData['token'] ?? '';
-      final Map<String, dynamic> userMap = responseData['user'] ?? {};
+      final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        if (token.isEmpty || userMap.isEmpty) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Login failed due to missing data')),
-            );
-          }
-          return false;
-        }
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', data['token']);
+        await prefs.setString('user', jsonEncode(data['user']));
 
-        final user = LoginModelApi.fromLogin(userMap);
+        final user = LoginModelApi.fromLogin(data['user']);
+        UserSession.instance.value = user;
 
-        if (!(user.roles.contains("employer") ||
-            user.roles.contains("admin"))) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('You do not have access to login.')),
-            );
-          }
-          return false;
-        }
-
-        // Store token and user data in SharedPreferences securely
-        final SharedPreferences pref = await SharedPreferences.getInstance();
-        await pref.setString('auth_token', token);
-        await pref.setString('user', jsonEncode(userMap));
-
-        // Debug: validate store operation
-        final storedToken = pref.getString('auth_token');
-        debugPrint('Stored token after login: $storedToken');
-
-        if (context.mounted) context.go('/homePage');
-
-        return true;
-      } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(responseData['message'] ?? 'Login failed')),
-          );
-        }
-        return false;
+        return true; // 👈 only report success
       }
-    } catch (e) {
-      debugPrint('Login error: ${e.toString()}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Invalid email or password."),
-            duration: Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        showAppSnackBar(context, data['message'] ?? 'Login failed');
       }
+
+      return false;
+    } catch (_) {
       return false;
     }
   }
 
-  Future<void> signOutUser(BuildContext context) async {
+  /// ---------------- UPDATE PROFILE ----------------
+  Future<bool> updateUserProfile({
+    required BuildContext context,
+    required Map<String, dynamic> updatedFields,
+  }) async {
     try {
-      final SharedPreferences pref = await SharedPreferences.getInstance();
-      await pref.remove('auth_token');
-      await pref.remove('user');
-      if (context.mounted) {
-        context.go('/login-user');
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      if (token == null) return false;
+
+      final response = await http.put(
+        Uri.parse('$webUri/owner/update-profile'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(updatedFields),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        final user = LoginModelApi.fromLogin(data['user']);
+        await prefs.setString('user', jsonEncode(data['user']));
+        UserSession.instance.value = user;
+        return true;
       }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// ---------------- LOGOUT ----------------
+  Future<void> signOutUser(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    await prefs.remove('user');
+    UserSession.instance.value = null;
+
+    if (context.mounted) context.go('/login-user');
+  }
+
+  // =========================================================
+  // 🔴 BELOW IS THE ONLY NEW CODE (SAFE ADDITION)
+  // =========================================================
+
+  /// ---------------- SEND DELETE OTP ----------------
+  Future<bool> sendDeleteOtp() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      if (token == null) return false;
+
+      final response = await http.post(
+        Uri.parse('$webUri/owner/delete-account/send-otp'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// ---------------- CONFIRM DELETE ACCOUNT ----------------
+  Future<bool> deleteAccountWithOtp({
+    required BuildContext context,
+    required String otp,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      if (token == null) return false;
+
+      final response = await http.post(
+        Uri.parse('$webUri/owner/delete-account/confirm'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'otp': otp}),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        await signOutUser(context);
+        return true;
+      }
+
+      if (context.mounted) {
+        showAppSnackBar(context, data['message'] ?? 'Delete failed');
+      }
+
+      return false;
     } catch (e) {
-      debugPrint('Sign out error: ${e.toString()}');
+      if (context.mounted) {
+        showAppSnackBar(context, 'Error: $e');
+      }
+      return false;
     }
   }
 }

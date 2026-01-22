@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'utils/routes/app_route_utils.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(BusinessInventoryApp());
+
+  await GoogleFonts.pendingFonts([GoogleFonts.inter()]);
+  runApp(const BusinessInventoryApp());
 }
 
 class BusinessInventoryApp extends StatelessWidget {
@@ -13,7 +16,7 @@ class BusinessInventoryApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Business Inventory App',
+      title: 'Inventory Manager',
       routerConfig: AppRoutes.router,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

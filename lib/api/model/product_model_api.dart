@@ -9,18 +9,24 @@ class ProductModelApi {
   final String description;
   final String type;
   final String code;
-  final double price; // Base price
+  final double price; // base
+  final double priceWithGst; // final
+  final bool isPriceIncludingGst; // 🔑
   final double cgst;
   final double sgst;
   final double totalGst;
-  final double priceWithGst;
   final String companyName;
   final double purchaseCost;
   final String? shelfCode;
   final double stock;
-  final String unit; // 'pieces', 'kg', 'g', 'mg'
+  final String unit;
+
+  // ✅ Add these two
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   ProductModelApi({
+    required this.isPriceIncludingGst,
     required this.companyName,
     required this.purchaseCost,
     required this.id,
@@ -36,7 +42,10 @@ class ProductModelApi {
     this.shelfCode,
     required this.stock,
     this.unit = 'pieces',
+    this.createdAt,
+    this.updatedAt,
   });
+
   factory ProductModelApi.fromProduct(Map<String, dynamic> json) {
     try {
       debugPrint('Parsing product JSON: $json');
@@ -51,12 +60,19 @@ class ProductModelApi {
         cgst: (json['cgst'] ?? 0).toDouble(),
         sgst: (json['sgst'] ?? 0).toDouble(),
         totalGst: (json['totalGst'] ?? 0).toDouble(),
-        priceWithGst: (json['priceWithGst'] ?? json['price'] ?? 0).toDouble(),
+        priceWithGst: (json['priceWithGst'] ?? 0).toDouble(),
+        isPriceIncludingGst: json['isPriceIncludingGst'] ?? false,
         shelfCode: json['shelfCode'],
         stock: (json['stock'] ?? 0).toDouble(),
         unit: json['unit'] ?? 'pieces',
         companyName: json['companyName'] ?? '',
         purchaseCost: (json['purchaseCost'] ?? 0).toDouble(),
+        createdAt: json['createdAt'] != null
+            ? DateTime.parse(json['createdAt'])
+            : null,
+        updatedAt: json['updatedAt'] != null
+            ? DateTime.parse(json['updatedAt'])
+            : null,
       );
     } catch (e) {
       debugPrint('❌ Error parsing product: $e');
@@ -77,6 +93,7 @@ class ProductModelApi {
       'sgst': sgst,
       'totalGst': totalGst,
       'priceWithGst': priceWithGst,
+      'isPriceIncludingGst': isPriceIncludingGst,
       'stock': stock,
       'unit': unit,
       'shelfCode': shelfCode,
@@ -89,4 +106,39 @@ class ProductModelApi {
 
   factory ProductModelApi.fromJson(String source) =>
       ProductModelApi.fromProduct(json.decode(source));
+
+  // In product_model_api.dart - Add this factory constructor
+
+  factory ProductModelApi.fromSaleItem({
+    required String productId,
+    required String description,
+    required String unit,
+    required double costRate,
+    required double quantity,
+    required double cgstRate,
+    required double sgstRate,
+    String? hsnSacCode,
+    String companyName = '',
+  }) {
+    final total = cgstRate + sgstRate;
+
+    return ProductModelApi(
+      id: productId,
+      name: description,
+      description: description,
+      code: hsnSacCode ?? '',
+      type: 'Other',
+      unit: unit,
+      price: costRate, // base price
+      stock: quantity,
+      cgst: cgstRate,
+      sgst: sgstRate,
+      totalGst: total,
+      priceWithGst: costRate * (1 + total / 100),
+      companyName: companyName,
+      purchaseCost: costRate,
+      shelfCode: null,
+      isPriceIncludingGst: false, // ✅ explicit and correct
+    );
+  }
 }

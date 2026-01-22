@@ -37,11 +37,23 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
   final TextEditingController _companyController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _phone2Controller = TextEditingController();
   final TextEditingController _otpPhoneController = TextEditingController();
 
   int descriptionCharCount = 0;
   bool hasError = false;
   bool otpPhoneSent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
+  }
 
   void _sendPhoneOTP() {
     if (_phoneController.text.isEmpty) {
@@ -89,7 +101,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   _companyController,
                   prefixIcon: Icon(Icons.business_rounded),
                   hintText: 'Eg: ABC Pvt Ltd',
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your name';
@@ -98,7 +110,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   },
                 ),
                 sizedBoxH15(),
-                textFieldHighLight('Company Description'),
+                textFieldHighLight('Company Description (Deals in...)'),
                 textFormField(
                   _descriptionController,
                   prefixIcon: Icon(Icons.description_rounded),
@@ -106,10 +118,10 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                   (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Description is required';
-                    } else if (value.length < 10) {
-                      return 'Minimum 50 characters required';
+                    } else if (value.length < 5) {
+                      return 'Minimum 10 characters required';
                     } else if (value.length > 100) {
-                      return 'Maximum 200 characters allowed';
+                      return 'Maximum 100 characters allowed';
                     }
                     return null;
                   },
@@ -123,9 +135,9 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                     });
                   },
                 ),
-                textFieldHighLight('Company Number'),
+                textFieldHighLight('Company Number (Primary)'),
                 FormField<PhoneNumber>(
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   validator: (phone) {
                     if (_phoneController.text.isEmpty) {
                       return 'Please enter your phone number';
@@ -144,63 +156,82 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                     );
                   },
                 ),
-                textFieldHighLight('Number OTP'),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start, // important!
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          textFormField(
-                            autovalidateMode:
-                                AutovalidateMode.onUserInteraction,
-                            _otpPhoneController,
-                            prefixIcon: Image.asset(
-                              'assets/icon/number_otp.png',
-                              scale: 19,
-                            ),
-                            hintText: 'Eg: 12345',
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter a valid OTP';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Column(
-                      children: [
-                        isLargeScreen
-                            ? SizedBox(height: hasError ? 8 : 2)
-                            : SizedBox(height: hasError ? 14 : 8),
-                        AppTextButton(
-                          onPressed: _sendPhoneOTP,
-                          buttonText: 'OTP',
-                          buttonWidth: 75,
-                          buttonHeight: 45,
-                          horizontalPadding: 0,
-                          verticalPadding: 0,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                if (otpPhoneSent)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4.0),
-                    child: googleInterText(
-                      'OTP has been sent to your Business Number',
-                      fontSize: 10,
-                    ),
-                  ),
+
+                // textFieldHighLight('Number OTP'),
+                // Row(
+                //   crossAxisAlignment: CrossAxisAlignment.start, // important!
+                //   children: [
+                //     Expanded(
+                //       child: Column(
+                //         children: [
+                //           textFormField(
+                //             autovalidateMode:
+                //                 AutovalidateMode.onUserInteraction,
+                //             _otpPhoneController,
+                //             prefixIcon: Image.asset(
+                //               'assets/icon/number_otp.png',
+                //               scale: 19,
+                //             ),
+                //             hintText: 'Eg: 12345',
+                //             keyboardType: TextInputType.number,
+                //             inputFormatters: [
+                //               FilteringTextInputFormatter.digitsOnly,
+                //             ],
+                //             (value) {
+                //               if (value == null || value.isEmpty) {
+                //                 return 'Please enter a valid OTP';
+                //               }
+                //               return null;
+                //             },
+                //           ),
+                //         ],
+                //       ),
+                //     ),
+                //     SizedBox(width: 10),
+                //     Column(
+                //       children: [
+                //         isLargeScreen
+                //             ? SizedBox(height: hasError ? 8 : 2)
+                //             : SizedBox(height: hasError ? 14 : 8),
+                //         AppTextButton(
+                //           onPressed: _sendPhoneOTP,
+                //           buttonText: 'OTP',
+                //           buttonWidth: 75,
+                //           buttonHeight: 45,
+                //           horizontalPadding: 0,
+                //           verticalPadding: 0,
+                //         ),
+                //       ],
+                //     ),
+                //   ],
+                // ),
+                // if (otpPhoneSent)
+                //   Padding(
+                //     padding: const EdgeInsets.only(top: 4.0),
+                //     child: googleInterText(
+                //       'OTP has been sent to your Business Number',
+                //       fontSize: 10,
+                //     ),
+                //   ),
                 sizedBoxH15(),
+                textFieldHighLight('Secondary Company Number (Optional)'),
+                FormField<PhoneNumber>(
+                  autovalidateMode: AutovalidateMode.disabled,
+                  validator: (phone) {
+                    return null;
+                  },
+                  builder: (state) {
+                    return phoneNumber(
+                      _phone2Controller,
+                      prefixIcon: const Icon(Icons.phone_rounded),
+                      '1234567890',
+                      errorText: state.errorText,
+                      onChanged: (phone) {
+                        state.didChange(phone);
+                      },
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -213,31 +244,31 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                 buttonText: 'Create Account',
                 onPressed: () {
                   if (!_formKey.currentState!.validate()) {
-                    return; // Don't proceed if form validation fails
+                    return;
                   }
 
                   if (widget.email.isEmpty || widget.password.isEmpty) {
-                    print("❗ Mail or password is missing.");
                     return;
+                  }
+
+                  List<String> companyNumbers = [
+                    '+91${_phoneController.text.trim()}',
+                  ]; // Add +91 prefix
+                  if (_phone2Controller.text.isNotEmpty) {
+                    companyNumbers.add(
+                      '+91${_phone2Controller.text.trim()}',
+                    ); // Add +91 prefix
                   }
 
                   final companyName = _companyController.text.trim();
                   final companyDescription = _descriptionController.text.trim();
-                  final companyPhone = _phoneController.text.trim();
 
-                  print(widget.email);
-                  print(widget.password);
-                  print(companyName);
-                  print(companyDescription);
-                  print(companyPhone);
-
-                  // Navigate using GoRouter with extra parameters to preserve all data
                   final extraParams = {
                     'email': widget.email,
                     'password': widget.password,
                     'companyName': companyName,
                     'companyDescription': companyDescription,
-                    'companyPhone': companyPhone,
+                    'companyNumber': companyNumbers,
                   };
 
                   if (isLargeScreenWeb) {
@@ -251,18 +282,6 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                       extra: extraParams,
                     );
                   }
-
-                  // Alternatively, MaterialPageRoute navigation:
-                  // materialRouteNavigator(
-                  //   context,
-                  //   BankTaxInfoScreen(
-                  //     companyName: companyName,
-                  //     companyDescription: companyDescription,
-                  //     companyPhone: companyPhone,
-                  //     email: widget.email,
-                  //     password: widget.password,
-                  //   ),
-                  // );
                 },
               ),
             ],
@@ -320,10 +339,15 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
               bool isLargeScreenWeb = constraints.maxWidth > 450;
               return isLargeScreen
                   ? Center(
-                      child: pageCode(
-                        isLargeScreen,
-                        isLargeScreenWeb,
-                        companyDetail(isLargeScreen, isLargeScreenWeb),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
+                        child: pageCode(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                          companyDetail(isLargeScreen, isLargeScreenWeb),
+                        ),
                       ),
                     )
                   : SafeArea(
@@ -333,6 +357,9 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
                           vertical: 15,
                         ),
                         child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom,
+                          ),
                           child: pageCode(
                             isLargeScreen,
                             isLargeScreenWeb,
