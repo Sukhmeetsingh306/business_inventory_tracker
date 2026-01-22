@@ -64,7 +64,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      debugPrint('Error loading dashboard: $e');
+      //debugPrint('Error loading dashboard: $e');
       setState(() => _isLoading = false);
     }
   }
@@ -661,10 +661,10 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           ),
         );
       } else {
-        debugPrint("❌ Unexpected Response Data: ${response.body}");
+        //debugPrint("❌ Unexpected Response Data: ${response.body}");
       }
     } else {
-      debugPrint("❌ Failed to export: ${response.body}");
+      //debugPrint("❌ Failed to export: ${response.body}");
     }
   }
 

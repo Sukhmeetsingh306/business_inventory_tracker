@@ -226,7 +226,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
       setState(() => _isLoading = true);
 
       try {
-        debugPrint('Updating product: ${widget.product.id}');
+        // debugPrint('Updating product: ${widget.product.id}');
 
         await _productControllerApi.updateProduct(
           context: context,
@@ -254,7 +254,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
           Navigator.pop(context, true);
         }
       } catch (error) {
-        debugPrint("Update Product Error: $error");
+        // debugPrint("Update Product Error: $error");
         if (mounted) {
           setState(() => _isLoading = false);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -364,7 +364,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
                             : '',
                         value: typedValue,
                       );
-                      //debugPrint(
+                      //// debugPrint(
                       //   'Add code result for $category (${success ? "Success" : "Fail"})',
                       // );
                       if (context.mounted) {

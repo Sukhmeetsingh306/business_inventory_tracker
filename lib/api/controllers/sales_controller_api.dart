@@ -47,9 +47,9 @@ class SalesControllersApi {
         if (notes != null) 'notes': notes,
       };
 
-      debugPrint('Creating sale with ${items.length} items');
-      debugPrint('Business PAN: ${businessDetails['panNumber']}');
-      debugPrint('Business Phones: ${businessDetails['companyNumber']}');
+      // // debugPrint('Creating sale with ${items.length} items');
+      // // debugPrint('Business PAN: ${businessDetails['panNumber']}');
+      // // debugPrint('Business Phones: ${businessDetails['companyNumber']}');
 
       final response = await http
           .post(
@@ -65,9 +65,9 @@ class SalesControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 201 && responseData['success'] == true) {
-        debugPrint(
-          'Sale created successfully: ${responseData['data']['invoiceNo']}',
-        );
+        // // debugPrint(
+        //   'Sale created successfully: ${responseData['data']['invoiceNo']}',
+        // );
 
         if (context.mounted) {
           showAppSnackBar(
@@ -79,8 +79,8 @@ class SalesControllersApi {
 
         return SaleModelApi.fromJson(responseData['data']);
       } else {
-        debugPrint('Status: ${response.statusCode}');
-        debugPrint('Body: ${response.body}');
+        // // debugPrint('Status: ${response.statusCode}');
+        // // debugPrint('Body: ${response.body}');
 
         if (context.mounted) {
           showAppSnackBar(
@@ -91,7 +91,7 @@ class SalesControllersApi {
         return null;
       }
     } catch (e) {
-      debugPrint('Create sale error: ${e.toString()}');
+      //   // debugPrint('Create sale error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Error: ${e.toString()}');
       }
@@ -133,7 +133,7 @@ class SalesControllersApi {
         '$webUri/sales',
       ).replace(queryParameters: queryParams);
 
-      // debugPrint('Fetching sales from: $uri');
+      // // debugPrint('Fetching sales from: $uri');
 
       final response = await http
           .get(
@@ -150,7 +150,7 @@ class SalesControllersApi {
 
         if (responseData['success'] == true) {
           final List<dynamic> data = responseData['data'];
-          debugPrint('Fetched ${data.length} sales');
+          // debugPrint('Fetched ${data.length} sales');
 
           return data.map((json) => SaleModelApi.fromJson(json)).toList();
         }
@@ -165,7 +165,7 @@ class SalesControllersApi {
       }
       return [];
     } catch (e) {
-      debugPrint('Fetch sales error: ${e.toString()}');
+      // debugPrint('Fetch sales error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Failed to connect: ${e.toString()}');
       }
@@ -205,7 +205,7 @@ class SalesControllersApi {
 
       return null;
     } catch (e) {
-      debugPrint('Fetch sale by ID error: ${e.toString()}');
+      // debugPrint('Fetch sale by ID error: ${e.toString()}');
       return null;
     }
   }
@@ -251,7 +251,7 @@ class SalesControllersApi {
 
       return null;
     } catch (e) {
-      debugPrint('Fetch sales summary error: ${e.toString()}');
+      // debugPrint('Fetch sales summary error: ${e.toString()}');
       return null;
     }
   }
@@ -306,7 +306,7 @@ class SalesControllersApi {
         return false;
       }
     } catch (e) {
-      debugPrint('Update payment error: ${e.toString()}');
+      // debugPrint('Update payment error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Failed to update payment');
       }
@@ -354,7 +354,7 @@ class SalesControllersApi {
         return false;
       }
     } catch (e) {
-      debugPrint('Cancel sale error: ${e.toString()}');
+      // debugPrint('Cancel sale error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Failed to cancel sale');
       }
@@ -387,7 +387,7 @@ class SalesControllersApi {
         if (notes != null) 'notes': notes,
       };
 
-      //  debugPrint('Updating sale $saleId with ${items.length} items');
+      //  // debugPrint('Updating sale $saleId with ${items.length} items');
 
       final response = await http
           .put(
@@ -403,7 +403,7 @@ class SalesControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200 && responseData['success'] == true) {
-        // debugPrint(
+        // // debugPrint(
         //   'Sale updated successfully: ${responseData['data']['invoiceNo']}',
         // );
 
@@ -426,7 +426,7 @@ class SalesControllersApi {
         return null;
       }
     } catch (e) {
-      debugPrint('Update sale error: ${e.toString()}');
+      // debugPrint('Update sale error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Error: ${e.toString()}');
       }
@@ -481,7 +481,7 @@ class SalesControllersApi {
         return false;
       }
     } catch (e) {
-      debugPrint('Update sale status error: ${e.toString()}');
+      // debugPrint('Update sale status error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Failed to update sale status');
       }
@@ -514,7 +514,7 @@ class SalesControllersApi {
       if (notes != null) requestBody['notes'] = notes;
       if (status != null) requestBody['status'] = status;
 
-      //  debugPrint('Partial updating sale $saleId');
+      //  // debugPrint('Partial updating sale $saleId');
 
       final response = await http
           .patch(
@@ -530,7 +530,7 @@ class SalesControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200 && responseData['success'] == true) {
-        //debugPrint('Sale partially updated successfully');
+        //// debugPrint('Sale partially updated successfully');
 
         if (context.mounted) {
           showAppSnackBar(
@@ -548,7 +548,7 @@ class SalesControllersApi {
         return null;
       }
     } catch (e) {
-      debugPrint('Partial update sale error: ${e.toString()}');
+      // debugPrint('Partial update sale error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Error: ${e.toString()}');
       }
@@ -596,7 +596,7 @@ class SalesControllersApi {
         return false;
       }
     } catch (e) {
-      debugPrint('Delete sale error: ${e.toString()}');
+      // debugPrint('Delete sale error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Failed to delete sale');
       }

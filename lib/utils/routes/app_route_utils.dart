@@ -38,7 +38,7 @@ import '../../screens/sales/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
-import '../../helper/route_user_loader.dart';
+//import '../../helper/route_user_loader.dart';
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -316,7 +316,7 @@ class AppRoutes {
               final user = LoginModelApi.fromLogin(decodedUser);
               return {'user': user, 'product': null};
             } catch (e) {
-              debugPrint('Failed to parse user from pref: $e');
+              //debugPrint('Failed to parse user from pref: $e');
               return null;
             }
           }
@@ -388,7 +388,7 @@ class AppRoutes {
               final user = LoginModelApi.fromLogin(decodedUser);
               return {'user': user, 'product': null};
             } catch (e) {
-              debugPrint('Failed to parse user from pref: $e');
+              //debugPrint('Failed to parse user from pref: $e');
               return null;
             }
           }
@@ -469,7 +469,7 @@ class AppRoutes {
               final decodedUser = jsonDecode(userJson);
               return LoginModelApi.fromLogin(decodedUser);
             } catch (e) {
-              debugPrint('Failed to parse user from pref: $e');
+              //debugPrint('Failed to parse user from pref: $e');
               return null;
             }
           }
@@ -540,7 +540,7 @@ class AppRoutes {
               final decodedUser = jsonDecode(userJson);
               return LoginModelApi.fromLogin(decodedUser);
             } catch (e) {
-              debugPrint('Failed to parse user from pref: $e');
+              //debugPrint('Failed to parse user from pref: $e');
               return null;
             }
           }
@@ -573,8 +573,8 @@ class AppRoutes {
           final extra = state.extra;
 
           // Debug: Check what extra contains
-          // debugPrint('Extra type: ${extra.runtimeType}');
-          // debugPrint('Extra value: $extra');
+          // //debugPrint('Extra type: ${extra.runtimeType}');
+          // //debugPrint('Extra value: $extra');
 
           // If extra is LoginModelApi directly
           if (extra is LoginModelApi) {
@@ -590,7 +590,7 @@ class AppRoutes {
                 return SalesListScreen(user: user, sales: sales);
               }
             } catch (e) {
-              debugPrint('Error parsing extra Map: $e');
+              //debugPrint('Error parsing extra Map: $e');
             }
           }
 
@@ -603,7 +603,7 @@ class AppRoutes {
               final decodedUser = jsonDecode(userJson);
               return LoginModelApi.fromLogin(decodedUser);
             } catch (e) {
-              debugPrint('Failed to parse user from pref: $e');
+              //debugPrint('Failed to parse user from pref: $e');
               return null;
             }
           }
@@ -667,7 +667,7 @@ class AppRoutes {
 
               return {'user': user, 'sale': sale};
             } catch (e) {
-              debugPrint('Error loading user/sale: $e');
+              //debugPrint('Error loading user/sale: $e');
               return null;
             }
           }
@@ -728,7 +728,7 @@ class AppRoutes {
               final decodedUser = jsonDecode(userJson);
               return LoginModelApi.fromLogin(decodedUser);
             } catch (e) {
-              debugPrint('Failed to parse user from pref: $e');
+              //debugPrint('Failed to parse user from pref: $e');
               return null;
             }
           }

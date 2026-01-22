@@ -112,10 +112,10 @@ class _AddNewSaleState extends State<AddNewSale> {
         _productByCode = {for (final p in products) normalizeCode(p.code): p};
       });
 
-      debugPrint('Loaded ${products.length} products');
-      debugPrint('Barcode map size: ${_productByCode.length}');
+      //debugPrint('Loaded ${products.length} products');
+      //debugPrint('Barcode map size: ${_productByCode.length}');
     } catch (e) {
-      debugPrint('Error loading products: $e');
+      //debugPrint('Error loading products: $e');
     }
   }
 
@@ -943,13 +943,13 @@ class _AddNewSaleState extends State<AddNewSale> {
           'method': _paymentMethod,
         };
 
-        // debugPrint('📤 Bank Details being sent:');
-        // debugPrint('bankName: ${bankDetails?['bankName']}');
-        // debugPrint(
+        // //debugPrint('📤 Bank Details being sent:');
+        // //debugPrint('bankName: ${bankDetails?['bankName']}');
+        // //debugPrint(
         //   'bankBranch: ${bankDetails?['bankBranch']}',
         // ); // Should show value
-        // debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
-        // debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
+        // //debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
+        // //debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
 
         final sale = await _salesControllerApi.createSale(
           context: context,
@@ -994,7 +994,7 @@ class _AddNewSaleState extends State<AddNewSale> {
           });
         }
       } catch (e) {
-        debugPrint('Create sale error: $e');
+        //debugPrint('Create sale error: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

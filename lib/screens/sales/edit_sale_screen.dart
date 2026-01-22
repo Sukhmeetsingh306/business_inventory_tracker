@@ -99,7 +99,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       //   Load existing sale data AFTER products are loaded
       _loadExistingSaleData();
     } catch (e) {
-      debugPrint('Error loading products: $e');
+      //debugPrint('Error loading products: $e');
     }
   }
 
@@ -783,7 +783,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
           Navigator.pop(context, updatedSale);
         }
       } catch (e) {
-        debugPrint('Update sale error: $e');
+        //debugPrint('Update sale error: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

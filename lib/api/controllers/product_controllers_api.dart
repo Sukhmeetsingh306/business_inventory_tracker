@@ -128,8 +128,8 @@ class ProductControllersApi {
         return [];
       }
     } catch (e) {
-      debugPrint('❌ Fetch products error: ${e.toString()}');
-      debugPrint('Stack trace: ${StackTrace.current}');
+      // debugPrint('❌ Fetch products error: ${e.toString()}');
+      // debugPrint('Stack trace: ${StackTrace.current}');
       if (context.mounted) {
         showAppSnackBar(
           context,
@@ -166,7 +166,7 @@ class ProductControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      debugPrint('Updating product ID: $productId');
+      //debugPrint('Updating product ID: $productId');
       // debugPrint('New stock: $productStock $unit');
 
       if (token == null) throw Exception('User not authenticated');
@@ -203,7 +203,7 @@ class ProductControllersApi {
       final responseData = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        debugPrint('Product updated successfully');
+        // debugPrint('Product updated successfully');
         if (context.mounted) {
           showAppSnackBar(
             context,
@@ -217,7 +217,7 @@ class ProductControllersApi {
         }
       }
     } catch (e) {
-      debugPrint('Update product error: ${e.toString()}');
+      //  debugPrint('Update product error: ${e.toString()}');
       if (context.mounted) {
         showAppSnackBar(context, 'Something went wrong. Please try again.');
       }
@@ -262,7 +262,7 @@ class ProductControllersApi {
         return false;
       }
     } catch (e) {
-      debugPrint('Delete product error: $e');
+      //   debugPrint('Delete product error: $e');
       if (context.mounted) {
         showAppSnackBar(context, 'Failed to delete product');
       }

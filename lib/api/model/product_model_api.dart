@@ -1,7 +1,7 @@
 // product_model_api.dart
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+//import 'package:flutter/material.dart';
 
 class ProductModelApi {
   final String id;
@@ -48,7 +48,7 @@ class ProductModelApi {
 
   factory ProductModelApi.fromProduct(Map<String, dynamic> json) {
     try {
-      debugPrint('Parsing product JSON: $json');
+      // debugPrint('Parsing product JSON: $json');
 
       return ProductModelApi(
         id: json['_id'] ?? '',
@@ -75,8 +75,8 @@ class ProductModelApi {
             : null,
       );
     } catch (e) {
-      debugPrint('❌ Error parsing product: $e');
-      debugPrint('JSON was: $json');
+      // debugPrint('❌ Error parsing product: $e');
+      // debugPrint('JSON was: $json');
       rethrow;
     }
   }

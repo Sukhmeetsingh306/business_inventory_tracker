@@ -54,7 +54,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         });
       }
     } catch (e) {
-      debugPrint('Error refreshing sale: $e');
+      //debugPrint('Error refreshing sale: $e');
     }
   }
 

@@ -1,6 +1,6 @@
 // api/model/sale_model_api.dart
 import 'dart:convert';
-import 'package:flutter/material.dart';
+//import 'package:flutter/material.dart';
 
 class SaleItemModelApi {
   final int srNo;
@@ -167,7 +167,7 @@ class SaleModelApi {
 
   factory SaleModelApi.fromJson(Map<String, dynamic> json) {
     try {
-      debugPrint('Parsing sale JSON: ${json['invoiceNo']}');
+      // debugPrint('Parsing sale JSON: ${json['invoiceNo']}');
 
       return SaleModelApi(
         id: json['_id'],
@@ -226,8 +226,8 @@ class SaleModelApi {
             : null,
       );
     } catch (e) {
-      debugPrint('❌ Error parsing sale: $e');
-      debugPrint('JSON was: $json');
+      // debugPrint('❌ Error parsing sale: $e');
+      // debugPrint('JSON was: $json');
       rethrow;
     }
   }

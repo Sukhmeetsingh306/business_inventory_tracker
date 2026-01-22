@@ -130,9 +130,9 @@ class _InventoryState extends State<Inventory>
 
   @override
   Widget build(BuildContext context) {
-    debugPrint(
-      'InventoryValueScreen: build called, products length: ${_products.length}',
-    );
+    // debugPrint(
+    //   'InventoryValueScreen: build called, products length: ${_products.length}',
+    // );
     super.build(context);
     return Scaffold(
       appBar: AppBar(
