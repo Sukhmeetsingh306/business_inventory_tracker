@@ -209,7 +209,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
                 ),
                 const SizedBox(height: 8),
                 googleInterText(
-                  "PAN Number: ${user.panNumber}",
+                  "PAN Number: ${user.panNumber?.isNotEmpty == true ? user.panNumber : 'N/A'}",
                   fontSize: 16,
                   color: ColorTheme.color.blackColor,
                 ),

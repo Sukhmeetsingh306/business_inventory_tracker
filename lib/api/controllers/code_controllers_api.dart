@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,15 +32,26 @@ class UserCodesController {
 
       if (response.statusCode == 201) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('New $category added successfully')),
+          final messenger = ScaffoldMessenger.of(context);
+
+          messenger.clearSnackBars(); // removes any existing SnackBars
+
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('New $category added successfully'),
+              backgroundColor: Colors.green,
+            ),
           );
         }
         return true;
       } else {
         final responseData = jsonDecode(response.body);
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          final messenger = ScaffoldMessenger.of(context);
+
+          messenger.clearSnackBars(); // removes any existing SnackBars
+
+          messenger.showSnackBar(
             SnackBar(
               content: Text(
                 responseData['message'] ?? 'Failed to add new code',
@@ -51,9 +63,13 @@ class UserCodesController {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error adding new code: $e')));
+        final messenger = ScaffoldMessenger.of(context);
+
+        messenger.clearSnackBars(); // removes any existing SnackBars
+
+        messenger.showSnackBar(
+          SnackBar(content: Text('Error adding new code: $e')),
+        );
       }
       return false;
     }
@@ -87,10 +103,18 @@ class UserCodesController {
         };
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Failed to fetch codes')));
+          final messenger = ScaffoldMessenger.of(context);
+
+          messenger.clearSnackBars(); // removes any existing SnackBars
+
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('Failed to fetch codes'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
         }
+
         return {
           'productTypes': [],
           'productCodes': [],
@@ -99,11 +123,7 @@ class UserCodesController {
         };
       }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error fetching codes: $e')));
-      }
+      if (context.mounted) showAppSnackBar(context, 'Error fetching codes: $e');
       return {
         'productTypes': [],
         'productCodes': [],

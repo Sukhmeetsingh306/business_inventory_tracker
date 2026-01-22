@@ -20,3 +20,25 @@ class UpperCaseTextFormatter extends TextInputFormatter {
     return newValue.copyWith(text: newValue.text.toUpperCase());
   }
 }
+
+void showAppSnackBar(
+  BuildContext context,
+  String message, {
+  Color? backgroundColor,
+  Duration duration = const Duration(seconds: 3),
+}) {
+  if (!context.mounted) return;
+
+  final messenger = ScaffoldMessenger.of(context);
+
+  // Remove any existing SnackBars
+  messenger.clearSnackBars();
+
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(message),
+      backgroundColor: backgroundColor ?? Colors.redAccent, // can be null
+      duration: duration,
+    ),
+  );
+}

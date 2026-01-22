@@ -208,10 +208,10 @@ class SaleModelApi {
         termsAndConditions: (json['termsAndConditions'] as List?)
             ?.map((e) => e.toString())
             .toList(),
-        paymentStatus: json['paymentStatus'] ?? 'Unpaid',
+        paymentStatus: json['paymentStatus'] ?? 'Paid',
         paidAmount: (json['paidAmount'] ?? 0).toDouble(),
         dueAmount: (json['dueAmount'] ?? 0).toDouble(),
-        paymentMethod: json['paymentMethod'],
+        paymentMethod: json['paymentMethod'] ?? 'Cash',
         paymentDate: json['paymentDate'] != null
             ? DateTime.parse(json['paymentDate'])
             : null,

@@ -27,14 +27,14 @@ class CompanyAddressScreen extends StatefulWidget {
     required this.bankAccountNumber,
     required this.ifsCode,
     required this.companyType,
-    required this.panNumber,
+    this.panNumber,
     required this.bankBranch,
     this.gstNumber,
   });
 
   final String email;
   final String password;
-  final String panNumber;
+  final String? panNumber;
   final String companyName;
   final String companyDescription;
   final List<String> companyNumber;
@@ -252,7 +252,7 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
                                     companyType: widget.companyType,
                                     gstNumber: widget.gstNumber ?? '',
                                     address: fullAddress,
-                                    panNumber: widget.panNumber,
+                                    panNumber: widget.panNumber ?? '',
                                     bankBranch: widget.bankBranch,
                                     addressComponents: addressComponents,
                                   );

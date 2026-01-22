@@ -1,13 +1,18 @@
 // screens/sales/sales_list_screen.dart
 import 'package:business_inventory_app/globals_variables.dart';
+import 'package:business_inventory_app/utils/code/build_code.dart';
+import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
+import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'add_new_sale.dart';
 import 'invoice_pdf.dart';
 
 class SalesListScreen extends StatefulWidget {
@@ -24,45 +29,91 @@ class SalesListScreen extends StatefulWidget {
 }
 
 class _SalesListScreenState extends State<SalesListScreen> {
+  LoginModelApi? _user;
+
   final SalesControllersApi _salesController = SalesControllersApi();
+  final ScrollController _scrollController = ScrollController();
+
   List<SaleModelApi> _sales = [];
   bool _isLoading = true;
+  bool _isFetchingMore = false;
+  bool _hasMore = true;
+
+  int _page = 1;
+  final int _limit = 20;
+  int _lastNotifiedValue = -1;
+
   String _filterStatus = 'All';
   String _filterPaymentStatus = 'All';
 
   @override
   void initState() {
     super.initState();
-    if (widget.sales.isNotEmpty) {
-      _sales = widget.sales;
-      _isLoading = false;
-    } else {
-      _loadSales();
-    }
+
+    _loadSales(reset: true);
+
+    _scrollController.addListener(() {
+      if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 200 &&
+          !_isFetchingMore &&
+          _hasMore) {
+        _loadSales();
+      }
+    });
   }
 
-  Future<void> _loadSales() async {
-    setState(() {
-      _isLoading = true;
-    });
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadSales({bool reset = false}) async {
+    // 🔓 Allow reset to bypass pagination guards
+    if (!reset && (_isFetchingMore || !_hasMore)) return;
+
+    if (reset) {
+      _page = 1;
+      _hasMore = true;
+      _sales.clear();
+      setState(() => _isLoading = true);
+    }
+
+    setState(() => _isFetchingMore = true);
 
     try {
       final sales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
+        page: _page,
+        limit: _limit,
         status: _filterStatus == 'All' ? null : _filterStatus,
         paymentStatus: _filterPaymentStatus == 'All'
             ? null
             : _filterPaymentStatus,
       );
 
+      if (!mounted) return;
+
       setState(() {
-        _sales = sales;
+        if (sales.isEmpty) {
+          _hasMore = false;
+        } else {
+          _sales.addAll(sales);
+          _page++;
+
+          if (sales.length < _limit) {
+            _hasMore = false;
+          }
+        }
+
         _isLoading = false;
+        _isFetchingMore = false;
       });
     } catch (e) {
-      debugPrint('Error loading sales: $e');
+      if (!mounted) return;
       setState(() {
+        _isFetchingMore = false;
         _isLoading = false;
       });
     }
@@ -98,6 +149,25 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: SalesNotifier.notifier,
+      builder: (_, value, ___) {
+        if (value != _lastNotifiedValue) {
+          _lastNotifiedValue = value;
+
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _loadSales(reset: true); // 🔥 ALWAYS RESET
+            }
+          });
+        }
+
+        return _buildScaffold();
+      },
+    );
+  }
+
+  Widget _buildScaffold() {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
@@ -116,7 +186,10 @@ class _SalesListScreenState extends State<SalesListScreen> {
             icon: Icon(Icons.filter_list),
             onPressed: _showFilterDialog,
           ),
-          IconButton(icon: Icon(Icons.refresh), onPressed: _loadSales),
+          IconButton(
+            icon: Icon(Icons.refresh),
+            onPressed: () => _loadSales(reset: true),
+          ),
         ],
       ),
       body: _isLoading
@@ -147,22 +220,41 @@ class _SalesListScreenState extends State<SalesListScreen> {
               ),
             )
           : RefreshIndicator(
-              onRefresh: _loadSales,
+              onRefresh: () => _loadSales(reset: true),
               child: ListView.builder(
-                padding: EdgeInsets.all(16),
-                itemCount: _sales.length,
+                controller: _scrollController,
+                padding: const EdgeInsets.all(16),
+                itemCount: _sales.length + (_hasMore ? 1 : 0),
                 itemBuilder: (context, index) {
+                  if (index == _sales.length) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+
                   final sale = _sales[index];
                   return _buildSaleCard(sale);
                 },
               ),
             ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          context.push(
-            '/${widget.user.companyName}/sales/add-sale',
-            extra: {'user': widget.user},
-          );
+        onPressed: () async {
+          if (kIsWeb) {
+            context.go(
+              AddNewSale.routeName(widget.user.companyName),
+              extra: _user,
+            );
+          } else {
+            final result = await context.push(
+              AddNewSale.routeName(widget.user.companyName),
+              extra: _user,
+            );
+
+            if (mounted && result == true) {
+              _loadSales(reset: true);
+            }
+          }
         },
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
         icon: Icon(Icons.add, color: Colors.white),
@@ -406,68 +498,108 @@ class _SalesListScreenState extends State<SalesListScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               title: googleInterText('Filter Sales'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: tempStatus,
-                    decoration: InputDecoration(
-                      labelText: 'Status',
-                      border: OutlineInputBorder(),
-                    ),
-                    items:
-                        ['All', 'Confirmed', 'Draft', 'Cancelled', 'Returned']
-                            .map(
-                              (status) => DropdownMenuItem(
-                                value: status,
-                                child: Text(status),
-                              ),
-                            )
-                            .toList(),
-                    onChanged: (value) {
-                      setDialogState(() {
-                        tempStatus = value!;
-                      });
-                    },
-                  ),
-                  SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    value: tempPaymentStatus,
-                    decoration: InputDecoration(
-                      labelText: 'Payment Status',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: ['All', 'Paid', 'Unpaid', 'Partial', 'Pending']
-                        .map(
-                          (status) => DropdownMenuItem(
-                            value: status,
-                            child: Text(status),
+              content: SizedBox(
+                width: MediaQuery.of(context).size.width * 0.8,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: buildDropdownField(
+                            name: 'Status',
+                            hintText: 'All',
+                            value: tempStatus,
+                            items: const [
+                              'All',
+                              'Confirmed',
+                              'Draft',
+                              'Cancelled',
+                              'Returned',
+                            ],
+                            onChanged: (value) {
+                              setDialogState(() {
+                                tempStatus = value!;
+                              });
+                            },
                           ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      setDialogState(() {
-                        tempPaymentStatus = value!;
-                      });
-                    },
-                  ),
-                ],
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: buildDropdownField(
+                            name: 'Payment',
+                            hintText: 'All',
+                            value: tempPaymentStatus,
+                            items: const [
+                              'All',
+                              'Paid',
+                              'Unpaid',
+                              'Partial',
+                              'Pending',
+                            ],
+                            onChanged: (value) {
+                              setDialogState(() {
+                                tempPaymentStatus = value!;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    setState(() {
-                      _filterStatus = tempStatus;
-                      _filterPaymentStatus = tempPaymentStatus;
-                    });
-                    Navigator.pop(context);
-                    _loadSales();
-                  },
-                  child: Text('Apply'),
+                Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTextButton(
+                            gradientColors: [
+                              ColorTheme.color.deleteColor,
+                              ColorTheme.color.deleteColorDark,
+                            ],
+                            buttonText: 'Clear',
+                            onPressed: () {
+                              setDialogState(() {
+                                tempStatus = 'All';
+                                tempPaymentStatus = 'All';
+                              });
+
+                              // Also apply immediately
+                              setState(() {
+                                _filterStatus = 'All';
+                                _filterPaymentStatus = 'All';
+                              });
+
+                              Navigator.pop(context);
+                              _loadSales(reset: true);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: AppTextButton(
+                            buttonText: 'Cancel',
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    AppTextButton(
+                      buttonText: 'Apply',
+                      onPressed: () {
+                        setState(() {
+                          _filterStatus = tempStatus;
+                          _filterPaymentStatus = tempPaymentStatus;
+                        });
+                        Navigator.pop(context);
+                        _loadSales(reset: true);
+                      },
+                    ),
+                  ],
                 ),
               ],
             );

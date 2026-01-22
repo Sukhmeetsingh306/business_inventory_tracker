@@ -81,7 +81,8 @@ const UserRegistrationSchema = new mongoose.Schema(
 
     panNumber: {
       type: String,
-      required: true,
+      default: null,
+      trim: true,
       set: (value) => value?.toUpperCase(),
     },
 

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../globals_variables.dart' show webUri;
 import '../../screens/session/user_session.dart';
+import '../../utils/code/text_code.dart';
 import '../model/login_model_api.dart';
 
 class BusinessLoginController {
@@ -54,19 +55,13 @@ class BusinessLoginController {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 201 && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(data['message'] ?? 'Account created successfully'),
-            backgroundColor: Colors.green,
-          ),
+        showAppSnackBar(
+          context,
+          data['message'] ?? 'Account created successfully',
+          backgroundColor: Colors.green,
         );
       } else if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(data['message'] ?? 'Registration failed'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showAppSnackBar(context, data['message'] ?? 'Registration failed');
       }
     } catch (e) {
       if (context.mounted) {
@@ -102,12 +97,10 @@ class BusinessLoginController {
 
         return true; // 👈 only report success
       }
-
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data['message'] ?? 'Login failed')),
-        );
+        showAppSnackBar(context, data['message'] ?? 'Login failed');
       }
+
       return false;
     } catch (_) {
       return false;
@@ -198,12 +191,22 @@ class BusinessLoginController {
         body: jsonEncode({'otp': otp}),
       );
 
+      final data = jsonDecode(response.body);
+
       if (response.statusCode == 200) {
         await signOutUser(context);
         return true;
       }
+
+      if (context.mounted) {
+        showAppSnackBar(context, data['message'] ?? 'Delete failed');
+      }
+
       return false;
-    } catch (_) {
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnackBar(context, 'Error: $e');
+      }
       return false;
     }
   }

@@ -34,6 +34,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _obscureConfirm = true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
+  }
+
+  @override
   void dispose() {
     passwordController.dispose();
     confirmController.dispose();
@@ -98,7 +109,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 textFormField(
                   passwordController,
                   prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
@@ -138,7 +149,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 textFormField(
                   confirmController,
                   prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {

@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -81,22 +82,101 @@ class _DropDownButtonFormState extends State<DropDownButtonForm> {
                       child: ListView(
                         shrinkWrap: true,
                         children: [
-                          ListTile(
-                            leading: Icon(Icons.add, color: Colors.blueAccent),
-                            title: Text(
-                              "Create New",
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.blueAccent,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              TextButton.icon(
+                                onPressed: widget.selectedCode == null
+                                    ? null
+                                    : () {
+                                        Navigator.pop(context);
+                                        widget.onPressed(
+                                          null,
+                                        ); // make field null
+                                      },
+                                icon: Icon(
+                                  Icons.clear,
+                                  color: widget.selectedCode == null
+                                      ? Colors.grey
+                                      : Colors.redAccent,
+                                ),
+                                label: googleInterText(
+                                  "Clear",
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: widget.selectedCode == null
+                                      ? Colors.grey
+                                      : Colors.redAccent,
+                                ),
                               ),
-                            ),
-                            onTap: () async {
-                              Navigator.pop(context);
-                              widget.onPressed("create_new");
-                            },
+                              TextButton.icon(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  widget.onPressed("create_new");
+                                },
+                                icon: Icon(Icons.add, color: Colors.blueAccent),
+                                label: googleInterText(
+                                  "Create New",
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.blueAccent,
+                                ),
+                              ),
+                            ],
                           ),
 
+                          // Row(
+                          //   children: [
+                          //     Expanded(
+                          //       child: ListTile(
+                          //         leading: Icon(
+                          //           Icons.clear,
+                          //           color: widget.selectedCode == null
+                          //               ? Colors.grey
+                          //               : Colors.redAccent,
+                          //         ),
+                          //         title: Text(
+                          //           "Clear",
+                          //           style: TextStyle(
+                          //             fontWeight: FontWeight.w600,
+                          //             color: widget.selectedCode == null
+                          //                 ? Colors.grey
+                          //                 : Colors.redAccent,
+                          //           ),
+                          //         ),
+                          //         onTap: widget.selectedCode == null
+                          //             ? null
+                          //             : () {
+                          //                 Navigator.pop(context);
+                          //                 widget.onPressed(
+                          //                   null,
+                          //                 ); // make field null
+                          //               },
+                          //       ),
+                          //     ),
+                          //     Expanded(
+                          //       child: ListTile(
+                          //         leading: const Icon(
+                          //           Icons.add,
+                          //           color: Colors.blueAccent,
+                          //         ),
+                          //         title: const Text(
+                          //           "Create New",
+                          //           style: TextStyle(
+                          //             fontWeight: FontWeight.bold,
+                          //             color: Colors.blueAccent,
+                          //           ),
+                          //         ),
+                          //         onTap: () {
+                          //           Navigator.pop(context);
+                          //           widget.onPressed("create_new");
+                          //         },
+                          //       ),
+                          //     ),
+                          //   ],
+                          // ),
                           const Divider(height: 1),
+
                           ...filteredList.map((item) {
                             return ListTile(
                               title: Text(item),

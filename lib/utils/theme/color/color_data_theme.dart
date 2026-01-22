@@ -8,11 +8,13 @@ class ColorThemeData {
   final backgroundBlack = const Color.fromRGBO(15, 15, 14, 0.5);
   final deepPuceColor = const Color(0xffAC5F5F);
   final blackColor = const Color(0xff000000);
+  final deleteColor = const Color(0xFFEF4444);
+  final deleteColorDark = const Color(0xFFDC2626);
 
   // MARK: Background color
   final primaryBackground = const Color(0xff182026);
   final secondaryBackgroundColor = const Color(0xff101518);
-  final warehouseBackgroundColor = const Color.fromARGB(255, 2, 70, 166);
+  final warehouseBackgroundColor = const Color.fromRGBO(2, 70, 166, 1);
 
   // MARK: Text Color
   final textWhiteColor = const Color(0xffFFFFFF);
@@ -23,6 +25,9 @@ class ColorThemeData {
   final mediumBlue = const Color.fromRGBO(36, 124, 255, 1);
   final dodgerBlue = const Color(0xFF2196F3);
   final grayColor = const Color(0xff9A9A9A);
+
+  final chipSelectedColor = const Color.fromARGB(228, 38, 105, 214);
+  final chipUnselectedColor = const Color.fromARGB(255, 238, 238, 238);
 
   const ColorThemeData();
 }

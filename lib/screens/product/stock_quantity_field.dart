@@ -19,6 +19,7 @@ class StockQuantityField extends StatefulWidget {
 
 class _StockQuantityFieldState extends State<StockQuantityField> {
   late int _quantity;
+  final FocusNode _focusNode = FocusNode();
   bool _isDisposed = false;
 
   @override
@@ -26,6 +27,22 @@ class _StockQuantityFieldState extends State<StockQuantityField> {
     super.initState();
     _quantity = int.tryParse(widget.controller.text) ?? 0;
     widget.controller.addListener(_onControllerChanged);
+
+    _focusNode.addListener(() {
+      if (_focusNode.hasFocus) {
+        // Clear "0" when user starts editing
+        if (widget.controller.text.trim() == '0') {
+          widget.controller.clear();
+        }
+      } else {
+        // Restore "0" if left empty
+        if (widget.controller.text.trim().isEmpty) {
+          widget.controller.text = '0';
+          _quantity = 0;
+          widget.onChanged?.call(0);
+        }
+      }
+    });
   }
 
   void _onControllerChanged() {
@@ -66,6 +83,7 @@ class _StockQuantityFieldState extends State<StockQuantityField> {
   void dispose() {
     _isDisposed = true;
     widget.controller.removeListener(_onControllerChanged);
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -87,6 +105,7 @@ class _StockQuantityFieldState extends State<StockQuantityField> {
               height: 45,
               child: TextFormField(
                 controller: widget.controller,
+                focusNode: _focusNode,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 textAlign: TextAlign.center,
@@ -96,7 +115,6 @@ class _StockQuantityFieldState extends State<StockQuantityField> {
                   border: OutlineInputBorder(),
                 ),
                 onChanged: (value) {
-                  // Handle manual text input
                   final newVal = int.tryParse(value) ?? 0;
                   if (newVal != _quantity && mounted) {
                     setState(() {
@@ -104,19 +122,6 @@ class _StockQuantityFieldState extends State<StockQuantityField> {
                     });
                     widget.onChanged?.call(_quantity);
                   }
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Enter quantity';
-                  }
-                  final num? val = int.tryParse(value);
-                  if (val == null) {
-                    return 'Invalid number';
-                  }
-                  if (val < 0) {
-                    return 'Cannot be negative';
-                  }
-                  return null;
                 },
               ),
             ),

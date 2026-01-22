@@ -6,6 +6,9 @@ import { UserRegistration } from "../models/user_registration_model.js";
 import authMiddleware from "../middleware/auth_middleware.js";
 import { sendOtpEmail, sendDeleteAccountOtpEmail , sendRegisterOtpEmail, sendForgotPasswordOtpEmail} from "../services/emailServers.js";
 import { EmailOtp } from "../models/email_otp_models.js";
+import { Product } from "../models/product_models.js";
+import { Sale } from "../models/sales_model.js";
+import { UserCodes } from "../models/user_code_models.js";
 
 dotenv.config();
 
@@ -39,7 +42,6 @@ routerRegister.post("/owner/register", async (req, res) => {
       !bankBranch ||
       !ifsCode ||
       !companyType ||
-      !panNumber ||
       !address
     ) {
       return res.status(400).json({
@@ -86,7 +88,7 @@ routerRegister.post("/owner/register", async (req, res) => {
       bankBranch,
       ifsCode,
       companyType: normalizeCompanyType,
-      panNumber,
+      panNumber: panNumber || null,
       gstNumber: gstNumber || null,
       address,
       addressComponents: addressComponents || {},
@@ -161,21 +163,36 @@ routerRegister.put(
 
       const updateQuery = {};
 
+      // 🔁 GST HANDLING (already present)
       if ("gstNumber" in updatedData) {
         if (updatedData.gstNumber === null) {
-          updateQuery.$unset = { gstNumber: "" };
+          updateQuery.$unset = { ...(updateQuery.$unset || {}), gstNumber: "" };
         } else {
           updateQuery.$set = {
-            ...updateQuery.$set,
+            ...(updateQuery.$set || {}),
             gstNumber: updatedData.gstNumber,
           };
         }
         delete updatedData.gstNumber;
       }
 
+      // 🆕 PAN HANDLING (same behavior as GST)
+      if ("panNumber" in updatedData) {
+        if (updatedData.panNumber === null) {
+          updateQuery.$unset = { ...(updateQuery.$unset || {}), panNumber: "" };
+        } else {
+          updateQuery.$set = {
+            ...(updateQuery.$set || {}),
+            panNumber: updatedData.panNumber,
+          };
+        }
+        delete updatedData.panNumber;
+      }
+
+      // Other fields
       if (Object.keys(updatedData).length > 0) {
         updateQuery.$set = {
-          ...updateQuery.$set,
+          ...(updateQuery.$set || {}),
           ...updatedData,
         };
       }
@@ -200,6 +217,7 @@ routerRegister.put(
     }
   }
 );
+
 
 routerRegister.post("/owner/send-email-otp", async (req, res) => {
   try {
@@ -398,14 +416,17 @@ routerRegister.post(
         return res.status(400).json({ message: "Invalid OTP" });
       }
 
-      // 🔥 DELETE USER ACCOUNT
-      await UserRegistration.findByIdAndDelete(userId);
-
-      // 🧹 CLEAN OTP RECORD
-      await EmailOtp.deleteOne({ email: user.email });
+      // 🔥 FULL WIPE OF USER DATA
+     await Promise.all([
+      Product.deleteMany({ createdBy: userId }),
+      Sale.deleteMany({ createdBy: userId }),
+      UserCodes.deleteOne({ userEmail: user.email }),
+      EmailOtp.deleteOne({ email: user.email }),
+      UserRegistration.findByIdAndDelete(userId),
+    ]);
 
       return res.status(200).json({
-        message: "Account deleted successfully",
+        message: "Account and all related data deleted successfully",
       });
     } catch (error) {
       console.error("DELETE ACCOUNT ERROR:", error);
@@ -413,6 +434,5 @@ routerRegister.post(
     }
   }
 );
-
 
 export { routerRegister };

@@ -3,20 +3,25 @@ import 'dart:convert';
 import 'package:business_inventory_app/api/controllers/product_controllers_api.dart';
 import 'package:business_inventory_app/api/model/product_model_api.dart';
 import 'package:business_inventory_app/globals_variables.dart';
+import 'package:business_inventory_app/utils/code/build_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:simple_barcode_scanner/simple_barcode_scanner.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
+import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../product/weight_input_field.dart';
 import 'invoice_preview_screen.dart';
 
 class AddNewSale extends StatefulWidget {
@@ -53,10 +58,13 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   // State variables
   bool _isCreatingSale = false;
+
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
+  Map<String, ProductModelApi> _productByCode = {};
+  Map<String, ProductModelApi> _productByName = {};
 
-  String _paymentStatus = 'Unpaid';
+  String _paymentStatus = 'Paid';
   String _paymentMethod = 'Cash';
 
   // Calculated totals
@@ -67,28 +75,20 @@ class _AddNewSaleState extends State<AddNewSale> {
   double _grandTotal = 0.0;
   double _totalQuantity = 0.0;
 
+  double quantity = 1.0;
+  String selectedUnit = 'pieces';
+
   @override
   void initState() {
     super.initState();
     _loadUserData();
     _user = widget.user;
     _loadProducts();
-  }
+    _paidAmountController.text = _grandTotal.toStringAsFixed(2);
 
-  final List<String> mailDomains = [
-    'gmail.com',
-    'yahoo.com',
-    'icloud.com',
-    'outlook.com',
-  ];
-  String selectedDomain = 'gmail.com';
-
-  void _updateMail() {
-    String mail = _mailController.text.split('@')[0];
-    _mailController.text = '$mail@$selectedDomain';
-    _mailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: mail.length),
-    );
+    _productByName = {
+      for (final p in _availableProducts) normalizeCode(p.name): p,
+    };
   }
 
   Future<void> _loadUserData() async {
@@ -105,10 +105,15 @@ class _AddNewSaleState extends State<AddNewSale> {
   Future<void> _loadProducts() async {
     try {
       final products = await _productControllerApi.fetchProducts(context);
+
       setState(() {
         _availableProducts = products;
+
+        _productByCode = {for (final p in products) normalizeCode(p.code): p};
       });
+
       debugPrint('Loaded ${products.length} products');
+      debugPrint('Barcode map size: ${_productByCode.length}');
     } catch (e) {
       debugPrint('Error loading products: $e');
     }
@@ -151,7 +156,40 @@ class _AddNewSaleState extends State<AddNewSale> {
     }
   }
 
+  String normalizeCode(String input) {
+    return input.replaceAll('\n', '').replaceAll('\r', '').trim().toUpperCase();
+  }
+
+  String? extractProductName(String raw) {
+    final cleaned = normalizeCode(raw);
+
+    // Supports: EM|wei, EM#wei, WEI#test inc, etc.
+    if (cleaned.contains('|')) {
+      return cleaned.split('|').last.trim();
+    }
+    if (cleaned.contains('#')) {
+      return cleaned.split('#').last.trim();
+    }
+
+    return null; // old style barcode without name
+  }
+
+  bool _isLowStock(ProductModelApi p) {
+    if (_isWeightUnit(p.unit)) {
+      return p.stock < 2.0; // weight-based
+    } else {
+      return p.stock < 10; // pieces-based
+    }
+  }
+
+  void _rebuildProductNameMap() {
+    _productByName = {
+      for (final p in _availableProducts) normalizeCode(p.name): p,
+    };
+  }
+
   void _showAddItemDialog() {
+    _rebuildProductNameMap();
     ProductModelApi? selectedProduct;
     double quantity = 1.0;
     double sellingPrice = 0.0;
@@ -193,6 +231,119 @@ class _AddNewSaleState extends State<AddNewSale> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            switchInCurve: Curves.easeOut,
+                            switchOutCurve: Curves.easeIn,
+                            transitionBuilder: (child, animation) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: SizeTransition(
+                                  sizeFactor: animation,
+                                  axisAlignment: -1,
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child:
+                                (!kIsWeb &&
+                                    selectedProduct == null &&
+                                    searchController.text.isEmpty)
+                                ? Padding(
+                                    key: const ValueKey('scanner'),
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: SizedBox(
+                                      height: 220,
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Stack(
+                                          children: [
+                                            MobileScanner(
+                                              onDetect: (capture) {
+                                                final barcode = capture
+                                                    .barcodes
+                                                    .firstOrNull;
+                                                final raw = barcode?.rawValue;
+
+                                                if (raw == null || raw.isEmpty)
+                                                  return;
+
+                                                final name = extractProductName(
+                                                  raw,
+                                                );
+
+                                                if (name == null) {
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'Invalid barcode format: $raw',
+                                                      ),
+                                                      behavior: SnackBarBehavior
+                                                          .floating,
+                                                    ),
+                                                  );
+                                                  return;
+                                                }
+
+                                                final product =
+                                                    _productByName[name];
+
+                                                if (product == null) {
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'No product found for: $name',
+                                                      ),
+                                                      behavior: SnackBarBehavior
+                                                          .floating,
+                                                    ),
+                                                  );
+                                                  return;
+                                                }
+
+                                                setDialogState(() {
+                                                  selectedProduct = product;
+                                                  sellingPrice = product.price;
+                                                  priceController.text = product
+                                                      .price
+                                                      .toString();
+                                                  quantityController.text = '1';
+                                                  searchController.text =
+                                                      product.name;
+                                                });
+                                              },
+                                            ),
+
+                                            Align(
+                                              alignment: Alignment.bottomCenter,
+                                              child: Container(
+                                                height: 36,
+                                                color: Colors.black.withOpacity(
+                                                  0.5,
+                                                ),
+                                                alignment: Alignment.center,
+                                                child: const Text(
+                                                  'Align barcode inside frame',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox(key: ValueKey('empty')),
+                          ),
+
+                          const SizedBox(height: 10),
                           textFieldHighLight('Search Product'),
                           textFormField(
                             searchController,
@@ -242,22 +393,30 @@ class _AddNewSaleState extends State<AddNewSale> {
                           // Selected Product Display
                           if (selectedProduct != null)
                             Container(
-                              padding: EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.green.shade50,
+                                color: _isLowStock(selectedProduct!)
+                                    ? Colors.red.shade50
+                                    : Colors.green.shade50,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: Colors.green.shade200,
+                                  color: _isLowStock(selectedProduct!)
+                                      ? Colors.red.shade200
+                                      : Colors.green.shade200,
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.check_circle,
-                                    color: Colors.green,
+                                    _isLowStock(selectedProduct!)
+                                        ? Icons.warning_amber_rounded
+                                        : Icons.check_circle,
+                                    color: _isLowStock(selectedProduct!)
+                                        ? Colors.red.shade700
+                                        : Colors.green,
                                     size: 20,
                                   ),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -265,7 +424,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                       children: [
                                         Text(
                                           selectedProduct!.name,
-                                          style: TextStyle(
+                                          style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 14,
                                           ),
@@ -274,16 +433,32 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.price}',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey.shade700,
+                                            color: _isLowStock(selectedProduct!)
+                                                ? Colors.red.shade700
+                                                : Colors.grey.shade700,
                                           ),
                                         ),
+                                        if (_isLowStock(selectedProduct!))
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
+                                            child: Text(
+                                              'Low Stock',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.red.shade700,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     ),
                                   ),
                                   IconButton(
-                                    icon: Icon(Icons.close, size: 20),
+                                    icon: const Icon(Icons.close, size: 20),
                                     padding: EdgeInsets.zero,
-                                    constraints: BoxConstraints(),
+                                    constraints: const BoxConstraints(),
                                     onPressed: () {
                                       setDialogState(() {
                                         selectedProduct = null;
@@ -417,74 +592,82 @@ class _AddNewSaleState extends State<AddNewSale> {
                         children: [
                           textFieldHighLight('Quantity'),
                           SizedBox(height: 8),
-                          textFormField(
-                            quantityController,
-                            focusNode: quantityFocusNode,
-                            hintText: selectedProduct != null
-                                ? 'Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
-                                : 'Enter quantity',
-                            suffixText: selectedProduct?.unit ?? '',
-                            keyboardType: TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            onChanged: (value) {
-                              if (value.isEmpty) {
-                                quantity = 1.0;
-                              } else {
-                                quantity = double.tryParse(value) ?? 1.0;
-                              }
-                            },
-                            onEditingComplete: () {
-                              if (quantityController.text.isEmpty) {
+
+                          if (selectedProduct != null &&
+                              _isWeightUnit(selectedProduct!.unit))
+                            WeightInputField(
+                              onWeightChanged: (val) {
                                 setDialogState(() {
-                                  quantityController.text = '1';
-                                  quantity = 1.0;
-                                  isFirstFocus = true;
+                                  quantity = val; // always in KG internally
                                 });
-                              } else {
-                                //   Auto-format for pieces (whole numbers only)
-                                if (selectedProduct != null &&
-                                    !_isWeightUnit(selectedProduct!.unit)) {
-                                  final roundedQty = quantity
-                                      .round()
-                                      .toDouble();
-                                  if (roundedQty != quantity) {
-                                    setDialogState(() {
-                                      quantity = roundedQty;
-                                      quantityController.text = roundedQty
-                                          .toInt()
-                                          .toString();
-                                    });
+                              },
+                              onUnitChanged: (unit) {
+                                setDialogState(() {
+                                  selectedUnit = unit; // usually "kg"
+                                });
+                              },
+                            )
+                          else
+                            textFormField(
+                              quantityController,
+                              focusNode: quantityFocusNode,
+                              hintText: selectedProduct != null
+                                  ? 'Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
+                                  : 'Enter quantity',
+                              suffixText: selectedProduct?.unit ?? '',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              onChanged: (value) {
+                                if (value.isEmpty) {
+                                  quantity = 1.0;
+                                } else {
+                                  quantity = double.tryParse(value) ?? 1.0;
+                                }
+                              },
+                              onEditingComplete: () {
+                                if (quantityController.text.isEmpty) {
+                                  setDialogState(() {
+                                    quantityController.text = '1';
+                                    quantity = 1.0;
+                                    isFirstFocus = true;
+                                  });
+                                } else {
+                                  if (selectedProduct != null &&
+                                      !_isWeightUnit(selectedProduct!.unit)) {
+                                    final roundedQty = quantity
+                                        .round()
+                                        .toDouble();
+                                    if (roundedQty != quantity) {
+                                      setDialogState(() {
+                                        quantity = roundedQty;
+                                        quantityController.text = roundedQty
+                                            .toInt()
+                                            .toString();
+                                      });
+                                    }
                                   }
                                 }
-                              }
-                            },
-                            (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Enter Quantity';
-                              }
+                              },
+                              (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Enter Quantity';
+                                }
 
-                              final qty = double.tryParse(value);
-                              if (qty == null || qty <= 0) {
-                                return 'Must be > 0';
-                              }
+                                final qty = double.tryParse(value);
+                                if (qty == null || qty <= 0) {
+                                  return 'Must be > 0';
+                                }
 
-                              //   Check stock availability
-                              if (selectedProduct != null &&
-                                  qty > selectedProduct!.stock) {
-                                return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
-                              }
+                                if (selectedProduct != null &&
+                                    qty > selectedProduct!.stock) {
+                                  return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
+                                }
 
-                              //   Validate whole numbers for pieces
-                              if (selectedProduct != null &&
-                                  !_isWeightUnit(selectedProduct!.unit) &&
-                                  qty != qty.roundToDouble()) {
-                                return 'Whole numbers only';
-                              }
-
-                              return null;
-                            },
-                          ),
+                                return null;
+                              },
+                            ),
 
                           if (selectedProduct != null)
                             Padding(
@@ -555,57 +738,13 @@ class _AddNewSaleState extends State<AddNewSale> {
               actions: [
                 Column(
                   children: [
-                    AppTextButton(
-                      buttonText: 'Scan BarCode',
-                      onPressed: () async {
-                        String? scannedCode =
-                            await SimpleBarcodeScanner.scanBarcode(
-                              context,
-                              barcodeAppBar: const BarcodeAppBar(
-                                appBarTitle: 'Scan Product',
-                                centerTitle: false,
-                                enableBackButton: true,
-                                backButtonIcon: Icon(Icons.arrow_back_ios),
-                              ),
-                              isShowFlashIcon: true,
-                              delayMillis: 2000,
-                              cameraFace: CameraFace.back,
-                            );
-
-                        // User cancelled scanning
-                        if (scannedCode == null || scannedCode == "-1") return;
-
-                        // Look for product in list
-                        ProductModelApi? scannedProduct = _availableProducts
-                            .firstWhereOrNull(
-                              (p) =>
-                                  p.code.toLowerCase() ==
-                                  scannedCode.toLowerCase(),
-                            );
-
-                        if (scannedProduct == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                "No product found for barcode: $scannedCode",
-                              ),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                          return;
-                        }
-
-                        //   Auto-fill product in dialog
-                        setDialogState(() {
-                          selectedProduct = scannedProduct;
-                          sellingPrice = scannedProduct.price;
-                          priceController.text = scannedProduct.price
-                              .toString();
-                          quantityController.text = '1';
-                          searchController.text = scannedProduct.name;
-                        });
-                      },
-                    ),
+                    if (kIsWeb)
+                      AppTextButton(
+                        buttonText: 'Scan BarCode',
+                        onPressed: () {
+                          // Optional: focus a hidden TextField for hardware scanners
+                        },
+                      ),
                     sizedBoxH8(),
                     Row(
                       children: [
@@ -755,14 +894,18 @@ class _AddNewSaleState extends State<AddNewSale> {
           };
         }).toList();
 
-        // Customer details
-        final customerDetails = {
+        final Map<String, String> customerDetails = {
           'name': _customerNameController.text.trim(),
           'phone': '+91${_customerPhoneController.text.trim()}',
-          'email': _mailController.text.trim(),
           'address': _customerAddressController.text.trim(),
           'gstin': _customerGSTINController.text.trim(),
         };
+
+        // Add email only if user entered it
+        final email = _mailController.text.trim();
+        if (email.isNotEmpty) {
+          customerDetails['email'] = email;
+        }
 
         // Business details
         final Map<String, dynamic> businessDetails = {
@@ -823,6 +966,9 @@ class _AddNewSaleState extends State<AddNewSale> {
         );
 
         if (sale != null && mounted) {
+          // 🔔 Notify dashboard & other listeners
+          SalesNotifier.notifyChange();
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
@@ -839,6 +985,12 @@ class _AddNewSaleState extends State<AddNewSale> {
             ),
           ).then((_) {
             _clearForm();
+            if (mounted) {
+              SalesNotifier.notifyChange();
+
+              // Pop AddNewSale and return to SalesList
+              Navigator.pop(context, true);
+            }
           });
         }
       } catch (e) {
@@ -1001,59 +1153,15 @@ class _AddNewSaleState extends State<AddNewSale> {
 
                             sizedBoxH15(),
                             textFieldHighLight('Customer Email (Optional)'),
-                            textFormField(
-                              _mailController,
-                              prefixIcon: Icon(Icons.email_rounded),
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              hintText: 'customerMail@$selectedDomain',
-                              (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your mail';
-                                } else if (!RegExp(
-                                  r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
-                                ).hasMatch(value)) {
-                                  return 'Please enter a valid mail';
-                                }
-                                return null;
-                              },
-                              suffixIcon: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: selectedDomain,
-                                  alignment: Alignment.centerRight,
-                                  onChanged: (String? newValue) {
-                                    if (newValue != null) {
-                                      setState(() {
-                                        selectedDomain = newValue;
-                                        _updateMail();
-                                      });
-                                    }
-                                  },
-                                  items: mailDomains
-                                      .map<DropdownMenuItem<String>>((
-                                        String domain,
-                                      ) {
-                                        return DropdownMenuItem<String>(
-                                          value: domain,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                "@$domain",
-                                                style: TextStyle(fontSize: 14),
-                                              ), // Smaller dropdown icon
-                                            ],
-                                          ),
-                                        );
-                                      })
-                                      .toList(),
-                                ),
-                              ),
-                              keyboardType: TextInputType.emailAddress,
-                              autofillHints: [AutofillHints.email],
-                              onChanged: (value) {
-                                _updateMail();
-                              },
+                            SmartEmailField(
+                              controller: _mailController,
+                              hintText: 'Customer@gmail.com',
+                              domains: const [
+                                'gmail.com',
+                                'yahoo.com',
+                                'icloud.com',
+                                'outlook.com',
+                              ],
                             ),
                             sizedBoxH15(),
                             textFieldHighLight('Address'),
@@ -1219,144 +1327,44 @@ class _AddNewSaleState extends State<AddNewSale> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Column(
-                                    children: [
-                                      textFieldHighLight('Payment'),
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true, // Prevent overflow
-                                        decoration: InputDecoration(
-                                          hintText: 'Payment',
-                                          hintStyle: GoogleFonts.getFont(
-                                            'Inter',
-                                            color: Colors.grey,
-                                            fontWeight: FontWeight.w400,
-                                            fontSize: 16,
-                                          ),
-                                          floatingLabelBehavior:
-                                              FloatingLabelBehavior.never,
-                                          border: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          focusedBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          alignLabelWithHint: true,
-                                        ),
-                                        items: ['Paid', 'Unpaid', 'Partial']
-                                            .map(
-                                              (status) => DropdownMenuItem(
-                                                value: status,
-                                                child: Text(
-                                                  status,
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
-                                        onChanged: (value) {
-                                          setState(() {
-                                            _paymentStatus = value!;
-                                            // Auto-fill paid amount based on status
-                                            if (_paymentStatus == 'Paid') {
-                                              // Set paid amount to grand total
-                                              _paidAmountController.text =
-                                                  _grandTotal.toStringAsFixed(
-                                                    2,
-                                                  );
-                                            } else if (_paymentStatus ==
-                                                'Unpaid') {
-                                              // Set paid amount to 0
-                                              _paidAmountController.text = '0';
-                                            }
-                                          });
-                                        },
-                                      ),
-                                    ],
+                                  child: buildDropdownField(
+                                    name: 'Payment',
+                                    hintText: 'Payment',
+                                    value: _paymentStatus,
+                                    items: const ['Paid', 'Partial', 'Unpaid'],
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _paymentStatus = value!;
+                                        // Auto-fill paid amount based on status
+                                        if (_paymentStatus == 'Paid') {
+                                          // Set paid amount to grand total
+                                          _paidAmountController.text =
+                                              _grandTotal.toStringAsFixed(2);
+                                        } else if (_paymentStatus == 'Unpaid') {
+                                          // Set paid amount to 0
+                                          _paidAmountController.text = '0';
+                                        }
+                                      });
+                                    },
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: Column(
-                                    children: [
-                                      textFieldHighLight('Method'),
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true, // Prevent overflow
-                                        decoration: InputDecoration(
-                                          hintText: 'Method',
-                                          hintStyle: GoogleFonts.getFont(
-                                            'Inter',
-                                            color: Colors.grey,
-                                            fontWeight: FontWeight.w400,
-                                            fontSize: 16,
-                                          ),
-                                          floatingLabelBehavior:
-                                              FloatingLabelBehavior.never,
-                                          border: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          focusedBorder: OutlineInputBorder(
-                                            borderSide: BorderSide(
-                                              color: Colors.grey,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.0,
-                                            ),
-                                          ),
-                                          alignLabelWithHint: true,
-                                        ),
-                                        items: ['Cash', 'Card', 'UPI', 'Bank']
-                                            .map(
-                                              (method) => DropdownMenuItem(
-                                                value: method,
-                                                child: Text(
-                                                  method,
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
-                                        onChanged: (value) {
-                                          setState(() {
-                                            _paymentMethod = value!;
-                                          });
-                                        },
-                                      ),
+                                  child: buildDropdownField(
+                                    name: 'Method',
+                                    hintText: 'Method',
+                                    value: _paymentMethod,
+                                    items: const [
+                                      'Cash',
+                                      'Card',
+                                      'UPI',
+                                      'Bank',
                                     ],
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _paymentMethod = value!;
+                                      });
+                                    },
                                   ),
                                 ),
                               ],
@@ -1365,32 +1373,113 @@ class _AddNewSaleState extends State<AddNewSale> {
                             // Conditionally show Amount Paid field
                             if (_paymentStatus == 'Partial') ...[
                               textFieldHighLight('Amount Paid'),
-                              textFormField(
-                                _paidAmountController,
-                                prefixIcon: Icon(Icons.currency_rupee),
-                                hintText: 'Enter partial amount',
-                                keyboardType: TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
-                                (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter amount paid';
+                              Focus(
+                                onFocusChange: (hasFocus) {
+                                  if (hasFocus) {
+                                    final text = _paidAmountController.text
+                                        .trim();
+                                    if (text == '0' ||
+                                        text == '0.0' ||
+                                        text == '0.00') {
+                                      _paidAmountController
+                                          .clear(); // show hint instead
+                                    }
                                   }
-                                  final amount = double.tryParse(value);
-                                  if (amount == null) {
-                                    return 'Invalid amount';
-                                  }
-                                  if (amount > _grandTotal) {
-                                    return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
-                                  }
-                                  if (amount <= 0) {
-                                    return 'Amount must be greater than 0';
-                                  }
-                                  return null;
                                 },
+                                child: textFormField(
+                                  _paidAmountController,
+                                  prefixIcon: const Icon(Icons.currency_rupee),
+                                  hintText: 'Enter partial amount',
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  onChanged: (value) {
+                                    final entered =
+                                        double.tryParse(value) ?? 0.0;
+
+                                    if (entered > _grandTotal) {
+                                      _paidAmountController.text = _grandTotal
+                                          .toStringAsFixed(2);
+                                      _paidAmountController.selection =
+                                          TextSelection.fromPosition(
+                                            TextPosition(
+                                              offset: _paidAmountController
+                                                  .text
+                                                  .length,
+                                            ),
+                                          );
+                                    }
+
+                                    setState(() {}); // refresh balance view
+                                  },
+                                  (value) {
+                                    if (value == null || value.isEmpty) {
+                                      return 'Please enter amount paid';
+                                    }
+                                    final amount = double.tryParse(value);
+                                    if (amount == null) {
+                                      return 'Invalid amount';
+                                    }
+                                    if (amount > _grandTotal) {
+                                      return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
+                                    }
+                                    if (amount <= 0) {
+                                      return 'Amount must be greater than 0';
+                                    }
+                                    return null;
+                                  },
+                                ),
                               ),
                               sizedBoxH15(),
+
+                              // Balance info (same style as Unpaid)
+                              Builder(
+                                builder: (_) {
+                                  final paid =
+                                      double.tryParse(
+                                        _paidAmountController.text,
+                                      ) ??
+                                      0.0;
+                                  final balance = (_grandTotal - paid).clamp(
+                                    0.0,
+                                    _grandTotal,
+                                  );
+
+                                  return Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange.shade50,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: Colors.orange.shade200,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.info_outline,
+                                          color: Colors.orange.shade700,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'Balance due: ₹${balance.toStringAsFixed(2)}',
+                                            style: TextStyle(
+                                              color: Colors.orange.shade700,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
                             ],
+
                             // Show info text for Paid/Unpaid status
                             if (_paymentStatus == 'Paid')
                               Container(

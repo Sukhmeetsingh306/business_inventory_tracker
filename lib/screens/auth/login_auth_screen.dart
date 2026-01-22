@@ -50,10 +50,16 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   String selectedDomain = 'gmail.com';
 
   void _updateMail() {
-    String mail = _mailController.text.split('@')[0];
-    _mailController.text = '$mail@$selectedDomain';
-    _mailController.selection = TextSelection.fromPosition(
-      TextPosition(offset: mail.length),
+    final text = _mailController.text;
+
+    // Always keep only the part before '@'
+    final local = text.split('@').first;
+
+    final updated = local.isEmpty ? '' : '$local@$selectedDomain';
+
+    _mailController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: local.length),
     );
   }
 
@@ -61,10 +67,16 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   void initState() {
     super.initState();
 
-    // Initialize session once if empty
     if (UserSession.instance.value == null && widget.user != null) {
       UserSession.instance.value = widget.user;
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(
+        const AssetImage('assets/images/background_image.jpg'),
+        context,
+      );
+    });
   }
 
   Widget loginDetails(bool isLargeScreenWeb) {
@@ -106,8 +118,8 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 SizedBox(height: 4),
                 textFormField(
                   _mailController,
-                  prefixIcon: Icon(Icons.email_rounded),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  prefixIcon: const Icon(Icons.email_rounded),
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'companyMail@$selectedDomain',
                   (value) {
                     if (value == null || value.isEmpty) {
@@ -131,29 +143,20 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                           });
                         }
                       },
-                      items: mailDomains.map<DropdownMenuItem<String>>((
-                        String domain,
-                      ) {
+                      items: mailDomains.map((domain) {
                         return DropdownMenuItem<String>(
                           value: domain,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                "@$domain",
-                                style: TextStyle(fontSize: 14),
-                              ), // Smaller dropdown icon
-                            ],
+                          child: Text(
+                            "@$domain",
+                            style: const TextStyle(fontSize: 14),
                           ),
                         );
                       }).toList(),
                     ),
                   ),
                   keyboardType: TextInputType.emailAddress,
-                  autofillHints: [AutofillHints.email],
-                  onChanged: (value) {
-                    _updateMail();
-                  },
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) => _updateMail(),
                 ),
                 SizedBox(height: 15),
                 Row(
@@ -169,21 +172,36 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 textFormField(
                   _passwordController,
                   prefixIcon: Image.asset('assets/icon/lock.png', scale: 26),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   hintText: 'ABc123@345',
                   (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter a password';
                     }
+
                     if (value.length < 8) {
                       return 'Password must be at least 8 characters long';
                     }
-                    RegExp regex = RegExp(
-                      r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$',
-                    );
-                    if (!regex.hasMatch(value)) {
-                      return 'Password must contain at least one uppercase letter, one number, and one special character';
+
+                    if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                      return 'Add at least one uppercase letter';
                     }
+
+                    if (!RegExp(r'[a-z]').hasMatch(value)) {
+                      return 'Add at least one lowercase letter';
+                    }
+
+                    if (!RegExp(r'\d').hasMatch(value)) {
+                      return 'Add at least one number';
+                    }
+
+                    // Symbols + currency signs (no letters, no digits, no emoji)
+                    final symbolRegex = RegExp(r'[!-/:-@[-`{-~₹$€£¥₩₺₦₱฿₪₫]');
+
+                    if (!symbolRegex.hasMatch(value)) {
+                      return 'Add at least one special symbol';
+                    }
+
                     return null;
                   },
                   suffixIcon: IconButton(
