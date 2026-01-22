@@ -7,7 +7,14 @@ import { productRouter } from "./src/routes/product_routes.js";
 import { codesRouter } from "./src/routes/user_code_routes.js";
 import { salesRouter } from "./src/routes/sales_routes.js";
 
-dotenv.config(); // Load .env variables
+dotenv.config();
+
+// Disable logs in production
+if (process.env.NODE_ENV === "production") {
+  console.log = () => {};
+  console.info = () => {};
+  console.warn = () => {};
+}
 
 const app = express();
 
@@ -30,14 +37,14 @@ if (!uri) {
 const connectDB = async () => {
   try {
     await mongoose.connect(uri);
-    console.log("Connected to MongoDB");
+    console.log("Connected to MongoDB"); // Silenced in production
   } catch (err) {
     console.error("Error connecting to MongoDB:", err);
     process.exit(1);
   }
 };
 
-app.route("/").get((req, res) => {
+app.get("/", (req, res) => {
   res.send("Welcome to my page!");
 });
 
@@ -48,7 +55,7 @@ app.get("/ping", (req, res) => {
 const main = async () => {
   await connectDB();
   app.listen(port, () => {
-    console.log(`Server is running on port ${port}`);
+    console.log(`Server is running on port ${port}`); // Silenced in production
   });
 };
 
