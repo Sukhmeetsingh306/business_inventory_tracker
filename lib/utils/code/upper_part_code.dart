@@ -47,3 +47,11 @@ Widget pageCode(bool isLargeScreen, bool isLargeScreenWeb, Widget bottomCode) {
     ],
   );
 }
+
+Widget dividerVertical() {
+  return Container(
+    width: 1,
+    color: Colors.grey[300],
+    margin: const EdgeInsets.symmetric(horizontal: 24),
+  );
+}
