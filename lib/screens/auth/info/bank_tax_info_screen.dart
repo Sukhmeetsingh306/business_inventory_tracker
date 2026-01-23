@@ -320,7 +320,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                           // print('===================================');
 
                           // Navigate to CompanyAddressScreen with all data
-                          if (kIsWeb) {
+                          if (isLargeScreen) {
                             context.go(
                               CompanyAddressScreen.routePath,
                               extra: {

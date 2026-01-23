@@ -99,6 +99,7 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
 
   Widget info() {
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         shieldIcon(),
         googleInterText(
