@@ -2,33 +2,27 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 Widget sizedBoxH5() {
-  return SizedBox(
-    height: 5,
-  );
+  return SizedBox(height: 5);
 }
 
 Widget sizedBoxH8() {
-  return SizedBox(
-    height: 8,
-  );
+  return SizedBox(height: 8);
 }
 
 Widget sizedBoxH10() {
-  return SizedBox(
-    height: 10,
-  );
+  return SizedBox(height: 10);
 }
 
 Widget sizedBoxH15() {
-  return SizedBox(
-    height: 15,
-  );
+  return SizedBox(height: 15);
 }
 
 Widget sizedBoxH20() {
-  return SizedBox(
-    height: 20,
-  );
+  return SizedBox(height: 20);
+}
+
+Widget sizedBoxH30() {
+  return SizedBox(height: 30);
 }
 
 Widget sizedBoxW16() {
