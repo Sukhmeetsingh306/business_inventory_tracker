@@ -323,13 +323,12 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // LEFT SIDE – 40%
             Expanded(
               flex: 4,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  shieldIcon(size: 30),
+                  shieldIcon(),
                   googleInterText(
                     'Login to your account',
                     fontSize: 20,
@@ -344,24 +343,18 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                 ],
               ),
             ),
-
-            // FULL HEIGHT DIVIDER
-            Container(
-              width: 1,
-              color: Colors.grey[300],
-              margin: const EdgeInsets.symmetric(horizontal: 24),
-            ),
-
-            // RIGHT SIDE – 60%
+            dividerVertical(),
             Expanded(
               flex: 6,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  form(),
-                  const SizedBox(height: 12),
-                  columnButton(isLargeScreenWeb),
-                ],
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    form(),
+                    const SizedBox(height: 12),
+                    columnButton(isLargeScreenWeb),
+                  ],
+                ),
               ),
             ),
           ],

@@ -99,19 +99,23 @@ class AppRoutes {
         name: CompanyAddressScreen.routeName,
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>;
+
           return CompanyAddressScreen(
-            email: extra['email'],
-            password: extra['password'],
-            companyName: extra['companyName'],
-            companyDescription: extra['companyDescription'],
-            companyNumber: extra['companyNumber'],
-            bankName: extra['bankName'],
-            bankAccountNumber: extra['bankAccountNumber'],
-            ifsCode: extra['ifsCode'],
-            companyType: extra['companyType'],
-            gstNumber: extra['gstNumber'],
-            bankBranch: extra['bankBranch'],
-            panNumber: extra['panNumber'],
+            email: extra['email'] as String,
+            password: extra['password'] as String,
+            companyName: extra['companyName'] as String,
+            companyDescription: extra['companyDescription'] as String,
+
+            // 🔧 Important fix for Web
+            companyNumber: (extra['companyNumber'] as List).cast<String>(),
+
+            bankName: extra['bankName'] as String,
+            bankAccountNumber: extra['bankAccountNumber'] as String,
+            ifsCode: extra['ifsCode'] as String,
+            companyType: extra['companyType'] as String,
+            gstNumber: extra['gstNumber'] as String?,
+            bankBranch: extra['bankBranch'] as String,
+            panNumber: extra['panNumber'] as String?,
           );
         },
       ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../fonts/google_fonts_utils.dart';
@@ -7,7 +8,7 @@ import '../theme/color/color_theme.dart';
 Widget pageCode(bool isLargeScreen, bool isLargeScreenWeb, Widget bottomCode) {
   return Column(
     children: [
-      sizedBoxH15(),
+      kIsWeb ? const SizedBox(height: 30) : sizedBoxH15(),
       Container(
         width: 80,
         height: 80,
@@ -44,5 +45,13 @@ Widget pageCode(bool isLargeScreen, bool isLargeScreenWeb, Widget bottomCode) {
       sizedBoxH15(),
       bottomCode,
     ],
+  );
+}
+
+Widget dividerVertical() {
+  return Container(
+    width: 1,
+    color: Colors.grey[300],
+    margin: const EdgeInsets.symmetric(horizontal: 24),
   );
 }
