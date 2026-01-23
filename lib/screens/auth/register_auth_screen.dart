@@ -62,7 +62,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        shieldIcon(size: 30),
+        shieldIcon(),
         googleInterText(
           'Create Company Account',
           fontSize: 20,
@@ -302,7 +302,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
       child: IntrinsicHeight(
         child: Row(
           children: [
-            Flexible(flex: 4, child: info()),
+            Expanded(flex: 4, child: info()),
             Container(
               width: 1,
               color: Colors.grey[300],

@@ -329,7 +329,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  shieldIcon(size: 30),
+                  shieldIcon(),
                   googleInterText(
                     'Login to your account',
                     fontSize: 20,

@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-Widget shieldIcon({double? size}) {
+Widget shieldIcon() {
   return Center(
     child: Container(
       decoration: BoxDecoration(
@@ -20,7 +21,7 @@ Widget shieldIcon({double? size}) {
         },
         child: Icon(
           Icons.shield_sharp,
-          size: size ?? 26,
+          size: kIsWeb ? 30 : 26,
           color: Colors.white, // base color, masked by shader colors
         ),
       ),
