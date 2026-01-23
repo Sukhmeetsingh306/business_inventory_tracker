@@ -308,10 +308,7 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               color: Colors.grey[300],
               margin: const EdgeInsets.symmetric(horizontal: 24),
             ),
-            Expanded(
-              flex: 6,
-              child: Column(children: [form(isLargeScreen, isLargeScreenWeb)]),
-            ),
+            Expanded(flex: 6, child: form(isLargeScreen, isLargeScreenWeb)),
           ],
         ),
       ),
@@ -359,10 +356,18 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
                             maxWidth:
                                 1100, // optional: keeps web UI centered & clean
                           ),
-                          child: pageCode(
-                            isLargeScreen,
-                            isLargeScreenWeb,
-                            registerCodeWeb(isLargeScreen, isLargeScreenWeb),
+                          child: Column(
+                            children: [
+                              pageCode(
+                                isLargeScreen,
+                                isLargeScreenWeb,
+                                registerCodeWeb(
+                                  isLargeScreen,
+                                  isLargeScreenWeb,
+                                ),
+                              ),
+                              sizedBoxH20(),
+                            ],
                           ),
                         ),
                       ),
