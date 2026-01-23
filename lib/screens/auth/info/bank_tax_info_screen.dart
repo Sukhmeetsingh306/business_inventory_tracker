@@ -1,6 +1,8 @@
 import 'package:business_inventory_app/utils/code/icons_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../utils/code/upper_part_code.dart';
@@ -100,6 +102,7 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
             hintText: 'Enter your bank account number',
             keyboardType: TextInputType.number,
             prefixIcon: Icon(Icons.account_balance),
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             (value) {
               if (value == null || value.isEmpty) {
                 return 'Please enter your bank account number';
@@ -317,32 +320,61 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                           // print('===================================');
 
                           // Navigate to CompanyAddressScreen with all data
-                          context.push(
-                            CompanyAddressScreen.routePath,
-                            extra: {
-                              'email': widget.email,
-                              'password': widget.password,
-                              'companyName': widget.companyName,
-                              'companyDescription': widget.companyDescription,
-                              'companyNumber': widget.companyNumber,
-                              'bankName': _bankNameController.text.trim(),
-                              'bankAccountNumber': _bankAccountController.text
-                                  .trim(),
-                              'bankBranch': _bankBranchController.text,
-                              'ifsCode': _ifsCodeController.text.trim(),
-                              'companyType': _character
-                                  .toString()
-                                  .split('.')
-                                  .last,
-                              'gstNumber':
-                                  _gstNumberController.text.trim().isEmpty
-                                  ? null
-                                  : _gstNumberController.text.trim(),
-                              'panNumber': _panController.text.trim().isEmpty
-                                  ? null
-                                  : _panController.text.trim(),
-                            },
-                          );
+                          if (kIsWeb) {
+                            context.go(
+                              CompanyAddressScreen.routePath,
+                              extra: {
+                                'email': widget.email,
+                                'password': widget.password,
+                                'companyName': widget.companyName,
+                                'companyDescription': widget.companyDescription,
+                                'companyNumber': widget.companyNumber,
+                                'bankName': _bankNameController.text.trim(),
+                                'bankAccountNumber': _bankAccountController.text
+                                    .trim(),
+                                'bankBranch': _bankBranchController.text,
+                                'ifsCode': _ifsCodeController.text.trim(),
+                                'companyType': _character
+                                    .toString()
+                                    .split('.')
+                                    .last,
+                                'gstNumber':
+                                    _gstNumberController.text.trim().isEmpty
+                                    ? null
+                                    : _gstNumberController.text.trim(),
+                                'panNumber': _panController.text.trim().isEmpty
+                                    ? null
+                                    : _panController.text.trim(),
+                              },
+                            );
+                          } else {
+                            context.push(
+                              CompanyAddressScreen.routePath,
+                              extra: {
+                                'email': widget.email,
+                                'password': widget.password,
+                                'companyName': widget.companyName,
+                                'companyDescription': widget.companyDescription,
+                                'companyNumber': widget.companyNumber,
+                                'bankName': _bankNameController.text.trim(),
+                                'bankAccountNumber': _bankAccountController.text
+                                    .trim(),
+                                'bankBranch': _bankBranchController.text,
+                                'ifsCode': _ifsCodeController.text.trim(),
+                                'companyType': _character
+                                    .toString()
+                                    .split('.')
+                                    .last,
+                                'gstNumber':
+                                    _gstNumberController.text.trim().isEmpty
+                                    ? null
+                                    : _gstNumberController.text.trim(),
+                                'panNumber': _panController.text.trim().isEmpty
+                                    ? null
+                                    : _panController.text.trim(),
+                              },
+                            );
+                          }
                         }
                       },
               ),
