@@ -70,6 +70,7 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
 
   Widget info() {
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         shieldIcon(),
         googleInterText(
