@@ -308,7 +308,12 @@ class _RegisterAuthScreenState extends State<RegisterAuthScreen> {
               color: Colors.grey[300],
               margin: const EdgeInsets.symmetric(horizontal: 24),
             ),
-            Expanded(flex: 6, child: form(isLargeScreen, isLargeScreenWeb)),
+            Expanded(
+              flex: 6,
+              child: SingleChildScrollView(
+                child: form(isLargeScreen, isLargeScreenWeb),
+              ),
+            ),
           ],
         ),
       ),

@@ -322,7 +322,12 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
           children: [
             Expanded(flex: 4, child: info()),
             dividerVertical(),
-            Expanded(flex: 6, child: form(isLargeScreen, isLargeScreenWeb)),
+            Expanded(
+              flex: 6,
+              child: SingleChildScrollView(
+                child: form(isLargeScreen, isLargeScreenWeb),
+              ),
+            ),
           ],
         ),
       ),
