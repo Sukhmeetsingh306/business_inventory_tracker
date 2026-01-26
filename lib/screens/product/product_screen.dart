@@ -362,135 +362,151 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          "Products",
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 24,
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            tooltip: 'Refresh',
-            onPressed: _loadProducts,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLargeScreen = constraints.maxWidth > 900;
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F4F6),
+          appBar: AppBar(
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            title: googleInterText(
+              "Products",
+              color: ColorTheme.color.textWhiteColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 24,
+            ),
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 6,
+            centerTitle: true,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh, color: Colors.white),
+                tooltip: 'Refresh',
+                onPressed: _loadProducts,
+              ),
+              IconButton(
+                icon: const Icon(Icons.add, color: Colors.white),
+                tooltip: 'Add Product',
+                onPressed: () {
+                  if (kIsWeb) {
+                    context.go(AddNewProduct.routeName(_user.companyName));
+                  } else {
+                    context
+                        .push(AddNewProduct.routeName(_user.companyName))
+                        .then((_) => _loadProducts());
+                  }
+                },
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.add, color: Colors.white),
-            tooltip: 'Add Product',
+
+          body: Column(
+            children: [
+              if (_showSearchBar)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  color: Colors.white,
+                  child: TextField(
+                    controller: _searchController,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: 'Search product by name, code, or type...',
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _searchController.clear();
+                          _filterProducts('');
+                          setState(() => _showSearchBar = false);
+                        },
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onChanged: _filterProducts,
+                  ),
+                ),
+
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                color: Colors.white,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: googleInterText(
+                        '${_filteredProducts.length} Products Found',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.filter_list,
+                        color: Colors.black87,
+                      ),
+                      onPressed: _showFilterSheet,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.search, color: Colors.black87),
+                      onPressed: () {
+                        setState(() => _showSearchBar = true);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, innerConstraints) {
+                    bool isLarge = innerConstraints.maxWidth > 900;
+                    bool isLargeWeb = innerConstraints.maxWidth > 450;
+
+                    return isLarge
+                        ? ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1600),
+                            child: _buildBodyWeb(isLarge, isLargeWeb),
+                          )
+                        : _buildBody(isLarge, isLargeWeb);
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          floatingActionButton: FloatingActionButton.extended(
             onPressed: () {
               if (kIsWeb) {
                 context.go(AddNewProduct.routeName(_user.companyName));
               } else {
-                context.push(AddNewProduct.routeName(_user.companyName)).then((
-                  _,
-                ) {
-                  _loadProducts();
-                });
+                context
+                    .push(AddNewProduct.routeName(_user.companyName))
+                    .then((_) => _loadProducts());
               }
             },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_showSearchBar)
-            Container(
-              padding: const EdgeInsets.all(12),
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: googleInterText(
+              'Add Product',
+              fontSize: 16,
               color: Colors.white,
-              child: TextField(
-                controller: _searchController,
-                autofocus: true,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: 'Search product by name, code, or type...',
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _searchController.clear();
-                      _filterProducts('');
-                      setState(() => _showSearchBar = false);
-                    },
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onChanged: _filterProducts,
-              ),
-            ),
-
-          //    Product count + Search Icon
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            color: Colors.white,
-            child: Row(
-              children: [
-                Expanded(
-                  child: googleInterText(
-                    '${_filteredProducts.length} Products Found',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(Icons.filter_list, color: Colors.black87),
-                  onPressed: _showFilterSheet,
-                ),
-                IconButton(
-                  icon: Icon(Icons.search, color: Colors.black87),
-                  onPressed: () {
-                    setState(() => _showSearchBar = true);
-                  },
-                ),
-              ],
             ),
           ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                bool isLargeScreen = constraints.maxWidth > 900;
-                bool isLargeScreenWeb = constraints.maxWidth > 450;
 
-                return isLargeScreen
-                    // 🌐 WEB: no outer scroll
-                    ? ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1600),
-                        child: _buildBodyWeb(isLargeScreen, isLargeScreenWeb),
-                      )
-                    // 📱 MOBILE: keep existing scroll behavior
-                    : _buildBody(isLargeScreen, isLargeScreenWeb);
-              },
-            ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          if (kIsWeb) {
-            context.go(AddNewProduct.routeName(_user.companyName));
-          } else {
-            context.push(AddNewProduct.routeName(_user.companyName)).then((_) {
-              _loadProducts();
-            });
-          }
-        },
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        icon: Icon(Icons.add, color: Colors.white),
-        label: googleInterText(
-          'Add Product',
-          fontSize: 16,
-          color: Colors.white,
-        ),
-      ),
+          // 🔥 Layout-based FAB placement
+          floatingActionButtonLocation: isLargeScreen
+              ? FloatingActionButtonLocation.startFloat
+              : FloatingActionButtonLocation.endFloat,
+        );
+      },
     );
   }
 
