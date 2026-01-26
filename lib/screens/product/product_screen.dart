@@ -585,11 +585,15 @@ class _ProductScreenState extends State<ProductScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              product.code,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
+                            Flexible(
+                              child: Text(
+                                product.code,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
                               ),
                             ),
                           ],
@@ -693,12 +697,12 @@ class _ProductScreenState extends State<ProductScreen> {
         border: Border.all(color: color.withAlpha(250)),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 4),
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min, // 🔧 important
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 googleInterText(
@@ -706,14 +710,14 @@ class _ProductScreenState extends State<ProductScreen> {
                   fontSize: 9,
                   color: color.withAlpha(250),
                   fontWeight: FontWeight.w500,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 googleInterText(
                   value,
-
                   fontSize: 11,
                   color: color,
                   fontWeight: FontWeight.w600,
-
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
