@@ -198,6 +198,141 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
+  int get totalProducts => _products.length;
+
+  int get lowStockCount {
+    return _products.where((p) {
+      if (p.unit == 'pieces') return p.stock < 10;
+      return p.stock < 2; // kg threshold
+    }).length;
+  }
+
+  int get outOfStockCount => _products.where((p) => p.stock <= 0).length;
+
+  int get inStockCount => _products.where((p) => p.stock > 0).length;
+
+  int get piecesCount => _products
+      .where((p) => p.unit == 'pieces')
+      .fold(0, (sum, p) => sum + p.stock.round());
+
+  double get weightInKg {
+    double total = 0;
+    for (var p in _products) {
+      if (p.unit == 'kg') total += p.stock;
+      if (p.unit == 'g') total += p.stock / 1000;
+      if (p.unit == 'mg') total += p.stock / 1000000;
+    }
+    return total;
+  }
+
+  Widget _buildLeftSummaryPanel() {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          googleInterText(
+            'Inventory Overview',
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+          const SizedBox(height: 20),
+
+          _summaryCard(
+            title: 'Total Products',
+            value: totalProducts.toString(),
+            icon: Icons.inventory_2_outlined,
+            color: Colors.blue,
+          ),
+
+          _summaryCard(
+            title: 'In Stock',
+            value: inStockCount.toString(),
+            icon: Icons.check_circle_outline,
+            color: Colors.green,
+          ),
+          _summaryCard(
+            title: 'Low Stock',
+            value: lowStockCount.toString(),
+            icon: Icons.warning_amber_rounded,
+            color: Colors.orange,
+          ),
+          _summaryCard(
+            title: 'Out of Stock',
+            value: outOfStockCount.toString(),
+            icon: Icons.error_outline,
+            color: Colors.redAccent,
+          ),
+
+          const SizedBox(height: 12),
+          const Divider(),
+
+          _summaryCard(
+            title: 'Pieces Available',
+            value: piecesCount.toString(),
+            icon: Icons.format_list_numbered,
+            color: Colors.teal,
+            textColor: Colors.black,
+          ),
+          _summaryCard(
+            title: 'Weight Available (kg)',
+            value: weightInKg.toStringAsFixed(2),
+            icon: Icons.scale_outlined,
+            color: Colors.purple,
+            textColor: Colors.black,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+    Color? textColor,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: googleInterText(
+              title,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          googleInterText(
+            value,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: textColor,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFilterOption(String title, String value, VoidCallback onTap) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -363,13 +498,18 @@ class _ProductScreenState extends State<ProductScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(flex: 5, child: Text("left Part")),
+        Expanded(flex: 4, child: _buildLeftSummaryPanel()),
+
         Container(
           width: 2,
           margin: const EdgeInsets.symmetric(horizontal: 16),
           color: Colors.transparent,
         ),
-        Expanded(flex: 5, child: _buildBody(isLargeScreen, isLargeScreenWeb)),
+
+        Expanded(
+          flex: 6,
+          child: _buildBody(isLargeScreen, isLargeScreenWeb), // product list
+        ),
       ],
     );
   }
