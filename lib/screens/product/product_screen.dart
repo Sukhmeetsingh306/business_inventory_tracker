@@ -264,7 +264,80 @@ class _ProductScreenState extends State<ProductScreen> {
           ),
         ],
       ),
-      body: _buildBody(),
+      body: Column(
+        children: [
+          if (_showSearchBar)
+            Container(
+              padding: const EdgeInsets.all(12),
+              color: Colors.white,
+              child: TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Search product by name, code, or type...',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _searchController.clear();
+                      _filterProducts('');
+                      setState(() => _showSearchBar = false);
+                    },
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onChanged: _filterProducts,
+              ),
+            ),
+
+          //    Product count + Search Icon
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            color: Colors.white,
+            child: Row(
+              children: [
+                Expanded(
+                  child: googleInterText(
+                    '${_filteredProducts.length} Products Found',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.filter_list, color: Colors.black87),
+                  onPressed: _showFilterSheet,
+                ),
+                IconButton(
+                  icon: Icon(Icons.search, color: Colors.black87),
+                  onPressed: () {
+                    setState(() => _showSearchBar = true);
+                  },
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                bool isLargeScreen = constraints.maxWidth > 900;
+                bool isLargeScreenWeb = constraints.maxWidth > 450;
+
+                return isLargeScreen
+                    // 🌐 WEB: no outer scroll
+                    ? ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1600),
+                        child: _buildBodyWeb(isLargeScreen, isLargeScreenWeb),
+                      )
+                    // 📱 MOBILE: keep existing scroll behavior
+                    : _buildBody(isLargeScreen, isLargeScreenWeb);
+              },
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           if (kIsWeb) {
@@ -286,7 +359,22 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBodyWeb(bool isLargeScreen, bool isLargeScreenWeb) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 5, child: Text("left Part")),
+        Container(
+          width: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          color: Colors.transparent,
+        ),
+        Expanded(flex: 5, child: _buildBody(isLargeScreen, isLargeScreenWeb)),
+      ],
+    );
+  }
+
+  Widget _buildBody(bool isLargeScreen, bool isLargeScreenWeb) {
     if (_isLoading) {
       return Center(
         child: Column(
@@ -387,59 +475,7 @@ class _ProductScreenState extends State<ProductScreen> {
       child: Column(
         children: [
           //    Search Bar (Shown only when toggled)
-          if (_showSearchBar)
-            Container(
-              padding: const EdgeInsets.all(12),
-              color: Colors.white,
-              child: TextField(
-                controller: _searchController,
-                autofocus: true,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: 'Search product by name, code, or type...',
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _searchController.clear();
-                      _filterProducts('');
-                      setState(() => _showSearchBar = false);
-                    },
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onChanged: _filterProducts,
-              ),
-            ),
 
-          //    Product count + Search Icon
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            color: Colors.white,
-            child: Row(
-              children: [
-                Expanded(
-                  child: googleInterText(
-                    '${_filteredProducts.length} Products Found',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(Icons.filter_list, color: Colors.black87),
-                  onPressed: _showFilterSheet,
-                ),
-                IconButton(
-                  icon: Icon(Icons.search, color: Colors.black87),
-                  onPressed: () {
-                    setState(() => _showSearchBar = true);
-                  },
-                ),
-              ],
-            ),
-          ),
           //    Product List
           Expanded(
             child: ListView.builder(
