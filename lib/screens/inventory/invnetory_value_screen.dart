@@ -254,6 +254,14 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Center(
+                      child: googleInterText(
+                        'Value of Company Stock',
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     _buildStatCard('Total Value (with GST)', totalValueWithGst),
                     _buildStatCard(
                       'Total Value (without GST)',
@@ -276,52 +284,72 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
               // RIGHT – independently scrollable
               Expanded(
                 flex: 5,
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      googleInterText(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: googleInterText(
                         'Value by Company',
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
-                      const SizedBox(height: 12),
-                      ..._cachedCompanyTotals?.entries.map((entry) {
-                            final company = entry.key;
-                            final totals = entry.value;
-                            return Card(
-                              margin: const EdgeInsets.symmetric(vertical: 8),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    googleInterText(
-                                      company,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 📜 Scrollable list area
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ..._cachedCompanyTotals?.entries.map((entry) {
+                                  final company = entry.key;
+                                  final totals = entry.value;
+                                  return Card(
+                                    margin: const EdgeInsets.symmetric(
+                                      vertical: 8,
                                     ),
-                                    const SizedBox(height: 8),
-                                    _buildDetailRow(
-                                      'Subtotal (without tax)',
-                                      totals['subtotalWithoutTax']!,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          googleInterText(
+                                            company,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          _buildDetailRow(
+                                            'Subtotal (without tax)',
+                                            totals['subtotalWithoutTax']!,
+                                          ),
+                                          _buildDetailRow(
+                                            'SGST',
+                                            totals['sgst']!,
+                                          ),
+                                          _buildDetailRow(
+                                            'CGST',
+                                            totals['cgst']!,
+                                          ),
+                                          const Divider(height: 20),
+                                          _buildDetailRow(
+                                            'Total Value (with tax)',
+                                            totals['totalWithTax']!,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    _buildDetailRow('SGST', totals['sgst']!),
-                                    _buildDetailRow('CGST', totals['cgst']!),
-                                    const Divider(height: 20),
-                                    _buildDetailRow(
-                                      'Total Value (with tax)',
-                                      totals['totalWithTax']!,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }).toList() ??
-                          const [SizedBox()],
-                    ],
-                  ),
+                                  );
+                                }).toList() ??
+                                const [SizedBox()],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
