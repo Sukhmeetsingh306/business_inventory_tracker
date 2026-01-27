@@ -185,39 +185,46 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           fontWeight: FontWeight.bold,
         ),
         SizedBox(height: 12),
-        GridView.count(
+        GridView.builder(
           shrinkWrap: true,
-          physics: NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.5,
-          children: [
-            _buildStatCard(
-              'Total Sales',
-              '${summaryData['totalSales'] ?? 0}',
-              Icons.receipt_long,
-              Colors.blue,
-            ),
-            _buildStatCard(
-              'Total Revenue',
-              '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
-              Icons.currency_rupee,
-              Colors.green,
-            ),
-            _buildStatCard(
-              'Amount Due',
-              '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
-              Icons.pending_actions,
-              Colors.orange,
-            ),
-            _buildStatCard(
-              'Items Sold',
-              '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
-              Icons.inventory_2,
-              Colors.purple,
-            ),
-          ],
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 280,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.5,
+          ),
+          itemCount: 4,
+          itemBuilder: (context, index) {
+            final items = [
+              _buildStatCard(
+                'Total Sales',
+                '${summaryData['totalSales'] ?? 0}',
+                Icons.receipt_long,
+                Colors.blue,
+              ),
+              _buildStatCard(
+                'Total Revenue',
+                '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
+                Icons.currency_rupee,
+                Colors.green,
+              ),
+              _buildStatCard(
+                'Amount Due',
+                '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
+                Icons.pending_actions,
+                Colors.orange,
+              ),
+              _buildStatCard(
+                'Items Sold',
+                '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
+                Icons.inventory_2,
+                Colors.purple,
+              ),
+            ];
+
+            return items[index];
+          },
         ),
       ],
     );
