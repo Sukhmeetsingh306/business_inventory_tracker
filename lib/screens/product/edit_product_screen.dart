@@ -1,6 +1,8 @@
 import 'package:business_inventory_app/globals_variables.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/code_controllers_api.dart';
 import '../../api/controllers/product_controllers_api.dart';
@@ -13,6 +15,7 @@ import '../../utils/form/drop_down_button_form.dart';
 import '../../utils/form/textForm_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'gst_fields.dart';
+import 'product_detail_screen.dart';
 
 class EditProductScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -102,6 +105,11 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _stockController.text = currentStock.toStringAsFixed(
       currentStock % 1 == 0 ? 0 : 2,
     );
+
+    // 🔑 Delay code fetching until after first frame (important for Web)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadCodes();
+    });
   }
 
   void _initializeControllers() {
@@ -251,7 +259,17 @@ class _EditProductScreenState extends State<EditProductScreen> {
 
         if (mounted) {
           setState(() => _isLoading = false);
-          Navigator.pop(context, true);
+
+          if (kIsWeb) {
+            context.replace(
+              ProductDetailScreen.routeName(
+                widget.user.companyName,
+                widget.product.id,
+              ),
+            );
+          } else {
+            Navigator.pop(context, true);
+          }
         }
       } catch (error) {
         debugPrint("Update Product Error: $error");
