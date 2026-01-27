@@ -329,6 +329,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
     List<String> targetList,
   ) async {
     final TextEditingController controller = TextEditingController();
+    final screen = MediaQuery.of(context).size;
+    final bool isLargeScreen = screen.width > 900;
 
     try {
       final newValue = await showDialog<String>(
@@ -340,55 +342,71 @@ class _EditProductScreenState extends State<EditProductScreen> {
               borderRadius: BorderRadius.circular(16),
             ),
             title: googleInterText('New $category'),
-            content: TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                labelText: 'New $category name',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
+
+            content: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isLargeScreen ? 420 : screen.width * 0.9,
+              ),
+              child: TextField(
+                controller: controller,
+                decoration: InputDecoration(
+                  labelText: 'New $category name',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10.0),
+                  ),
                 ),
               ),
             ),
+
             actions: [
-              Column(
+              Row(
                 children: [
-                  AppTextButton(
-                    buttonText: 'Cancel',
-                    onPressed: () {
-                      Navigator.pop(context, null);
-                    },
+                  Expanded(
+                    child: AppTextButton(
+                      buttonText: 'Cancel',
+                      gradientColors: [
+                        ColorTheme.color.deleteColor,
+                        ColorTheme.color.deleteColorDark,
+                      ],
+                      onPressed: () {
+                        Navigator.pop(context, null);
+                      },
+                    ),
                   ),
-                  const SizedBox(height: 5),
-                  AppTextButton(
-                    buttonText: 'Add',
-                    onPressed: () async {
-                      final typedValue = controller.text.toUpperCase();
-                      if (typedValue.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Please enter a value')),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: AppTextButton(
+                      buttonText: 'Add',
+                      onPressed: () async {
+                        final typedValue = controller.text.toUpperCase();
+                        if (typedValue.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please enter a value'),
+                            ),
+                          );
+                          return;
+                        }
+
+                        bool success = await userCodesController.addNewCode(
+                          context: context,
+                          category: category == 'Product Type'
+                              ? 'productTypes'
+                              : category == 'Product Code'
+                              ? 'productCodes'
+                              : category == 'Shelf Code'
+                              ? 'shelfCodes'
+                              : category == 'Company Name'
+                              ? 'companyNames'
+                              : '',
+                          value: typedValue,
                         );
-                        return;
-                      }
-                      bool success = await userCodesController.addNewCode(
-                        context: context,
-                        category: category == 'Product Type'
-                            ? 'productTypes'
-                            : category == 'Product Code'
-                            ? 'productCodes'
-                            : category == 'Shelf Code'
-                            ? 'shelfCodes'
-                            : category == 'Company Name'
-                            ? 'companyNames'
-                            : '',
-                        value: typedValue,
-                      );
-                      //debugPrint(
-                      //   'Add code result for $category (${success ? "Success" : "Fail"})',
-                      // );
-                      if (context.mounted) {
-                        Navigator.pop(context, success ? typedValue : null);
-                      }
-                    },
+
+                        if (context.mounted) {
+                          Navigator.pop(context, success ? typedValue : null);
+                        }
+                      },
+                    ),
                   ),
                 ],
               ),
