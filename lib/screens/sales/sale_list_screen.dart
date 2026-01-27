@@ -270,10 +270,14 @@ class _SalesListScreenState extends State<SalesListScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          context.push(
-            '/${widget.user.companyName}/sales/${sale.id}',
-            extra: {'user': widget.user, 'sale': sale},
-          );
+          final path = '/${widget.user.companyName}/sales/${sale.id}';
+
+          if (kIsWeb) {
+            // Do NOT pass objects on web
+            context.go(path);
+          } else {
+            context.push(path, extra: {'user': widget.user, 'sale': sale});
+          }
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(

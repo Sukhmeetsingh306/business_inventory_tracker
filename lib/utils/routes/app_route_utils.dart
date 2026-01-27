@@ -560,20 +560,26 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          // Debug: Check what extra contains
-          // debugPrint('Extra type: ${extra.runtimeType}');
-          // debugPrint('Extra value: $extra');
-
           // If extra is LoginModelApi directly
           if (extra is LoginModelApi) {
             return SalesListScreen(user: extra, sales: []);
           }
 
-          // If extra is Map with user and optional sales
-          if (extra is Map<String, dynamic>) {
+          // If extra is Map
+          if (extra is Map) {
             try {
-              final user = extra['user'] as LoginModelApi?;
+              final rawUser = extra['user'];
+
+              LoginModelApi? user;
+
+              if (rawUser is LoginModelApi) {
+                user = rawUser;
+              } else if (rawUser is String) {
+                user = LoginModelApi.fromLogin(jsonDecode(rawUser));
+              }
+
               final sales = extra['sales'] as List<SaleModelApi>? ?? [];
+
               if (user != null) {
                 return SalesListScreen(user: user, sales: sales);
               }
@@ -582,14 +588,13 @@ class AppRoutes {
             }
           }
 
-          // Load user from SharedPreferences
+          // Fallback: load from SharedPreferences
           Future<LoginModelApi?> loadUserFromPref() async {
             final pref = await SharedPreferences.getInstance();
             final userJson = pref.getString('user');
             if (userJson == null) return null;
             try {
-              final decodedUser = jsonDecode(userJson);
-              return LoginModelApi.fromLogin(decodedUser);
+              return LoginModelApi.fromLogin(jsonDecode(userJson));
             } catch (e) {
               debugPrint('Failed to parse user from pref: $e');
               return null;
@@ -612,8 +617,7 @@ class AppRoutes {
                 );
               }
 
-              final user = snapshotUser.data!;
-              return SalesListScreen(user: user, sales: []);
+              return SalesListScreen(user: snapshotUser.data!, sales: []);
             },
           );
         },
