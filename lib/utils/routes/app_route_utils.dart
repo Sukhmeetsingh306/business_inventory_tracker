@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../api/controllers/product_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
@@ -38,7 +39,58 @@ import '../../screens/sales/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
-import '../../helper/route_user_loader.dart';
+
+LoginModelApi? _parseUser(dynamic raw) {
+  if (raw is LoginModelApi) return raw;
+  if (raw is String) {
+    try {
+      return LoginModelApi.fromLogin(jsonDecode(raw));
+    } catch (_) {}
+  }
+  return null;
+}
+
+ProductModelApi? _parseProduct(dynamic raw) {
+  if (raw is ProductModelApi) return raw;
+  if (raw is String) {
+    try {
+      return ProductModelApi.fromProduct(jsonDecode(raw));
+    } catch (_) {}
+  }
+  return null;
+}
+
+Future<LoginModelApi?> loadUserFromPref() async {
+  final pref = await SharedPreferences.getInstance();
+  final userJson = pref.getString('user');
+  if (userJson == null) return null;
+
+  try {
+    final decodedUser = jsonDecode(userJson);
+    return LoginModelApi.fromLogin(decodedUser);
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<Map<String, dynamic>?> loadUserAndProduct(
+  String productId,
+  BuildContext context,
+) async {
+  final user = await loadUserFromPref();
+  if (user == null) return null;
+
+  try {
+    // Fetch product by ID from API if needed
+    final product = await ProductControllersApi().fetchProductById(
+      context,
+      productId,
+    );
+    return {'user': user, 'product': product};
+  } catch (_) {
+    return null;
+  }
+}
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -245,50 +297,19 @@ class AppRoutes {
       GoRoute(
         path: '/:company/product',
         builder: (context, state) {
-          // 1. If state.extra is already LoginModelApi, use it
-          if (state.extra is LoginModelApi) {
-            return ProductScreen(user: state.extra as LoginModelApi);
+          final user = _parseUser(state.extra);
+
+          if (user != null) {
+            return ProductScreen(user: user);
           }
 
-          // 2. If state.extra is a String (JSON), decode it
-          if (state.extra is String) {
-            try {
-              final decoded = jsonDecode(state.extra as String);
-              final user = LoginModelApi.fromLogin(decoded);
-              return ProductScreen(user: user);
-            } catch (e) {
-              print('Failed to decode user from state.extra: $e');
-            }
-          }
-
-          // 3. If no extra is passed, try loading from SharedPreferences
-          Future<LoginModelApi?> loadUserFromPref() async {
-            final pref = await SharedPreferences.getInstance();
-            final userJson = pref.getString('user');
-            if (userJson == null) return null;
-
-            try {
-              final decodedUser = jsonDecode(userJson);
-              return LoginModelApi.fromLogin(decodedUser);
-            } catch (e) {
-              print('Failed to parse user from pref: $e');
-              return null;
-            }
-          }
-
+          // Fallback from SharedPreferences
           return FutureBuilder<LoginModelApi?>(
             future: loadUserFromPref(),
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
+              if (!snapshot.hasData) {
                 return const Scaffold(
                   body: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (!snapshot.hasData || snapshot.data == null) {
-                return const Scaffold(
-                  body: Center(
-                    child: Text('User not found. Please login again'),
-                  ),
                 );
               }
               return ProductScreen(user: snapshot.data!);
@@ -300,69 +321,46 @@ class AppRoutes {
       GoRoute(
         path: '/:company/product/:productId',
         builder: (context, state) {
-          // Check if extra contains both user and product
+          final productId = state.pathParameters['productId']!;
+
+          // If coming from in-app navigation
           if (state.extra is Map) {
             final data = state.extra as Map;
-            final user = data['user'] as LoginModelApi;
-            final product = data['product'] as ProductModelApi;
+            final user = _parseUser(data['user']);
+            final product = _parseProduct(data['product']);
 
-            return ProductDetailScreen(user: user, product: product);
-          }
-
-          // Fallback: Load from SharedPreferences
-          Future<Map<String, dynamic>?> loadData() async {
-            final pref = await SharedPreferences.getInstance();
-            final userJson = pref.getString('user');
-            if (userJson == null) return null;
-
-            try {
-              final decodedUser = jsonDecode(userJson);
-              final user = LoginModelApi.fromLogin(decodedUser);
-              return {'user': user, 'product': null};
-            } catch (e) {
-              debugPrint('Failed to parse user from pref: $e');
-              return null;
+            if (user != null && product != null) {
+              return ProductDetailScreen(user: user, product: product);
             }
           }
 
-          return FutureBuilder<Map<String, dynamic>?>(
-            future: loadData(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
+          // Web refresh / back-forward fallback
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, userSnap) {
+              if (!userSnap.hasData) {
                 return const Scaffold(
                   body: Center(child: CircularProgressIndicator()),
                 );
               }
 
-              if (!snapshot.hasData ||
-                  snapshot.data == null ||
-                  snapshot.data!['product'] == null) {
-                return Scaffold(
-                  body: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 16),
-                        const Text('Product not found'),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: () => context.go('/'),
-                          child: const Text('Go Back'),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
+              return FutureBuilder<ProductModelApi?>(
+                future: ProductControllersApi().fetchProductById(
+                  context,
+                  productId,
+                ),
+                builder: (context, productSnap) {
+                  if (!productSnap.hasData) {
+                    return const Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    );
+                  }
 
-              return ProductDetailScreen(
-                user: snapshot.data!['user'],
-                product: snapshot.data!['product'],
+                  return ProductDetailScreen(
+                    user: userSnap.data!,
+                    product: productSnap.data!,
+                  );
+                },
               );
             },
           );
@@ -371,34 +369,40 @@ class AppRoutes {
       GoRoute(
         path: '/:company/product/:productId/edit',
         builder: (context, state) {
-          //final productId = state.pathParameters['productId'];
+          final productId = state.pathParameters['productId'];
 
-          if (state.extra is Map) {
-            final data = state.extra as Map;
-            final user = data['user'] as LoginModelApi;
-            final product = data['product'] as ProductModelApi;
+          LoginModelApi? user = _parseUser(
+            state.extra is Map ? (state.extra as Map)['user'] : state.extra,
+          );
+          ProductModelApi? product = state.extra is Map
+              ? _parseProduct((state.extra as Map)['product'])
+              : null;
 
+          // If both are already present, return directly
+          if (user != null && product != null) {
             return EditProductScreen(user: user, product: product);
           }
 
-          // Fallback: Load from SharedPreferences
-          Future<Map<String, dynamic>?> loadData() async {
-            final pref = await SharedPreferences.getInstance();
-            final userJson = pref.getString('user');
-            if (userJson == null) return null;
-
-            try {
-              final decodedUser = jsonDecode(userJson);
-              final user = LoginModelApi.fromLogin(decodedUser);
-              return {'user': user, 'product': null};
-            } catch (e) {
-              debugPrint('Failed to parse user from pref: $e');
-              return null;
-            }
-          }
-
+          // Otherwise fetch safely
           return FutureBuilder<Map<String, dynamic>?>(
-            future: loadData(),
+            future: () async {
+              final pref = await SharedPreferences.getInstance();
+              final userJson = pref.getString('user');
+              if (userJson == null) return null;
+
+              final decodedUser = LoginModelApi.fromLogin(jsonDecode(userJson));
+
+              // fetch product by id
+              final controller = ProductControllersApi();
+              final fetched = await controller.fetchProductById(
+                context,
+                productId!,
+              );
+
+              if (fetched == null) return null;
+
+              return {'user': decodedUser, 'product': fetched};
+            }(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Scaffold(
@@ -406,29 +410,9 @@ class AppRoutes {
                 );
               }
 
-              if (!snapshot.hasData ||
-                  snapshot.data == null ||
-                  snapshot.data!['product'] == null) {
-                return Scaffold(
-                  body: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 16),
-                        const Text('Product not found'),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: () => context.go('/'),
-                          child: const Text('Go Back'),
-                        ),
-                      ],
-                    ),
-                  ),
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(child: Text('Product not found')),
                 );
               }
 
