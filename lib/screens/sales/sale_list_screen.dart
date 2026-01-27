@@ -39,12 +39,18 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   final SalesControllersApi _salesController = SalesControllersApi();
   final ScrollController _scrollController = ScrollController();
+
+  final TextEditingController _searchController = TextEditingController();
+
+  List<SaleModelApi> _filteredSales = [];
+
   Map<String, dynamic>? summary;
 
   List<SaleModelApi> _sales = [];
   bool _isLoading = true;
   bool _isFetchingMore = false;
   bool _hasMore = true;
+  bool _showSearchBar = false;
 
   int _page = 1;
   final int _limit = 20;
@@ -125,6 +131,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
           _hasMore = false;
         } else {
           _sales.addAll(sales);
+          _filteredSales = List.from(_sales);
           _page++;
 
           if (sales.length < _limit) {
@@ -142,6 +149,22 @@ class _SalesListScreenState extends State<SalesListScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  void _filterSales(String query) {
+    final searchLower = query.toLowerCase();
+
+    setState(() {
+      if (query.isEmpty) {
+        _filteredSales = List.from(_sales);
+      } else {
+        _filteredSales = _sales.where((sale) {
+          return (sale.invoiceNo ?? '').toLowerCase().contains(searchLower) ||
+              sale.billedTo.toLowerCase().contains(searchLower) ||
+              sale.grandTotal.toString().contains(searchLower);
+        }).toList();
+      }
+    });
   }
 
   Color _getStatusColor(String status) {
@@ -254,24 +277,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                     ? _buildListWeb()
                     : RefreshIndicator(
                         onRefresh: () => _loadSales(reset: true),
-                        child: ListView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.all(16),
-                          itemCount: _sales.length + (_hasMore ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == _sales.length) {
-                              return const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 24),
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              );
-                            }
-
-                            final sale = _sales[index];
-                            return _buildSaleCard(sale);
-                          },
-                        ),
+                        child: _buildSalesListWithSearch(),
                       );
               },
             ),
@@ -306,29 +312,98 @@ class _SalesListScreenState extends State<SalesListScreen> {
   Widget _buildListWeb() {
     return WebDashboardScaffold(
       user: widget.user,
-      summary: summary, // now real data
+      summary: summary,
       rightPane: RefreshIndicator(
         onRefresh: () async {
           await _loadSales(reset: true);
           await _loadSummary();
         },
-        child: ListView.builder(
-          controller: _scrollController,
-          padding: const EdgeInsets.all(16),
-          itemCount: _sales.length + (_hasMore ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index == _sales.length) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            final sale = _sales[index];
-            return _buildSaleCard(sale);
-          },
-        ),
+        child: _buildSalesListWithSearch(),
       ),
+    );
+  }
+
+  Widget _buildSalesListWithSearch() {
+    return Column(
+      children: [
+        // Header row
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: googleInterText(
+                  '${_filteredSales.length} Sales Found',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.search),
+                onPressed: () {
+                  setState(() => _showSearchBar = true);
+                },
+              ),
+            ],
+          ),
+        ),
+
+        // Search bar
+        if (_showSearchBar)
+          Container(
+            padding: const EdgeInsets.all(12),
+            color: Colors.white,
+            child: TextField(
+              controller: _searchController,
+              autofocus: true,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search sale by invoice, customer, or amount...',
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    _searchController.clear();
+                    _filterSales('');
+                    setState(() => _showSearchBar = false);
+                  },
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onChanged: _filterSales,
+            ),
+          ),
+
+        // List area
+        Expanded(
+          child: _filteredSales.isEmpty
+              ? Center(
+                  child: googleInterText(
+                    'No sales found',
+                    fontSize: 16,
+                    color: Colors.grey.shade600,
+                  ),
+                )
+              : ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _filteredSales.length + (_hasMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == _filteredSales.length) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    final sale = _filteredSales[index];
+                    return _buildSaleCard(sale);
+                  },
+                ),
+        ),
+      ],
     );
   }
 
@@ -572,7 +647,9 @@ class _SalesListScreenState extends State<SalesListScreen> {
             return AlertDialog(
               title: googleInterText('Filter Sales'),
               content: SizedBox(
-                width: MediaQuery.of(context).size.width * 0.8,
+                width: MediaQuery.of(context).size.width > 970
+                    ? MediaQuery.of(context).size.width * 0.3
+                    : MediaQuery.of(context).size.width * 0.8,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -709,6 +786,57 @@ class WebDashboardScaffold extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildQuickActions() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          'Find Sales & Actions',
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+        SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: buildActionButton(
+                'Find Sale',
+                Icons.add_circle_outline,
+                Colors.green,
+                () {},
+              ),
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text('right'),
+              // buildActionButton(
+              //   'View All',
+              //   Icons.list_alt,
+              //   Colors.blue,
+              //   () {
+              //     if (kIsWeb) {
+              //       context.go(
+              //         '/${widget.user.companyName}/sales/list',
+              //         extra: {
+              //           'user': widget.user,
+              //           'summary': _summary?['summary'],
+              //         },
+              //       );
+              //     } else {
+              //       context.push(
+              //         '/${widget.user.companyName}/sales/list',
+              //         extra: {'user': widget.user},
+              //       );
+              //     }
+              //   },
+              // ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
