@@ -2,6 +2,7 @@ import 'package:business_inventory_app/globals_variables.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/code_controllers_api.dart';
@@ -600,6 +601,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
           _purchaseController,
           (val) => val!.isEmpty ? 'Enter purchase cost' : null,
           hintText: '5000',
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
         ),
@@ -625,6 +627,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
               : 'Base price (excl. GST)',
           prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           (value) => value!.isEmpty ? 'Enter price' : null,
           onChanged: (_) => _calculatePriceWithGST(),
         ),
@@ -788,6 +791,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
                                       size: 22,
                                     ),
                                     (value) => null,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
                                     onChanged: (value) => _updateTotalWeight(),
                                     keyboardType:
                                         const TextInputType.numberWithOptions(
@@ -806,6 +812,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
                                   textFormField(
                                     _gController,
                                     hintText: '0',
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
                                     prefixIcon: const Icon(
                                       Icons.balance,
                                       size: 22,
@@ -829,6 +838,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
                                   textFormField(
                                     _mgController,
                                     hintText: '0',
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
                                     prefixIcon: const Icon(
                                       Icons.monitor_weight_outlined,
                                       size: 22,

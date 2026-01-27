@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
@@ -169,7 +170,9 @@ class _GstFieldsState extends State<GstFields> {
                           }
                           return null;
                         },
-
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
                         onChanged: (value) => _calculateGST(),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
@@ -211,7 +214,9 @@ class _GstFieldsState extends State<GstFields> {
                           }
                           return null;
                         },
-
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
                         onChanged: (value) => _calculateGST(),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,

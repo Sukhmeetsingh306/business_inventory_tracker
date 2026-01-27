@@ -7,6 +7,7 @@ import 'package:business_inventory_app/utils/form/drop_down_button_form.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/code_controllers_api.dart';
@@ -584,6 +585,7 @@ class _AddNewProductState extends State<AddNewProduct> {
           hintText: 'Eg: 4500',
           prefixIcon: Icon(Icons.currency_rupee_outlined, size: 22),
           keyboardType: TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           (value) => value!.isEmpty ? 'Enter purchase cost' : null,
         ),
         sizedBoxH15(),
@@ -650,6 +652,7 @@ class _AddNewProductState extends State<AddNewProduct> {
               : 'Base price (excl. GST)',
           prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           (value) => value!.isEmpty ? 'Enter price' : null,
           onChanged: (_) => _calculatePriceWithGST(),
         ),
