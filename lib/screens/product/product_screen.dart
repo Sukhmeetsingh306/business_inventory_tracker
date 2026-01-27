@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:business_inventory_app/api/model/login_model_api.dart';
 import 'package:business_inventory_app/screens/product/add_new_product.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
@@ -700,17 +702,18 @@ class _ProductScreenState extends State<ProductScreen> {
           if (kIsWeb) {
             context.go(
               ProductDetailScreen.routeName(_user.companyName, product.id),
-              extra: data,
+              extra: {
+                'user': jsonEncode(_user.toJson()),
+                'product': jsonEncode(product.toJson()),
+              },
             );
           } else {
             context
                 .push(
                   ProductDetailScreen.routeName(_user.companyName, product.id),
-                  extra: data,
+                  extra: {'user': _user, 'product': product},
                 )
-                .then((_) {
-                  _loadProducts();
-                });
+                .then((_) => _loadProducts());
           }
         },
 
