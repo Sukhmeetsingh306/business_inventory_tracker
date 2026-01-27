@@ -297,6 +297,9 @@ class _SalesListScreenState extends State<SalesListScreen> {
         icon: const Icon(Icons.add, color: Colors.white),
         label: googleInterText('New Sale', fontSize: 16, color: Colors.white),
       ),
+      floatingActionButtonLocation: MediaQuery.of(context).size.width > 970
+          ? FloatingActionButtonLocation.startFloat
+          : FloatingActionButtonLocation.endFloat,
     );
   }
 
