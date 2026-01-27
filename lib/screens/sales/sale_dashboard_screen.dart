@@ -114,10 +114,43 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadDashboardData,
-              child: _buildContent(),
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final bool isLargeScreen = constraints.maxWidth > 970;
+                return RefreshIndicator(
+                  onRefresh: _loadDashboardData,
+                  child: isLargeScreen ? _buildWeb() : _buildContent(),
+                );
+              },
             ),
+    );
+  }
+
+  Widget _buildWeb() {
+    return Padding(
+      padding: const EdgeInsets.all(18.0),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 4,
+            child: Column(
+              children: [
+                if (_summary != null) ...[
+                  _buildSummarySection(),
+                  const SizedBox(height: 20),
+                ],
+                _buildQuickActions(),
+              ],
+            ),
+          ),
+          Container(
+            width: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            color: Colors.transparent,
+          ),
+          Expanded(flex: 6, child: _buildRecentSalesSection()),
+        ],
+      ),
     );
   }
 
