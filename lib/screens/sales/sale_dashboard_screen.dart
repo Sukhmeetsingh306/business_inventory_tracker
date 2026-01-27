@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:business_inventory_app/globals_variables.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -320,10 +321,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 Icons.list_alt,
                 Colors.blue,
                 () {
-                  context.push(
-                    '/${widget.user.companyName}/sales/list',
-                    extra: {'user': widget.user},
-                  );
+                  if (kIsWeb) {
+                    context.go(
+                      '/${widget.user.companyName}/sales/list',
+                      extra: {'user': widget.user},
+                    );
+                  } else {
+                    context.push(
+                      '/${widget.user.companyName}/sales/list',
+                      extra: {'user': widget.user},
+                    );
+                  }
                 },
               ),
             ),
@@ -381,10 +389,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
             if (_recentSales.isNotEmpty)
               TextButton(
                 onPressed: () {
-                  context.push(
-                    '/${widget.user.companyName}/sales/list',
-                    extra: {'user': widget.user},
-                  );
+                  if (kIsWeb) {
+                    context.go(
+                      '/${widget.user.companyName}/sales/list',
+                      extra: {'user': widget.user},
+                    );
+                  } else {
+                    context.push(
+                      '/${widget.user.companyName}/sales/list',
+                      extra: {'user': widget.user},
+                    );
+                  }
                 },
                 child: Text('View All'),
               ),
@@ -435,10 +450,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          context.push(
-            '/${widget.user.companyName}/sales/${sale.id}',
-            extra: {'user': widget.user, 'sale': sale},
-          );
+          if (kIsWeb) {
+            context.go(
+              '/${widget.user.companyName}/sales/${sale.id}',
+              extra: {'user': widget.user, 'sale': sale},
+            );
+          } else {
+            context.push(
+              '/${widget.user.companyName}/sales/${sale.id}',
+              extra: {'user': widget.user, 'sale': sale},
+            );
+          }
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(
