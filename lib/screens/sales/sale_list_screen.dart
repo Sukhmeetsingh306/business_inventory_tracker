@@ -18,8 +18,14 @@ import 'invoice_pdf.dart';
 class SalesListScreen extends StatefulWidget {
   final LoginModelApi user;
   final List<SaleModelApi> sales;
+  final Map<String, dynamic>? summary;
 
-  const SalesListScreen({super.key, required this.user, this.sales = const []});
+  const SalesListScreen({
+    super.key,
+    required this.user,
+    this.summary,
+    this.sales = const [],
+  });
 
   static String routeName(String companyName) => '/$companyName/sales/list';
   static String routePath(String companyName) => '/$companyName/sales/list';
@@ -33,6 +39,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   final SalesControllersApi _salesController = SalesControllersApi();
   final ScrollController _scrollController = ScrollController();
+  Map<String, dynamic>? summary;
 
   List<SaleModelApi> _sales = [];
   bool _isLoading = true;
@@ -51,6 +58,8 @@ class _SalesListScreenState extends State<SalesListScreen> {
     super.initState();
 
     _loadSales(reset: true);
+    _loadSummary();
+    summary = widget.summary;
 
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
@@ -66,6 +75,22 @@ class _SalesListScreenState extends State<SalesListScreen> {
   void dispose() {
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSummary() async {
+    try {
+      final result = await _salesController.fetchSalesSummary(
+        context: context,
+        webUri: webUri,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        summary = result?['summary'];
+      });
+    } catch (e) {
+      debugPrint('Failed to load summary in list screen: $e');
+    }
   }
 
   Future<void> _loadSales({bool reset = false}) async {
@@ -183,60 +208,72 @@ class _SalesListScreenState extends State<SalesListScreen> {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list),
+            icon: const Icon(Icons.filter_list),
             onPressed: _showFilterDialog,
           ),
           IconButton(
-            icon: Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh),
             onPressed: () => _loadSales(reset: true),
           ),
         ],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator())
-          : _sales.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.receipt_long,
-                    size: 80,
-                    color: Colors.grey.shade400,
-                  ),
-                  SizedBox(height: 20),
-                  googleInterText(
-                    'No sales found',
-                    fontSize: 20,
-                    color: Colors.grey.shade600,
-                  ),
-                  SizedBox(height: 10),
-                  googleInterText(
-                    'Create your first sale!',
-                    fontSize: 16,
-                    color: Colors.grey.shade500,
-                  ),
-                ],
-              ),
-            )
-          : RefreshIndicator(
-              onRefresh: () => _loadSales(reset: true),
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(16),
-                itemCount: _sales.length + (_hasMore ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index == _sales.length) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
+          ? const Center(child: CircularProgressIndicator())
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final bool isLargeScreen = constraints.maxWidth > 970;
 
-                  final sale = _sales[index];
-                  return _buildSaleCard(sale);
-                },
-              ),
+                if (_sales.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.receipt_long,
+                          size: 80,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: 20),
+                        googleInterText(
+                          'No sales found',
+                          fontSize: 20,
+                          color: Colors.grey.shade600,
+                        ),
+                        const SizedBox(height: 10),
+                        googleInterText(
+                          'Create your first sale!',
+                          fontSize: 16,
+                          color: Colors.grey.shade500,
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return isLargeScreen
+                    ? _buildListWeb()
+                    : RefreshIndicator(
+                        onRefresh: () => _loadSales(reset: true),
+                        child: ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _sales.length + (_hasMore ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == _sales.length) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 24),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              );
+                            }
+
+                            final sale = _sales[index];
+                            return _buildSaleCard(sale);
+                          },
+                        ),
+                      );
+              },
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
@@ -257,8 +294,37 @@ class _SalesListScreenState extends State<SalesListScreen> {
           }
         },
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        icon: Icon(Icons.add, color: Colors.white),
+        icon: const Icon(Icons.add, color: Colors.white),
         label: googleInterText('New Sale', fontSize: 16, color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _buildListWeb() {
+    return WebDashboardScaffold(
+      user: widget.user,
+      summary: summary, // now real data
+      rightPane: RefreshIndicator(
+        onRefresh: () async {
+          await _loadSales(reset: true);
+          await _loadSummary();
+        },
+        child: ListView.builder(
+          controller: _scrollController,
+          padding: const EdgeInsets.all(16),
+          itemCount: _sales.length + (_hasMore ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (index == _sales.length) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+
+            final sale = _sales[index];
+            return _buildSaleCard(sale);
+          },
+        ),
       ),
     );
   }
@@ -610,6 +676,177 @@ class _SalesListScreenState extends State<SalesListScreen> {
           },
         );
       },
+    );
+  }
+}
+
+class WebDashboardScaffold extends StatelessWidget {
+  final LoginModelApi user;
+  final Widget rightPane;
+  final Map<String, dynamic>? summary;
+
+  const WebDashboardScaffold({
+    super.key,
+    required this.user,
+    required this.rightPane,
+    this.summary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F4F6),
+      body: Padding(
+        padding: const EdgeInsets.all(18.0),
+        child: Row(
+          children: [
+            Expanded(flex: 4, child: buildSummarySection(summary: summary)),
+            const SizedBox(width: 16),
+            Expanded(flex: 6, child: rightPane),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildSummarySection({Map<String, dynamic>? summary}) {
+    final summaryData = summary ?? {};
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          'Sales Summary',
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 280,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.5,
+          ),
+          itemCount: 4,
+          itemBuilder: (context, index) {
+            final items = [
+              _buildStatCard(
+                'Total Sales',
+                '${summaryData['totalSales'] ?? 0}',
+                Icons.receipt_long,
+                Colors.blue,
+              ),
+              _buildStatCard(
+                'Total Revenue',
+                '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
+                Icons.currency_rupee,
+                Colors.green,
+              ),
+              _buildStatCard(
+                'Amount Due',
+                '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
+                Icons.pending_actions,
+                Colors.orange,
+              ),
+              _buildStatCard(
+                'Items Sold',
+                '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
+                Icons.inventory_2,
+                Colors.purple,
+              ),
+            ];
+
+            return items[index];
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
+    return Card(
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(icon, color: color, size: 28),
+                Container(
+                  padding: EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                googleInterText(
+                  title,
+                  fontSize: 12,
+                  color: Colors.grey.shade600,
+                ),
+                SizedBox(height: 4),
+                googleInterText(
+                  value,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildActionButton(
+    String label,
+    IconData icon,
+    Color color,
+    VoidCallback onTap,
+  ) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color, width: 1.5),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 24),
+            SizedBox(width: 8),
+            googleInterText(
+              label,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
