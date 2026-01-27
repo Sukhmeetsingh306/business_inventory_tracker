@@ -1,4 +1,5 @@
 import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:barcode_widget/barcode_widget.dart';
@@ -47,6 +48,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final TextEditingController _gController = TextEditingController(text: '0');
   final TextEditingController _mgController = TextEditingController(text: '0');
 
+  bool _loading = false;
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +78,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       _kgController.text = kgPart.toString();
       _gController.text = gPart.toString();
       _mgController.text = mgPart.toString();
+
+      if (widget.product.id.isNotEmpty) {
+        _product = widget.product;
+      } else {
+        _fetchProduct();
+      }
+    }
+  }
+
+  Future<void> _fetchProduct() async {
+    setState(() => _loading = true);
+    final p = await _productControllersApi.fetchProductById(
+      context,
+      widget.product.id,
+    );
+    if (mounted && p != null) {
+      setState(() {
+        _product = p;
+        _loading = false;
+      });
     }
   }
 
@@ -232,19 +255,24 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               IconButton(
                 icon: const Icon(Icons.edit, color: Colors.white),
                 tooltip: 'Edit Product',
-                onPressed: () async {
-                  final result = await context.push(
-                    EditProductScreen.routeName(
-                      widget.user.companyName,
-                      _product.id,
-                    ),
-                    extra: {'user': widget.user, 'product': _product},
+                // in ProductDetailScreen
+                onPressed: () {
+                  final path = EditProductScreen.routeName(
+                    widget.user.companyName,
+                    _product.id,
                   );
-                  if (result == true && mounted) {
-                    Navigator.pop(context, true);
+
+                  if (kIsWeb) {
+                    context.replace(path);
+                  } else {
+                    context.push(
+                      path,
+                      extra: {'user': widget.user, 'product': _product},
+                    );
                   }
                 },
               ),
+
               IconButton(
                 icon: const Icon(Icons.delete, color: Colors.white),
                 tooltip: 'Delete Product',
