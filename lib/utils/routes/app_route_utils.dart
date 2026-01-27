@@ -569,8 +569,10 @@ class AppRoutes {
           if (extra is Map) {
             try {
               final rawUser = extra['user'];
+              final rawSummary = extra['summary'];
 
               LoginModelApi? user;
+              Map<String, dynamic>? summary;
 
               if (rawUser is LoginModelApi) {
                 user = rawUser;
@@ -578,17 +580,27 @@ class AppRoutes {
                 user = LoginModelApi.fromLogin(jsonDecode(rawUser));
               }
 
+              if (rawSummary is Map<String, dynamic>) {
+                summary = rawSummary;
+              } else if (rawSummary is String) {
+                summary = jsonDecode(rawSummary) as Map<String, dynamic>;
+              }
+
               final sales = extra['sales'] as List<SaleModelApi>? ?? [];
 
               if (user != null) {
-                return SalesListScreen(user: user, sales: sales);
+                return SalesListScreen(
+                  user: user,
+                  summary: summary,
+                  sales: sales,
+                );
               }
             } catch (e) {
               debugPrint('Error parsing extra Map: $e');
             }
           }
 
-          // Fallback: load from SharedPreferences
+          // Fallback: load user from SharedPreferences
           Future<LoginModelApi?> loadUserFromPref() async {
             final pref = await SharedPreferences.getInstance();
             final userJson = pref.getString('user');
@@ -617,7 +629,11 @@ class AppRoutes {
                 );
               }
 
-              return SalesListScreen(user: snapshotUser.data!, sales: []);
+              return SalesListScreen(
+                user: snapshotUser.data!,
+                summary: null, // no summary in fallback
+                sales: const [],
+              );
             },
           );
         },
