@@ -364,7 +364,6 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
