@@ -58,6 +58,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   String _filterStatus = 'All';
   String _filterPaymentStatus = 'All';
+  String _selectedFilter = "None";
 
   @override
   void initState() {
@@ -131,13 +132,15 @@ class _SalesListScreenState extends State<SalesListScreen> {
           _hasMore = false;
         } else {
           _sales.addAll(sales);
-          _filteredSales = List.from(_sales);
           _page++;
 
           if (sales.length < _limit) {
             _hasMore = false;
           }
         }
+
+        // 🔽 Keep filtered list in sync with main list
+        _filteredSales = List.from(_sales);
 
         _isLoading = false;
         _isFetchingMore = false;
@@ -323,12 +326,156 @@ class _SalesListScreenState extends State<SalesListScreen> {
     );
   }
 
+  Widget _buildFilterOption(String title, String value, VoidCallback onTap) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: googleInterTextLato(
+        title,
+        fontWeight: FontWeight.w500,
+        fontSize: 16,
+      ),
+      trailing: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: _selectedFilter == value
+            ? Icon(
+                Icons.check,
+                color: Colors.green.shade600,
+                size: 22,
+                key: ValueKey(value),
+              )
+            : const SizedBox.shrink(key: ValueKey("empty")),
+      ),
+      onTap: () {
+        onTap();
+        Navigator.pop(context);
+      },
+    );
+  }
+
+  void _showSalesFilterSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  googleInterText(
+                    "Filter Sales",
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 22,
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _filteredSales = List.from(_sales);
+                        _selectedFilter = "None";
+                      });
+                      Navigator.pop(context);
+                    },
+                    child: googleInterText(
+                      "Clear",
+                      color: ColorTheme.color.lustRedColor,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+              const Divider(height: 1),
+
+              _buildFilterOption("Paid Sales", "Paid", () {
+                setState(() {
+                  _filteredSales = _sales
+                      .where((s) => s.paymentStatus == "Paid")
+                      .toList();
+                  _selectedFilter = "Paid";
+                });
+              }),
+
+              const Divider(height: 1),
+
+              _buildFilterOption("Unpaid Sales", "Unpaid", () {
+                setState(() {
+                  _filteredSales = _sales
+                      .where((s) => s.paymentStatus == "Unpaid")
+                      .toList();
+                  _selectedFilter = "Unpaid";
+                });
+              }),
+
+              const Divider(height: 1),
+
+              _buildFilterOption("Newest First", "Newest", () {
+                setState(() {
+                  _filteredSales.sort((a, b) {
+                    final da = a.invoiceDate ?? DateTime(1970);
+                    final db = b.invoiceDate ?? DateTime(1970);
+                    return db.compareTo(da);
+                  });
+                  _selectedFilter = "Newest";
+                });
+              }),
+
+              const Divider(height: 1),
+
+              _buildFilterOption("Oldest First", "Oldest", () {
+                setState(() {
+                  _filteredSales.sort((a, b) {
+                    final da = a.invoiceDate ?? DateTime(1970);
+                    final db = b.invoiceDate ?? DateTime(1970);
+                    return da.compareTo(db);
+                  });
+                  _selectedFilter = "Oldest";
+                });
+              }),
+
+              const Divider(height: 1),
+
+              _buildFilterOption("Amount: High → Low", "High-Low", () {
+                setState(() {
+                  _filteredSales.sort(
+                    (a, b) => b.grandTotal.compareTo(a.grandTotal),
+                  );
+                  _selectedFilter = "High-Low";
+                });
+              }),
+
+              const Divider(height: 1),
+
+              _buildFilterOption("Amount: Low → High", "Low-High", () {
+                setState(() {
+                  _filteredSales.sort(
+                    (a, b) => a.grandTotal.compareTo(b.grandTotal),
+                  );
+                  _selectedFilter = "Low-High";
+                });
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildSalesListWithSearch() {
     return Column(
       children: [
         // Header row
         Container(
-          color: Colors.white,
+          color: Colors.white30,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
@@ -339,6 +486,11 @@ class _SalesListScreenState extends State<SalesListScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              IconButton(
+                icon: const Icon(Icons.filter_list, color: Colors.black87),
+                onPressed: _showSalesFilterSheet,
+              ),
+
               IconButton(
                 icon: const Icon(Icons.search),
                 onPressed: () {
@@ -353,7 +505,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
         if (_showSearchBar)
           Container(
             padding: const EdgeInsets.all(12),
-            color: Colors.white,
+            color: Colors.white30,
             child: TextField(
               controller: _searchController,
               autofocus: true,
