@@ -55,7 +55,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       final recentSales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
-        limit: 5,
+        limit: 10,
       );
 
       setState(() {
@@ -119,14 +119,16 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 final bool isLargeScreen = constraints.maxWidth > 970;
                 return RefreshIndicator(
                   onRefresh: _loadDashboardData,
-                  child: isLargeScreen ? _buildWeb() : _buildContent(),
+                  child: isLargeScreen
+                      ? _buildWeb(isLargeScreen)
+                      : _buildContent(isLargeScreen),
                 );
               },
             ),
     );
   }
 
-  Widget _buildWeb() {
+  Widget _buildWeb(bool isLargeScreen) {
     return Padding(
       padding: const EdgeInsets.all(18.0),
       child: Row(
@@ -148,13 +150,18 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
             margin: const EdgeInsets.symmetric(horizontal: 16),
             color: Colors.transparent,
           ),
-          Expanded(flex: 6, child: _buildRecentSalesSection()),
+          Expanded(
+            flex: 6,
+            child: SingleChildScrollView(
+              child: _buildRecentSalesSection(isLargeScreen),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(bool isLargeScreen) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
@@ -167,7 +174,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           ],
           _buildQuickActions(),
           const SizedBox(height: 20),
-          _buildRecentSalesSection(),
+          _buildRecentSalesSection(isLargeScreen),
         ],
       ),
     );
@@ -359,7 +366,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
     );
   }
 
-  Widget _buildRecentSalesSection() {
+  Widget _buildRecentSalesSection(bool isLargeScreen) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -408,8 +415,10 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         else
           ListView.builder(
             shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            itemCount: _recentSales.length > 5 ? 5 : _recentSales.length,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _recentSales.length > (isLargeScreen ? 10 : 5)
+                ? (isLargeScreen ? 10 : 5)
+                : _recentSales.length,
             itemBuilder: (context, index) {
               final sale = _recentSales[index];
               return _buildRecentSaleCard(sale);
