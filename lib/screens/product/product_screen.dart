@@ -515,7 +515,10 @@ class _ProductScreenState extends State<ProductScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(flex: 4, child: _buildLeftSummaryPanel()),
+        Expanded(
+          flex: 4,
+          child: SingleChildScrollView(child: _buildLeftSummaryPanel()),
+        ),
 
         Container(
           width: 2,
