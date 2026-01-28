@@ -311,6 +311,7 @@ class _AddNewSaleState extends State<AddNewSale> {
   Widget _buildWebCameraScanner(
     BuildContext context,
     void Function(ProductModelApi) onProductFound,
+    void Function() onCameraFailed,
   ) {
     return Padding(
       key: const ValueKey('scanner_web'),
@@ -322,6 +323,9 @@ class _AddNewSaleState extends State<AddNewSale> {
           child: Stack(
             children: [
               MobileScanner(
+                controller: MobileScannerController(
+                  facing: CameraFacing.back, // 🔑 force back camera on phones
+                ),
                 onDetect: (capture) {
                   final barcode = capture.barcodes.firstOrNull;
                   final raw = barcode?.rawValue;
@@ -334,6 +338,13 @@ class _AddNewSaleState extends State<AddNewSale> {
                   if (product == null) return;
 
                   onProductFound(product);
+                },
+                errorBuilder: (context, error) {
+                  // Desktop browser / no camera / permission denied
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    onCameraFailed();
+                  });
+                  return const SizedBox();
                 },
               ),
               _scannerOverlay(),
@@ -470,7 +481,14 @@ class _AddNewSaleState extends State<AddNewSale> {
                                       : (_webCameraAvailable
                                             ? _buildWebCameraScanner(
                                                 context,
-                                                applyProduct,
+                                                (product) {
+                                                  applyProduct(product);
+                                                },
+                                                () {
+                                                  setDialogState(() {
+                                                    _webCameraAvailable = false;
+                                                  });
+                                                },
                                               )
                                             : _buildHardwareScannerFallback(
                                                 applyProduct,
