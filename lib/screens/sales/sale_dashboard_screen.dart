@@ -307,10 +307,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 Icons.add_circle_outline,
                 Colors.green,
                 () {
-                  context.push(
-                    '/${widget.user.companyName}/sales/add-sale',
-                    extra: {'user': widget.user},
-                  );
+                  if (kIsWeb) {
+                    context.go(
+                      '/${widget.user.companyName}/sales/add-sale',
+                      extra: {'user': widget.user},
+                    );
+                  } else {
+                    context.push(
+                      '/${widget.user.companyName}/sales/add-sale',
+                      extra: {'user': widget.user},
+                    );
+                  }
                 },
               ),
             ),
