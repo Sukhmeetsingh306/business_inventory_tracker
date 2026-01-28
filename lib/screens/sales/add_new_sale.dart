@@ -1214,8 +1214,21 @@ class _AddNewSaleState extends State<AddNewSale> {
         textFormField(
           _customerGSTINController,
           prefixIcon: Icon(Icons.credit_card),
+          inputFormatters: [UpperCaseTextFormatter()],
           hintText: 'GST IN',
-          (value) => null,
+          maxLength: 15,
+          (value) {
+            final v = value?.trim().toUpperCase() ?? '';
+
+            // ✅ Optional
+            if (v.isEmpty) return null;
+
+            if (v.length != 15) {
+              return 'GST number must be exactly 15 characters';
+            }
+
+            return null;
+          },
         ),
         sizedBoxH15(),
 
