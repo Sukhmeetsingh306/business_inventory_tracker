@@ -432,7 +432,9 @@ class _AddNewSaleState extends State<AddNewSale> {
               title: googleInterText('Add Item to Sale'),
               content: SingleChildScrollView(
                 child: SizedBox(
-                  width: MediaQuery.of(context).size.width * 0.85,
+                  width: MediaQuery.of(context).size.width > 970
+                      ? MediaQuery.of(context).size.width * 0.35
+                      : MediaQuery.of(context).size.width * 0.95,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
