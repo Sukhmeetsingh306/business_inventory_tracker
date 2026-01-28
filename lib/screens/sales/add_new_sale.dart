@@ -188,6 +188,17 @@ class _AddNewSaleState extends State<AddNewSale> {
     };
   }
 
+  double _resolveFinalPrice(ProductModelApi p) {
+    // If product price already includes GST, use final price
+    if (p.isPriceIncludingGst) {
+      return p.priceWithGst;
+    }
+
+    // Otherwise, calculate final price using GST rates
+    final gstPercent = p.totalGst; // cgst + sgst already combined
+    return p.price + (p.price * gstPercent / 100);
+  }
+
   void _showAddItemDialog() {
     _rebuildProductNameMap();
     ProductModelApi? selectedProduct;
@@ -305,12 +316,15 @@ class _AddNewSaleState extends State<AddNewSale> {
                                                   return;
                                                 }
 
+                                                final finalPrice =
+                                                    _resolveFinalPrice(product);
+
                                                 setDialogState(() {
                                                   selectedProduct = product;
-                                                  sellingPrice = product.price;
-                                                  priceController.text = product
-                                                      .price
-                                                      .toString();
+                                                  sellingPrice = finalPrice;
+                                                  priceController.text =
+                                                      finalPrice
+                                                          .toStringAsFixed(2);
                                                   quantityController.text = '1';
                                                   searchController.text =
                                                       product.name;
@@ -566,13 +580,17 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           onTap: isOutOfStock
                                               ? null
                                               : () {
+                                                  final finalPrice =
+                                                      _resolveFinalPrice(
+                                                        product,
+                                                      );
+
                                                   setDialogState(() {
                                                     selectedProduct = product;
-                                                    sellingPrice =
-                                                        product.price;
+                                                    sellingPrice = finalPrice;
                                                     priceController.text =
-                                                        product.price
-                                                            .toString();
+                                                        finalPrice
+                                                            .toStringAsFixed(2);
                                                     searchController.clear();
                                                     filteredProducts =
                                                         _availableProducts;
@@ -1029,7 +1047,6 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   @override
   Widget build(BuildContext context) {
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isLargeScreen = constraints.maxWidth > 900;
@@ -1108,7 +1125,10 @@ class _AddNewSaleState extends State<AddNewSale> {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Form(key: _formKey, child: isLargeScreen ? _buildWeb() : _buildMobile()),
+                          child: Form(
+                            key: _formKey,
+                            child: isLargeScreen ? _buildWeb() : _buildMobile(),
+                          ),
                         ),
                       ),
                     ),
@@ -1122,12 +1142,12 @@ class _AddNewSaleState extends State<AddNewSale> {
     );
   }
 
-  Widget _buildLeft(){
+  Widget _buildLeft() {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
- sizedBoxH15(),
+        sizedBoxH15(),
         textFieldHighLight('Customer Name'),
         textFormField(
           _customerNameController,
@@ -1200,7 +1220,8 @@ class _AddNewSaleState extends State<AddNewSale> {
         sizedBoxH15(),
 
         Divider(thickness: 2),
-        sizedBoxH15(),Row(
+        sizedBoxH15(),
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             textFieldHighLight('Sale Items'),
@@ -1234,7 +1255,8 @@ class _AddNewSaleState extends State<AddNewSale> {
             ),
           ],
         ),
-        sizedBoxH15(),if (_selectedItems.isEmpty)
+        sizedBoxH15(),
+        if (_selectedItems.isEmpty)
           Center(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -1282,9 +1304,9 @@ class _AddNewSaleState extends State<AddNewSale> {
     );
   }
 
-  Widget _buildRight(){
-    return Column(children:[
-       
+  Widget _buildRight() {
+    return Column(
+      children: [
         sizedBoxH15(),
 
         // Totals Display
@@ -1313,7 +1335,8 @@ class _AddNewSaleState extends State<AddNewSale> {
 
         // Payment Section - FIXED
         textFieldHighLight('Payment Information'),
-        sizedBoxH15(),Row(
+        sizedBoxH15(),
+        Row(
           children: [
             Expanded(
               child: buildDropdownField(
@@ -1534,17 +1557,18 @@ class _AddNewSaleState extends State<AddNewSale> {
             ),
           ],
         ),
-    ]);
+      ],
+    );
   }
 
-  Widget _buildWeb(){
+  Widget _buildWeb() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children:[
+      children: [
         Expanded(flex: 5, child: _buildLeft()),
         const SizedBox(width: 20),
         Expanded(flex: 5, child: _buildRight()),
-      ]
+      ],
     );
   }
 
@@ -1555,14 +1579,11 @@ class _AddNewSaleState extends State<AddNewSale> {
       children: [
         _buildLeft(),
         // Customer Information Section
-       _buildRight(),
+        _buildRight(),
+
         // Items Section
-       
 
         // Display selected items
-        
-
-        
       ],
     );
   }
