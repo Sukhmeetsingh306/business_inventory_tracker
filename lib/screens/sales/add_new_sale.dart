@@ -547,7 +547,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                             ),
                                           ),
                                           subtitle: Text(
-                                            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.price}',
+                                            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.priceWithGst}',
                                             style: TextStyle(fontSize: 12),
                                           ),
                                           trailing: isOutOfStock
