@@ -58,10 +58,10 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   // State variables
   bool _isCreatingSale = false;
+  bool _webCameraAvailable = true;
 
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
-  Map<String, ProductModelApi> _productByCode = {};
   Map<String, ProductModelApi> _productByName = {};
 
   String _paymentStatus = 'Paid';
@@ -108,8 +108,6 @@ class _AddNewSaleState extends State<AddNewSale> {
 
       setState(() {
         _availableProducts = products;
-
-        _productByCode = {for (final p in products) normalizeCode(p.code): p};
       });
 
       // debugPrint('Loaded ${products.length} products');
@@ -274,6 +272,119 @@ class _AddNewSaleState extends State<AddNewSale> {
     return list;
   }
 
+  Widget _buildMobileScanner(
+    BuildContext context,
+    void Function(ProductModelApi) onProductFound,
+  ) {
+    return Padding(
+      key: const ValueKey('scanner'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SizedBox(
+        height: 220,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            children: [
+              MobileScanner(
+                onDetect: (capture) {
+                  final barcode = capture.barcodes.firstOrNull;
+                  final raw = barcode?.rawValue;
+                  if (raw == null || raw.isEmpty) return;
+
+                  final name = extractProductName(raw);
+                  if (name == null) return;
+
+                  final product = _productByName[name];
+                  if (product == null) return;
+
+                  onProductFound(product); // 👈 callback
+                },
+              ),
+              _scannerOverlay(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWebCameraScanner(
+    BuildContext context,
+    void Function(ProductModelApi) onProductFound,
+  ) {
+    return Padding(
+      key: const ValueKey('scanner_web'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SizedBox(
+        height: 220,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            children: [
+              MobileScanner(
+                onDetect: (capture) {
+                  final barcode = capture.barcodes.firstOrNull;
+                  final raw = barcode?.rawValue;
+                  if (raw == null || raw.isEmpty) return;
+
+                  final name = extractProductName(raw);
+                  if (name == null) return;
+
+                  final product = _productByName[name];
+                  if (product == null) return;
+
+                  onProductFound(product);
+                },
+              ),
+              _scannerOverlay(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scannerOverlay() {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        height: 36,
+        color: Colors.black.withOpacity(0.5),
+        alignment: Alignment.center,
+        child: const Text(
+          'Align barcode inside frame',
+          style: TextStyle(color: Colors.white, fontSize: 12),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHardwareScannerFallback(
+    void Function(ProductModelApi) onProductFound,
+  ) {
+    return Column(
+      children: [
+        Container(
+          height: 120,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.qr_code_scanner, size: 40),
+              SizedBox(height: 8),
+              Text('Use external barcode scanner'),
+              Text('Click and scan', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   void _showAddItemDialog() {
     _rebuildProductNameMap();
     ProductModelApi? selectedProduct;
@@ -302,6 +413,18 @@ class _AddNewSaleState extends State<AddNewSale> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            void applyProduct(ProductModelApi product) {
+              final finalPrice = _resolveFinalPrice(product);
+
+              setDialogState(() {
+                selectedProduct = product;
+                sellingPrice = finalPrice;
+                priceController.text = finalPrice.toStringAsFixed(2);
+                quantityController.text = '1';
+                searchController.text = product.name;
+              });
+            }
+
             return AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -331,104 +454,25 @@ class _AddNewSaleState extends State<AddNewSale> {
                                 ),
                               );
                             },
+
                             child:
-                                (!kIsWeb &&
-                                    selectedProduct == null &&
+                                (selectedProduct == null &&
                                     searchController.text.isEmpty)
-                                ? Padding(
-                                    key: const ValueKey('scanner'),
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: SizedBox(
-                                      height: 220,
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Stack(
-                                          children: [
-                                            MobileScanner(
-                                              onDetect: (capture) {
-                                                final barcode = capture
-                                                    .barcodes
-                                                    .firstOrNull;
-                                                final raw = barcode?.rawValue;
-
-                                                if (raw == null || raw.isEmpty)
-                                                  return;
-
-                                                final name = extractProductName(
-                                                  raw,
-                                                );
-
-                                                if (name == null) {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Invalid barcode format: $raw',
-                                                      ),
-                                                      behavior: SnackBarBehavior
-                                                          .floating,
-                                                    ),
-                                                  );
-                                                  return;
-                                                }
-
-                                                final product =
-                                                    _productByName[name];
-
-                                                if (product == null) {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'No product found for: $name',
-                                                      ),
-                                                      behavior: SnackBarBehavior
-                                                          .floating,
-                                                    ),
-                                                  );
-                                                  return;
-                                                }
-
-                                                final finalPrice =
-                                                    _resolveFinalPrice(product);
-
-                                                setDialogState(() {
-                                                  selectedProduct = product;
-                                                  sellingPrice = finalPrice;
-                                                  priceController.text =
-                                                      finalPrice
-                                                          .toStringAsFixed(2);
-                                                  quantityController.text = '1';
-                                                  searchController.text =
-                                                      product.name;
-                                                });
-                                              },
-                                            ),
-
-                                            Align(
-                                              alignment: Alignment.bottomCenter,
-                                              child: Container(
-                                                height: 36,
-                                                color: Colors.black.withOpacity(
-                                                  0.5,
-                                                ),
-                                                alignment: Alignment.center,
-                                                child: const Text(
-                                                  'Align barcode inside frame',
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  )
+                                ? (!kIsWeb
+                                      // MOBILE
+                                      ? _buildMobileScanner(
+                                          context,
+                                          applyProduct,
+                                        )
+                                      // WEB
+                                      : (_webCameraAvailable
+                                            ? _buildWebCameraScanner(
+                                                context,
+                                                applyProduct,
+                                              )
+                                            : _buildHardwareScannerFallback(
+                                                applyProduct,
+                                              )))
                                 : const SizedBox(key: ValueKey('empty')),
                           ),
 
@@ -519,7 +563,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           ),
                                         ),
                                         Text(
-                                          'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.price}',
+                                          'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.priceWithGst}',
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: _isLowStock(selectedProduct!)
