@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
@@ -1072,22 +1073,33 @@ class _AddNewSaleState extends State<AddNewSale> {
               duration: Duration(seconds: 2),
             ),
           );
+          if (kIsWeb) {
+            context.go(
+              InvoicePreviewScreen.routeName(_user!.companyName),
+              extra: {'user': _user!, 'sale': sale},
+            );
+          } else {
+            context.push(
+              InvoicePreviewScreen.routeName(_user!.companyName),
+              extra: {'user': _user!, 'sale': sale},
+            );
+          }
 
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  InvoicePreviewScreen(user: _user!, sale: sale),
-            ),
-          ).then((_) {
-            _clearForm();
-            if (mounted) {
-              SalesNotifier.notifyChange();
+          // Navigator.push(
+          //   context,
+          //   MaterialPageRoute(
+          //     builder: (context) =>
+          //         InvoicePreviewScreen(user: _user!, sale: sale),
+          //   ),
+          // ).then((_) {
+          //   _clearForm();
+          //   if (mounted) {
+          //     SalesNotifier.notifyChange();
 
-              // Pop AddNewSale and return to SalesList
-              Navigator.pop(context, true);
-            }
-          });
+          //     // Pop AddNewSale and return to SalesList
+          //     Navigator.pop(context, true);
+          //   }
+          // });
         }
       } catch (e) {
         debugPrint('Create sale error: $e');
