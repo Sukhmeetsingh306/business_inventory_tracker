@@ -112,8 +112,8 @@ class _AddNewSaleState extends State<AddNewSale> {
         _productByCode = {for (final p in products) normalizeCode(p.code): p};
       });
 
-      debugPrint('Loaded ${products.length} products');
-      debugPrint('Barcode map size: ${_productByCode.length}');
+      // debugPrint('Loaded ${products.length} products');
+      // debugPrint('Barcode map size: ${_productByCode.length}');
     } catch (e) {
       debugPrint('Error loading products: $e');
     }
@@ -188,15 +188,90 @@ class _AddNewSaleState extends State<AddNewSale> {
     };
   }
 
-  double _resolveFinalPrice(ProductModelApi p) {
-    // If product price already includes GST, use final price
-    if (p.isPriceIncludingGst) {
-      return p.priceWithGst;
+  double _resolveFinalPrice(ProductModelApi product) {
+    // If product price already includes GST, use the final price directly
+    if (product.isPriceIncludingGst) {
+      return product.priceWithGst;
     }
 
-    // Otherwise, calculate final price using GST rates
-    final gstPercent = p.totalGst; // cgst + sgst already combined
-    return p.price + (p.price * gstPercent / 100);
+    // Otherwise, calculate GST on top of base price
+    final gstRate = product.totalGst; // e.g. 18
+    final gstAmount = product.price * (gstRate / 100);
+
+    return product.price + gstAmount;
+  }
+
+  Widget _buildProductList({
+    required BuildContext context,
+    required List<ProductModelApi> filteredProducts,
+    required void Function(void Function()) setDialogState,
+    required void Function(ProductModelApi product) onSelect,
+  }) {
+    final list = ListView.builder(
+      shrinkWrap: true,
+      itemCount: filteredProducts.length,
+      itemBuilder: (context, index) {
+        final product = filteredProducts[index];
+        final isOutOfStock = product.stock <= 0;
+
+        return ListTile(
+          dense: true,
+          enabled: !isOutOfStock,
+          leading: Icon(
+            Icons.inventory_2,
+            color: isOutOfStock ? Colors.red : Colors.green,
+            size: 20,
+          ),
+          title: Text(
+            product.name,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: isOutOfStock ? Colors.grey : Colors.black,
+            ),
+          ),
+          subtitle: Text(
+            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.priceWithGst}',
+            style: const TextStyle(fontSize: 12),
+          ),
+          trailing: isOutOfStock
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: Colors.red),
+                  ),
+                  child: const Text(
+                    'Out of Stock',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                )
+              : null,
+          onTap: isOutOfStock ? null : () => onSelect(product),
+        );
+      },
+    );
+
+    // 🔐 Web-only fix for trackpad crash
+    if (kIsWeb) {
+      return ScrollConfiguration(
+        behavior: ScrollConfiguration.of(
+          context,
+        ).copyWith(scrollbars: false, overscroll: false),
+        child: list,
+      );
+    }
+
+    // 📱 Mobile keeps original behavior
+    return list;
   }
 
   void _showAddItemDialog() {
@@ -508,7 +583,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                               size: 48,
                                               color: Colors.grey.shade400,
                                             ),
-                                            SizedBox(height: 8),
+                                            const SizedBox(height: 8),
                                             Text(
                                               'No products found',
                                               style: TextStyle(
@@ -519,84 +594,23 @@ class _AddNewSaleState extends State<AddNewSale> {
                                         ),
                                       ),
                                     )
-                                  : ListView.builder(
-                                      shrinkWrap: true,
-                                      itemCount: filteredProducts.length,
-                                      itemBuilder: (context, index) {
-                                        final product = filteredProducts[index];
-                                        final isOutOfStock = product.stock <= 0;
-
-                                        return ListTile(
-                                          dense: true,
-                                          enabled: !isOutOfStock,
-                                          leading: Icon(
-                                            Icons.inventory_2,
-                                            color: isOutOfStock
-                                                ? Colors.red
-                                                : Colors.green,
-                                            size: 20,
-                                          ),
-                                          title: Text(
-                                            product.name,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
-                                              color: isOutOfStock
-                                                  ? Colors.grey
-                                                  : Colors.black,
-                                            ),
-                                          ),
-                                          subtitle: Text(
-                                            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.priceWithGst}',
-                                            style: TextStyle(fontSize: 12),
-                                          ),
-                                          trailing: isOutOfStock
-                                              ? Container(
-                                                  padding: EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 4,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.red.shade50,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          4,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: Colors.red,
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    'Out of Stock',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: Colors.red,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                )
-                                              : null,
-                                          onTap: isOutOfStock
-                                              ? null
-                                              : () {
-                                                  final finalPrice =
-                                                      _resolveFinalPrice(
-                                                        product,
-                                                      );
-
-                                                  setDialogState(() {
-                                                    selectedProduct = product;
-                                                    sellingPrice = finalPrice;
-                                                    priceController.text =
-                                                        finalPrice
-                                                            .toStringAsFixed(2);
-                                                    searchController.clear();
-                                                    filteredProducts =
-                                                        _availableProducts;
-                                                  });
-                                                },
+                                  : _buildProductList(
+                                      context: context,
+                                      filteredProducts: filteredProducts,
+                                      setDialogState: setDialogState,
+                                      onSelect: (product) {
+                                        final finalPrice = _resolveFinalPrice(
+                                          product,
                                         );
+
+                                        setDialogState(() {
+                                          selectedProduct = product;
+                                          sellingPrice = finalPrice;
+                                          priceController.text = finalPrice
+                                              .toStringAsFixed(2);
+                                          searchController.clear();
+                                          filteredProducts = _availableProducts;
+                                        });
                                       },
                                     ),
                             ),
