@@ -143,6 +143,7 @@ class _EditCompanyDetailsScreenState extends State<EditCompanyDetailsScreen> {
           fontWeight: FontWeight.w700,
         ),
         centerTitle: true,
+        foregroundColor: Colors.white,
         actions: [
           if (_saving)
             const Padding(
@@ -180,52 +181,87 @@ class _EditCompanyDetailsScreenState extends State<EditCompanyDetailsScreen> {
     );
   }
 
+  Widget _leftPart() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          'Company Information',
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: ColorTheme.color.warehouseBackgroundColor,
+        ),
+        const SizedBox(height: 20),
+
+        _field("Company Name *", companyNameController),
+
+        const SizedBox(height: 16),
+        _descriptionField(),
+
+        const SizedBox(height: 16),
+        _phoneField("Primary Contact *", phone1Controller),
+
+        const SizedBox(height: 16),
+        _phoneField("Secondary Contact (Optional)", phone2Controller),
+
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _rightPart() {
+    return Column(
+      children: [
+        googleInterText("Address", fontWeight: FontWeight.w600),
+
+        const SizedBox(height: 12),
+        _field("Street", streetController),
+        const SizedBox(height: 12),
+        _field("City", cityController),
+        const SizedBox(height: 12),
+        _field("State", stateController),
+        const SizedBox(height: 12),
+        _field(
+          "Pincode",
+          pincodeController,
+          keyboardType: TextInputType.number,
+          maxLength: 7,
+        ),
+        const SizedBox(height: 12),
+        _field("Country", countryController),
+      ],
+    );
+  }
+
+  Widget _buildMobile(BuildContext context, bool isLargeScreen) {
+    return Column(children: [_leftPart(), _rightPart()]);
+  }
+
+  Widget _buildWeb(BuildContext context, bool isLargeScreen) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 4, child: _leftPart()),
+        const SizedBox(width: 25),
+        Expanded(flex: 5, child: _rightPart()),
+      ],
+    );
+  }
+
   Widget _sectionCard() {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleInterText(
-              'Company Information',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-            const SizedBox(height: 20),
-
-            _field("Company Name *", companyNameController),
-
-            const SizedBox(height: 16),
-            _descriptionField(),
-
-            const SizedBox(height: 16),
-            _phoneField("Primary Contact *", phone1Controller),
-
-            const SizedBox(height: 16),
-            _phoneField("Secondary Contact (Optional)", phone2Controller),
-
-            const SizedBox(height: 20),
-            googleInterText("Address", fontWeight: FontWeight.w600),
-
-            const SizedBox(height: 12),
-            _field("Street", streetController),
-            const SizedBox(height: 12),
-            _field("City", cityController),
-            const SizedBox(height: 12),
-            _field("State", stateController),
-            const SizedBox(height: 12),
-            _field(
-              "Pincode",
-              pincodeController,
-              keyboardType: TextInputType.number,
-              maxLength: 7,
-            ),
-            const SizedBox(height: 12),
-            _field("Country", countryController),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            bool isLargeScreen = constraints.maxWidth > 900;
+            if (isLargeScreen) {
+              return _buildWeb(context, isLargeScreen);
+            } else {
+              return _buildMobile(context, isLargeScreen);
+            }
+          },
         ),
       ),
     );
