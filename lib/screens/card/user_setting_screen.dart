@@ -18,7 +18,7 @@ class UserSettingsScreen extends StatelessWidget {
 
   static String routeName(String companyName) => '/$companyName/settings';
 
-  Widget _buildWeb(BuildContext context) {
+  Widget _buildWeb(BuildContext context, bool isLargeScreen) {
     final user = UserSession.instance.value;
     if (user == null) {
       return const Center(child: CircularProgressIndicator());
@@ -27,14 +27,14 @@ class UserSettingsScreen extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(flex: 4, child: _leftPart(user)),
+        Expanded(flex: 4, child: _leftPart(user, isLargeScreen)),
         Expanded(flex: 6, child: _rightPart(context, user)),
       ],
     );
   }
 
-  Widget _leftPart(LoginModelApi? user) {
-    return buildHeroSection(user);
+  Widget _leftPart(LoginModelApi? user, bool isLargeScreen) {
+    return buildHeroSection(user, isLargeScreen: isLargeScreen);
   }
 
   Widget _rightPart(BuildContext context, LoginModelApi user) {
@@ -108,7 +108,7 @@ class UserSettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMobile(BuildContext context) {
+  Widget _buildMobile(BuildContext context, bool isLargeScreen) {
     final user = UserSession.instance.value;
     if (user == null) {
       return const Center(child: CircularProgressIndicator());
@@ -118,7 +118,7 @@ class UserSettingsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _leftPart(user),
+          _leftPart(user, isLargeScreen),
           sizedBoxH8(),
           _rightPart(context, user),
           const SizedBox(height: 40),
@@ -167,10 +167,11 @@ class UserSettingsScreen extends StatelessWidget {
           ),
           body: LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth > 900) {
-                return _buildWeb(context);
+              bool isLargeScreen = constraints.maxWidth > 900;
+              if (isLargeScreen) {
+                return _buildWeb(context, isLargeScreen);
               } else {
-                return _buildMobile(context);
+                return _buildMobile(context, isLargeScreen);
               }
             },
           ),
@@ -234,10 +235,10 @@ class UserSettingsScreen extends StatelessWidget {
   }
 }
 
-Widget buildHeroSection(LoginModelApi? _user) {
+Widget buildHeroSection(LoginModelApi? _user, {bool isLargeScreen = false}) {
   final user = _user;
   if (user == null) {
-    return const SizedBox.shrink(); // or a placeholder
+    return const SizedBox.shrink();
   }
 
   final companyName = user.companyName;
@@ -257,10 +258,11 @@ Widget buildHeroSection(LoginModelApi? _user) {
       ),
     ),
     child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: 100,
-          height: 100,
+          width: isLargeScreen ? 200 : 100,
+          height: isLargeScreen ? 200 : 100,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
@@ -275,7 +277,7 @@ Widget buildHeroSection(LoginModelApi? _user) {
           child: Center(
             child: googleInterText(
               companyName.isNotEmpty ? companyName[0].toUpperCase() : '',
-              fontSize: 48,
+              fontSize: isLargeScreen ? 85 : 48,
               fontWeight: FontWeight.bold,
               color: ColorTheme.color.warehouseBackgroundColor,
             ),
@@ -284,7 +286,7 @@ Widget buildHeroSection(LoginModelApi? _user) {
         const SizedBox(height: 16),
         googleInterText(
           companyName,
-          fontSize: 24,
+          fontSize: isLargeScreen ? 30 : 24,
           fontWeight: FontWeight.bold,
           color: Colors.white,
           textAlign: TextAlign.center,
@@ -298,9 +300,9 @@ Widget buildHeroSection(LoginModelApi? _user) {
           ),
           child: Text(
             companyType,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
-              fontSize: 14,
+              fontSize: isLargeScreen ? 16 : 14,
               fontWeight: FontWeight.w500,
             ),
           ),
