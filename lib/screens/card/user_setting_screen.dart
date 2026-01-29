@@ -28,7 +28,19 @@ class UserSettingsScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(flex: 4, child: _leftPart(user, isLargeScreen)),
-        Expanded(flex: 6, child: _rightPart(context, user)),
+        Expanded(
+          flex: 6,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: _rightPart(context, user),
+                ),
+              );
+            },
+          ),
+        ),
       ],
     );
   }
@@ -246,6 +258,7 @@ Widget buildHeroSection(LoginModelApi? _user, {bool isLargeScreen = false}) {
 
   return Container(
     width: double.infinity,
+    height: isLargeScreen ? double.infinity : 270,
     padding: const EdgeInsets.all(32),
     decoration: BoxDecoration(
       gradient: LinearGradient(
@@ -257,57 +270,61 @@ Widget buildHeroSection(LoginModelApi? _user, {bool isLargeScreen = false}) {
         end: Alignment.bottomRight,
       ),
     ),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: isLargeScreen ? 200 : 100,
-          height: isLargeScreen ? 200 : 100,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+    child: Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: isLargeScreen ? 200 : 100,
+              height: isLargeScreen ? 200 : 100,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Center(
-            child: googleInterText(
-              companyName.isNotEmpty ? companyName[0].toUpperCase() : '',
-              fontSize: isLargeScreen ? 85 : 48,
+              child: Center(
+                child: googleInterText(
+                  companyName.isNotEmpty ? companyName[0].toUpperCase() : '',
+                  fontSize: isLargeScreen ? 85 : 48,
+                  fontWeight: FontWeight.bold,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            googleInterText(
+              companyName,
+              fontSize: isLargeScreen ? 30 : 24,
               fontWeight: FontWeight.bold,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        googleInterText(
-          companyName,
-          fontSize: isLargeScreen ? 30 : 24,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            companyType,
-            style: TextStyle(
               color: Colors.white,
-              fontSize: isLargeScreen ? 16 : 14,
-              fontWeight: FontWeight.w500,
+              textAlign: TextAlign.center,
             ),
-          ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                companyType,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: isLargeScreen ? 16 : 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }
