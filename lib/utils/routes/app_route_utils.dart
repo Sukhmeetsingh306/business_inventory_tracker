@@ -92,6 +92,22 @@ Future<Map<String, dynamic>?> loadUserAndProduct(
   }
 }
 
+LoginModelApi? resolveUser(dynamic extra) {
+  if (extra is LoginModelApi) return extra;
+
+  if (extra is String) {
+    try {
+      return LoginModelApi.fromJson(extra);
+    } catch (_) {}
+  }
+
+  if (extra is Map<String, dynamic>) {
+    return LoginModelApi.fromLogin(extra);
+  }
+
+  return null;
+}
+
 class AppRoutes {
   static final GoRouter router = GoRouter(
     initialLocation: '/login-user',
@@ -909,7 +925,14 @@ class AppRoutes {
       GoRoute(
         path: '/:company/settings/company-detail/edit',
         builder: (context, state) {
-          final user = state.extra as LoginModelApi;
+          final user = resolveUser(state.extra);
+
+          if (user == null) {
+            return const Scaffold(
+              body: Center(child: Text('Invalid navigation state')),
+            );
+          }
+
           return EditCompanyDetailsScreen(user: user);
         },
       ),
@@ -924,7 +947,14 @@ class AppRoutes {
       GoRoute(
         path: '/:company/settings/tax-detail/edit',
         builder: (context, state) {
-          final user = state.extra as LoginModelApi;
+          final user = resolveUser(state.extra);
+
+          if (user == null) {
+            return const Scaffold(
+              body: Center(child: Text('Invalid navigation state')),
+            );
+          }
+
           return EditTaxDetailsScreen(user: user);
         },
       ),
@@ -939,7 +969,14 @@ class AppRoutes {
       GoRoute(
         path: '/:company/settings/bank-detail/edit',
         builder: (context, state) {
-          final user = state.extra as LoginModelApi;
+          final user = resolveUser(state.extra);
+
+          if (user == null) {
+            return const Scaffold(
+              body: Center(child: Text('Invalid navigation state')),
+            );
+          }
+
           return EditBankDetailsScreen(user: user);
         },
       ),
@@ -954,9 +991,8 @@ class AppRoutes {
       GoRoute(
         path: '/:companyName/info-card',
         builder: (context, state) {
-          return UserInfoCard(
-            user: state.extra as LoginModelApi?, // ✅ safe
-          );
+          final user = resolveUser(state.extra);
+          return UserInfoCard(user: user);
         },
       ),
     ],
