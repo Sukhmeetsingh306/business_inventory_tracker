@@ -167,7 +167,7 @@ class SaleModelApi {
 
   factory SaleModelApi.fromJson(Map<String, dynamic> json) {
     try {
-      debugPrint('Parsing sale JSON: ${json['invoiceNo']}');
+      //debugPrint('Parsing sale JSON: ${json['invoiceNo']}');
 
       return SaleModelApi(
         id: json['_id'],

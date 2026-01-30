@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -73,6 +74,38 @@ class _EditBankDetailsScreenState extends State<EditBankDetailsScreen> {
     if (mounted) setState(() => _saving = false);
   }
 
+  Widget _buildWeb(
+    BuildContext context,
+    bool isLargeScreen,
+    LoginModelApi? user,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: buildHeroSection(user, isLargeScreen: isLargeScreen),
+        ),
+        const SizedBox(width: 16),
+        Expanded(flex: 6, child: _sectionCard(isLargeScreen)),
+      ],
+    );
+  }
+
+  Widget _buildMobile(
+    BuildContext context,
+    bool isLargeScreen,
+    LoginModelApi? user,
+  ) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _sectionCard(isLargeScreen),
+        const SizedBox(height: 24),
+        sizedBoxH20(),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -90,103 +123,149 @@ class _EditBankDetailsScreenState extends State<EditBankDetailsScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [_sectionCard(), const SizedBox(height: 24), sizedBoxH20()],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            bool isLargeScreen = constraints.maxWidth > 900;
+            if (isLargeScreen) {
+              return _buildWeb(context, isLargeScreen, widget.user);
+            } else {
+              return _buildMobile(context, isLargeScreen, widget.user);
+            }
+          },
         ),
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.only(right: 16, left: 16, top: 4, bottom: 35),
-        child: buttonWithIcon(
-          'Save Changes',
-          const Icon(Icons.save, color: Colors.white),
-          onPressed: _saving ? null : _save,
-        ),
+      bottomNavigationBar: LayoutBuilder(
+        builder: (context, constraints) {
+          final isLargeScreen = constraints.maxWidth > 900;
+          if (isLargeScreen) return const SizedBox.shrink();
+
+          return Padding(
+            padding: const EdgeInsets.only(
+              right: 16,
+              left: 16,
+              top: 4,
+              bottom: 35,
+            ),
+            child: buttonWithIcon(
+              'Save Changes',
+              const Icon(Icons.save, color: Colors.white),
+              onPressed: _saving ? null : _save,
+            ),
+          );
+        },
       ),
     );
   }
 
   /// ---------------- SECTION CARD ----------------
 
-  Widget _sectionCard() {
+  Widget _sectionCard(bool isLargeScreen) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleInterText(
-              'Bank Information',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-            const SizedBox(height: 20),
-
-            _field(
-              "Bank Name *",
-              bankNameController,
-              inputFormatters: [UpperCaseTextFormatter()],
-            ),
-
-            const SizedBox(height: 16),
-            _field(
-              "Account Number *",
-              accountNumberController,
-              keyboardType: TextInputType.number,
-              maxLength: 18,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (v) {
-                if (v == null || v.isEmpty) {
-                  return "Account number required";
-                }
-
-                if (v.length < 9) {
-                  return "Account number must be at least 9 digits";
-                }
-
-                if (v.length > 18) {
-                  return "Account number cannot exceed 18 digits";
-                }
-
-                return null;
-              },
-            ),
-
-            const SizedBox(height: 16),
-            _field(
-              "Branch *",
-              branchController,
-              inputFormatters: [UpperCaseTextFormatter()],
-            ),
-
-            const SizedBox(height: 16),
-            _field(
-              "IFSC Code *",
-              ifscController,
-              maxLength: 11,
-              inputFormatters: [UpperCaseTextFormatter()],
-              validator: (v) {
-                final value = v?.trim().toUpperCase() ?? '';
-
-                if (value.isEmpty) {
-                  return "IFSC Code required";
-                }
-                if (value.length != 11) {
-                  return "IFSC must be 11 characters";
-                }
-
-                final ifscRegex = RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$');
-                if (!ifscRegex.hasMatch(value)) {
-                  return "Enter valid IFSC code";
-                }
-                return null;
-              },
-            ),
-          ],
-        ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          isLargeScreen
+              ? Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: col(),
+                  ),
+                )
+              : Padding(padding: const EdgeInsets.all(20), child: col()),
+          isLargeScreen
+              ? Padding(
+                  padding: const EdgeInsets.only(
+                    right: 16,
+                    left: 16,
+                    top: 4,
+                    bottom: 30,
+                  ),
+                  child: buttonWithIcon(
+                    'Save Changes',
+                    const Icon(Icons.save, color: Colors.white),
+                    onPressed: _saving ? null : _save,
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ],
       ),
+    );
+  }
+
+  Column col() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          'Bank Information',
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: ColorTheme.color.warehouseBackgroundColor,
+        ),
+        const SizedBox(height: 20),
+
+        _field(
+          "Bank Name *",
+          bankNameController,
+          inputFormatters: [UpperCaseTextFormatter()],
+        ),
+
+        const SizedBox(height: 16),
+        _field(
+          "Account Number *",
+          accountNumberController,
+          keyboardType: TextInputType.number,
+          maxLength: 18,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          validator: (v) {
+            if (v == null || v.isEmpty) {
+              return "Account number required";
+            }
+
+            if (v.length < 9) {
+              return "Account number must be at least 9 digits";
+            }
+
+            if (v.length > 18) {
+              return "Account number cannot exceed 18 digits";
+            }
+
+            return null;
+          },
+        ),
+
+        const SizedBox(height: 16),
+        _field(
+          "Branch *",
+          branchController,
+          inputFormatters: [UpperCaseTextFormatter()],
+        ),
+
+        const SizedBox(height: 16),
+        _field(
+          "IFSC Code *",
+          ifscController,
+          maxLength: 11,
+          inputFormatters: [UpperCaseTextFormatter()],
+          validator: (v) {
+            final value = v?.trim().toUpperCase() ?? '';
+
+            if (value.isEmpty) {
+              return "IFSC Code required";
+            }
+            if (value.length != 11) {
+              return "IFSC must be 11 characters";
+            }
+
+            final ifscRegex = RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$');
+            if (!ifscRegex.hasMatch(value)) {
+              return "Enter valid IFSC code";
+            }
+            return null;
+          },
+        ),
+      ],
     );
   }
 

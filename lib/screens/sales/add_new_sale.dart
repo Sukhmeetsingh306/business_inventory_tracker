@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
@@ -58,10 +59,10 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   // State variables
   bool _isCreatingSale = false;
+  bool _webCameraAvailable = true;
 
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
-  Map<String, ProductModelApi> _productByCode = {};
   Map<String, ProductModelApi> _productByName = {};
 
   String _paymentStatus = 'Paid';
@@ -108,12 +109,10 @@ class _AddNewSaleState extends State<AddNewSale> {
 
       setState(() {
         _availableProducts = products;
-
-        _productByCode = {for (final p in products) normalizeCode(p.code): p};
       });
 
-      debugPrint('Loaded ${products.length} products');
-      debugPrint('Barcode map size: ${_productByCode.length}');
+      // debugPrint('Loaded ${products.length} products');
+      // debugPrint('Barcode map size: ${_productByCode.length}');
     } catch (e) {
       debugPrint('Error loading products: $e');
     }
@@ -188,6 +187,216 @@ class _AddNewSaleState extends State<AddNewSale> {
     };
   }
 
+  double _resolveFinalPrice(ProductModelApi product) {
+    // If product price already includes GST, use the final price directly
+    if (product.isPriceIncludingGst) {
+      return product.priceWithGst;
+    }
+
+    // Otherwise, calculate GST on top of base price
+    final gstRate = product.totalGst; // e.g. 18
+    final gstAmount = product.price * (gstRate / 100);
+
+    return product.price + gstAmount;
+  }
+
+  Widget _buildProductList({
+    required BuildContext context,
+    required List<ProductModelApi> filteredProducts,
+    required void Function(void Function()) setDialogState,
+    required void Function(ProductModelApi product) onSelect,
+  }) {
+    final list = ListView.builder(
+      shrinkWrap: true,
+      itemCount: filteredProducts.length,
+      itemBuilder: (context, index) {
+        final product = filteredProducts[index];
+        final isOutOfStock = product.stock <= 0;
+
+        return ListTile(
+          dense: true,
+          enabled: !isOutOfStock,
+          leading: Icon(
+            Icons.inventory_2,
+            color: isOutOfStock ? Colors.red : Colors.green,
+            size: 20,
+          ),
+          title: Text(
+            product.name,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: isOutOfStock ? Colors.grey : Colors.black,
+            ),
+          ),
+          subtitle: Text(
+            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.priceWithGst}',
+            style: const TextStyle(fontSize: 12),
+          ),
+          trailing: isOutOfStock
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: Colors.red),
+                  ),
+                  child: const Text(
+                    'Out of Stock',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                )
+              : null,
+          onTap: isOutOfStock ? null : () => onSelect(product),
+        );
+      },
+    );
+
+    // 🔐 Web-only fix for trackpad crash
+    if (kIsWeb) {
+      return ScrollConfiguration(
+        behavior: ScrollConfiguration.of(
+          context,
+        ).copyWith(scrollbars: false, overscroll: false),
+        child: list,
+      );
+    }
+
+    // 📱 Mobile keeps original behavior
+    return list;
+  }
+
+  Widget _buildMobileScanner(
+    BuildContext context,
+    void Function(ProductModelApi) onProductFound,
+  ) {
+    return Padding(
+      key: const ValueKey('scanner'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SizedBox(
+        height: 220,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            children: [
+              MobileScanner(
+                onDetect: (capture) {
+                  final barcode = capture.barcodes.firstOrNull;
+                  final raw = barcode?.rawValue;
+                  if (raw == null || raw.isEmpty) return;
+
+                  final name = extractProductName(raw);
+                  if (name == null) return;
+
+                  final product = _productByName[name];
+                  if (product == null) return;
+
+                  onProductFound(product); // 👈 callback
+                },
+              ),
+              _scannerOverlay(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWebCameraScanner(
+    BuildContext context,
+    void Function(ProductModelApi) onProductFound,
+    void Function() onCameraFailed,
+  ) {
+    return Padding(
+      key: const ValueKey('scanner_web'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SizedBox(
+        height: 220,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            children: [
+              MobileScanner(
+                controller: MobileScannerController(
+                  facing: CameraFacing.back, // 🔑 force back camera on phones
+                ),
+                onDetect: (capture) {
+                  final barcode = capture.barcodes.firstOrNull;
+                  final raw = barcode?.rawValue;
+                  if (raw == null || raw.isEmpty) return;
+
+                  final name = extractProductName(raw);
+                  if (name == null) return;
+
+                  final product = _productByName[name];
+                  if (product == null) return;
+
+                  onProductFound(product);
+                },
+                errorBuilder: (context, error) {
+                  // Desktop browser / no camera / permission denied
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    onCameraFailed();
+                  });
+                  return const SizedBox();
+                },
+              ),
+              _scannerOverlay(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scannerOverlay() {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        height: 36,
+        color: Colors.black.withOpacity(0.5),
+        alignment: Alignment.center,
+        child: const Text(
+          'Align barcode inside frame',
+          style: TextStyle(color: Colors.white, fontSize: 12),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHardwareScannerFallback(
+    void Function(ProductModelApi) onProductFound,
+  ) {
+    return Column(
+      children: [
+        Container(
+          height: 120,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.qr_code_scanner, size: 40),
+              SizedBox(height: 8),
+              Text('Use external barcode scanner'),
+              Text('Click and scan', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   void _showAddItemDialog() {
     _rebuildProductNameMap();
     ProductModelApi? selectedProduct;
@@ -216,6 +425,18 @@ class _AddNewSaleState extends State<AddNewSale> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            void applyProduct(ProductModelApi product) {
+              final finalPrice = _resolveFinalPrice(product);
+
+              setDialogState(() {
+                selectedProduct = product;
+                sellingPrice = finalPrice;
+                priceController.text = finalPrice.toStringAsFixed(2);
+                quantityController.text = '1';
+                searchController.text = product.name;
+              });
+            }
+
             return AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -223,7 +444,9 @@ class _AddNewSaleState extends State<AddNewSale> {
               title: googleInterText('Add Item to Sale'),
               content: SingleChildScrollView(
                 child: SizedBox(
-                  width: MediaQuery.of(context).size.width * 0.85,
+                  width: MediaQuery.of(context).size.width > 970
+                      ? MediaQuery.of(context).size.width * 0.35
+                      : MediaQuery.of(context).size.width * 0.95,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -245,101 +468,32 @@ class _AddNewSaleState extends State<AddNewSale> {
                                 ),
                               );
                             },
+
                             child:
-                                (!kIsWeb &&
-                                    selectedProduct == null &&
+                                (selectedProduct == null &&
                                     searchController.text.isEmpty)
-                                ? Padding(
-                                    key: const ValueKey('scanner'),
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: SizedBox(
-                                      height: 220,
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Stack(
-                                          children: [
-                                            MobileScanner(
-                                              onDetect: (capture) {
-                                                final barcode = capture
-                                                    .barcodes
-                                                    .firstOrNull;
-                                                final raw = barcode?.rawValue;
-
-                                                if (raw == null || raw.isEmpty)
-                                                  return;
-
-                                                final name = extractProductName(
-                                                  raw,
-                                                );
-
-                                                if (name == null) {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Invalid barcode format: $raw',
-                                                      ),
-                                                      behavior: SnackBarBehavior
-                                                          .floating,
-                                                    ),
-                                                  );
-                                                  return;
-                                                }
-
-                                                final product =
-                                                    _productByName[name];
-
-                                                if (product == null) {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'No product found for: $name',
-                                                      ),
-                                                      behavior: SnackBarBehavior
-                                                          .floating,
-                                                    ),
-                                                  );
-                                                  return;
-                                                }
-
-                                                setDialogState(() {
-                                                  selectedProduct = product;
-                                                  sellingPrice = product.price;
-                                                  priceController.text = product
-                                                      .price
-                                                      .toString();
-                                                  quantityController.text = '1';
-                                                  searchController.text =
-                                                      product.name;
-                                                });
-                                              },
-                                            ),
-
-                                            Align(
-                                              alignment: Alignment.bottomCenter,
-                                              child: Container(
-                                                height: 36,
-                                                color: Colors.black.withOpacity(
-                                                  0.5,
-                                                ),
-                                                alignment: Alignment.center,
-                                                child: const Text(
-                                                  'Align barcode inside frame',
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  )
+                                ? (!kIsWeb
+                                      // MOBILE
+                                      ? _buildMobileScanner(
+                                          context,
+                                          applyProduct,
+                                        )
+                                      // WEB
+                                      : (_webCameraAvailable
+                                            ? _buildWebCameraScanner(
+                                                context,
+                                                (product) {
+                                                  applyProduct(product);
+                                                },
+                                                () {
+                                                  setDialogState(() {
+                                                    _webCameraAvailable = false;
+                                                  });
+                                                },
+                                              )
+                                            : _buildHardwareScannerFallback(
+                                                applyProduct,
+                                              )))
                                 : const SizedBox(key: ValueKey('empty')),
                           ),
 
@@ -430,7 +584,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           ),
                                         ),
                                         Text(
-                                          'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.price}',
+                                          'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.priceWithGst}',
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: _isLowStock(selectedProduct!)
@@ -494,7 +648,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                                               size: 48,
                                               color: Colors.grey.shade400,
                                             ),
-                                            SizedBox(height: 8),
+                                            const SizedBox(height: 8),
                                             Text(
                                               'No products found',
                                               style: TextStyle(
@@ -505,80 +659,23 @@ class _AddNewSaleState extends State<AddNewSale> {
                                         ),
                                       ),
                                     )
-                                  : ListView.builder(
-                                      shrinkWrap: true,
-                                      itemCount: filteredProducts.length,
-                                      itemBuilder: (context, index) {
-                                        final product = filteredProducts[index];
-                                        final isOutOfStock = product.stock <= 0;
-
-                                        return ListTile(
-                                          dense: true,
-                                          enabled: !isOutOfStock,
-                                          leading: Icon(
-                                            Icons.inventory_2,
-                                            color: isOutOfStock
-                                                ? Colors.red
-                                                : Colors.green,
-                                            size: 20,
-                                          ),
-                                          title: Text(
-                                            product.name,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
-                                              color: isOutOfStock
-                                                  ? Colors.grey
-                                                  : Colors.black,
-                                            ),
-                                          ),
-                                          subtitle: Text(
-                                            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.price}',
-                                            style: TextStyle(fontSize: 12),
-                                          ),
-                                          trailing: isOutOfStock
-                                              ? Container(
-                                                  padding: EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 4,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.red.shade50,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          4,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: Colors.red,
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    'Out of Stock',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: Colors.red,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                )
-                                              : null,
-                                          onTap: isOutOfStock
-                                              ? null
-                                              : () {
-                                                  setDialogState(() {
-                                                    selectedProduct = product;
-                                                    sellingPrice =
-                                                        product.price;
-                                                    priceController.text =
-                                                        product.price
-                                                            .toString();
-                                                    searchController.clear();
-                                                    filteredProducts =
-                                                        _availableProducts;
-                                                  });
-                                                },
+                                  : _buildProductList(
+                                      context: context,
+                                      filteredProducts: filteredProducts,
+                                      setDialogState: setDialogState,
+                                      onSelect: (product) {
+                                        final finalPrice = _resolveFinalPrice(
+                                          product,
                                         );
+
+                                        setDialogState(() {
+                                          selectedProduct = product;
+                                          sellingPrice = finalPrice;
+                                          priceController.text = finalPrice
+                                              .toStringAsFixed(2);
+                                          searchController.clear();
+                                          filteredProducts = _availableProducts;
+                                        });
                                       },
                                     ),
                             ),
@@ -976,22 +1073,33 @@ class _AddNewSaleState extends State<AddNewSale> {
               duration: Duration(seconds: 2),
             ),
           );
+          if (kIsWeb) {
+            context.go(
+              InvoicePreviewScreen.routeName(_user!.companyName),
+              extra: {'user': _user!, 'sale': sale},
+            );
+          } else {
+            context.push(
+              InvoicePreviewScreen.routeName(_user!.companyName),
+              extra: {'user': _user!, 'sale': sale},
+            );
+          }
 
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  InvoicePreviewScreen(user: _user!, sale: sale),
-            ),
-          ).then((_) {
-            _clearForm();
-            if (mounted) {
-              SalesNotifier.notifyChange();
+          // Navigator.push(
+          //   context,
+          //   MaterialPageRoute(
+          //     builder: (context) =>
+          //         InvoicePreviewScreen(user: _user!, sale: sale),
+          //   ),
+          // ).then((_) {
+          //   _clearForm();
+          //   if (mounted) {
+          //     SalesNotifier.notifyChange();
 
-              // Pop AddNewSale and return to SalesList
-              Navigator.pop(context, true);
-            }
-          });
+          //     // Pop AddNewSale and return to SalesList
+          //     Navigator.pop(context, true);
+          //   }
+          // });
         }
       } catch (e) {
         debugPrint('Create sale error: $e');
@@ -1029,569 +1137,557 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          "Create Sale",
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 24,
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                colors: [
-                  ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
-                  ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
-                  ColorTheme.color.warehouseBackgroundColor,
-                  Color(0xFF2575FC),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 10,
-                  offset: Offset(0, 6),
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLargeScreen = constraints.maxWidth > 900;
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F4F6),
+          appBar: AppBar(
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            title: googleInterText(
+              "Create Sale",
+              color: ColorTheme.color.textWhiteColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 24,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 20),
-                Center(
-                  child: googleInterText(
-                    _user!.companyName,
-                    fontSize: 24,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 6,
+            centerTitle: true,
+          ),
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: LinearGradient(
+                    colors: [
+                      ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
+                      ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
+                      ColorTheme.color.warehouseBackgroundColor,
+                      Color(0xFF2575FC),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: googleInterText(
-                      'Create New Sale Invoice',
-                      fontSize: 14,
-                      color: Colors.white70,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 10,
+                      offset: Offset(0, 6),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Card(
-                    color: const Color.fromARGB(231, 255, 255, 255),
-                    elevation: 5,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    Center(
+                      child: googleInterText(
+                        _user!.companyName,
+                        fontSize: 24,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                      ),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Customer Information Section
-                            sizedBoxH15(),
-                            textFieldHighLight('Customer Name'),
-                            textFormField(
-                              _customerNameController,
-                              prefixIcon: Icon(Icons.person),
-                              hintText: 'Customer Name',
-                              (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Customer name is required';
-                                }
-                                return null;
-                              },
-                            ),
-                            sizedBoxH15(),
-                            textFieldHighLight('Phone Number'),
-                            textFormField(
-                              _customerPhoneController,
-                              prefixIcon: Icon(Icons.phone),
-                              hintText: '9876543210',
-                              keyboardType: TextInputType.phone,
-                              maxLength: 10,
-                              (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Phone number is required';
-                                }
-                                if (value.length != 10) {
-                                  return 'Phone number must be exactly 10 digits';
-                                }
-                                if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
-                                  return 'Phone number must contain only digits';
-                                }
-                                if (!value.startsWith(RegExp(r'[6-9]'))) {
-                                  return 'Phone number must start with 6, 7, 8, or 9';
-                                }
-                                return null;
-                              },
-                              //   Add prefix text
-                              prefixText: '+91 ',
-                            ),
-
-                            sizedBoxH15(),
-                            textFieldHighLight('Customer Email (Optional)'),
-                            SmartEmailField(
-                              controller: _mailController,
-                              hintText: 'Customer@gmail.com',
-                              domains: const [
-                                'gmail.com',
-                                'yahoo.com',
-                                'icloud.com',
-                                'outlook.com',
-                              ],
-                            ),
-                            sizedBoxH15(),
-                            textFieldHighLight('Address'),
-                            textFormField(
-                              _customerAddressController,
-                              prefixIcon: Icon(Icons.location_on),
-                              hintText: 'Address',
-                              minLines: 2,
-                              maxLines: 3,
-                              (value) => null,
-                            ),
-                            sizedBoxH15(),
-                            textFieldHighLight('GST IN (Optional)'),
-                            textFormField(
-                              _customerGSTINController,
-                              prefixIcon: Icon(Icons.credit_card),
-                              hintText: 'GST IN',
-                              (value) => null,
-                            ),
-                            sizedBoxH15(),
-
-                            Divider(thickness: 2),
-                            sizedBoxH15(),
-
-                            // Items Section
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                textFieldHighLight('Sale Items'),
-                                ElevatedButton.icon(
-                                  onPressed: _showAddItemDialog,
-                                  icon: Icon(Icons.add),
-                                  label: Text('Add Item'),
-                                  style: ButtonStyle(
-                                    backgroundColor: WidgetStateProperty.all(
-                                      ColorTheme.color.warehouseBackgroundColor,
-                                    ),
-                                    foregroundColor: WidgetStateProperty.all(
-                                      Colors.white,
-                                    ),
-                                    shape:
-                                        WidgetStateProperty.all<
-                                          RoundedRectangleBorder
-                                        >(
-                                          RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              16,
-                                            ),
-                                          ),
-                                        ),
-                                    padding:
-                                        WidgetStateProperty.all<EdgeInsets>(
-                                          EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 14,
-                                          ),
-                                        ),
-                                    textStyle:
-                                        WidgetStateProperty.all<TextStyle>(
-                                          GoogleFonts.getFont(
-                                            'Inter',
-                                            color: ColorTheme.color.blackColor,
-                                            fontWeight: FontWeight.w600,
-                                            letterSpacing: 0.1,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            sizedBoxH15(),
-
-                            // Display selected items
-                            if (_selectedItems.isEmpty)
-                              Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(20.0),
-                                  child: googleInterText(
-                                    'No items added yet',
-                                    color: Colors.grey,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              )
-                            else
-                              ListView.builder(
-                                shrinkWrap: true,
-                                physics: NeverScrollableScrollPhysics(),
-                                itemCount: _selectedItems.length,
-                                itemBuilder: (context, index) {
-                                  final item = _selectedItems[index];
-                                  final product =
-                                      item['product'] as ProductModelApi;
-                                  final quantity = item['quantity'] as double;
-                                  final price = item['sellingPrice'] as double;
-                                  final total = quantity * price;
-
-                                  return Card(
-                                    margin: EdgeInsets.only(bottom: 10),
-                                    child: ListTile(
-                                      title: Text(
-                                        product.name,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        'Qty: $quantity ${product.unit} × ₹$price = ₹${total.toStringAsFixed(2)}',
-                                      ),
-                                      trailing: IconButton(
-                                        icon: Icon(
-                                          Icons.delete,
-                                          color: Colors.red,
-                                        ),
-                                        onPressed: () => _removeItem(index),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-
-                            sizedBoxH15(),
-                            Divider(thickness: 2),
-                            sizedBoxH15(),
-
-                            // Totals Display
-                            Container(
-                              padding: EdgeInsets.all(15),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.grey.shade300),
-                              ),
-                              child: Column(
-                                children: [
-                                  _buildTotalRow('Subtotal:', _subtotal),
-                                  _buildTotalRow('CGST:', _totalCGST),
-                                  _buildTotalRow('SGST:', _totalSGST),
-                                  Divider(),
-                                  _buildTotalRow(
-                                    'Grand Total:',
-                                    _grandTotal,
-                                    isGrandTotal: true,
-                                  ),
-                                  _buildTotalRow(
-                                    'Total Items:',
-                                    _totalQuantity,
-                                    isQuantity: true,
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            sizedBoxH15(),
-                            Divider(thickness: 2),
-                            sizedBoxH15(),
-
-                            // Payment Section - FIXED
-                            textFieldHighLight('Payment Information'),
-                            sizedBoxH15(),
-
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: buildDropdownField(
-                                    name: 'Payment',
-                                    hintText: 'Payment',
-                                    value: _paymentStatus,
-                                    items: const ['Paid', 'Partial', 'Unpaid'],
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _paymentStatus = value!;
-                                        // Auto-fill paid amount based on status
-                                        if (_paymentStatus == 'Paid') {
-                                          // Set paid amount to grand total
-                                          _paidAmountController.text =
-                                              _grandTotal.toStringAsFixed(2);
-                                        } else if (_paymentStatus == 'Unpaid') {
-                                          // Set paid amount to 0
-                                          _paidAmountController.text = '0';
-                                        }
-                                      });
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: buildDropdownField(
-                                    name: 'Method',
-                                    hintText: 'Method',
-                                    value: _paymentMethod,
-                                    items: const [
-                                      'Cash',
-                                      'Card',
-                                      'UPI',
-                                      'Bank',
-                                    ],
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _paymentMethod = value!;
-                                      });
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                            sizedBoxH15(),
-                            // Conditionally show Amount Paid field
-                            if (_paymentStatus == 'Partial') ...[
-                              textFieldHighLight('Amount Paid'),
-                              Focus(
-                                onFocusChange: (hasFocus) {
-                                  if (hasFocus) {
-                                    final text = _paidAmountController.text
-                                        .trim();
-                                    if (text == '0' ||
-                                        text == '0.0' ||
-                                        text == '0.00') {
-                                      _paidAmountController
-                                          .clear(); // show hint instead
-                                    }
-                                  }
-                                },
-                                child: textFormField(
-                                  _paidAmountController,
-                                  prefixIcon: const Icon(Icons.currency_rupee),
-                                  hintText: 'Enter partial amount',
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                        decimal: true,
-                                      ),
-                                  onChanged: (value) {
-                                    final entered =
-                                        double.tryParse(value) ?? 0.0;
-
-                                    if (entered > _grandTotal) {
-                                      _paidAmountController.text = _grandTotal
-                                          .toStringAsFixed(2);
-                                      _paidAmountController.selection =
-                                          TextSelection.fromPosition(
-                                            TextPosition(
-                                              offset: _paidAmountController
-                                                  .text
-                                                  .length,
-                                            ),
-                                          );
-                                    }
-
-                                    setState(() {}); // refresh balance view
-                                  },
-                                  (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Please enter amount paid';
-                                    }
-                                    final amount = double.tryParse(value);
-                                    if (amount == null) {
-                                      return 'Invalid amount';
-                                    }
-                                    if (amount > _grandTotal) {
-                                      return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
-                                    }
-                                    if (amount <= 0) {
-                                      return 'Amount must be greater than 0';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                              sizedBoxH15(),
-
-                              // Balance info (same style as Unpaid)
-                              Builder(
-                                builder: (_) {
-                                  final paid =
-                                      double.tryParse(
-                                        _paidAmountController.text,
-                                      ) ??
-                                      0.0;
-                                  final balance = (_grandTotal - paid).clamp(
-                                    0.0,
-                                    _grandTotal,
-                                  );
-
-                                  return Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.orange.shade50,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: Colors.orange.shade200,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.info_outline,
-                                          color: Colors.orange.shade700,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            'Balance due: ₹${balance.toStringAsFixed(2)}',
-                                            style: TextStyle(
-                                              color: Colors.orange.shade700,
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-
-                            // Show info text for Paid/Unpaid status
-                            if (_paymentStatus == 'Paid')
-                              Container(
-                                padding: EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Colors.green.shade200,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.check_circle,
-                                      color: Colors.green.shade700,
-                                      size: 20,
-                                    ),
-                                    SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
-                                        style: TextStyle(
-                                          color: Colors.green.shade700,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                            if (_paymentStatus == 'Unpaid')
-                              Container(
-                                padding: EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.orange.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Colors.orange.shade200,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.info_outline,
-                                      color: Colors.orange.shade700,
-                                      size: 20,
-                                    ),
-                                    SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'No payment recorded. Full amount (₹${_grandTotal.toStringAsFixed(2)}) will be due',
-                                        style: TextStyle(
-                                          color: Colors.orange.shade700,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                            sizedBoxH15(),
-
-                            textFieldHighLight('Notes'),
-                            textFormField(
-                              _notesController,
-                              prefixIcon: Icon(Icons.note),
-                              hintText: 'Notes (Optional)',
-                              minLines: 2,
-                              maxLines: 4,
-                              (value) => null,
-                            ),
-
-                            const SizedBox(height: 25),
-
-                            // Action Buttons
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: AppTextButton(
-                                    buttonText: 'Clear',
-                                    onPressed: _clearForm,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: AppTextButton(
-                                    buttonText: _isCreatingSale
-                                        ? 'Creating...'
-                                        : 'Create Sale',
-                                    onPressed: _isCreatingSale
-                                        ? null
-                                        : _createSale,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        child: googleInterText(
+                          'Create New Sale Invoice',
+                          fontSize: 14,
+                          color: Colors.white70,
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 20),
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Card(
+                        color: const Color.fromARGB(231, 255, 255, 255),
+                        elevation: 5,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Form(
+                            key: _formKey,
+                            child: isLargeScreen ? _buildWeb() : _buildMobile(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLeft() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sizedBoxH15(),
+        textFieldHighLight('Customer Name'),
+        textFormField(
+          _customerNameController,
+          prefixIcon: Icon(Icons.person),
+          hintText: 'Customer Name',
+          (value) {
+            if (value == null || value.isEmpty) {
+              return 'Customer name is required';
+            }
+            return null;
+          },
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Phone Number'),
+        textFormField(
+          _customerPhoneController,
+          prefixIcon: Icon(Icons.phone),
+          hintText: '9876543210',
+          keyboardType: TextInputType.phone,
+          maxLength: 10,
+          (value) {
+            if (value == null || value.isEmpty) {
+              return 'Phone number is required';
+            }
+            if (value.length != 10) {
+              return 'Phone number must be exactly 10 digits';
+            }
+            if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+              return 'Phone number must contain only digits';
+            }
+            if (!value.startsWith(RegExp(r'[6-9]'))) {
+              return 'Phone number must start with 6, 7, 8, or 9';
+            }
+            return null;
+          },
+          //   Add prefix text
+          prefixText: '+91 ',
+        ),
+
+        sizedBoxH15(),
+        textFieldHighLight('Customer Email (Optional)'),
+        SmartEmailField(
+          controller: _mailController,
+          hintText: 'Customer@gmail.com',
+          domains: const [
+            'gmail.com',
+            'yahoo.com',
+            'icloud.com',
+            'outlook.com',
+          ],
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Address'),
+        textFormField(
+          _customerAddressController,
+          prefixIcon: Icon(Icons.location_on),
+          hintText: 'Address',
+          minLines: 2,
+          maxLines: 3,
+          (value) => null,
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('GST IN (Optional)'),
+        textFormField(
+          _customerGSTINController,
+          prefixIcon: Icon(Icons.credit_card),
+          inputFormatters: [UpperCaseTextFormatter()],
+          hintText: 'GST IN',
+          maxLength: 15,
+          (value) {
+            final v = value?.trim().toUpperCase() ?? '';
+
+            // ✅ Optional
+            if (v.isEmpty) return null;
+
+            if (v.length != 15) {
+              return 'GST number must be exactly 15 characters';
+            }
+
+            return null;
+          },
+        ),
+        sizedBoxH15(),
+
+        Divider(thickness: 2),
+        sizedBoxH15(),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            textFieldHighLight('Sale Items'),
+            ElevatedButton.icon(
+              onPressed: _showAddItemDialog,
+              icon: Icon(Icons.add),
+              label: Text('Add Item'),
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.all(
+                  ColorTheme.color.warehouseBackgroundColor,
+                ),
+                foregroundColor: WidgetStateProperty.all(Colors.white),
+                shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                padding: WidgetStateProperty.all<EdgeInsets>(
+                  EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                ),
+                textStyle: WidgetStateProperty.all<TextStyle>(
+                  GoogleFonts.getFont(
+                    'Inter',
+                    color: ColorTheme.color.blackColor,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        sizedBoxH15(),
+        if (_selectedItems.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: googleInterText(
+                'No items added yet',
+                color: Colors.grey,
+                fontSize: 16,
+              ),
+            ),
+          )
+        else
+          ListView.builder(
+            shrinkWrap: true,
+            physics: NeverScrollableScrollPhysics(),
+            itemCount: _selectedItems.length,
+            itemBuilder: (context, index) {
+              final item = _selectedItems[index];
+              final product = item['product'] as ProductModelApi;
+              final quantity = item['quantity'] as double;
+              final price = item['sellingPrice'] as double;
+              final total = quantity * price;
+
+              return Card(
+                margin: EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  title: Text(
+                    product.name,
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    'Qty: $quantity ${product.unit} × ₹$price = ₹${total.toStringAsFixed(2)}',
+                  ),
+                  trailing: IconButton(
+                    icon: Icon(Icons.delete, color: Colors.red),
+                    onPressed: () => _removeItem(index),
+                  ),
+                ),
+              );
+            },
+          ),
+
+        sizedBoxH15(),
+        Divider(thickness: 2),
+      ],
+    );
+  }
+
+  Widget _buildRight() {
+    return Column(
+      children: [
+        sizedBoxH15(),
+
+        // Totals Display
+        Container(
+          padding: EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            children: [
+              _buildTotalRow('Subtotal:', _subtotal),
+              _buildTotalRow('CGST:', _totalCGST),
+              _buildTotalRow('SGST:', _totalSGST),
+              Divider(),
+              _buildTotalRow('Grand Total:', _grandTotal, isGrandTotal: true),
+              _buildTotalRow('Total Items:', _totalQuantity, isQuantity: true),
+            ],
+          ),
+        ),
+
+        sizedBoxH15(),
+        Divider(thickness: 2),
+        sizedBoxH15(),
+
+        // Payment Section - FIXED
+        textFieldHighLight('Payment Information'),
+        sizedBoxH15(),
+        Row(
+          children: [
+            Expanded(
+              child: buildDropdownField(
+                name: 'Payment',
+                hintText: 'Payment',
+                value: _paymentStatus,
+                items: const ['Paid', 'Partial', 'Unpaid'],
+                onChanged: (value) {
+                  setState(() {
+                    _paymentStatus = value!;
+                    // Auto-fill paid amount based on status
+                    if (_paymentStatus == 'Paid') {
+                      // Set paid amount to grand total
+                      _paidAmountController.text = _grandTotal.toStringAsFixed(
+                        2,
+                      );
+                    } else if (_paymentStatus == 'Unpaid') {
+                      // Set paid amount to 0
+                      _paidAmountController.text = '0';
+                    }
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: buildDropdownField(
+                name: 'Method',
+                hintText: 'Method',
+                value: _paymentMethod,
+                items: const ['Cash', 'Card', 'UPI', 'Bank'],
+                onChanged: (value) {
+                  setState(() {
+                    _paymentMethod = value!;
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+        sizedBoxH15(),
+        // Conditionally show Amount Paid field
+        if (_paymentStatus == 'Partial') ...[
+          textFieldHighLight('Amount Paid'),
+          Focus(
+            onFocusChange: (hasFocus) {
+              if (hasFocus) {
+                final text = _paidAmountController.text.trim();
+                if (text == '0' || text == '0.0' || text == '0.00') {
+                  _paidAmountController.clear(); // show hint instead
+                }
+              }
+            },
+            child: textFormField(
+              _paidAmountController,
+              prefixIcon: const Icon(Icons.currency_rupee),
+              hintText: 'Enter partial amount',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (value) {
+                final entered = double.tryParse(value) ?? 0.0;
+
+                if (entered > _grandTotal) {
+                  _paidAmountController.text = _grandTotal.toStringAsFixed(2);
+                  _paidAmountController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: _paidAmountController.text.length),
+                  );
+                }
+
+                setState(() {}); // refresh balance view
+              },
+              (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please enter amount paid';
+                }
+                final amount = double.tryParse(value);
+                if (amount == null) {
+                  return 'Invalid amount';
+                }
+                if (amount > _grandTotal) {
+                  return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
+                }
+                if (amount <= 0) {
+                  return 'Amount must be greater than 0';
+                }
+                return null;
+              },
+            ),
+          ),
+          sizedBoxH15(),
+
+          // Balance info (same style as Unpaid)
+          Builder(
+            builder: (_) {
+              final paid = double.tryParse(_paidAmountController.text) ?? 0.0;
+              final balance = (_grandTotal - paid).clamp(0.0, _grandTotal);
+
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: Colors.orange.shade700,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Balance due: ₹${balance.toStringAsFixed(2)}',
+                        style: TextStyle(
+                          color: Colors.orange.shade700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+
+        // Show info text for Paid/Unpaid status
+        if (_paymentStatus == 'Paid')
+          Container(
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.green.shade200),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle,
+                  color: Colors.green.shade700,
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
+                    style: TextStyle(
+                      color: Colors.green.shade700,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
               ],
             ),
           ),
+
+        if (_paymentStatus == 'Unpaid')
+          Container(
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.orange.shade200),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  color: Colors.orange.shade700,
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'No payment recorded. Full amount (₹${_grandTotal.toStringAsFixed(2)}) will be due',
+                    style: TextStyle(
+                      color: Colors.orange.shade700,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        sizedBoxH15(),
+
+        textFieldHighLight('Notes'),
+        textFormField(
+          _notesController,
+          prefixIcon: Icon(Icons.note),
+          hintText: 'Notes (Optional)',
+          minLines: 2,
+          maxLines: 4,
+          (value) => null,
         ),
-      ),
+
+        const SizedBox(height: 25),
+
+        // Action Buttons
+        Row(
+          children: [
+            Expanded(
+              child: AppTextButton(buttonText: 'Clear', onPressed: _clearForm),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: AppTextButton(
+                buttonText: _isCreatingSale ? 'Creating...' : 'Create Sale',
+                onPressed: _isCreatingSale ? null : _createSale,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWeb() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 5, child: _buildLeft()),
+        const SizedBox(width: 20),
+        Expanded(flex: 5, child: _buildRight()),
+      ],
+    );
+  }
+
+  Column _buildMobile() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLeft(),
+        // Customer Information Section
+        _buildRight(),
+
+        // Items Section
+
+        // Display selected items
+      ],
     );
   }
 

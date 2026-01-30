@@ -1,6 +1,9 @@
 import 'package:business_inventory_app/globals_variables.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/code_controllers_api.dart';
 import '../../api/controllers/product_controllers_api.dart';
@@ -13,6 +16,7 @@ import '../../utils/form/drop_down_button_form.dart';
 import '../../utils/form/textForm_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'gst_fields.dart';
+import 'product_detail_screen.dart';
 
 class EditProductScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -102,6 +106,11 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _stockController.text = currentStock.toStringAsFixed(
       currentStock % 1 == 0 ? 0 : 2,
     );
+
+    // 🔑 Delay code fetching until after first frame (important for Web)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadCodes();
+    });
   }
 
   void _initializeControllers() {
@@ -251,7 +260,17 @@ class _EditProductScreenState extends State<EditProductScreen> {
 
         if (mounted) {
           setState(() => _isLoading = false);
-          Navigator.pop(context, true);
+
+          if (kIsWeb) {
+            context.replace(
+              ProductDetailScreen.routeName(
+                widget.user.companyName,
+                widget.product.id,
+              ),
+            );
+          } else {
+            Navigator.pop(context, true);
+          }
         }
       } catch (error) {
         debugPrint("Update Product Error: $error");
@@ -311,6 +330,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
     List<String> targetList,
   ) async {
     final TextEditingController controller = TextEditingController();
+    final screen = MediaQuery.of(context).size;
+    final bool isLargeScreen = screen.width > 900;
 
     try {
       final newValue = await showDialog<String>(
@@ -322,55 +343,71 @@ class _EditProductScreenState extends State<EditProductScreen> {
               borderRadius: BorderRadius.circular(16),
             ),
             title: googleInterText('New $category'),
-            content: TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                labelText: 'New $category name',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
+
+            content: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isLargeScreen ? 420 : screen.width * 0.9,
+              ),
+              child: TextField(
+                controller: controller,
+                decoration: InputDecoration(
+                  labelText: 'New $category name',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10.0),
+                  ),
                 ),
               ),
             ),
+
             actions: [
-              Column(
+              Row(
                 children: [
-                  AppTextButton(
-                    buttonText: 'Cancel',
-                    onPressed: () {
-                      Navigator.pop(context, null);
-                    },
+                  Expanded(
+                    child: AppTextButton(
+                      buttonText: 'Cancel',
+                      gradientColors: [
+                        ColorTheme.color.deleteColor,
+                        ColorTheme.color.deleteColorDark,
+                      ],
+                      onPressed: () {
+                        Navigator.pop(context, null);
+                      },
+                    ),
                   ),
-                  const SizedBox(height: 5),
-                  AppTextButton(
-                    buttonText: 'Add',
-                    onPressed: () async {
-                      final typedValue = controller.text.toUpperCase();
-                      if (typedValue.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Please enter a value')),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: AppTextButton(
+                      buttonText: 'Add',
+                      onPressed: () async {
+                        final typedValue = controller.text.toUpperCase();
+                        if (typedValue.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please enter a value'),
+                            ),
+                          );
+                          return;
+                        }
+
+                        bool success = await userCodesController.addNewCode(
+                          context: context,
+                          category: category == 'Product Type'
+                              ? 'productTypes'
+                              : category == 'Product Code'
+                              ? 'productCodes'
+                              : category == 'Shelf Code'
+                              ? 'shelfCodes'
+                              : category == 'Company Name'
+                              ? 'companyNames'
+                              : '',
+                          value: typedValue,
                         );
-                        return;
-                      }
-                      bool success = await userCodesController.addNewCode(
-                        context: context,
-                        category: category == 'Product Type'
-                            ? 'productTypes'
-                            : category == 'Product Code'
-                            ? 'productCodes'
-                            : category == 'Shelf Code'
-                            ? 'shelfCodes'
-                            : category == 'Company Name'
-                            ? 'companyNames'
-                            : '',
-                        value: typedValue,
-                      );
-                      //debugPrint(
-                      //   'Add code result for $category (${success ? "Success" : "Fail"})',
-                      // );
-                      if (context.mounted) {
-                        Navigator.pop(context, success ? typedValue : null);
-                      }
-                    },
+
+                        if (context.mounted) {
+                          Navigator.pop(context, success ? typedValue : null);
+                        }
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -409,650 +446,607 @@ class _EditProductScreenState extends State<EditProductScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (!_isInitialized) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          "Edit Product",
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 20,
+  Widget _buildWeb() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 5, child: leftPart()),
+        Container(
+          width: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          color: Colors.transparent,
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                colors: [
-                  ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
-                  ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
-                  ColorTheme.color.warehouseBackgroundColor,
-                  Color(0xFF2575FC),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+        Expanded(flex: 5, child: rightPart()),
+      ],
+    );
+  }
+
+  Widget leftPart() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        textFieldHighLight('Product Name'),
+        textFormField(
+          _nameController,
+          hintText: 'Samsung Galaxy S24',
+          prefixIcon: const Icon(Icons.shopping_bag_outlined),
+          (value) => value!.isEmpty ? 'Enter product name' : null,
+        ),
+        sizedBoxH15(),
+
+        textFieldHighLight('Description'),
+        textFormField(
+          _descriptionController,
+          hintText: 'Product description',
+          prefixIcon: const Icon(Icons.description_outlined),
+          (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Description is required';
+            } else if (value.length < 5) {
+              return 'Minimum 5 characters required';
+            } else if (value.length > 100) {
+              return 'Maximum 200 characters allowed';
+            }
+            return null;
+          },
+          minLines: 2,
+          maxLines: 5,
+          maxLength: 100,
+          keyboardType: TextInputType.multiline,
+        ),
+        sizedBoxH15(),
+        Row(
+          children: [
+            Expanded(
+              child: DropDownButtonForm(
+                selectedCode: _selectedCompany,
+                productCodes: companyNames,
+                name: 'Company Name',
+                hintText: 'Select Company Name',
+                validator: (value) {
+                  if (value == null || value.isEmpty || value == 'create_new') {
+                    return 'Please select a Company Name';
+                  }
+                  return null;
+                },
+                onPressed: (value) async {
+                  if (value == 'create_new') {
+                    final previousValue = _selectedCompany;
+                    await _showCreateNewDialog('Company Name', companyNames);
+                    setState(() => _selectedCompany = previousValue);
+                  } else {
+                    setState(() => _selectedCompany = value);
+                  }
+                },
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 10,
-                  offset: Offset(0, 6),
-                ),
-              ],
             ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropDownButtonForm(
+                selectedCode: _selectedType,
+                productCodes: productTypes,
+                name: 'Product Category',
+                hintText: 'Select Category Type',
+                validator: (value) {
+                  if (value == null || value.isEmpty || value == 'create_new') {
+                    return 'Please select a Product Category';
+                  }
+                  return null;
+                },
+                onPressed: (value) async {
+                  if (value == 'create_new') {
+                    final previousValue = _selectedType;
+                    await _showCreateNewDialog('Product Type', productTypes);
+                    setState(() => _selectedType = previousValue);
+                  } else {
+                    setState(() => _selectedType = value);
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+
+        sizedBoxH15(),
+        Row(
+          children: [
+            Expanded(
+              child: DropDownButtonForm(
+                selectedCode: _selectedCode,
+                productCodes: productCodes,
+                name: 'HSN Code',
+                hintText: 'Select HSN Code',
+                validator: (value) {
+                  if (value == null || value.isEmpty || value == 'create_new') {
+                    return 'Please select an HSN Code';
+                  }
+                  return null;
+                },
+                onPressed: (value) async {
+                  if (value == 'create_new') {
+                    final previousValue = _selectedCode;
+                    await _showCreateNewDialog('Product Code', productCodes);
+                    setState(() => _selectedCode = previousValue);
+                  } else {
+                    setState(() => _selectedCode = value);
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropDownButtonForm(
+                selectedCode: _shelfCode,
+                productCodes: shelfCode,
+                name: "Shelf Codes",
+                hintText: "Location of Product",
+                onPressed: (value) async {
+                  if (value == 'create_new') {
+                    final previousValue = _shelfCode;
+                    await _showCreateNewDialog('Shelf Code', shelfCode);
+                    setState(() => _shelfCode = previousValue);
+                  } else {
+                    setState(() => _shelfCode = value);
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+
+        sizedBoxH15(), textFieldHighLight('Purchase Cost(Per Unit)'),
+        textFormField(
+          _purchaseController,
+          (val) => val!.isEmpty ? 'Enter purchase cost' : null,
+          hintText: '5000',
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        ),
+        sizedBoxH15(),
+
+        // Price
+      ],
+    );
+  }
+
+  Widget rightPart() {
+    return Column(
+      children: [
+        textFieldHighLight(
+          _priceIncludesGst
+              ? 'Sale Price (Including GST)'
+              : 'Sale Price (Excluding GST)',
+        ),
+        textFormField(
+          _priceController,
+          hintText: _priceIncludesGst
+              ? 'Final price (incl. GST)'
+              : 'Base price (excl. GST)',
+          prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          (value) => value!.isEmpty ? 'Enter price' : null,
+          onChanged: (_) => _calculatePriceWithGST(),
+        ),
+        sizedBoxH15(),
+        // GST Fields
+        GstFields(
+          key: _gstFieldsKey,
+          isIncludingGst: _priceIncludesGst,
+          onGstChanged: _updateGST,
+          initialCgst: cgst,
+          initialSgst: sgst,
+        ),
+
+        sizedBoxH15(),
+
+        Center(
+          child: Column(
+            children: [
+              googleInterText(
+                _priceIncludesGst
+                    ? "Base Price (computed): ₹${_basePriceComputed.toStringAsFixed(2)}"
+                    : "Base Price: ₹${_basePriceComputed.toStringAsFixed(2)}",
+                fontSize: 14,
+              ),
+              const SizedBox(height: 4),
+              googleInterText(
+                "Final Price (incl. GST): ₹${finalPrice.toStringAsFixed(2)}",
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ],
+          ),
+        ),
+
+        sizedBoxH20(),
+        Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 20),
-                Center(
-                  child: googleInterText(
-                    _user!.companyName,
-                    fontSize: 24,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                  ),
+                googleInterText(
+                  'Stock Management',
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: googleInterText(
-                      'Edit ${_nameController.text} in Company',
-                      fontSize: 14,
-                      color: Colors.white70,
-                    ),
+                const SizedBox(height: 16),
+
+                // Current Stock Display
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.blue.shade200),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Card(
-                    color: const Color.fromARGB(231, 255, 255, 255),
-                    elevation: 5,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Current Stock',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.blue.shade700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Show UI based on currentUnit
+                      if (currentUnit == 'pieces')
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            textFieldHighLight('Product Name'),
-                            textFormField(
-                              _nameController,
-                              hintText: 'Samsung Galaxy S24',
-                              prefixIcon: const Icon(
-                                Icons.shopping_bag_outlined,
-                              ),
-                              (value) =>
-                                  value!.isEmpty ? 'Enter product name' : null,
-                            ),
-                            sizedBoxH15(),
-
-                            textFieldHighLight('Description'),
-                            textFormField(
-                              _descriptionController,
-                              hintText: 'Product description',
-                              prefixIcon: const Icon(
-                                Icons.description_outlined,
-                              ),
-                              (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Description is required';
-                                } else if (value.length < 5) {
-                                  return 'Minimum 5 characters required';
-                                } else if (value.length > 100) {
-                                  return 'Maximum 200 characters allowed';
-                                }
-                                return null;
-                              },
-                              minLines: 2,
-                              maxLines: 5,
-                              maxLength: 100,
-                              keyboardType: TextInputType.multiline,
-                            ),
-                            sizedBoxH15(),
-
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: DropDownButtonForm(
-                                    selectedCode: _selectedCompany,
-                                    productCodes: companyNames,
-                                    name: 'Company Name',
-                                    hintText: 'Select Company Name',
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.isEmpty ||
-                                          value == 'create_new') {
-                                        return 'Please select a Company Name';
-                                      }
-                                      return null;
-                                    },
-                                    onPressed: (value) async {
-                                      if (value == 'create_new') {
-                                        final previousValue = _selectedCompany;
-                                        await _showCreateNewDialog(
-                                          'Company Name',
-                                          companyNames,
-                                        );
-                                        setState(
-                                          () =>
-                                              _selectedCompany = previousValue,
-                                        );
-                                      } else {
-                                        setState(
-                                          () => _selectedCompany = value,
-                                        );
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: DropDownButtonForm(
-                                    selectedCode: _selectedType,
-                                    productCodes: productTypes,
-                                    name: 'Product Category',
-                                    hintText: 'Select Category Type',
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.isEmpty ||
-                                          value == 'create_new') {
-                                        return 'Please select a Product Category';
-                                      }
-                                      return null;
-                                    },
-                                    onPressed: (value) async {
-                                      if (value == 'create_new') {
-                                        final previousValue = _selectedType;
-                                        await _showCreateNewDialog(
-                                          'Product Type',
-                                          productTypes,
-                                        );
-                                        setState(
-                                          () => _selectedType = previousValue,
-                                        );
-                                      } else {
-                                        setState(() => _selectedType = value);
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            sizedBoxH15(),
-
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: DropDownButtonForm(
-                                    selectedCode: _selectedCode,
-                                    productCodes: productCodes,
-                                    name: 'HSN Code',
-                                    hintText: 'Select HSN Code',
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.isEmpty ||
-                                          value == 'create_new') {
-                                        return 'Please select an HSN Code';
-                                      }
-                                      return null;
-                                    },
-                                    onPressed: (value) async {
-                                      if (value == 'create_new') {
-                                        final previousValue = _selectedCode;
-                                        await _showCreateNewDialog(
-                                          'Product Code',
-                                          productCodes,
-                                        );
-                                        setState(
-                                          () => _selectedCode = previousValue,
-                                        );
-                                      } else {
-                                        setState(() => _selectedCode = value);
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: DropDownButtonForm(
-                                    selectedCode: _shelfCode,
-                                    productCodes: shelfCode,
-                                    name: "Shelf Codes",
-                                    hintText: "Location of Product",
-                                    onPressed: (value) async {
-                                      if (value == 'create_new') {
-                                        final previousValue = _shelfCode;
-                                        await _showCreateNewDialog(
-                                          'Shelf Code',
-                                          shelfCode,
-                                        );
-                                        setState(
-                                          () => _shelfCode = previousValue,
-                                        );
-                                      } else {
-                                        setState(() => _shelfCode = value);
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            sizedBoxH15(),
-
-                            textFieldHighLight('Purchase Cost(Per Unit)'),
-                            textFormField(
-                              _purchaseController,
-                              (val) =>
-                                  val!.isEmpty ? 'Enter purchase cost' : null,
-                              hintText: '5000',
-                              prefixIcon: const Icon(
-                                Icons.currency_rupee_outlined,
-                                size: 22,
-                              ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                            ),
-                            sizedBoxH15(),
-                            // Price
-                            textFieldHighLight(
-                              _priceIncludesGst
-                                  ? 'Sale Price (Including GST)'
-                                  : 'Sale Price (Excluding GST)',
-                            ),
-                            textFormField(
-                              _priceController,
-                              hintText: _priceIncludesGst
-                                  ? 'Final price (incl. GST)'
-                                  : 'Base price (excl. GST)',
-                              prefixIcon: const Icon(
-                                Icons.currency_rupee_outlined,
-                                size: 22,
-                              ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              (value) => value!.isEmpty ? 'Enter price' : null,
-                              onChanged: (_) => _calculatePriceWithGST(),
-                            ),
-                            sizedBoxH15(),
-                            // GST Fields
-                            GstFields(
-                              key: _gstFieldsKey,
-                              isIncludingGst: _priceIncludesGst,
-                              onGstChanged: _updateGST,
-                              initialCgst: cgst,
-                              initialSgst: sgst,
-                            ),
-
-                            sizedBoxH15(),
-
-                            Center(
-                              child: Column(
+                            Expanded(
+                              child: Row(
                                 children: [
-                                  googleInterText(
-                                    _priceIncludesGst
-                                        ? "Base Price (computed): ₹${_basePriceComputed.toStringAsFixed(2)}"
-                                        : "Base Price: ₹${_basePriceComputed.toStringAsFixed(2)}",
-                                    fontSize: 14,
+                                  // Decrement Button
+                                  IconButton(
+                                    onPressed: _decrementStock,
+                                    icon: const Icon(
+                                      Icons.remove_circle_outline,
+                                    ),
+                                    color: Colors.red.shade700,
+                                    iconSize: 28,
                                   ),
-                                  const SizedBox(height: 4),
-                                  googleInterText(
-                                    "Final Price (incl. GST): ₹${finalPrice.toStringAsFixed(2)}",
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+
+                                  // Editable Stock Field (Connected to Controller)
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _stockController,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      decoration: const InputDecoration(
+                                        isDense: true,
+                                        contentPadding: EdgeInsets.symmetric(
+                                          vertical: 8,
+                                        ),
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        disabledBorder: InputBorder.none,
+                                      ),
+                                      onChanged: (value) {
+                                        final input =
+                                            double.tryParse(value) ?? 0.0;
+                                        setState(() {
+                                          currentStock = input;
+                                        });
+                                      },
+                                    ),
+                                  ),
+
+                                  // Increment Button
+                                  IconButton(
+                                    onPressed: _incrementStock,
+                                    icon: const Icon(Icons.add_circle_outline),
+                                    color: Colors.green.shade700,
+                                    iconSize: 28,
                                   ),
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 10),
 
-                            sizedBoxH20(),
-
-                            // Stock Management Section
-                            Card(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    googleInterText(
-                                      'Stock Management',
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    // Current Stock Display
-                                    Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.blue.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: Colors.blue.shade200,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Current Stock',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.blue.shade700,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-
-                                          // Show UI based on currentUnit
-                                          if (currentUnit == 'pieces')
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              children: [
-                                                Expanded(
-                                                  child: Row(
-                                                    children: [
-                                                      // Decrement Button
-                                                      IconButton(
-                                                        onPressed:
-                                                            _decrementStock,
-                                                        icon: const Icon(
-                                                          Icons
-                                                              .remove_circle_outline,
-                                                        ),
-                                                        color:
-                                                            Colors.red.shade700,
-                                                        iconSize: 28,
-                                                      ),
-
-                                                      // Editable Stock Field (Connected to Controller)
-                                                      Expanded(
-                                                        child: TextFormField(
-                                                          controller:
-                                                              _stockController,
-                                                          keyboardType:
-                                                              const TextInputType.numberWithOptions(
-                                                                decimal: true,
-                                                              ),
-                                                          textAlign:
-                                                              TextAlign.center,
-                                                          style:
-                                                              const TextStyle(
-                                                                fontSize: 22,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                              ),
-                                                          decoration:
-                                                              const InputDecoration(
-                                                                isDense: true,
-                                                                contentPadding:
-                                                                    EdgeInsets.symmetric(
-                                                                      vertical:
-                                                                          8,
-                                                                    ),
-                                                                border:
-                                                                    InputBorder
-                                                                        .none,
-                                                                enabledBorder:
-                                                                    InputBorder
-                                                                        .none,
-                                                                focusedBorder:
-                                                                    InputBorder
-                                                                        .none,
-                                                                disabledBorder:
-                                                                    InputBorder
-                                                                        .none,
-                                                              ),
-                                                          onChanged: (value) {
-                                                            final input =
-                                                                double.tryParse(
-                                                                  value,
-                                                                ) ??
-                                                                0.0;
-                                                            setState(() {
-                                                              currentStock =
-                                                                  input;
-                                                            });
-                                                          },
-                                                        ),
-                                                      ),
-
-                                                      // Increment Button
-                                                      IconButton(
-                                                        onPressed:
-                                                            _incrementStock,
-                                                        icon: const Icon(
-                                                          Icons
-                                                              .add_circle_outline,
-                                                        ),
-                                                        color: Colors
-                                                            .green
-                                                            .shade700,
-                                                        iconSize: 28,
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 10),
-
-                                                // Display unit beside it
-                                                Text(
-                                                  currentUnit,
-                                                  style: TextStyle(
-                                                    fontSize: 18,
-                                                    color: Colors.grey.shade700,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ],
-                                            )
-                                          else
-                                            // Weight input UI: Separate kg, g, mg fields WITHOUT increment/decrement buttons
-                                            Row(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      textFieldHighLight("kg"),
-                                                      textFormField(
-                                                        _kgController,
-                                                        hintText: '0',
-                                                        prefixIcon: const Icon(
-                                                          Icons.scale,
-                                                          size: 22,
-                                                        ),
-                                                        (value) => null,
-                                                        onChanged: (value) =>
-                                                            _updateTotalWeight(),
-                                                        keyboardType:
-                                                            const TextInputType.numberWithOptions(
-                                                              decimal: false,
-                                                            ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      textFieldHighLight("g"),
-                                                      textFormField(
-                                                        _gController,
-                                                        hintText: '0',
-                                                        prefixIcon: const Icon(
-                                                          Icons.balance,
-                                                          size: 22,
-                                                        ),
-                                                        (value) => null,
-                                                        onChanged: (value) =>
-                                                            _updateTotalWeight(),
-                                                        keyboardType:
-                                                            const TextInputType.numberWithOptions(
-                                                              decimal: false,
-                                                            ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      textFieldHighLight("mg"),
-                                                      textFormField(
-                                                        _mgController,
-                                                        hintText: '0',
-                                                        prefixIcon: const Icon(
-                                                          Icons
-                                                              .monitor_weight_outlined,
-                                                          size: 22,
-                                                        ),
-                                                        (value) => null,
-                                                        onChanged: (value) =>
-                                                            _updateTotalWeight(),
-                                                        keyboardType:
-                                                            const TextInputType.numberWithOptions(
-                                                              decimal: false,
-                                                            ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-
-                                          const SizedBox(height: 12),
-
-                                          // Total weight display for weight,
-                                          if (currentUnit != 'pieces')
-                                            Center(
-                                              child: Text(
-                                                "Total Weight: ${_formatTotalWeight()} kg",
-                                                style: const TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            // Display unit beside it
+                            Text(
+                              currentUnit,
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            sizedBoxH20(),
-
-                            // // Shelf Code
-                            // if (_shelfCode != null && _shelfCode!.isNotEmpty) ...[
-                            //   textFieldHighLight('Shelf Location'),
-                            //   Container(
-                            //     padding: const EdgeInsets.symmetric(
-                            //       horizontal: 12,
-                            //       vertical: 16,
-                            //     ),
-                            //     decoration: BoxDecoration(
-                            //       color: Colors.grey.shade100,
-                            //       borderRadius: BorderRadius.circular(8),
-                            //       border: Border.all(color: Colors.grey.shade300),
-                            //     ),
-                            //     child: Row(
-                            //       children: [
-                            //         const Icon(Icons.location_on_outlined, size: 20),
-                            //         const SizedBox(width: 8),
-                            //         Text(_shelfCode!),
-                            //       ], v
-                            //     ),
-                            //   ),
-                            //   sizedBoxH20(),
-                            // ],
-
-                            // Update Button
-                            SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: ElevatedButton(
-                                onPressed: _isLoading ? null : _updateProduct,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      ColorTheme.color.warehouseBackgroundColor,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
+                          ],
+                        )
+                      else
+                        // Weight input UI: Separate kg, g, mg fields WITHOUT increment/decrement buttons
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  textFieldHighLight("kg"),
+                                  textFormField(
+                                    _kgController,
+                                    hintText: '0',
+                                    prefixIcon: const Icon(
+                                      Icons.scale,
+                                      size: 22,
+                                    ),
+                                    (value) => null,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    onChanged: (value) => _updateTotalWeight(),
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: false,
                                         ),
-                                      )
-                                    : googleInterText(
-                                        'Update Product',
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.white,
-                                      ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  textFieldHighLight("g"),
+                                  textFormField(
+                                    _gController,
+                                    hintText: '0',
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    prefixIcon: const Icon(
+                                      Icons.balance,
+                                      size: 22,
+                                    ),
+                                    (value) => null,
+                                    onChanged: (value) => _updateTotalWeight(),
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: false,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  textFieldHighLight("mg"),
+                                  textFormField(
+                                    _mgController,
+                                    hintText: '0',
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    prefixIcon: const Icon(
+                                      Icons.monitor_weight_outlined,
+                                      size: 22,
+                                    ),
+                                    (value) => null,
+                                    onChanged: (value) => _updateTotalWeight(),
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: false,
+                                        ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
+
+                      const SizedBox(height: 12),
+
+                      // Total weight display for weight,
+                      if (currentUnit != 'pieces')
+                        Center(
+                          child: Text(
+                            "Total Weight: ${_formatTotalWeight()} kg",
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
         ),
-      ),
+        sizedBoxH20(), // Update Button
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _updateProduct,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : googleInterText(
+                    'Update Product',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobile() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        leftPart(),
+        rightPart(),
+
+        // Stock Management Section
+
+        // // Shelf Code
+        // if (_shelfCode != null && _shelfCode!.isNotEmpty) ...[
+        //   textFieldHighLight('Shelf Location'),
+        //   Container(
+        //     padding: const EdgeInsets.symmetric(
+        //       horizontal: 12,
+        //       vertical: 16,
+        //     ),
+        //     decoration: BoxDecoration(
+        //       color: Colors.grey.shade100,
+        //       borderRadius: BorderRadius.circular(8),
+        //       border: Border.all(color: Colors.grey.shade300),
+        //     ),
+        //     child: Row(
+        //       children: [
+        //         const Icon(Icons.location_on_outlined, size: 20),
+        //         const SizedBox(width: 8),
+        //         Text(_shelfCode!),
+        //       ], v
+        //     ),
+        //   ),
+        //   sizedBoxH20(),
+        // ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isInitialized) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLargeScreen = constraints.maxWidth > 900;
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F4F6),
+          appBar: AppBar(
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            title: googleInterText(
+              "Edit Product",
+              color: ColorTheme.color.textWhiteColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 20,
+            ),
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 6,
+            centerTitle: true,
+          ),
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: LinearGradient(
+                    colors: [
+                      ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
+                      ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
+                      ColorTheme.color.warehouseBackgroundColor,
+                      Color(0xFF2575FC),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 10,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    Center(
+                      child: googleInterText(
+                        _user!.companyName,
+                        fontSize: 24,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        child: googleInterText(
+                          'Edit ${_nameController.text} in Company',
+                          fontSize: 14,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Card(
+                        color: const Color.fromARGB(231, 255, 255, 255),
+                        elevation: 5,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Form(
+                            key: _formKey,
+                            child: isLargeScreen ? _buildWeb() : _buildMobile(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

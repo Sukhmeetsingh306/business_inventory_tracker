@@ -58,6 +58,132 @@ class TaxDetailsScreen extends StatelessWidget {
     await prefs.setString('user', jsonString);
   }
 
+  Widget _leftPart(LoginModelApi? user, bool isLargeScreen) {
+    return buildHeroSection(user, isLargeScreen: isLargeScreen);
+  }
+
+  Widget _rightPart(
+    LoginModelApi user,
+    BuildContext context,
+    bool isLargeScreen,
+  ) {
+    return Card(
+      margin: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.business_outlined,
+                      color: ColorTheme.color.warehouseBackgroundColor,
+                      size: 26,
+                    ),
+                    const SizedBox(width: 14),
+                    googleInterText(
+                      'Tax Details',
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                buildDetailRow(
+                  'Pan Number',
+                  "${user.panNumber}",
+                  Icons.card_membership,
+                ),
+                const Divider(height: 24),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Image.asset('assets/icon/gst.png', scale: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'GST',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          googleInterText(
+                            "${user.gstNumber}",
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 24),
+              ],
+            ),
+          ),
+          isLargeScreen
+              ? Padding(
+                  padding: const EdgeInsets.all(10.0),
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: buttonWithIcon(
+                        'Edit Profile',
+                        const Icon(Icons.edit),
+                        onPressed: () => _goToEdit(context, user),
+                      ),
+                    ),
+                  ),
+                )
+              : SizedBox(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobile(
+    BuildContext context,
+    bool isLargeScreen,
+    LoginModelApi? user,
+  ) {
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          _leftPart(user, isLargeScreen),
+          _rightPart(user!, context, isLargeScreen),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeb(
+    BuildContext context,
+    bool isLargeScreen,
+    LoginModelApi? user,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 4, child: _leftPart(user, isLargeScreen)),
+        const SizedBox(width: 25),
+        Expanded(flex: 5, child: _rightPart(user!, context, isLargeScreen)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<LoginModelApi?>(
@@ -81,92 +207,35 @@ class TaxDetailsScreen extends StatelessWidget {
             elevation: 6,
             centerTitle: true,
           ),
-          body: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                buildHeroSection(user),
-                Card(
-                  margin: const EdgeInsets.all(16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.business_outlined,
-                              color: ColorTheme.color.warehouseBackgroundColor,
-                              size: 26,
-                            ),
-                            const SizedBox(width: 14),
-                            googleInterText(
-                              'Tax Details',
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        buildDetailRow(
-                          'Pan Number',
-                          "${user.panNumber}",
-                          Icons.card_membership,
-                        ),
-                        const Divider(height: 24),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Image.asset('assets/icon/gst.png', scale: 22),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'GST',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey.shade600,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  googleInterText(
-                                    "${user.gstNumber}",
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 24),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              bool isLargeScreen = constraints.maxWidth > 900;
+              if (isLargeScreen) {
+                return _buildWeb(context, isLargeScreen, user);
+              } else {
+                return _buildMobile(context, isLargeScreen, user);
+              }
+            },
           ),
-          bottomNavigationBar: Padding(
-            padding: const EdgeInsets.only(
-              right: 16,
-              left: 16,
-              top: 4,
-              bottom: 35,
-            ),
-            child: buttonWithIcon(
-              'Edit Profile',
-              const Icon(Icons.edit),
-              onPressed: () => _goToEdit(context, user),
-            ),
+          bottomNavigationBar: LayoutBuilder(
+            builder: (context, constraints) {
+              final isLargeScreen = constraints.maxWidth > 900;
+              if (isLargeScreen) return const SizedBox.shrink();
+
+              return Padding(
+                padding: const EdgeInsets.only(
+                  right: 16,
+                  left: 16,
+                  top: 4,
+                  bottom: 35,
+                ),
+                child: buttonWithIcon(
+                  'Edit Profile',
+                  const Icon(Icons.edit),
+                  onPressed: () => _goToEdit(context, user),
+                ),
+              );
+            },
           ),
           // body: ListView(
           //   padding: const EdgeInsets.all(16),

@@ -140,6 +140,36 @@ class ProductControllersApi {
     }
   }
 
+  Future<ProductModelApi?> fetchProductById(
+    BuildContext context,
+    String id,
+  ) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+      if (token == null) throw Exception('User not authenticated');
+
+      final uri = Uri.parse('$webUri/product/$id');
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return ProductModelApi.fromProduct(data);
+      }
+
+      return null;
+    } catch (e) {
+      debugPrint('Fetch product by id error: $e');
+      return null;
+    }
+  }
+
   // In product_controllers_api.dart
 
   Future<void> updateProduct({

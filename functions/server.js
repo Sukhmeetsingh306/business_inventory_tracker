@@ -17,8 +17,8 @@ const uri = process.env.MONGODB_URI;
 app.use(express.json());
 app.use(cors());
 app.use(routerRegister);
-app.use("/product", productRouter);
 app.use("/product/codes", codesRouter);
+app.use("/product", productRouter);
 app.use("/sales", salesRouter);
 
 if (!uri) {
