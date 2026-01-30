@@ -102,52 +102,17 @@ class BankDetailsScreen extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.business_outlined,
-                      color: ColorTheme.color.warehouseBackgroundColor,
-                      size: 26,
+          isLargeScreen
+              ? Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: col(user),
                     ),
-                    const SizedBox(width: 14),
-                    googleInterText(
-                      'Bank Details',
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                buildDetailRow(
-                  'Bank Name',
-                  user.bankName,
-                  Icons.account_balance,
-                ),
-                const Divider(height: 24),
-                buildDetailRow(
-                  'Account Number',
-                  user.bankAccountNumber,
-                  Icons.account_box,
-                ),
-                const Divider(height: 24),
-
-                buildDetailRow(
-                  'Bank Name',
-                  user.bankName,
-                  Icons.card_membership,
-                ),
-                const Divider(height: 24),
-                buildDetailRow('IFSC Code', user.ifsCode, Icons.code),
-                const Divider(height: 24),
-              ],
-            ),
-          ),
+                  ),
+                )
+              : col(user),
           isLargeScreen
               ? Padding(
                   padding: const EdgeInsets.only(
@@ -165,6 +130,44 @@ class BankDetailsScreen extends StatelessWidget {
               : SizedBox(),
         ],
       ),
+    );
+  }
+
+  Column col(LoginModelApi user) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.business_outlined,
+              color: ColorTheme.color.warehouseBackgroundColor,
+              size: 26,
+            ),
+            const SizedBox(width: 14),
+            googleInterText(
+              'Bank Details',
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        buildDetailRow('Bank Name', user.bankName, Icons.account_balance),
+        const Divider(height: 24),
+        buildDetailRow(
+          'Account Number',
+          user.bankAccountNumber,
+          Icons.account_box,
+        ),
+        const Divider(height: 24),
+
+        buildDetailRow('Branch', user.bankBranch, Icons.card_membership),
+        const Divider(height: 24),
+        buildDetailRow('IFSC Code', user.ifsCode, Icons.code),
+        const Divider(height: 24),
+      ],
     );
   }
 
