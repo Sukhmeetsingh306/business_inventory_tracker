@@ -92,6 +92,22 @@ Future<Map<String, dynamic>?> loadUserAndProduct(
   }
 }
 
+LoginModelApi? resolveUser(dynamic extra) {
+  if (extra is LoginModelApi) return extra;
+
+  if (extra is String) {
+    try {
+      return LoginModelApi.fromJson(extra);
+    } catch (_) {}
+  }
+
+  if (extra is Map<String, dynamic>) {
+    return LoginModelApi.fromLogin(extra);
+  }
+
+  return null;
+}
+
 class AppRoutes {
   static final GoRouter router = GoRouter(
     initialLocation: '/login-user',
@@ -511,22 +527,35 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          // If extra is Map with user
-          if (extra is Map) {
-            final user = extra['user'] as LoginModelApi?;
-            if (user != null) {
-              return AddNewSale(user: user);
+          LoginModelApi? user;
+
+          if (extra is LoginModelApi) {
+            user = extra;
+          } else if (extra is Map<String, dynamic>) {
+            final raw = extra['user'];
+            if (raw is LoginModelApi) {
+              user = raw;
+            } else if (raw is Map<String, dynamic>) {
+              user = LoginModelApi.fromLogin(raw);
+            } else if (raw is String) {
+              user = LoginModelApi.fromJson(raw);
             }
+          } else if (extra is String) {
+            // Direct JSON case
+            user = LoginModelApi.fromJson(extra);
           }
 
-          // Load user from SharedPreferences
+          if (user != null) {
+            return AddNewSale(user: user);
+          }
+
+          // Fallback: load from SharedPreferences
           Future<LoginModelApi?> loadUserFromPref() async {
             final pref = await SharedPreferences.getInstance();
             final userJson = pref.getString('user');
             if (userJson == null) return null;
             try {
-              final decodedUser = jsonDecode(userJson);
-              return LoginModelApi.fromLogin(decodedUser);
+              return LoginModelApi.fromJson(userJson);
             } catch (e) {
               debugPrint('Failed to parse user from pref: $e');
               return null;
@@ -764,13 +793,52 @@ class AppRoutes {
       GoRoute(
         path: '/:company/sales/invoice-preview',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>;
-          final user = extra['user'] as LoginModelApi;
-          final sale = extra['sale'] as SaleModelApi;
+          final extra = state.extra;
+
+          LoginModelApi? user;
+          SaleModelApi? sale;
+
+          Map<String, dynamic>? data;
+
+          if (extra is Map<String, dynamic>) {
+            data = extra;
+          } else if (extra is String) {
+            data = jsonDecode(extra) as Map<String, dynamic>;
+          }
+
+          if (data != null) {
+            final rawUser = data['user'];
+            final rawSale = data['sale'];
+
+            // USER
+            if (rawUser is LoginModelApi) {
+              user = rawUser;
+            } else if (rawUser is Map<String, dynamic>) {
+              user = LoginModelApi.fromLogin(rawUser);
+            } else if (rawUser is String) {
+              user = LoginModelApi.fromJson(rawUser);
+            }
+
+            // SALE
+            if (rawSale is SaleModelApi) {
+              sale = rawSale;
+            } else if (rawSale is Map<String, dynamic>) {
+              sale = SaleModelApi.fromJson(rawSale);
+            } else if (rawSale is String) {
+              sale = SaleModelApi.fromJsonString(rawSale);
+            }
+          }
+
+          if (user == null || sale == null) {
+            return const Scaffold(
+              body: Center(child: Text('Invalid navigation state')),
+            );
+          }
 
           return InvoicePreviewScreen(user: user, sale: sale);
         },
       ),
+
       GoRoute(
         path: '/:company/sales/edit/:saleId',
         builder: (context, state) {
@@ -857,7 +925,14 @@ class AppRoutes {
       GoRoute(
         path: '/:company/settings/company-detail/edit',
         builder: (context, state) {
-          final user = state.extra as LoginModelApi;
+          final user = resolveUser(state.extra);
+
+          if (user == null) {
+            return const Scaffold(
+              body: Center(child: Text('Invalid navigation state')),
+            );
+          }
+
           return EditCompanyDetailsScreen(user: user);
         },
       ),
@@ -872,7 +947,14 @@ class AppRoutes {
       GoRoute(
         path: '/:company/settings/tax-detail/edit',
         builder: (context, state) {
-          final user = state.extra as LoginModelApi;
+          final user = resolveUser(state.extra);
+
+          if (user == null) {
+            return const Scaffold(
+              body: Center(child: Text('Invalid navigation state')),
+            );
+          }
+
           return EditTaxDetailsScreen(user: user);
         },
       ),
@@ -887,7 +969,14 @@ class AppRoutes {
       GoRoute(
         path: '/:company/settings/bank-detail/edit',
         builder: (context, state) {
-          final user = state.extra as LoginModelApi;
+          final user = resolveUser(state.extra);
+
+          if (user == null) {
+            return const Scaffold(
+              body: Center(child: Text('Invalid navigation state')),
+            );
+          }
+
           return EditBankDetailsScreen(user: user);
         },
       ),
@@ -902,9 +991,8 @@ class AppRoutes {
       GoRoute(
         path: '/:companyName/info-card',
         builder: (context, state) {
-          return UserInfoCard(
-            user: state.extra as LoginModelApi?, // ✅ safe
-          );
+          final user = resolveUser(state.extra);
+          return UserInfoCard(user: user);
         },
       ),
     ],
