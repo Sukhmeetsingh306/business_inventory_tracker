@@ -133,17 +133,20 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
     return Padding(
       padding: const EdgeInsets.all(18.0),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             flex: 4,
-            child: Column(
-              children: [
-                if (_summary != null) ...[
-                  _buildSummarySection(),
-                  const SizedBox(height: 20),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  if (_summary != null) ...[
+                    _buildSummarySection(),
+                    const SizedBox(height: 20),
+                  ],
+                  _buildQuickActions(),
                 ],
-                _buildQuickActions(),
-              ],
+              ),
             ),
           ),
           Container(

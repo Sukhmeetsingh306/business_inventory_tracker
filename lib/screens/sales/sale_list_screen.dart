@@ -931,8 +931,14 @@ class WebDashboardScaffold extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.all(18.0),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(flex: 4, child: buildSummarySection(summary: summary)),
+            Expanded(
+              flex: 4,
+              child: SingleChildScrollView(
+                child: buildSummarySection(summary: summary),
+              ),
+            ),
             const SizedBox(width: 16),
             Expanded(flex: 6, child: rightPane),
           ],
