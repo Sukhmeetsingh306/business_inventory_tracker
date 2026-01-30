@@ -150,7 +150,7 @@ class SalesControllersApi {
 
         if (responseData['success'] == true) {
           final List<dynamic> data = responseData['data'];
-          debugPrint('Fetched ${data.length} sales');
+          //debugPrint('Fetched ${data.length} sales');
 
           return data.map((json) => SaleModelApi.fromJson(json)).toList();
         }

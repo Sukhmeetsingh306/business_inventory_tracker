@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/form/textForm_form.dart';
 
@@ -88,6 +89,7 @@ class _WeightInputFieldState extends State<WeightInputField> {
                       _kgController,
                       hintText: '0',
                       prefixIcon: const Icon(Icons.scale, size: 22),
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       (value) => null,
                       onChanged: (value) => _updateWeight(),
                       keyboardType: const TextInputType.numberWithOptions(
@@ -121,6 +123,7 @@ class _WeightInputFieldState extends State<WeightInputField> {
                       prefixIcon: const Icon(Icons.balance, size: 22),
                       (value) => null,
                       onChanged: (value) => _updateWeight(),
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
@@ -154,6 +157,7 @@ class _WeightInputFieldState extends State<WeightInputField> {
                         size: 22,
                       ),
                       (value) => null,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       onChanged: (value) => _updateWeight(),
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,

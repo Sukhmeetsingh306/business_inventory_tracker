@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:business_inventory_app/globals_variables.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,7 +56,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       final recentSales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
-        limit: 5,
+        limit: 10,
       );
 
       setState(() {
@@ -114,14 +115,57 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadDashboardData,
-              child: _buildContent(),
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final bool isLargeScreen = constraints.maxWidth > 970;
+                return RefreshIndicator(
+                  onRefresh: _loadDashboardData,
+                  child: isLargeScreen
+                      ? _buildWeb(isLargeScreen)
+                      : _buildContent(isLargeScreen),
+                );
+              },
             ),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildWeb(bool isLargeScreen) {
+    return Padding(
+      padding: const EdgeInsets.all(18.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 4,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  if (_summary != null) ...[
+                    _buildSummarySection(),
+                    const SizedBox(height: 20),
+                  ],
+                  _buildQuickActions(),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            color: Colors.transparent,
+          ),
+          Expanded(
+            flex: 6,
+            child: SingleChildScrollView(
+              child: _buildRecentSalesSection(isLargeScreen),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent(bool isLargeScreen) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
@@ -134,7 +178,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           ],
           _buildQuickActions(),
           const SizedBox(height: 20),
-          _buildRecentSalesSection(),
+          _buildRecentSalesSection(isLargeScreen),
         ],
       ),
     );
@@ -152,39 +196,46 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           fontWeight: FontWeight.bold,
         ),
         SizedBox(height: 12),
-        GridView.count(
+        GridView.builder(
           shrinkWrap: true,
-          physics: NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.5,
-          children: [
-            _buildStatCard(
-              'Total Sales',
-              '${summaryData['totalSales'] ?? 0}',
-              Icons.receipt_long,
-              Colors.blue,
-            ),
-            _buildStatCard(
-              'Total Revenue',
-              '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
-              Icons.currency_rupee,
-              Colors.green,
-            ),
-            _buildStatCard(
-              'Amount Due',
-              '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
-              Icons.pending_actions,
-              Colors.orange,
-            ),
-            _buildStatCard(
-              'Items Sold',
-              '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
-              Icons.inventory_2,
-              Colors.purple,
-            ),
-          ],
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 280,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.5,
+          ),
+          itemCount: 4,
+          itemBuilder: (context, index) {
+            final items = [
+              _buildStatCard(
+                'Total Sales',
+                '${summaryData['totalSales'] ?? 0}',
+                Icons.receipt_long,
+                Colors.blue,
+              ),
+              _buildStatCard(
+                'Total Revenue',
+                '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
+                Icons.currency_rupee,
+                Colors.green,
+              ),
+              _buildStatCard(
+                'Amount Due',
+                '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
+                Icons.pending_actions,
+                Colors.orange,
+              ),
+              _buildStatCard(
+                'Items Sold',
+                '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
+                Icons.inventory_2,
+                Colors.purple,
+              ),
+            ];
+
+            return items[index];
+          },
         ),
       ],
     );
@@ -259,10 +310,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 Icons.add_circle_outline,
                 Colors.green,
                 () {
-                  context.push(
-                    '/${widget.user.companyName}/sales/add-sale',
-                    extra: {'user': widget.user},
-                  );
+                  if (kIsWeb) {
+                    context.go(
+                      '/${widget.user.companyName}/sales/add-sale',
+                      extra: {'user': widget.user},
+                    );
+                  } else {
+                    context.push(
+                      '/${widget.user.companyName}/sales/add-sale',
+                      extra: {'user': widget.user},
+                    );
+                  }
                 },
               ),
             ),
@@ -273,10 +331,20 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 Icons.list_alt,
                 Colors.blue,
                 () {
-                  context.push(
-                    '/${widget.user.companyName}/sales/list',
-                    extra: {'user': widget.user},
-                  );
+                  if (kIsWeb) {
+                    context.go(
+                      '/${widget.user.companyName}/sales/list',
+                      extra: {
+                        'user': widget.user,
+                        'summary': _summary?['summary'],
+                      },
+                    );
+                  } else {
+                    context.push(
+                      '/${widget.user.companyName}/sales/list',
+                      extra: {'user': widget.user},
+                    );
+                  }
                 },
               ),
             ),
@@ -319,7 +387,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
     );
   }
 
-  Widget _buildRecentSalesSection() {
+  Widget _buildRecentSalesSection(bool isLargeScreen) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -334,10 +402,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
             if (_recentSales.isNotEmpty)
               TextButton(
                 onPressed: () {
-                  context.push(
-                    '/${widget.user.companyName}/sales/list',
-                    extra: {'user': widget.user},
-                  );
+                  if (kIsWeb) {
+                    context.go(
+                      '/${widget.user.companyName}/sales/list',
+                      extra: {'user': widget.user},
+                    );
+                  } else {
+                    context.push(
+                      '/${widget.user.companyName}/sales/list',
+                      extra: {'user': widget.user},
+                    );
+                  }
                 },
                 child: Text('View All'),
               ),
@@ -368,8 +443,10 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         else
           ListView.builder(
             shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            itemCount: _recentSales.length > 5 ? 5 : _recentSales.length,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _recentSales.length > (isLargeScreen ? 10 : 5)
+                ? (isLargeScreen ? 10 : 5)
+                : _recentSales.length,
             itemBuilder: (context, index) {
               final sale = _recentSales[index];
               return _buildRecentSaleCard(sale);
@@ -386,10 +463,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          context.push(
-            '/${widget.user.companyName}/sales/${sale.id}',
-            extra: {'user': widget.user, 'sale': sale},
-          );
+          if (kIsWeb) {
+            context.go(
+              '/${widget.user.companyName}/sales/${sale.id}',
+              extra: {'user': widget.user, 'sale': sale},
+            );
+          } else {
+            context.push(
+              '/${widget.user.companyName}/sales/${sale.id}',
+              extra: {'user': widget.user, 'sale': sale},
+            );
+          }
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(

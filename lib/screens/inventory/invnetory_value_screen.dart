@@ -4,6 +4,7 @@ import '../../api/controllers/product_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/product_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
 class InventoryValueScreen extends StatefulWidget {
@@ -145,6 +146,277 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
     return total;
   }
 
+  Card _totalValueTax() {
+    return Card(
+      color: ColorTheme.color.textWhiteColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      elevation: 5,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            googleInterText(
+              'Total GST Amount (CGST + SGST)',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                googleInterText(
+                  'Base Price ',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey.shade800,
+                ),
+                googleInterText(
+                  totalValueWithoutGst.toStringAsFixed(2),
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                googleInterText(
+                  'CGST Amount ',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey.shade800,
+                ),
+                googleInterText(
+                  totalCgstAmount.toStringAsFixed(2),
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                googleInterText(
+                  'SGST Amount ',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey.shade800,
+                ),
+                googleInterText(
+                  totalSgstAmount.toStringAsFixed(2),
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                googleInterText(
+                  'Total GST Amount ',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+                googleInterText(
+                  '₹${totalValueWithGst.toStringAsFixed(2)}',
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMainBodyWeb(bool isLargeScreen, bool isLargeScreenWeb) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SizedBox(
+          height: constraints.maxHeight, // fills available height
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // LEFT – static
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: googleInterText(
+                        'Value of Company Stock',
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildStatCard('Total Value (with GST)', totalValueWithGst),
+                    _buildStatCard(
+                      'Total Value (without GST)',
+                      totalValueWithoutGst,
+                    ),
+                    _totalValueTax(),
+                    _buildStatCard(
+                      'Total Value of Weight Stock (with GST)',
+                      totalValueWeight,
+                    ),
+                  ],
+                ),
+              ),
+
+              Container(
+                width: 2,
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                color: Colors.transparent,
+              ),
+              // RIGHT – independently scrollable
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: googleInterText(
+                        'Value by Company',
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 📜 Scrollable list area
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ..._cachedCompanyTotals?.entries.map((entry) {
+                                  final company = entry.key;
+                                  final totals = entry.value;
+                                  return Card(
+                                    margin: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          googleInterText(
+                                            company,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          _buildDetailRow(
+                                            'Subtotal (without tax)',
+                                            totals['subtotalWithoutTax']!,
+                                          ),
+                                          _buildDetailRow(
+                                            'SGST',
+                                            totals['sgst']!,
+                                          ),
+                                          _buildDetailRow(
+                                            'CGST',
+                                            totals['cgst']!,
+                                          ),
+                                          const Divider(height: 20),
+                                          _buildDetailRow(
+                                            'Total Value (with tax)',
+                                            totals['totalWithTax']!,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }).toList() ??
+                                const [SizedBox()],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMainBodyMobile(bool isLargeScreen, bool isLargeScreenWeb) {
+    return Column(
+      children: [
+        _buildStatCard('Total Value (with GST)', totalValueWithGst),
+        _buildStatCard('Total Value (without GST)', totalValueWithoutGst),
+        _totalValueTax(), // _buildStatCard(
+        //   'Total Value of Pieces Stock (with GST)',
+        //   totalValuePieces,
+        // ),
+        _buildStatCard(
+          'Total Value of Weight Stock (with GST)',
+          totalValueWeight,
+        ),
+        const SizedBox(height: 24),
+        googleInterText(
+          'Value by Company',
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+        ),
+        const SizedBox(height: 12),
+        ..._cachedCompanyTotals?.entries.map((entry) {
+              final company = entry.key;
+              final totals = entry.value;
+              return Card(
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      googleInterText(
+                        company,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      const SizedBox(height: 8),
+                      _buildDetailRow(
+                        'Subtotal (without tax)',
+                        totals['subtotalWithoutTax']!,
+                      ),
+                      _buildDetailRow('SGST', totals['sgst']!),
+                      _buildDetailRow('CGST', totals['cgst']!),
+                      const Divider(height: 20),
+                      _buildDetailRow(
+                        'Total Value (with tax)',
+                        totals['totalWithTax']!,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList() ??
+            [const SizedBox()],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // debugPrint(
@@ -177,163 +449,33 @@ class _InventoryValueScreenState extends State<InventoryValueScreen>
           ? Center(child: Text('Error: $_errorMessage'))
           : Padding(
               padding: const EdgeInsets.all(16),
-              child: ListView(
-                children: [
-                  _buildStatCard('Total Value (with GST)', totalValueWithGst),
-                  _buildStatCard(
-                    'Total Value (without GST)',
-                    totalValueWithoutGst,
-                  ),
-                  Card(
-                    color: ColorTheme.color.textWhiteColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    elevation: 5,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 16,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          googleInterText(
-                            'Total GST Amount (CGST + SGST)',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  bool isLargeScreen = constraints.maxWidth > 900;
+                  bool isLargeScreenWeb = constraints.maxWidth > 450;
+
+                  return isLargeScreen
+                      // 🌐 WEB: no outer scroll
+                      ? ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1600),
+                          child: _buildMainBodyWeb(
+                            isLargeScreen,
+                            isLargeScreenWeb,
                           ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              googleInterText(
-                                'Base Price ',
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.grey.shade800,
-                              ),
-                              googleInterText(
-                                totalValueWithoutGst.toStringAsFixed(2),
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              googleInterText(
-                                'CGST Amount ',
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.grey.shade800,
-                              ),
-                              googleInterText(
-                                totalCgstAmount.toStringAsFixed(2),
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              googleInterText(
-                                'SGST Amount ',
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.grey.shade800,
-                              ),
-                              googleInterText(
-                                totalSgstAmount.toStringAsFixed(2),
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                            ],
-                          ),
-                          const Divider(height: 24),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              googleInterText(
-                                'Total GST Amount ',
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black87,
-                              ),
-                              googleInterText(
-                                '₹${totalValueWithGst.toStringAsFixed(2)}',
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // _buildStatCard(
-                  //   'Total Value of Pieces Stock (with GST)',
-                  //   totalValuePieces,
-                  // ),
-                  _buildStatCard(
-                    'Total Value of Weight Stock (with GST)',
-                    totalValueWeight,
-                  ),
-                  const SizedBox(height: 24),
-                  googleInterText(
-                    'Value by Company',
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  const SizedBox(height: 12),
-                  ..._cachedCompanyTotals?.entries.map((entry) {
-                        final company = entry.key;
-                        final totals = entry.value;
-                        return Card(
-                          margin: const EdgeInsets.symmetric(vertical: 8),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                googleInterText(
-                                  company,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                const SizedBox(height: 8),
-                                _buildDetailRow(
-                                  'Subtotal (without tax)',
-                                  totals['subtotalWithoutTax']!,
-                                ),
-                                _buildDetailRow('SGST', totals['sgst']!),
-                                _buildDetailRow('CGST', totals['cgst']!),
-                                const Divider(height: 20),
-                                _buildDetailRow(
-                                  'Total Value (with tax)',
-                                  totals['totalWithTax']!,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ],
+                        )
+                      // 📱 MOBILE: keep existing scroll behavior
+                      : SafeArea(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.only(
+                              bottom: MediaQuery.of(context).viewInsets.bottom,
+                            ),
+                            child: _buildMainBodyMobile(
+                              isLargeScreen,
+                              isLargeScreenWeb,
                             ),
                           ),
                         );
-                      }).toList() ??
-                      [const SizedBox()],
-                ],
+                },
               ),
             ),
     );

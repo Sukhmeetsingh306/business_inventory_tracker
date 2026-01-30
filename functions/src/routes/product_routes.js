@@ -104,6 +104,27 @@ productRouter.get("/", authMiddleware, async (req, res) => {
   }
 });
 
+productRouter.get("/:id", authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    console.log(`🔍 Fetching product ${id} for user ${userId}`);
+
+    const product = await Product.findOne({ _id: id, createdBy: userId });
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    res.json(product);
+  } catch (err) {
+    console.error("❌ Error fetching product:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+
 productRouter.put("/:id", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;

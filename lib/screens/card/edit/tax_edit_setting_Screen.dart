@@ -9,6 +9,7 @@ import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
 import '../../../utils/space_widget_utils.dart' show sizedBoxH20;
 import '../../../utils/theme/color/color_theme.dart';
+import '../user_setting_screen.dart';
 
 class EditTaxDetailsScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -75,6 +76,73 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
     }
   }
 
+  Widget _buildWeb(
+    BuildContext context,
+    bool isLargeScreen,
+    LoginModelApi? user,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: buildHeroSection(user, isLargeScreen: isLargeScreen),
+        ),
+        const SizedBox(width: 16),
+        Expanded(flex: 6, child: _buildMobile(isLargeScreen)),
+      ],
+    );
+  }
+
+  Widget _buildMobile(bool isLargeScreen) {
+    return Form(
+      key: _formKey,
+      child: isLargeScreen
+          ? Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: _sectionCard(isLargeScreen),
+                    ),
+                  ),
+                  isLargeScreen
+                      ? Padding(
+                          padding: const EdgeInsets.only(
+                            right: 16,
+                            left: 16,
+                            top: 4,
+                            bottom: 30,
+                          ),
+                          child: buttonWithIcon(
+                            'Save Changes',
+                            const Icon(Icons.save, color: Colors.white),
+                            onPressed: _saving ? null : _save,
+                          ),
+                        )
+                      : SizedBox(),
+                ],
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: _sectionCard(isLargeScreen),
+                ),
+                const SizedBox(height: 24),
+                sizedBoxH20(),
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -90,46 +158,58 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
         elevation: 6,
         centerTitle: true,
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [_sectionCard(), const SizedBox(height: 24), sizedBoxH20()],
-        ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          bool isLargeScreen = constraints.maxWidth > 900;
+          if (isLargeScreen) {
+            return _buildWeb(context, isLargeScreen, widget.user);
+          } else {
+            return _buildMobile(isLargeScreen);
+          }
+        },
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.only(right: 16, left: 16, top: 4, bottom: 35),
-        child: buttonWithIcon(
-          'Save Changes',
-          const Icon(Icons.save, color: Colors.white),
-          onPressed: _saving ? null : _save,
-        ),
+      bottomNavigationBar: LayoutBuilder(
+        builder: (context, constraints) {
+          final isLargeScreen = constraints.maxWidth > 900;
+          if (isLargeScreen) return const SizedBox.shrink();
+
+          return Padding(
+            padding: const EdgeInsets.only(
+              right: 16,
+              left: 16,
+              top: 4,
+              bottom: 35,
+            ),
+            child: buttonWithIcon(
+              'Save Changes',
+              const Icon(Icons.save, color: Colors.white),
+              onPressed: _saving ? null : _save,
+            ),
+          );
+        },
       ),
     );
   }
 
   /// ---------------- UI ----------------
 
-  Widget _sectionCard() {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleInterText(
-              'Tax Information',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-            const SizedBox(height: 20),
-            _panField(),
-            const SizedBox(height: 16),
-            _gstField(),
-          ],
-        ),
+  Widget _sectionCard(bool isLargeScreen) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          googleInterText(
+            'Tax Information',
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+          const SizedBox(height: 20),
+          _panField(),
+          const SizedBox(height: 16),
+          _gstField(),
+        ],
       ),
     );
   }
