@@ -104,14 +104,18 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _sectionCard(isLargeScreen),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: _sectionCard(isLargeScreen),
+                    ),
+                  ),
                   isLargeScreen
                       ? Padding(
                           padding: const EdgeInsets.only(
                             right: 16,
                             left: 16,
                             top: 4,
-                            bottom: 35,
+                            bottom: 30,
                           ),
                           child: buttonWithIcon(
                             'Save Changes',
