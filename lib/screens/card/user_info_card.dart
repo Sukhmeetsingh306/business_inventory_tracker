@@ -167,22 +167,17 @@ class _UserInfoCardState extends State<UserInfoCard> {
   }
 
   Widget _detailsSection(LoginModelApi user) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 22),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(500),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
+    Column leftPart() {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // COMPANY DETAILS
-          googleInterText(
-            "Company Information",
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: ColorTheme.color.blackColor,
+          Center(
+            child: googleInterText(
+              "Company Information",
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: ColorTheme.color.blackColor,
+            ),
           ),
           const SizedBox(height: 8),
           googleInterText(
@@ -228,15 +223,22 @@ class _UserInfoCardState extends State<UserInfoCard> {
           ),
 
           const SizedBox(height: 16),
-          Divider(color: Colors.grey.shade400, thickness: 1),
-          const SizedBox(height: 16),
+        ],
+      );
+    }
 
+    Column rightPart() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           // BANK DETAILS
-          googleInterText(
-            "Bank Details",
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: ColorTheme.color.blackColor,
+          Center(
+            child: googleInterText(
+              "Bank Details",
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: ColorTheme.color.blackColor,
+            ),
           ),
           const SizedBox(height: 8),
           googleInterText(
@@ -276,8 +278,49 @@ class _UserInfoCardState extends State<UserInfoCard> {
           ),
 
           const SizedBox(height: 16),
-          Divider(color: Colors.grey.shade400, thickness: 1),
         ],
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 22),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(500),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          bool isLargeScreen = constraints.maxWidth > 900;
+
+          return isLargeScreen
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // LEFT
+                    Expanded(child: SingleChildScrollView(child: leftPart())),
+
+                    // DIVIDER
+                    VerticalDivider(
+                      color: Colors.grey.shade400,
+                      thickness: 6,
+                      width: 32,
+                    ),
+
+                    // RIGHT
+                    Expanded(child: SingleChildScrollView(child: rightPart())),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    leftPart(),
+                    Divider(color: Colors.grey.shade400, thickness: 1),
+                    const SizedBox(height: 16),
+                    rightPart(),
+                  ],
+                );
+        },
       ),
     );
   }
