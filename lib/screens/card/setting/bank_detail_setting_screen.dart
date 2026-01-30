@@ -58,6 +58,88 @@ class BankDetailsScreen extends StatelessWidget {
     await prefs.setString('user', jsonString);
   }
 
+  Widget _buildWeb(
+    BuildContext context,
+    bool isLargeScreen,
+    LoginModelApi user,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: buildHeroSection(user, isLargeScreen: isLargeScreen),
+        ),
+        const SizedBox(width: 16),
+        Expanded(flex: 6, child: _rightPart(user, context, isLargeScreen)),
+      ],
+    );
+  }
+
+  Widget _buildMobile(
+    BuildContext context,
+    bool isLargeScreen,
+    LoginModelApi user,
+  ) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          buildHeroSection(user),
+          _rightPart(user, context, isLargeScreen),
+        ],
+      ),
+    );
+  }
+
+  Widget _rightPart(
+    LoginModelApi user,
+    BuildContext context,
+    bool isLargeScreen,
+  ) {
+    return Card(
+      margin: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.business_outlined,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                  size: 26,
+                ),
+                const SizedBox(width: 14),
+                googleInterText(
+                  'Bank Details',
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            buildDetailRow('Bank Name', user.bankName, Icons.account_balance),
+            const Divider(height: 24),
+            buildDetailRow(
+              'Account Number',
+              user.bankAccountNumber,
+              Icons.account_box,
+            ),
+            const Divider(height: 24),
+
+            buildDetailRow('Bank Name', user.bankName, Icons.card_membership),
+            const Divider(height: 24),
+            buildDetailRow('IFSC Code', user.ifsCode, Icons.code),
+            const Divider(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<LoginModelApi?>(
@@ -81,65 +163,15 @@ class BankDetailsScreen extends StatelessWidget {
             elevation: 6,
             centerTitle: true,
           ),
-          body: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                buildHeroSection(user),
-                Card(
-                  margin: const EdgeInsets.all(16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.business_outlined,
-                              color: ColorTheme.color.warehouseBackgroundColor,
-                              size: 26,
-                            ),
-                            const SizedBox(width: 14),
-                            googleInterText(
-                              'Bank Details',
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        buildDetailRow(
-                          'Bank Name',
-                          user.bankName,
-                          Icons.account_balance,
-                        ),
-                        const Divider(height: 24),
-                        buildDetailRow(
-                          'Account Number',
-                          user.bankAccountNumber,
-                          Icons.account_box,
-                        ),
-                        const Divider(height: 24),
-
-                        buildDetailRow(
-                          'Bank Name',
-                          user.bankName,
-                          Icons.card_membership,
-                        ),
-                        const Divider(height: 24),
-                        buildDetailRow('IFSC Code', user.ifsCode, Icons.code),
-                        const Divider(height: 24),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              bool isLargeScreen = constraints.maxWidth > 900;
+              if (isLargeScreen) {
+                return _buildWeb(context, isLargeScreen, user);
+              } else {
+                return _buildMobile(context, isLargeScreen, user);
+              }
+            },
           ),
           bottomNavigationBar: Padding(
             padding: const EdgeInsets.only(
