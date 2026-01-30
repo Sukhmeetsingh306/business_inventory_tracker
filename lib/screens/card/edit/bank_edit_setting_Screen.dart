@@ -165,89 +165,21 @@ class _EditBankDetailsScreenState extends State<EditBankDetailsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                googleInterText(
-                  'Bank Information',
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: ColorTheme.color.warehouseBackgroundColor,
-                ),
-                const SizedBox(height: 20),
-
-                _field(
-                  "Bank Name *",
-                  bankNameController,
-                  inputFormatters: [UpperCaseTextFormatter()],
-                ),
-
-                const SizedBox(height: 16),
-                _field(
-                  "Account Number *",
-                  accountNumberController,
-                  keyboardType: TextInputType.number,
-                  maxLength: 18,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return "Account number required";
-                    }
-
-                    if (v.length < 9) {
-                      return "Account number must be at least 9 digits";
-                    }
-
-                    if (v.length > 18) {
-                      return "Account number cannot exceed 18 digits";
-                    }
-
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 16),
-                _field(
-                  "Branch *",
-                  branchController,
-                  inputFormatters: [UpperCaseTextFormatter()],
-                ),
-
-                const SizedBox(height: 16),
-                _field(
-                  "IFSC Code *",
-                  ifscController,
-                  maxLength: 11,
-                  inputFormatters: [UpperCaseTextFormatter()],
-                  validator: (v) {
-                    final value = v?.trim().toUpperCase() ?? '';
-
-                    if (value.isEmpty) {
-                      return "IFSC Code required";
-                    }
-                    if (value.length != 11) {
-                      return "IFSC must be 11 characters";
-                    }
-
-                    final ifscRegex = RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$');
-                    if (!ifscRegex.hasMatch(value)) {
-                      return "Enter valid IFSC code";
-                    }
-                    return null;
-                  },
-                ),
-              ],
-            ),
-          ),
+          isLargeScreen
+              ? Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: col(),
+                  ),
+                )
+              : Padding(padding: const EdgeInsets.all(20), child: col()),
           isLargeScreen
               ? Padding(
                   padding: const EdgeInsets.only(
                     right: 16,
                     left: 16,
                     top: 4,
-                    bottom: 35,
+                    bottom: 30,
                   ),
                   child: buttonWithIcon(
                     'Save Changes',
@@ -258,6 +190,82 @@ class _EditBankDetailsScreenState extends State<EditBankDetailsScreen> {
               : const SizedBox.shrink(),
         ],
       ),
+    );
+  }
+
+  Column col() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          'Bank Information',
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: ColorTheme.color.warehouseBackgroundColor,
+        ),
+        const SizedBox(height: 20),
+
+        _field(
+          "Bank Name *",
+          bankNameController,
+          inputFormatters: [UpperCaseTextFormatter()],
+        ),
+
+        const SizedBox(height: 16),
+        _field(
+          "Account Number *",
+          accountNumberController,
+          keyboardType: TextInputType.number,
+          maxLength: 18,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          validator: (v) {
+            if (v == null || v.isEmpty) {
+              return "Account number required";
+            }
+
+            if (v.length < 9) {
+              return "Account number must be at least 9 digits";
+            }
+
+            if (v.length > 18) {
+              return "Account number cannot exceed 18 digits";
+            }
+
+            return null;
+          },
+        ),
+
+        const SizedBox(height: 16),
+        _field(
+          "Branch *",
+          branchController,
+          inputFormatters: [UpperCaseTextFormatter()],
+        ),
+
+        const SizedBox(height: 16),
+        _field(
+          "IFSC Code *",
+          ifscController,
+          maxLength: 11,
+          inputFormatters: [UpperCaseTextFormatter()],
+          validator: (v) {
+            final value = v?.trim().toUpperCase() ?? '';
+
+            if (value.isEmpty) {
+              return "IFSC Code required";
+            }
+            if (value.length != 11) {
+              return "IFSC must be 11 characters";
+            }
+
+            final ifscRegex = RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$');
+            if (!ifscRegex.hasMatch(value)) {
+              return "Enter valid IFSC code";
+            }
+            return null;
+          },
+        ),
+      ],
     );
   }
 
