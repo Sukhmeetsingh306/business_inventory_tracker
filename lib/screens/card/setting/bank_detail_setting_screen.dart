@@ -99,43 +99,71 @@ class BankDetailsScreen extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.business_outlined,
-                  color: ColorTheme.color.warehouseBackgroundColor,
-                  size: 26,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.business_outlined,
+                      color: ColorTheme.color.warehouseBackgroundColor,
+                      size: 26,
+                    ),
+                    const SizedBox(width: 14),
+                    googleInterText(
+                      'Bank Details',
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 14),
-                googleInterText(
-                  'Bank Details',
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+                const SizedBox(height: 24),
+                buildDetailRow(
+                  'Bank Name',
+                  user.bankName,
+                  Icons.account_balance,
                 ),
+                const Divider(height: 24),
+                buildDetailRow(
+                  'Account Number',
+                  user.bankAccountNumber,
+                  Icons.account_box,
+                ),
+                const Divider(height: 24),
+
+                buildDetailRow(
+                  'Bank Name',
+                  user.bankName,
+                  Icons.card_membership,
+                ),
+                const Divider(height: 24),
+                buildDetailRow('IFSC Code', user.ifsCode, Icons.code),
+                const Divider(height: 24),
               ],
             ),
-            const SizedBox(height: 24),
-            buildDetailRow('Bank Name', user.bankName, Icons.account_balance),
-            const Divider(height: 24),
-            buildDetailRow(
-              'Account Number',
-              user.bankAccountNumber,
-              Icons.account_box,
-            ),
-            const Divider(height: 24),
-
-            buildDetailRow('Bank Name', user.bankName, Icons.card_membership),
-            const Divider(height: 24),
-            buildDetailRow('IFSC Code', user.ifsCode, Icons.code),
-            const Divider(height: 24),
-          ],
-        ),
+          ),
+          isLargeScreen
+              ? Padding(
+                  padding: const EdgeInsets.only(
+                    right: 16,
+                    left: 16,
+                    top: 4,
+                    bottom: 30,
+                  ),
+                  child: buttonWithIcon(
+                    'Edit Details',
+                    const Icon(Icons.edit),
+                    onPressed: () => _goToEdit(context, user),
+                  ),
+                )
+              : SizedBox(),
+        ],
       ),
     );
   }
@@ -173,18 +201,25 @@ class BankDetailsScreen extends StatelessWidget {
               }
             },
           ),
-          bottomNavigationBar: Padding(
-            padding: const EdgeInsets.only(
-              right: 16,
-              left: 16,
-              top: 4,
-              bottom: 35,
-            ),
-            child: buttonWithIcon(
-              'Edit Profile',
-              const Icon(Icons.edit),
-              onPressed: () => _goToEdit(context, user),
-            ),
+          bottomNavigationBar: LayoutBuilder(
+            builder: (context, constraints) {
+              final isLargeScreen = constraints.maxWidth > 900;
+              if (isLargeScreen) return const SizedBox.shrink();
+
+              return Padding(
+                padding: const EdgeInsets.only(
+                  right: 16,
+                  left: 16,
+                  top: 4,
+                  bottom: 35,
+                ),
+                child: buttonWithIcon(
+                  'Edit Profile',
+                  const Icon(Icons.edit),
+                  onPressed: () => _goToEdit(context, user),
+                ),
+              );
+            },
           ),
           // body: ListView(
           //   padding: const EdgeInsets.all(16),
