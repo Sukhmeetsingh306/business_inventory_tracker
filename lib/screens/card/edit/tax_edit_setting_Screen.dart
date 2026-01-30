@@ -88,18 +88,54 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
           child: buildHeroSection(user, isLargeScreen: isLargeScreen),
         ),
         const SizedBox(width: 16),
-        Expanded(flex: 6, child: _buildMobile()),
+        Expanded(flex: 6, child: _buildMobile(isLargeScreen)),
       ],
     );
   }
 
-  Widget _buildMobile() {
+  Widget _buildMobile(bool isLargeScreen) {
     return Form(
       key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [_sectionCard(), const SizedBox(height: 24), sizedBoxH20()],
-      ),
+      child: isLargeScreen
+          ? Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _sectionCard(isLargeScreen),
+                  isLargeScreen
+                      ? Padding(
+                          padding: const EdgeInsets.only(
+                            right: 16,
+                            left: 16,
+                            top: 4,
+                            bottom: 35,
+                          ),
+                          child: buttonWithIcon(
+                            'Save Changes',
+                            const Icon(Icons.save, color: Colors.white),
+                            onPressed: _saving ? null : _save,
+                          ),
+                        )
+                      : SizedBox(),
+                ],
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: _sectionCard(isLargeScreen),
+                ),
+                const SizedBox(height: 24),
+                sizedBoxH20(),
+              ],
+            ),
     );
   }
 
@@ -124,7 +160,7 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
           if (isLargeScreen) {
             return _buildWeb(context, isLargeScreen, widget.user);
           } else {
-            return _buildMobile();
+            return _buildMobile(isLargeScreen);
           }
         },
       ),
@@ -153,26 +189,23 @@ class _EditTaxDetailsScreenState extends State<EditTaxDetailsScreen> {
 
   /// ---------------- UI ----------------
 
-  Widget _sectionCard() {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleInterText(
-              'Tax Information',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-            const SizedBox(height: 20),
-            _panField(),
-            const SizedBox(height: 16),
-            _gstField(),
-          ],
-        ),
+  Widget _sectionCard(bool isLargeScreen) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          googleInterText(
+            'Tax Information',
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+          const SizedBox(height: 20),
+          _panField(),
+          const SizedBox(height: 16),
+          _gstField(),
+        ],
       ),
     );
   }
