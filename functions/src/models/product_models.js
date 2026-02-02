@@ -16,9 +16,12 @@ const productSchema = new mongoose.Schema(
     cgst: { type: Number, default: 0, min: 0 },
     sgst: { type: Number, default: 0, min: 0 },
     totalGst: { type: Number, default: 0, min: 0 },
-
     shelfCode: { type: String },
     stock: { type: Number, required: true, min: 0, default: 0 },
+    lowStockThreshold: {
+      type: Number,
+      default: null
+    },
     unit: {
       type: String,
       required: true,
