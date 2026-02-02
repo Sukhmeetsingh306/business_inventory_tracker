@@ -2,8 +2,15 @@
 import express from "express";
 import { Product } from "../models/product_models.js";
 import authMiddleware from "../middleware/auth_middleware.js";
+import { isLowStock } from "../utils/product_utils.js";
 
 const productRouter = express.Router();
+
+productRouter.use((req, res, next) => {
+  console.log("📌 productRouter HIT:", req.originalUrl);
+  next();
+});
+
 
 productRouter.post("/add-product", authMiddleware, async (req, res) => {
   try {
@@ -84,6 +91,32 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
   }
 });
 
+productRouter.get(
+  "/alerts/low-stock",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const products = await Product.find({
+        createdBy: req.user.id,
+      });
+
+      const lowStockProducts = products.filter(isLowStock);
+
+      return res.json({
+        count: lowStockProducts.length,
+        products: lowStockProducts.map((p) => ({
+          id: p._id,
+          name: p.name,
+          stock: p.stock,
+          unit: p.unit,
+        })),
+      });
+    } catch (err) {
+      console.error("Low stock error:", err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
 
 productRouter.get("/", authMiddleware, async (req, res) => {
   try {
@@ -218,6 +251,7 @@ productRouter.delete("/:id", authMiddleware, async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 });
+
 
 
 export { productRouter };
