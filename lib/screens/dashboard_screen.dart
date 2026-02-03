@@ -440,78 +440,116 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildMainBodyMobile(bool isLargeScreen, bool isLargeScreenWeb) {
+  List<_StatItem> get stats => [
+    _StatItem(
+      title: 'Total Products',
+      value: totalProductCount.toString(),
+      icon: Icons.inventory_2_outlined,
+      color: Colors.blue,
+    ),
+    _StatItem(
+      title: 'Stock (Pieces)',
+      value: availableItemsInPieces.toString(),
+      icon: Icons.format_list_numbered,
+      color: Colors.green,
+    ),
+    _StatItem(
+      title: 'Stock (Kg)',
+      value: availableItemsInWeightKg.toStringAsFixed(2),
+      icon: Icons.line_weight,
+      color: Colors.teal,
+    ),
+    _StatItem(
+      title: 'Out of Stock',
+      value: outOfStockCount.toString(),
+      icon: Icons.error_outline,
+      color: Colors.redAccent,
+    ),
+  ];
+
+  Widget _buildSingleRowStats(List<_StatItem> stats) {
+    return Row(
+      children: stats.map((item) {
+        return Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: DataStatCard(
+            title: item.title,
+            value: item.value,
+            icon: item.icon,
+            valueColor: item.color,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildTwoByTwoStats(List<_StatItem> stats) {
     return Column(
       children: [
-        totalValueCard(),
-        const SizedBox(height: 30),
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
-          children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 205,
-                        height: 110,
-                        child: DataStatCard(
-                          title: 'Total Products',
-                          value: totalProductCount.toString(),
-                          icon: Icons.inventory_2_outlined,
-                          valueColor: Colors.blue,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      SizedBox(
-                        width: 205,
-                        height: 110,
-                        child: DataStatCard(
-                          title: 'Stock (Pieces)',
-                          value: availableItemsInPieces.toString(),
-                          icon: Icons.format_list_numbered,
-                          valueColor: Colors.green,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 205,
-                        height: 110,
-                        child: DataStatCard(
-                          title: 'Stock (Kg)',
-                          value: availableItemsInWeightKg.toStringAsFixed(2),
-                          icon: Icons.line_weight,
-                          valueColor: Colors.teal,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      SizedBox(
-                        width: 205,
-                        height: 110,
-                        child: DataStatCard(
-                          title: 'Out of Stock',
-                          value: outOfStockCount.toString(),
-                          icon: Icons.error_outline,
-                          valueColor: Colors.redAccent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+        Row(
+          children: stats.take(2).map((item) {
+            return Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: SizedBox(
+                width: 205,
+                height: 110,
+                child: DataStatCard(
+                  title: item.title,
+                  value: item.value,
+                  icon: item.icon,
+                  valueColor: item.color,
+                ),
               ),
-            ),
-          ],
+            );
+          }).toList(),
         ),
-        sizedBoxH15(),
-        navigationCards(),
+        const SizedBox(height: 16),
+        Row(
+          children: stats.skip(2).take(2).map((item) {
+            return Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: SizedBox(
+                width: 205,
+                height: 110,
+                child: DataStatCard(
+                  title: item.title,
+                  value: item.value,
+                  icon: item.icon,
+                  valueColor: item.color,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
       ],
+    );
+  }
+
+  Widget _buildMainBodyMobile(bool isLargeScreen, bool isLargeScreenWeb) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double width = constraints.maxWidth;
+        return Column(
+          children: [
+            totalValueCard(),
+            const SizedBox(height: 30),
+            Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: width < 700
+                      ? _buildTwoByTwoStats(stats) // new layout
+                      : _buildSingleRowStats(stats), // old layout
+                ),
+              ],
+            ),
+            sizedBoxH15(),
+            navigationCards(),
+          ],
+        );
+      },
     );
   }
 
@@ -736,4 +774,18 @@ class DataStatCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StatItem {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  _StatItem({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
 }
