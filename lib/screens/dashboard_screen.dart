@@ -451,34 +451,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
+              child: Column(
                 children: [
-                  DataStatCard(
-                    title: 'Total Products',
-                    value: totalProductCount.toString(),
-                    icon: Icons.inventory_2_outlined,
-                    valueColor: Colors.blue,
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 205,
+                        height: 110,
+                        child: DataStatCard(
+                          title: 'Total Products',
+                          value: totalProductCount.toString(),
+                          icon: Icons.inventory_2_outlined,
+                          valueColor: Colors.blue,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 205,
+                        height: 110,
+                        child: DataStatCard(
+                          title: 'Stock (Pieces)',
+                          value: availableItemsInPieces.toString(),
+                          icon: Icons.format_list_numbered,
+                          valueColor: Colors.green,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  DataStatCard(
-                    title: 'Stock (Pieces)',
-                    value: availableItemsInPieces.toString(),
-                    icon: Icons.format_list_numbered,
-                    valueColor: Colors.green,
-                  ),
-                  const SizedBox(width: 6),
-                  DataStatCard(
-                    title: 'Stock (Kg)',
-                    value: availableItemsInWeightKg.toStringAsFixed(2),
-                    icon: Icons.line_weight,
-                    valueColor: Colors.teal,
-                  ),
-                  const SizedBox(width: 6),
-                  DataStatCard(
-                    title: 'Out of Stock',
-                    value: outOfStockCount.toString(),
-                    icon: Icons.error_outline,
-                    valueColor: Colors.redAccent,
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 205,
+                        height: 110,
+                        child: DataStatCard(
+                          title: 'Stock (Kg)',
+                          value: availableItemsInWeightKg.toStringAsFixed(2),
+                          icon: Icons.line_weight,
+                          valueColor: Colors.teal,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 205,
+                        height: 110,
+                        child: DataStatCard(
+                          title: 'Out of Stock',
+                          value: outOfStockCount.toString(),
+                          icon: Icons.error_outline,
+                          valueColor: Colors.redAccent,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
