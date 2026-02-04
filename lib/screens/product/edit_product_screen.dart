@@ -231,11 +231,21 @@ class _EditProductScreenState extends State<EditProductScreen> {
   }
 
   Future<void> _updateProduct() async {
+    if (currentUnit != 'pieces') {
+      _stockController.text = currentStock.toString();
+    }
+
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
-
       try {
         debugPrint('Updating product: ${widget.product.id}');
+
+        final double finalStock = _computeFinalStock();
+
+        if (finalStock < 0) {
+          showAppSnackBar(context, 'Stock cannot be negative');
+          return;
+        }
 
         await _productControllerApi.updateProduct(
           context: context,
@@ -250,9 +260,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
           sgst: sgst,
           totalGst: totalGST,
           priceWithGst: finalPrice,
-          isPriceIncludingGst: _priceIncludesGst, // 🔑 ADD THIS
+          isPriceIncludingGst: _priceIncludesGst,
           productSelfCode: _shelfCode,
-          productStock: currentStock,
+          productStock: finalStock, // 🔥 FIXED
           unit: currentUnit,
           companyName: _selectedCompany ?? "",
           webUri: webUri,
@@ -287,6 +297,18 @@ class _EditProductScreenState extends State<EditProductScreen> {
     }
   }
 
+  double _computeFinalStock() {
+    if (currentUnit == 'pieces') {
+      return double.tryParse(_stockController.text) ?? 0.0;
+    }
+
+    final k = int.tryParse(_kgController.text) ?? 0;
+    final gVal = int.tryParse(_gController.text) ?? 0;
+    final mVal = int.tryParse(_mgController.text) ?? 0;
+
+    return k + (gVal / 1000) + (mVal / 1000000);
+  }
+
   void _updateTotalWeight() {
     kg = int.tryParse(_kgController.text) ?? 0;
     g = int.tryParse(_gController.text) ?? 0;
@@ -296,7 +318,10 @@ class _EditProductScreenState extends State<EditProductScreen> {
 
     setState(() {
       currentStock = totalKg;
-      currentUnit = 'kg'; // force unit as weight now
+      currentUnit = 'kg';
+
+      // 🔑 THIS LINE IS THE KEY
+      _stockController.text = totalKg.toString();
     });
   }
 
@@ -315,13 +340,16 @@ class _EditProductScreenState extends State<EditProductScreen> {
 
   void _decrementStock() {
     setState(() {
-      if (currentStock > 0) {
-        currentStock -= (currentUnit == 'pieces' ? 1 : 0.1);
-        if (currentStock < 0) currentStock = 0;
-        _stockController.text = currentStock.toStringAsFixed(
-          currentStock % 1 == 0 ? 0 : 2,
-        );
+      final step = currentUnit == 'pieces' ? 1.0 : 0.1;
+      currentStock -= step;
+
+      if (currentStock <= 0) {
+        currentStock = 0;
       }
+
+      _stockController.text = currentStock.toStringAsFixed(
+        currentStock % 1 == 0 ? 0 : 2,
+      );
     });
   }
 
@@ -487,7 +515,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
             } else if (value.length < 5) {
               return 'Minimum 5 characters required';
             } else if (value.length > 100) {
-              return 'Maximum 200 characters allowed';
+              return 'Maximum 100 characters allowed';
             }
             return null;
           },
