@@ -241,48 +241,108 @@ class _ProductScreenState extends State<ProductScreen> {
           ),
           const SizedBox(height: 20),
 
-          _summaryCard(
-            title: 'Total Products',
-            value: totalProducts.toString(),
-            icon: Icons.inventory_2_outlined,
-            color: Colors.blue,
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _filteredProducts = _products;
+                _selectedFilter = "All";
+              });
+            },
+            child: _summaryCard(
+              title: 'Total Products',
+              value: totalProducts.toString(),
+              icon: Icons.inventory_2_outlined,
+              color: Colors.blue,
+            ),
           ),
 
-          _summaryCard(
-            title: 'In Stock',
-            value: inStockCount.toString(),
-            icon: Icons.check_circle_outline,
-            color: Colors.green,
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _filteredProducts = _products
+                    .where((p) => p.stock > 0)
+                    .toList();
+                _selectedFilter = "In Stock";
+              });
+            },
+            child: _summaryCard(
+              title: 'In Stock',
+              value: inStockCount.toString(),
+              icon: Icons.check_circle_outline,
+              color: Colors.green,
+            ),
           ),
-          _summaryCard(
-            title: 'Low Stock',
-            value: lowStockCount.toString(),
-            icon: Icons.warning_amber_rounded,
-            color: Colors.orange,
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _filteredProducts = _products
+                    .where(
+                      (p) => (p.unit == 'pieces' ? p.stock < 10 : p.stock < 2),
+                    )
+                    .toList();
+                _selectedFilter = "Low Stock";
+              });
+            },
+            child: _summaryCard(
+              title: 'Low Stock',
+              value: lowStockCount.toString(),
+              icon: Icons.warning_amber_rounded,
+              color: Colors.orange,
+            ),
           ),
-          _summaryCard(
-            title: 'Out of Stock',
-            value: outOfStockCount.toString(),
-            icon: Icons.error_outline,
-            color: Colors.redAccent,
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _filteredProducts = _products
+                    .where((p) => p.stock <= 0)
+                    .toList();
+                _selectedFilter = "Out of Stock";
+              });
+            },
+            child: _summaryCard(
+              title: 'Out of Stock',
+              value: outOfStockCount.toString(),
+              icon: Icons.error_outline,
+              color: Colors.redAccent,
+            ),
           ),
 
           const SizedBox(height: 12),
           const Divider(),
 
-          _summaryCard(
-            title: 'Pieces Available',
-            value: piecesCount.toString(),
-            icon: Icons.format_list_numbered,
-            color: Colors.teal,
-            textColor: Colors.black,
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _filteredProducts = _products
+                    .where((p) => p.unit == 'pieces')
+                    .toList();
+                _selectedFilter = "Pieces";
+              });
+            },
+            child: _summaryCard(
+              title: 'Pieces Available',
+              value: piecesCount.toString(),
+              icon: Icons.format_list_numbered,
+              color: Colors.teal,
+              textColor: Colors.black,
+            ),
           ),
-          _summaryCard(
-            title: 'Weight Available (kg)',
-            value: weightInKg.toStringAsFixed(2),
-            icon: Icons.scale_outlined,
-            color: Colors.purple,
-            textColor: Colors.black,
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _filteredProducts = _products
+                    .where((p) => ["kg", "g", "mg"].contains(p.unit))
+                    .toList();
+                _selectedFilter = "Weight";
+              });
+            },
+            child: _summaryCard(
+              title: 'Weight Available (kg)',
+              value: weightInKg.toStringAsFixed(2),
+              icon: Icons.scale_outlined,
+              color: Colors.purple,
+              textColor: Colors.black,
+            ),
           ),
         ],
       ),
