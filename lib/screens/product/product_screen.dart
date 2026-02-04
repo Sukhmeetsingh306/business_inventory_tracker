@@ -204,6 +204,7 @@ class _ProductScreenState extends State<ProductScreen> {
 
   int get lowStockCount {
     return _products.where((p) {
+      if (p.stock <= 0) return false;
       if (p.unit == 'pieces') return p.stock < 10;
       return p.stock < 2; // kg threshold
     }).length;
@@ -277,7 +278,9 @@ class _ProductScreenState extends State<ProductScreen> {
               setState(() {
                 _filteredProducts = _products
                     .where(
-                      (p) => (p.unit == 'pieces' ? p.stock < 10 : p.stock < 2),
+                      (p) =>
+                          (p.stock > 0 &&
+                          (p.unit == 'pieces' ? p.stock < 10 : p.stock < 2)),
                     )
                     .toList();
                 _selectedFilter = "Low Stock";
