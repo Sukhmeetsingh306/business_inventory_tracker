@@ -8,7 +8,6 @@ import '../api/controllers/login_controllers_api.dart';
 import '../api/controllers/product_controllers_api.dart';
 import '../api/model/login_model_api.dart';
 import '../api/model/product_model_api.dart';
-import '../utils/code/upper_part_code.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
@@ -472,11 +471,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: stats.map((item) {
         return Padding(
           padding: const EdgeInsets.only(right: 6),
-          child: DataStatCard(
-            title: item.title,
-            value: item.value,
-            icon: item.icon,
-            valueColor: item.color,
+          child: SizedBox(
+            width: 205,
+            height: 110,
+            child: DataStatCard(
+              title: item.title,
+              value: item.value,
+              icon: item.icon,
+              valueColor: item.color,
+            ),
           ),
         );
       }).toList(),
@@ -539,7 +542,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: width < 700
+                  child: width < 600
                       ? _buildTwoByTwoStats(stats) // new layout
                       : _buildSingleRowStats(stats), // old layout
                 ),
