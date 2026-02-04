@@ -737,23 +737,44 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   Widget _buildProductCard(ProductModelApi product) {
+    bool isOutOfStock = false;
     bool isLowStock = false;
 
-    if (product.unit.toLowerCase() == 'pieces') {
-      // Pieces based threshold
-      isLowStock = product.stock < 10;
+    final unit = product.unit.toLowerCase();
+    final stock = product.stock;
+
+    // 🔴 Highest priority: OUT OF STOCK
+    if (stock <= 0) {
+      isOutOfStock = true;
     } else {
-      // Weight based threshold → Convert to KG
-      double stockInKg = product.stock;
+      if (unit == 'pieces') {
+        // 🔵 Low stock for pieces: 1–10
+        isLowStock = stock > 0 && stock <= 10;
+      } else {
+        // Convert everything to KG
+        double stockInKg = stock;
 
-      if (product.unit.toLowerCase() == 'g') {
-        stockInKg = product.stock / 1000;
-      } else if (product.unit.toLowerCase() == 'mg') {
-        stockInKg = product.stock / 1000000;
+        if (unit == 'g') {
+          stockInKg = stock / 1000;
+        } else if (unit == 'mg') {
+          stockInKg = stock / 1000000;
+        }
+
+        // 🔵 Low stock for weight: >0 and <2kg
+        isLowStock = stockInKg > 0 && stockInKg < 2;
       }
-
-      isLowStock = stockInKg < 2; // Low if under 2kg
     }
+
+    // 🎨 Decide color
+    Color stockColor;
+    if (isOutOfStock) {
+      stockColor = Colors.red;
+    } else if (isLowStock) {
+      stockColor = const Color.fromARGB(255, 255, 175, 3);
+    } else {
+      stockColor = Colors.green;
+    }
+
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 12),
@@ -907,7 +928,7 @@ class _ProductScreenState extends State<ProductScreen> {
                       icon: Icons.inventory_2_outlined,
                       label: 'Stock',
                       value: formatStock(product),
-                      color: isLowStock ? Colors.red : Colors.green,
+                      color: stockColor,
                     ),
                   ),
 
