@@ -313,13 +313,17 @@ class AppRoutes {
       GoRoute(
         path: '/:company/product',
         builder: (context, state) {
-          final user = _parseUser(state.extra);
+          final extra = state.extra as Map<String, dynamic>?;
 
+          final LoginModelApi? user = extra?['user'] as LoginModelApi?;
+          final ProductFilter initialFilter =
+              extra?['filter'] as ProductFilter? ?? ProductFilter.all;
+
+          // ✅ Case 1: Navigation from dashboard (extra exists)
           if (user != null) {
-            return ProductScreen(user: user);
+            return ProductScreen(user: user, initialFilter: initialFilter);
           }
 
-          // Fallback from SharedPreferences
           return FutureBuilder<LoginModelApi?>(
             future: loadUserFromPref(),
             builder: (context, snapshot) {
@@ -328,7 +332,11 @@ class AppRoutes {
                   body: Center(child: CircularProgressIndicator()),
                 );
               }
-              return ProductScreen(user: snapshot.data!);
+
+              return ProductScreen(
+                user: snapshot.data!,
+                initialFilter: ProductFilter.all, // default
+              );
             },
           );
         },
