@@ -225,23 +225,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 color: Colors.redAccent,
               ),
               onTap: () {
+                final filter = ProductFilter.all; // ✅ explicit
+
                 if (kIsWeb) {
                   context.go(
-                    ProductScreen.routeName(_user!.companyName),
-                    extra: _user,
+                    ProductScreen.routePath(_user!.companyName),
+                    extra: {'user': _user, 'filter': filter},
                   );
                 } else {
                   context
                       .push(
-                        ProductScreen.routeName(_user!.companyName),
-                        extra: _user,
+                        ProductScreen.routePath(_user!.companyName),
+                        extra: {'user': _user, 'filter': filter},
                       )
                       .then((_) {
-                        _loadProducts(); // 🔄 Auto refresh on return
+                        _loadProducts();
                       });
                 }
               },
             ),
+
             const Divider(thickness: 1.2),
             _manage(
               'Generate Bill',
@@ -327,6 +330,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     value: totalProductCount.toString(),
     icon: Icons.inventory_2_outlined,
     valueColor: Colors.blue,
+    onTap: () {
+      context.go(
+        ProductScreen.routePath(_user!.companyName),
+        extra: {'user': _user, 'filter': ProductFilter.all},
+      );
+    },
   );
 
   Widget _cardStockPieces() => DataStatCard(
@@ -334,6 +343,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     value: availableItemsInPieces.toString(),
     icon: Icons.format_list_numbered,
     valueColor: Colors.green,
+    onTap: () {
+      context.go(
+        ProductScreen.routePath(_user!.companyName),
+        extra: {'user': _user, 'filter': ProductFilter.stockPieces},
+      );
+    },
   );
 
   Widget _cardStockKg() => DataStatCard(
@@ -341,6 +356,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     value: availableItemsInWeightKg.toStringAsFixed(2),
     icon: Icons.line_weight,
     valueColor: Colors.teal,
+    onTap: () {
+      context.go(
+        ProductScreen.routePath(_user!.companyName),
+        extra: {'user': _user, 'filter': ProductFilter.stockKg},
+      );
+    },
   );
 
   Widget _cardOutOfStock() => DataStatCard(
@@ -348,6 +369,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     value: outOfStockCount.toString(),
     icon: Icons.error_outline,
     valueColor: Colors.redAccent,
+    onTap: () {
+      context.go(
+        ProductScreen.routePath(_user!.companyName),
+        extra: {'user': _user, 'filter': ProductFilter.outOfStock},
+      );
+    },
   );
 
   Widget _buildMainBodyWeb(bool isLargeScreen, bool isLargeScreenWeb) {
@@ -445,24 +472,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
       value: totalProductCount.toString(),
       icon: Icons.inventory_2_outlined,
       color: Colors.blue,
+      filter: ProductFilter.all,
     ),
     _StatItem(
       title: 'Stock (Pieces)',
       value: availableItemsInPieces.toString(),
       icon: Icons.format_list_numbered,
       color: Colors.green,
+      filter: ProductFilter.stockPieces,
     ),
     _StatItem(
       title: 'Stock (Kg)',
       value: availableItemsInWeightKg.toStringAsFixed(2),
       icon: Icons.line_weight,
       color: Colors.teal,
+      filter: ProductFilter.stockKg,
     ),
     _StatItem(
       title: 'Out of Stock',
       value: outOfStockCount.toString(),
       icon: Icons.error_outline,
       color: Colors.redAccent,
+      filter: ProductFilter.outOfStock,
     ),
   ];
 
@@ -479,6 +510,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               value: item.value,
               icon: item.icon,
               valueColor: item.color,
+              onTap: () {
+                context.go(
+                  ProductScreen.routePath(_user!.companyName),
+                  extra: {'user': _user, 'filter': item.filter},
+                );
+              },
             ),
           ),
         );
@@ -727,6 +764,7 @@ class DataStatCard extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color? valueColor;
+  final VoidCallback? onTap;
 
   const DataStatCard({
     super.key,
@@ -734,6 +772,7 @@ class DataStatCard extends StatelessWidget {
     required this.value,
     required this.icon,
     this.valueColor,
+    this.onTap,
   });
 
   @override
@@ -745,7 +784,7 @@ class DataStatCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () {},
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
           child: Row(
@@ -784,11 +823,13 @@ class _StatItem {
   final String value;
   final IconData icon;
   final Color color;
+  final ProductFilter filter;
 
   _StatItem({
     required this.title,
     required this.value,
     required this.icon,
     required this.color,
+    required this.filter,
   });
 }
