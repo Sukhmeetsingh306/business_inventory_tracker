@@ -331,10 +331,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     icon: Icons.inventory_2_outlined,
     valueColor: Colors.blue,
     onTap: () {
-      context.go(
-        ProductScreen.routePath(_user!.companyName),
-        extra: {'user': _user, 'filter': ProductFilter.all},
-      );
+      if (kIsWeb) {
+        context.go(
+          ProductScreen.routePath(_user!.companyName),
+          extra: {'user': _user, 'filter': ProductFilter.all},
+        );
+      } else {
+        context.push(
+          ProductScreen.routePath(_user!.companyName),
+          extra: {'user': _user, 'filter': ProductFilter.all},
+        );
+      }
     },
   );
 
@@ -344,10 +351,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     icon: Icons.format_list_numbered,
     valueColor: Colors.green,
     onTap: () {
-      context.go(
-        ProductScreen.routePath(_user!.companyName),
-        extra: {'user': _user, 'filter': ProductFilter.stockPieces},
-      );
+      if (kIsWeb) {
+        context.go(
+          ProductScreen.routePath(_user!.companyName),
+          extra: {'user': _user, 'filter': ProductFilter.stockPieces},
+        );
+      } else {
+        context.push(
+          ProductScreen.routePath(_user!.companyName),
+          extra: {'user': _user, 'filter': ProductFilter.stockPieces},
+        );
+      }
     },
   );
 
@@ -357,10 +371,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     icon: Icons.line_weight,
     valueColor: Colors.teal,
     onTap: () {
-      context.go(
-        ProductScreen.routePath(_user!.companyName),
-        extra: {'user': _user, 'filter': ProductFilter.stockKg},
-      );
+      if (kIsWeb) {
+        context.go(
+          ProductScreen.routePath(_user!.companyName),
+          extra: {'user': _user, 'filter': ProductFilter.stockKg},
+        );
+      } else {
+        context.push(
+          ProductScreen.routePath(_user!.companyName),
+          extra: {'user': _user, 'filter': ProductFilter.stockKg},
+        );
+      }
     },
   );
 
@@ -370,10 +391,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     icon: Icons.error_outline,
     valueColor: Colors.redAccent,
     onTap: () {
-      context.go(
-        ProductScreen.routePath(_user!.companyName),
-        extra: {'user': _user, 'filter': ProductFilter.outOfStock},
-      );
+      if (kIsWeb) {
+        context.go(
+          ProductScreen.routePath(_user!.companyName),
+          extra: {'user': _user, 'filter': ProductFilter.outOfStock},
+        );
+      } else {
+        context.push(
+          ProductScreen.routePath(_user!.companyName),
+          extra: {'user': _user, 'filter': ProductFilter.outOfStock},
+        );
+      }
     },
   );
 
