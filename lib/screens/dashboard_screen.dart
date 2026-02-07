@@ -530,31 +530,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: stats.map((item) {
         return Padding(
           padding: const EdgeInsets.only(right: 6),
-          child: SizedBox(
-            width: 205,
-            height: 110,
-            child: DataStatCard(
-              title: item.title,
-              value: item.value,
-              icon: item.icon,
-              valueColor: item.color,
-              onTap: () {
-                if (kIsWeb) {
-                  context.go(
-                    ProductScreen.routePath(_user!.companyName),
-                    extra: {'user': _user, 'filter': item.filter},
-                  );
-                } else {
-                  context.push(
-                    ProductScreen.routePath(_user!.companyName),
-                    extra: {'user': _user, 'filter': item.filter},
-                  );
-                }
-              },
-            ),
-          ),
+          child: SizedBox(width: 205, height: 110, child: dataStatsCard(item)),
         );
       }).toList(),
+    );
+  }
+
+  DataStatCard dataStatsCard(_StatItem item) {
+    return DataStatCard(
+      title: item.title,
+      value: item.value,
+      icon: item.icon,
+      valueColor: item.color,
+      onTap: () {
+        if (kIsWeb) {
+          context.go(
+            ProductScreen.routePath(_user!.companyName),
+            extra: {'user': _user, 'filter': item.filter},
+          );
+        } else {
+          context.push(
+            ProductScreen.routePath(_user!.companyName),
+            extra: {'user': _user, 'filter': item.filter},
+          );
+        }
+      },
     );
   }
 
@@ -568,25 +568,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: SizedBox(
                 width: 205,
                 height: 110,
-                child: DataStatCard(
-                  title: item.title,
-                  value: item.value,
-                  icon: item.icon,
-                  valueColor: item.color,
-                  onTap: () {
-                    if (kIsWeb) {
-                      context.go(
-                        ProductScreen.routePath(_user!.companyName),
-                        extra: {'user': _user, 'filter': item.filter},
-                      );
-                    } else {
-                      context.push(
-                        ProductScreen.routePath(_user!.companyName),
-                        extra: {'user': _user, 'filter': item.filter},
-                      );
-                    }
-                  },
-                ),
+                child: dataStatsCard(item),
               ),
             );
           }).toList(),
@@ -599,25 +581,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: SizedBox(
                 width: 205,
                 height: 110,
-                child: DataStatCard(
-                  title: item.title,
-                  value: item.value,
-                  icon: item.icon,
-                  valueColor: item.color,
-                  onTap: () {
-                    if (kIsWeb) {
-                      context.go(
-                        ProductScreen.routePath(_user!.companyName),
-                        extra: {'user': _user, 'filter': item.filter},
-                      );
-                    } else {
-                      context.push(
-                        ProductScreen.routePath(_user!.companyName),
-                        extra: {'user': _user, 'filter': item.filter},
-                      );
-                    }
-                  },
-                ),
+                child: dataStatsCard(item),
               ),
             );
           }).toList(),
