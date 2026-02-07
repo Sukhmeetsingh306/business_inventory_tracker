@@ -12,12 +12,18 @@ import '../../api/model/product_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
+enum ProductFilter { all, stockPieces, stockKg, outOfStock }
+
 class ProductScreen extends StatefulWidget {
   final LoginModelApi user;
+  final ProductFilter initialFilter;
 
-  const ProductScreen({super.key, required this.user});
+  const ProductScreen({
+    super.key,
+    required this.user,
+    required this.initialFilter,
+  });
 
-  static String routeName(String companyName) => '/$companyName/product';
   static String routePath(String companyName) => '/$companyName/product';
 
   @override
@@ -38,13 +44,44 @@ class _ProductScreenState extends State<ProductScreen> {
   String? _errorMessage;
   String _selectedFilter = 'None';
 
+  late final ProductFilter _dashboardFilter;
+
   @override
   void initState() {
     super.initState();
     _user = widget.user;
     _filteredProducts = List.from(_products);
 
+    _dashboardFilter = widget.initialFilter;
     _loadProducts();
+  }
+
+  void _applyInitialFilter() {
+    switch (_dashboardFilter) {
+      case ProductFilter.all:
+        _filteredProducts = _products;
+        _selectedFilter = "All";
+        break;
+
+      case ProductFilter.stockPieces:
+        _filteredProducts = _products
+            .where((p) => p.unit == 'pieces' && p.stock > 0)
+            .toList();
+        _selectedFilter = "Stock (Pieces)";
+        break;
+
+      case ProductFilter.stockKg:
+        _filteredProducts = _products
+            .where((p) => ["kg", "g", "mg"].contains(p.unit) && p.stock > 0)
+            .toList();
+        _selectedFilter = "Stock (Kg)";
+        break;
+
+      case ProductFilter.outOfStock:
+        _filteredProducts = _products.where((p) => p.stock <= 0).toList();
+        _selectedFilter = "Out of Stock";
+        break;
+    }
   }
 
   Future<void> _loadProducts() async {
@@ -63,6 +100,7 @@ class _ProductScreenState extends State<ProductScreen> {
           _products = products;
           _filteredProducts = products;
           _isLoading = false;
+          _applyInitialFilter();
         });
       }
     } catch (e) {
