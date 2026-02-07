@@ -539,10 +539,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: item.icon,
               valueColor: item.color,
               onTap: () {
-                context.go(
-                  ProductScreen.routePath(_user!.companyName),
-                  extra: {'user': _user, 'filter': item.filter},
-                );
+                if (kIsWeb) {
+                  context.go(
+                    ProductScreen.routePath(_user!.companyName),
+                    extra: {'user': _user, 'filter': item.filter},
+                  );
+                } else {
+                  context.push(
+                    ProductScreen.routePath(_user!.companyName),
+                    extra: {'user': _user, 'filter': item.filter},
+                  );
+                }
               },
             ),
           ),
@@ -566,6 +573,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   value: item.value,
                   icon: item.icon,
                   valueColor: item.color,
+                  onTap: () {
+                    if (kIsWeb) {
+                      context.go(
+                        ProductScreen.routePath(_user!.companyName),
+                        extra: {'user': _user, 'filter': item.filter},
+                      );
+                    } else {
+                      context.push(
+                        ProductScreen.routePath(_user!.companyName),
+                        extra: {'user': _user, 'filter': item.filter},
+                      );
+                    }
+                  },
                 ),
               ),
             );
@@ -584,6 +604,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   value: item.value,
                   icon: item.icon,
                   valueColor: item.color,
+                  onTap: () {
+                    if (kIsWeb) {
+                      context.go(
+                        ProductScreen.routePath(_user!.companyName),
+                        extra: {'user': _user, 'filter': item.filter},
+                      );
+                    } else {
+                      context.push(
+                        ProductScreen.routePath(_user!.companyName),
+                        extra: {'user': _user, 'filter': item.filter},
+                      );
+                    }
+                  },
                 ),
               ),
             );
@@ -597,22 +630,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double width = constraints.maxWidth;
+
         return Column(
           children: [
             totalValueCard(),
             const SizedBox(height: 30),
-            Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: width < 600
-                      ? _buildTwoByTwoStats(stats) // new layout
-                      : _buildSingleRowStats(stats), // old layout
-                ),
-              ],
+
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const ClampingScrollPhysics(),
+              child: width < 600
+                  ? _buildTwoByTwoStats(stats)
+                  : _buildSingleRowStats(stats),
             ),
+
             sizedBoxH15(),
             navigationCards(),
           ],
@@ -806,17 +837,18 @@ class DataStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color color = valueColor ?? Colors.grey.shade800;
-    return Card(
-      color: const Color.fromARGB(231, 255, 255, 255),
-      elevation: 5,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Card(
+        color: const Color.fromARGB(231, 255, 255, 255),
+        elevation: 5,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: MainAxisSize.max,
             children: [
               Icon(icon, size: 28, color: color),
               const SizedBox(width: 12),
