@@ -30,17 +30,17 @@ class SalesExportPreviewScreen extends StatelessWidget {
       ..sort((a, b) {
         final dateA = DateTime.parse(a["invoiceDate"]);
         final dateB = DateTime.parse(b["invoiceDate"]);
-        return dateA.compareTo(dateB); // 👈 ASCENDING
+        return dateA.compareTo(dateB); // ASCENDING
       });
 
-    for (var sale in salesData) {
+    for (var sale in sortedSalesData) {
       final paid = (sale["paidAmount"] ?? 0).toDouble();
       final pending = (sale["pendingAmount"] ?? 0).toDouble();
 
       totalReceived += paid;
-      totalPending += pending
-          .abs(); // pending always stored as negative for partial/unpaid
+      totalPending += pending.abs();
     }
+
     //  IconButton(
     //             icon: const Icon(Icons.print),
     //             onPressed: () => _printReport(context),
@@ -82,6 +82,9 @@ class SalesExportPreviewScreen extends StatelessWidget {
                           child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: DataTable(
+                              headingRowHeight: 48,
+                              dataRowMinHeight: 44,
+                              dataRowMaxHeight: 56,
                               columns: const [
                                 DataColumn(label: Text("Invoice")),
                                 DataColumn(label: Text("Date")),
@@ -184,7 +187,7 @@ class SalesExportPreviewScreen extends StatelessWidget {
                         child: OutlinedButton.icon(
                           onPressed: () async {
                             try {
-                              _printReport(context);
+                              _printReport(context, sortedSalesData);
                             } catch (e) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -260,7 +263,10 @@ class SalesExportPreviewScreen extends StatelessWidget {
     );
   }
 
-  void _printReport(BuildContext context) {
-    SalesReportPrinter.generateAndPrintReport(salesData, user);
+  void _printReport(
+    BuildContext context,
+    List<Map<String, dynamic>> sortedSalesData,
+  ) {
+    SalesReportPrinter.generateAndPrintReport(sortedSalesData, user);
   }
 }
