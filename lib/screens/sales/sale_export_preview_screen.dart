@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/routes/navigation_routes.dart';
@@ -23,6 +25,13 @@ class SalesExportPreviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     double totalReceived = 0;
     double totalPending = 0;
+
+    final sortedSalesData = List<Map<String, dynamic>>.from(salesData)
+      ..sort((a, b) {
+        final dateA = DateTime.parse(a["invoiceDate"]);
+        final dateB = DateTime.parse(b["invoiceDate"]);
+        return dateA.compareTo(dateB); // 👈 ASCENDING
+      });
 
     for (var sale in salesData) {
       final paid = (sale["paidAmount"] ?? 0).toDouble();
@@ -54,56 +63,78 @@ class SalesExportPreviewScreen extends StatelessWidget {
           : Column(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.vertical,
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text("Invoice")),
-                          DataColumn(label: Text("Date")),
-                          DataColumn(label: Text("Customer")),
-                          DataColumn(label: Text("Amount")),
-                          DataColumn(label: Text("Status")),
-                          DataColumn(label: Text("Pending")),
-                        ],
-                        rows: salesData.map((sale) {
-                          final pending = (sale["pendingAmount"] ?? 0)
-                              .toDouble();
-                          return DataRow(
-                            cells: [
-                              DataCell(Text(sale["invoiceNo"].toString())),
-                              DataCell(
-                                Text(
-                                  sale["invoiceDate"].toString().split("T")[0],
-                                ),
-                              ),
-                              DataCell(
-                                Text(
-                                  (sale["customerName"] ??
-                                          sale["billedTo"] ??
-                                          "N/A")
-                                      .toString(),
-                                ),
-                              ),
-                              DataCell(Text("₹ ${sale["grandTotal"]}")),
-                              DataCell(Text(sale["paymentStatus"])),
-                              DataCell(
-                                Text(
-                                  pending == 0
-                                      ? "₹ 0"
-                                      : "₹ ${pending.toStringAsFixed(2)}",
-                                  style: TextStyle(
-                                    color: pending < 0
-                                        ? Colors.red
-                                        : Colors.green,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        }).toList(),
+                  child: PrimaryScrollController(
+                    controller: ScrollController(),
+                    child: ScrollConfiguration(
+                      behavior: const MaterialScrollBehavior().copyWith(
+                        dragDevices: {
+                          PointerDeviceKind.mouse,
+                          PointerDeviceKind.touch,
+                          PointerDeviceKind.trackpad,
+                        },
+                      ),
+                      child: Scrollbar(
+                        thumbVisibility: true,
+                        interactive: true,
+                        child: SingleChildScrollView(
+                          primary: true, // 🔥 IMPORTANT
+                          scrollDirection: Axis.vertical,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: DataTable(
+                              columns: const [
+                                DataColumn(label: Text("Invoice")),
+                                DataColumn(label: Text("Date")),
+                                DataColumn(label: Text("Customer")),
+                                DataColumn(label: Text("Amount")),
+                                DataColumn(label: Text("Status")),
+                                DataColumn(label: Text("Pending")),
+                              ],
+                              rows: sortedSalesData.map((sale) {
+                                final pending = (sale["pendingAmount"] ?? 0)
+                                    .toDouble();
+
+                                return DataRow(
+                                  cells: [
+                                    DataCell(
+                                      Text(sale["invoiceNo"].toString()),
+                                    ),
+                                    DataCell(
+                                      Text(
+                                        sale["invoiceDate"].toString().split(
+                                          "T",
+                                        )[0],
+                                      ),
+                                    ),
+                                    DataCell(
+                                      Text(
+                                        (sale["customerName"] ??
+                                                sale["billedTo"] ??
+                                                "N/A")
+                                            .toString(),
+                                      ),
+                                    ),
+                                    DataCell(Text("₹ ${sale["grandTotal"]}")),
+                                    DataCell(Text(sale["paymentStatus"])),
+                                    DataCell(
+                                      Text(
+                                        pending == 0
+                                            ? "₹ 0"
+                                            : "₹ ${pending.toStringAsFixed(2)}",
+                                        style: TextStyle(
+                                          color: pending < 0
+                                              ? Colors.red
+                                              : Colors.green,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
