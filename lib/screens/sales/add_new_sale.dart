@@ -22,8 +22,8 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
-import '../product/weight_input_field.dart';
-import 'invoice_preview_screen.dart';
+import '../product/weight/weight_input_field.dart';
+import 'invoice/invoice_preview_screen.dart';
 
 class AddNewSale extends StatefulWidget {
   final LoginModelApi user;

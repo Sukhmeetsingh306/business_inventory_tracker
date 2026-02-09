@@ -35,7 +35,7 @@ import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
 import '../../screens/sales/add_new_sale.dart';
 import '../../screens/sales/edit_sale_screen.dart';
-import '../../screens/sales/invoice_preview_screen.dart';
+import '../../screens/sales/invoice/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';

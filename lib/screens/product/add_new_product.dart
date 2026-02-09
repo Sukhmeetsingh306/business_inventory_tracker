@@ -16,7 +16,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'gst_fields.dart';
-import 'stock_input_product.dart';
+import 'stock/stock_input_product.dart';
 
 class AddNewProduct extends StatefulWidget {
   final LoginModelApi user;
