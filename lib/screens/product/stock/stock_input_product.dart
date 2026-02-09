@@ -1,9 +1,9 @@
 import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
 import 'package:flutter/material.dart';
 
-import '../../utils/theme/color/color_theme.dart';
+import '../../../utils/theme/color/color_theme.dart';
 import 'stock_quantity_field.dart';
-import 'weight_input_field.dart';
+import '../weight/weight_input_field.dart';
 
 enum SingingCharacter { pieces, weight }
 
