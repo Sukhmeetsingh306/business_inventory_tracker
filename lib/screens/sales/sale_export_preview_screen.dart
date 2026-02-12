@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/routes/navigation_routes.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'sales_data_source.dart';
 import 'sales_report_printer.dart';
 
 class SalesExportPreviewScreen extends StatelessWidget {
@@ -30,7 +31,7 @@ class SalesExportPreviewScreen extends StatelessWidget {
       ..sort((a, b) {
         final dateA = DateTime.parse(a["invoiceDate"]);
         final dateB = DateTime.parse(b["invoiceDate"]);
-        return dateA.compareTo(dateB); // ASCENDING
+        return dateA.compareTo(dateB);
       });
 
     for (var sale in sortedSalesData) {
@@ -63,28 +64,26 @@ class SalesExportPreviewScreen extends StatelessWidget {
           : Column(
               children: [
                 Expanded(
-                  child: PrimaryScrollController(
-                    controller: ScrollController(),
-                    child: ScrollConfiguration(
-                      behavior: const MaterialScrollBehavior().copyWith(
-                        dragDevices: {
-                          PointerDeviceKind.mouse,
-                          PointerDeviceKind.touch,
-                          PointerDeviceKind.trackpad,
-                        },
-                      ),
-                      child: Scrollbar(
-                        thumbVisibility: true,
-                        interactive: true,
-                        child: SingleChildScrollView(
-                          primary: true, // 🔥 IMPORTANT
-                          scrollDirection: Axis.vertical,
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: DataTable(
-                              headingRowHeight: 48,
-                              dataRowMinHeight: 44,
-                              dataRowMaxHeight: 56,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: SizedBox(
+                            width: constraints.maxWidth,
+                            child: PaginatedDataTable(
+                              header: Center(
+                                child: googleInterText(
+                                  "Sales Report",
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              rowsPerPage: 25,
+                              availableRowsPerPage: const [10, 25, 50, 100],
+                              showFirstLastButtons: true,
+                              columnSpacing: 24,
+                              horizontalMargin: 16,
                               columns: const [
                                 DataColumn(label: Text("Invoice")),
                                 DataColumn(label: Text("Date")),
@@ -93,53 +92,12 @@ class SalesExportPreviewScreen extends StatelessWidget {
                                 DataColumn(label: Text("Status")),
                                 DataColumn(label: Text("Pending")),
                               ],
-                              rows: sortedSalesData.map((sale) {
-                                final pending = (sale["pendingAmount"] ?? 0)
-                                    .toDouble();
-
-                                return DataRow(
-                                  cells: [
-                                    DataCell(
-                                      Text(sale["invoiceNo"].toString()),
-                                    ),
-                                    DataCell(
-                                      Text(
-                                        sale["invoiceDate"].toString().split(
-                                          "T",
-                                        )[0],
-                                      ),
-                                    ),
-                                    DataCell(
-                                      Text(
-                                        (sale["customerName"] ??
-                                                sale["billedTo"] ??
-                                                "N/A")
-                                            .toString(),
-                                      ),
-                                    ),
-                                    DataCell(Text("₹ ${sale["grandTotal"]}")),
-                                    DataCell(Text(sale["paymentStatus"])),
-                                    DataCell(
-                                      Text(
-                                        pending == 0
-                                            ? "₹ 0"
-                                            : "₹ ${pending.toStringAsFixed(2)}",
-                                        style: TextStyle(
-                                          color: pending < 0
-                                              ? Colors.red
-                                              : Colors.green,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              }).toList(),
+                              source: SalesDataSource(sortedSalesData),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
 

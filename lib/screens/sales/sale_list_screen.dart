@@ -13,7 +13,7 @@ import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'add_new_sale.dart';
-import 'invoice_pdf.dart';
+import 'invoice/invoice_pdf.dart';
 
 class SalesListScreen extends StatefulWidget {
   final LoginModelApi user;
