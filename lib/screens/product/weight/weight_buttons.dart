@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../utils/code/text_code.dart';
-import '../../utils/fonts/google_fonts_utils.dart';
+import '../../../utils/code/text_code.dart';
+import '../../../utils/fonts/google_fonts_utils.dart';
 
 class WeightInputWithButtons extends StatefulWidget {
   final ValueChanged<double> onWeightChanged;

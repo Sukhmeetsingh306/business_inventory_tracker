@@ -13,7 +13,7 @@ import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'add_new_sale.dart';
-import 'invoice_pdf.dart';
+import 'invoice/invoice_pdf.dart';
 
 class SalesListScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -100,6 +100,39 @@ class _SalesListScreenState extends State<SalesListScreen> {
     }
   }
 
+  void _syncFilteredSales() {
+    // 🔒 Guard: no base data yet
+    if (_sales.isEmpty) {
+      _filteredSales = [];
+      return;
+    }
+
+    // 🔍 Search has priority
+    if (_searchController.text.isNotEmpty) {
+      _filterSales(_searchController.text);
+      return;
+    }
+
+    // 🎯 Status / payment filters
+    if (_filterStatus != 'All' || _filterPaymentStatus != 'All') {
+      _filteredSales = _sales.where((sale) {
+        final statusMatch = _filterStatus == 'All'
+            ? true
+            : sale.status == _filterStatus;
+
+        final paymentMatch = _filterPaymentStatus == 'All'
+            ? true
+            : sale.paymentStatus == _filterPaymentStatus;
+
+        return statusMatch && paymentMatch;
+      }).toList();
+      return;
+    }
+
+    // ✅ Default: mirror base list
+    _filteredSales = List.from(_sales);
+  }
+
   Future<void> _loadSales({bool reset = false}) async {
     // 🔓 Allow reset to bypass pagination guards
     if (!reset && (_isFetchingMore || !_hasMore)) return;
@@ -140,7 +173,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
         }
 
         // 🔽 Keep filtered list in sync with main list
-        _filteredSales = List.from(_sales);
+        _syncFilteredSales();
 
         _isLoading = false;
         _isFetchingMore = false;
@@ -159,7 +192,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
     setState(() {
       if (query.isEmpty) {
-        _filteredSales = List.from(_sales);
+        _syncFilteredSales();
       } else {
         _filteredSales = _sales.where((sale) {
           return (sale.invoiceNo ?? '').toLowerCase().contains(searchLower) ||
@@ -379,7 +412,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                   TextButton(
                     onPressed: () {
                       setState(() {
-                        _filteredSales = List.from(_sales);
+                        _syncFilteredSales();
                         _selectedFilter = "None";
                       });
                       Navigator.pop(context);
@@ -470,7 +503,16 @@ class _SalesListScreenState extends State<SalesListScreen> {
     );
   }
 
+  int get _totalSalesCount {
+    return summary?['totalSales'] ?? _sales.length;
+  }
+
   Widget _buildSalesListWithSearch() {
+    final bool isFiltering =
+        _searchController.text.isNotEmpty ||
+        _filterStatus != 'All' ||
+        _filterPaymentStatus != 'All';
+
     return Column(
       children: [
         // Header row
@@ -481,16 +523,18 @@ class _SalesListScreenState extends State<SalesListScreen> {
             children: [
               Expanded(
                 child: googleInterText(
-                  '${_filteredSales.length} Sales Found',
+                  isFiltering
+                      ? '${_filteredSales.length} Sales Found'
+                      : '$_totalSalesCount Sales Found',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),
+
               IconButton(
                 icon: const Icon(Icons.filter_list, color: Colors.black87),
                 onPressed: _showSalesFilterSheet,
               ),
-
               IconButton(
                 icon: const Icon(Icons.search),
                 onPressed: () {

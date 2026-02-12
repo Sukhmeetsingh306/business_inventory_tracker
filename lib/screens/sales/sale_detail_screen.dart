@@ -12,8 +12,8 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'edit_sale_screen.dart'; //   Add this import
-import 'invoice_pdf.dart';
-import 'invoice_preview_screen.dart';
+import 'invoice/invoice_pdf.dart';
+import 'invoice/invoice_preview_screen.dart';
 
 class SaleDetailScreen extends StatefulWidget {
   final LoginModelApi user;

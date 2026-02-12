@@ -1,11 +1,11 @@
 // screens/sales/invoice_preview_screen.dart
 import 'package:flutter/material.dart';
 
-import '../../api/model/login_model_api.dart';
-import '../../api/model/sales_model_api.dart';
-import '../../utils/fonts/google_fonts_utils.dart';
-import '../../utils/routes/navigation_routes.dart';
-import '../../utils/theme/color/color_theme.dart';
+import '../../../api/model/login_model_api.dart';
+import '../../../api/model/sales_model_api.dart';
+import '../../../utils/fonts/google_fonts_utils.dart';
+import '../../../utils/routes/navigation_routes.dart';
+import '../../../utils/theme/color/color_theme.dart';
 import 'invoice_pdf.dart';
 
 class InvoicePreviewScreen extends StatelessWidget {

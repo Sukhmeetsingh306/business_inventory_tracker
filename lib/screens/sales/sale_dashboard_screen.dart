@@ -777,26 +777,49 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: googleInterText("Select Export Type"),
+        titlePadding: EdgeInsets.zero,
+        title: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+          decoration: BoxDecoration(
+            color: ColorTheme.color.warehouseBackgroundColor,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(12),
+              topRight: Radius.circular(12),
+            ),
+          ),
+          child: googleInterText(
+            "Select Export Type",
+            color: ColorTheme.color.textWhiteColor,
+          ),
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: ColorTheme.color.chipUnselectedColor,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildFilterOption(
               'By Month',
-              Icon(Icons.calendar_month),
+              Icon(
+                Icons.calendar_month,
+                color: const Color.fromARGB(225, 24, 64, 145),
+              ),
               () => _showMonthPicker(),
             ),
             _buildFilterOption(
               "By Quarter",
-              Icon(Icons.event),
+              Icon(Icons.event, color: const Color.fromARGB(225, 24, 64, 145)),
               () => _showQuarterPicker(),
             ),
             _buildFilterOption(
               'By Financial Year',
-              Icon(Icons.date_range),
+              Icon(
+                Icons.date_range,
+                color: const Color.fromARGB(225, 24, 64, 145),
+              ),
               () => _showYearPicker(),
             ),
+            Divider(),
             // ListTile(
             //   leading: Icon(Icons.calendar_month),
             //   title: Text("By Month"),

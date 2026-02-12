@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../utils/code/text_code.dart';
-import '../../utils/form/textForm_form.dart';
+import '../../../utils/code/text_code.dart';
+import '../../../utils/form/textForm_form.dart';
 
 class WeightInputField extends StatefulWidget {
   final ValueChanged<double> onWeightChanged;

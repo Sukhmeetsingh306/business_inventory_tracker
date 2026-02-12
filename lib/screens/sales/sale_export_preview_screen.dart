@@ -1,7 +1,10 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/routes/navigation_routes.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'sales_data_source.dart';
 import 'sales_report_printer.dart';
 
 class SalesExportPreviewScreen extends StatelessWidget {
@@ -24,14 +27,21 @@ class SalesExportPreviewScreen extends StatelessWidget {
     double totalReceived = 0;
     double totalPending = 0;
 
-    for (var sale in salesData) {
+    final sortedSalesData = List<Map<String, dynamic>>.from(salesData)
+      ..sort((a, b) {
+        final dateA = DateTime.parse(a["invoiceDate"]);
+        final dateB = DateTime.parse(b["invoiceDate"]);
+        return dateA.compareTo(dateB);
+      });
+
+    for (var sale in sortedSalesData) {
       final paid = (sale["paidAmount"] ?? 0).toDouble();
       final pending = (sale["pendingAmount"] ?? 0).toDouble();
 
       totalReceived += paid;
-      totalPending += pending
-          .abs(); // pending always stored as negative for partial/unpaid
+      totalPending += pending.abs();
     }
+
     //  IconButton(
     //             icon: const Icon(Icons.print),
     //             onPressed: () => _printReport(context),
@@ -54,54 +64,40 @@ class SalesExportPreviewScreen extends StatelessWidget {
           : Column(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text("Invoice")),
-                        DataColumn(label: Text("Date")),
-                        DataColumn(label: Text("Customer")),
-                        DataColumn(label: Text("Amount")),
-                        DataColumn(label: Text("Status")),
-                        DataColumn(label: Text("Pending")),
-                      ],
-                      rows: salesData.map((sale) {
-                        final pending = (sale["pendingAmount"] ?? 0).toDouble();
-                        return DataRow(
-                          cells: [
-                            DataCell(Text(sale["invoiceNo"].toString())),
-                            DataCell(
-                              Text(
-                                sale["invoiceDate"].toString().split("T")[0],
-                              ),
-                            ),
-                            DataCell(
-                              Text(
-                                (sale["customerName"] ??
-                                        sale["billedTo"] ??
-                                        "N/A")
-                                    .toString(),
-                              ),
-                            ),
-                            DataCell(Text("₹ ${sale["grandTotal"]}")),
-                            DataCell(Text(sale["paymentStatus"])),
-                            DataCell(
-                              Text(
-                                pending == 0
-                                    ? "₹ 0"
-                                    : "₹ ${pending.toStringAsFixed(2)}",
-                                style: TextStyle(
-                                  color: pending < 0
-                                      ? Colors.red
-                                      : Colors.green,
-                                  fontWeight: FontWeight.w600,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: SizedBox(
+                            width: constraints.maxWidth,
+                            child: PaginatedDataTable(
+                              header: Center(
+                                child: googleInterText(
+                                  "Sales Report",
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
+                              rowsPerPage: 25,
+                              availableRowsPerPage: const [10, 25, 50, 100],
+                              showFirstLastButtons: true,
+                              columnSpacing: 24,
+                              horizontalMargin: 16,
+                              columns: const [
+                                DataColumn(label: Text("Invoice")),
+                                DataColumn(label: Text("Date")),
+                                DataColumn(label: Text("Customer")),
+                                DataColumn(label: Text("Amount")),
+                                DataColumn(label: Text("Status")),
+                                DataColumn(label: Text("Pending")),
+                              ],
+                              source: SalesDataSource(sortedSalesData),
                             ),
-                          ],
-                        );
-                      }).toList(),
-                    ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
 
@@ -149,7 +145,7 @@ class SalesExportPreviewScreen extends StatelessWidget {
                         child: OutlinedButton.icon(
                           onPressed: () async {
                             try {
-                              _printReport(context);
+                              _printReport(context, sortedSalesData);
                             } catch (e) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -225,7 +221,10 @@ class SalesExportPreviewScreen extends StatelessWidget {
     );
   }
 
-  void _printReport(BuildContext context) {
-    SalesReportPrinter.generateAndPrintReport(salesData, user);
+  void _printReport(
+    BuildContext context,
+    List<Map<String, dynamic>> sortedSalesData,
+  ) {
+    SalesReportPrinter.generateAndPrintReport(sortedSalesData, user);
   }
 }
