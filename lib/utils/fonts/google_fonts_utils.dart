@@ -52,12 +52,14 @@ Text googleInterTextLato(
   );
 }
 
-Text googleInterTextWeight4Font16(String text,
-    {double? fontSize,
-    FontWeight? fontWeight,
-    Color? color,
-    TextAlign? textAlign,
-    double? letterSpacing}) {
+Text googleInterTextWeight4Font16(
+  String text, {
+  double? fontSize,
+  FontWeight? fontWeight,
+  Color? color,
+  TextAlign? textAlign,
+  double? letterSpacing,
+}) {
   return Text(
     text,
     textAlign: textAlign,
@@ -71,11 +73,13 @@ Text googleInterTextWeight4Font16(String text,
   );
 }
 
-Text googleInterTextWeight4Font12(String text,
-    {double? fontSize,
-    FontWeight? fontWeight,
-    Color? color,
-    TextAlign? textAlign}) {
+Text googleInterTextWeight4Font12(
+  String text, {
+  double? fontSize,
+  FontWeight? fontWeight,
+  Color? color,
+  TextAlign? textAlign,
+}) {
   return Text(
     text,
     textAlign: textAlign,
@@ -89,11 +93,13 @@ Text googleInterTextWeight4Font12(String text,
   );
 }
 
-Text googleInterTextWeight4Font14(String text,
-    {double? fontSize,
-    FontWeight? fontWeight,
-    Color? color,
-    TextAlign? textAlign}) {
+Text googleInterTextWeight4Font14(
+  String text, {
+  double? fontSize,
+  FontWeight? fontWeight,
+  Color? color,
+  TextAlign? textAlign,
+}) {
   return Text(
     text,
     textAlign: textAlign,
@@ -107,11 +113,13 @@ Text googleInterTextWeight4Font14(String text,
   );
 }
 
-Text googleInterTextWeight4Font14ColorGrey(String text,
-    {double? fontSize,
-    FontWeight? fontWeight,
-    Color? color,
-    TextAlign? textAlign}) {
+Text googleInterTextWeight4Font14ColorGrey(
+  String text, {
+  double? fontSize,
+  FontWeight? fontWeight,
+  Color? color,
+  TextAlign? textAlign,
+}) {
   return Text(
     text,
     textAlign: textAlign,
@@ -125,11 +133,13 @@ Text googleInterTextWeight4Font14ColorGrey(String text,
   );
 }
 
-Text googleReadexProText(String text,
-    {double? fontSize,
-    FontWeight? fontWeight,
-    Color? color,
-    TextAlign? textAlign}) {
+Text googleReadexProText(
+  String text, {
+  double? fontSize,
+  FontWeight? fontWeight,
+  Color? color,
+  TextAlign? textAlign,
+}) {
   return Text(
     text,
     textAlign: textAlign,
@@ -143,15 +153,9 @@ Text googleReadexProText(String text,
   );
 }
 
-Center errormessage(
-  String text,
-) {
+Center errormessage(String text) {
   return Center(
-    child: googleInterText(
-      text,
-      fontWeight: FontWeight.normal,
-      fontSize: 18,
-    ),
+    child: googleInterText(text, fontWeight: FontWeight.normal, fontSize: 18),
   );
 }
 
@@ -161,6 +165,7 @@ Text googleTextSands(
   double? fontSize,
   double? letterSpacing,
   Color? color,
+  int? maxLines,
 }) {
   return Text(
     text,
@@ -170,6 +175,8 @@ Text googleTextSands(
       letterSpacing: letterSpacing ?? 0.2,
       fontSize: fontSize ?? 16, //
     ),
+    maxLines: maxLines,
+    overflow: TextOverflow.ellipsis,
   );
 }
 
@@ -207,8 +214,5 @@ Text webButtonGoogleText(
 }
 
 Widget divider() {
-  return Padding(
-    padding: const EdgeInsets.all(4.0),
-    child: const Divider(),
-  );
+  return Padding(padding: const EdgeInsets.all(4.0), child: const Divider());
 }
