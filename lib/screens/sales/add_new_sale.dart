@@ -835,14 +835,6 @@ class _AddNewSaleState extends State<AddNewSale> {
               actions: [
                 Column(
                   children: [
-                    if (kIsWeb)
-                      AppTextButton(
-                        buttonText: 'Scan BarCode',
-                        onPressed: () {
-                          // Optional: focus a hidden TextField for hardware scanners
-                        },
-                      ),
-                    sizedBoxH8(),
                     Row(
                       children: [
                         Expanded(
