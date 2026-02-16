@@ -312,60 +312,72 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               sizedBoxH15(),
 
               //   UPDATED EDIT BUTTON
-              buttonWithIcon(
-                'Edit Invoice',
-                Icon(Icons.edit),
-                onPressed: () async {
-                  SaleModelApi? updatedSale;
-
-                  if (kIsWeb) {
-                    // For web, use go
-                    context.go(
-                      '/${widget.user.companyName}/sales/edit/${_currentSale.id}',
-                      extra: {'user': widget.user, 'sale': _currentSale},
-                    );
-                  } else {
-                    // For mobile/desktop, use push and wait for result
-                    updatedSale = await Navigator.push<SaleModelApi>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => EditSaleScreen(
-                          user: widget.user,
-                          sale: _currentSale,
+              _currentSale.status == "Confirmed"
+                  ? Row(
+                      children: [
+                        Expanded(
+                          child: buttonWithIcon(
+                            "Cancel Bill",
+                            Icon(Icons.cancel_rounded),
+                          ),
                         ),
-                      ),
-                    );
-                  }
-
-                  //   Update state if sale was updated
-                  if (updatedSale != null && mounted) {
-                    setState(() {
-                      _currentSale = updatedSale!;
-                    });
-
-                    //   Show success message
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Row(
-                          children: [
-                            Icon(Icons.check_circle, color: Colors.white),
-                            SizedBox(width: 12),
-                            Text('Sale details updated successfully'),
-                          ],
-                        ),
-                        backgroundColor: Colors.green,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  }
-                },
-              ),
-
+                      ],
+                    )
+                  : editButtonSaleInvoice(),
               sizedBoxH20(),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget editButtonSaleInvoice() {
+    return buttonWithIcon(
+      'Edit Invoice',
+      Icon(Icons.edit),
+      onPressed: () async {
+        SaleModelApi? updatedSale;
+
+        if (kIsWeb) {
+          // For web, use go
+          context.go(
+            '/${widget.user.companyName}/sales/edit/${_currentSale.id}',
+            extra: {'user': widget.user, 'sale': _currentSale},
+          );
+        } else {
+          // For mobile/desktop, use push and wait for result
+          updatedSale = await Navigator.push<SaleModelApi>(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  EditSaleScreen(user: widget.user, sale: _currentSale),
+            ),
+          );
+        }
+
+        //   Update state if sale was updated
+        if (updatedSale != null && mounted) {
+          setState(() {
+            _currentSale = updatedSale!;
+          });
+
+          //   Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white),
+                  SizedBox(width: 12),
+                  Text('Sale details updated successfully'),
+                ],
+              ),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      },
     );
   }
 
