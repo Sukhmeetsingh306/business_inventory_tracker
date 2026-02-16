@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
-import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'add_new_sale.dart';
@@ -47,15 +46,15 @@ class _SalesListScreenState extends State<SalesListScreen> {
   Map<String, dynamic>? summary;
 
   List<SaleModelApi> _sales = [];
-  bool _isLoading = true;
-  bool _isFetchingMore = false;
   bool _hasMore = true;
   bool _showSearchBar = false;
-  bool _isFirstLoadComplete = false;
+  bool _isRequestRunning = false;
+  bool _isInitialLoading = true;
+
+  final Set<String> _loadedSaleIds = {};
 
   int _page = 1;
   final int _limit = 20;
-  int _lastNotifiedValue = -1;
 
   String _filterStatus = 'All';
   String _filterPaymentStatus = 'All';
@@ -66,9 +65,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
     super.initState();
 
     _user = widget.user;
-
     _scrollController.addListener(_onScroll);
-
     _initialLoad();
   }
 
@@ -82,24 +79,29 @@ class _SalesListScreenState extends State<SalesListScreen> {
   void _onScroll() {
     if (!_scrollController.hasClients) return;
 
+    final threshold = 200;
+
     if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent - 200 &&
-        !_isFetchingMore &&
-        _hasMore) {
+        _scrollController.position.maxScrollExtent - threshold) {
       _loadSales();
     }
   }
 
   Future<void> _initialLoad() async {
-    await _loadSales(reset: true);
+    setState(() {
+      _isInitialLoading = true;
+    });
 
-    await _loadSummary();
+    _page = 1;
+    _hasMore = true;
+    _loadedSaleIds.clear();
+    _sales.clear();
 
-    summary = widget.summary;
+    await Future.wait([_loadSales(), _loadSummary()]);
 
     if (mounted) {
       setState(() {
-        _isFirstLoadComplete = true;
+        _isInitialLoading = false;
       });
     }
   }
@@ -153,21 +155,17 @@ class _SalesListScreenState extends State<SalesListScreen> {
     _filteredSales = List.from(_sales);
   }
 
-  Future<void> _loadSales({bool reset = false}) async {
-    if (!reset && (_isFetchingMore || !_hasMore)) return;
+  Future<void> _loadSales() async {
+    if (_isRequestRunning || !_hasMore) return;
 
-    if (reset) {
-      _page = 1;
-      _hasMore = true;
-      _sales.clear();
-      _filteredSales.clear(); // IMPORTANT FIX
-      setState(() => _isLoading = true);
-    }
+    _isRequestRunning = true;
 
-    setState(() => _isFetchingMore = true);
+    if (_page == 1) {
+      setState(() => _isInitialLoading = true);
+    } else {}
 
     try {
-      final sales = await _salesController.fetchSales(
+      final newSales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
         page: _page,
@@ -180,38 +178,34 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
       if (!mounted) return;
 
+      /// Remove duplicates
+      final uniqueSales = newSales.where((sale) {
+        final id = sale.id;
+        if (id == null) return false;
+        if (_loadedSaleIds.contains(id)) {
+          return false;
+        }
+        _loadedSaleIds.add(id);
+        return true;
+      }).toList();
+
       setState(() {
-        if (sales.isEmpty) {
+        _sales.addAll(uniqueSales);
+
+        _filteredSales = List.from(_sales);
+
+        if (newSales.length < _limit) {
           _hasMore = false;
-        } else {
-          /// 🔥 DUPLICATE PROTECTION
-          final existingIds = _sales.map((e) => e.id).toSet();
-
-          final newSales = sales
-              .where((sale) => !existingIds.contains(sale.id))
-              .toList();
-
-          _sales.addAll(newSales);
-
-          _page++;
-
-          if (sales.length < _limit) {
-            _hasMore = false;
-          }
         }
 
-        _syncFilteredSales();
+        _page++;
 
-        _isLoading = false;
-        _isFetchingMore = false;
+        _isInitialLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isFetchingMore = false;
-        _isLoading = false;
-      });
+      debugPrint("Pagination error: $e");
+    } finally {
+      _isRequestRunning = false;
     }
   }
 
@@ -259,24 +253,17 @@ class _SalesListScreenState extends State<SalesListScreen> {
     }
   }
 
+  Future<void> _refresh() async {
+    _page = 1;
+    _hasMore = true;
+    _loadedSaleIds.clear();
+
+    await _initialLoad();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: SalesNotifier.notifier,
-      builder: (_, value, ___) {
-        if (value != _lastNotifiedValue && !_isLoading) {
-          _lastNotifiedValue = value;
-
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              _loadSales(reset: true); // 🔥 ALWAYS RESET
-            }
-          });
-        }
-
-        return _buildScaffold();
-      },
-    );
+    return _buildScaffold();
   }
 
   Widget _buildScaffold() {
@@ -300,11 +287,11 @@ class _SalesListScreenState extends State<SalesListScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => _loadSales(reset: true),
+            onPressed: () => _loadSales(),
           ),
         ],
       ),
-      body: _isLoading && !_isFirstLoadComplete
+      body: _isInitialLoading
           ? const Center(child: CircularProgressIndicator())
           : LayoutBuilder(
               builder: (context, constraints) {
@@ -340,7 +327,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                 return isLargeScreen
                     ? _buildListWeb()
                     : RefreshIndicator(
-                        onRefresh: () => _loadSales(reset: true),
+                        onRefresh: _refresh,
                         child: _buildSalesListWithSearch(),
                       );
               },
@@ -359,7 +346,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
             );
 
             if (mounted && result == true) {
-              _loadSales(reset: true);
+              _loadSales();
             }
           }
         },
@@ -379,7 +366,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
       summary: summary,
       rightPane: RefreshIndicator(
         onRefresh: () async {
-          await _loadSales(reset: true);
+          await _loadSales();
           await _loadSummary();
         },
         child: _buildSalesListWithSearch(),
@@ -948,7 +935,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                               });
 
                               Navigator.pop(context);
-                              _loadSales(reset: true);
+                              _loadSales();
                             },
                           ),
                         ),
@@ -970,7 +957,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                           _filterPaymentStatus = tempPaymentStatus;
                         });
                         Navigator.pop(context);
-                        _loadSales(reset: true);
+                        _loadSales();
                       },
                     ),
                   ],
