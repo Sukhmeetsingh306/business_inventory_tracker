@@ -1,4 +1,5 @@
 // screens/sales/sale_detail_screen.dart
+import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
 import 'package:business_inventory_app/utils/routes/navigation_routes.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
@@ -106,6 +107,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   }
 
   Future<void> _cancelSale(SaleModelApi sale) async {
+    /// show loader
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -118,15 +120,31 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
       saleId: sale.id!,
     );
 
-    if (mounted) Navigator.pop(context);
+    /// close loader
+    if (mounted && Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
 
     if (!success) return;
 
-    /// 🔥 notify ALL screens
+    /// notify entire app
     SalesNotifier.notify();
 
-    /// go back
-    if (mounted) pop(context);
+    /// SAFE navigation
+    if (!mounted) return;
+
+    if (kIsWeb) {
+      /// Web MUST use go() instead of pop()
+      context.go(
+        SalesDashboardScreen.routeName(widget.user.companyName),
+        extra: widget.user,
+      );
+    } else {
+      /// Mobile uses pop
+      if (Navigator.canPop(context)) {
+        context.pop();
+      }
+    }
   }
 
   Widget _buildHeroSection(bool isLargeScreen, {double? height}) {
