@@ -42,10 +42,34 @@ class SalesCalc {
   static String money(num v) => '₹${v.toStringAsFixed(2)}';
 }
 
+/// ✅ GLOBAL SALES NOTIFIER (Web + Mobile Safe)
 class SalesNotifier {
-  static final ValueNotifier<int> notifier = ValueNotifier<int>(0);
+  /// private instance
+  static ValueNotifier<int>? _notifier;
 
+  /// getter ensures always initialized
+  static ValueNotifier<int> get notifier {
+    _notifier ??= ValueNotifier<int>(0);
+    return _notifier!;
+  }
+
+  /// notify change safely
   static void notifyChange() {
-    notifier.value++;
+    if (_notifier == null) {
+      _notifier = ValueNotifier<int>(0);
+    }
+
+    _notifier!.value = _notifier!.value + 1;
+  }
+
+  /// optional reset
+  static void reset() {
+    _notifier?.value = 0;
+  }
+
+  /// optional dispose (rarely needed)
+  static void dispose() {
+    _notifier?.dispose();
+    _notifier = null;
   }
 }
