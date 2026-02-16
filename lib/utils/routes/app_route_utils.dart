@@ -683,36 +683,60 @@ class AppRoutes {
           final saleId = state.pathParameters['saleId'];
           final extra = state.extra;
 
-          // If extra is Map with user and sale
-          if (extra is Map && saleId != null) {
-            final user = extra['user'] as LoginModelApi?;
-            final sale = extra['sale'] as SaleModelApi?;
-            if (user != null && sale != null) {
-              return SaleDetailScreen(user: user, sale: sale);
+          LoginModelApi? user;
+          SaleModelApi? sale;
+
+          /// SAFE extra parsing
+          if (extra is Map<String, dynamic>) {
+            final extraUser = extra['user'];
+            final extraSale = extra['sale'];
+
+            if (extraUser is LoginModelApi) {
+              user = extraUser;
+            } else if (extraUser is String) {
+              try {
+                user = LoginModelApi.fromLogin(jsonDecode(extraUser));
+              } catch (_) {}
+            }
+
+            if (extraSale is SaleModelApi) {
+              sale = extraSale;
+            } else if (extraSale is String) {
+              try {
+                sale = SaleModelApi.fromJson(jsonDecode(extraSale));
+              } catch (_) {}
             }
           }
 
-          // Load user and fetch sale
+          /// If both exist → return immediately
+          if (user != null && sale != null) {
+            return SaleDetailScreen(user: user, sale: sale);
+          }
+
+          /// Otherwise load from storage + API
           Future<Map<String, dynamic>?> loadUserAndSale() async {
-            final pref = await SharedPreferences.getInstance();
-            final userJson = pref.getString('user');
-            if (userJson == null) return null;
-
             try {
-              final decodedUser = jsonDecode(userJson);
-              final user = LoginModelApi.fromLogin(decodedUser);
+              final pref = await SharedPreferences.getInstance();
+              final userJson = pref.getString('user');
 
-              // Fetch sale by ID
+              if (userJson == null) return null;
+
+              final decodedUser = jsonDecode(userJson);
+              final loadedUser = LoginModelApi.fromLogin(decodedUser);
+
               final salesController = SalesControllersApi();
-              final sale = await salesController.fetchSaleById(
+
+              final loadedSale = await salesController.fetchSaleById(
                 context: context,
                 saleId: saleId!,
                 webUri: webUri,
               );
 
-              return {'user': user, 'sale': sale};
+              if (loadedSale == null) return null;
+
+              return {'user': loadedUser, 'sale': loadedSale};
             } catch (e) {
-              debugPrint('Error loading user/sale: $e');
+              debugPrint("Route Load Error: $e");
               return null;
             }
           }
@@ -725,22 +749,16 @@ class AppRoutes {
                   body: Center(child: CircularProgressIndicator()),
                 );
               }
-              if (!snapshot.hasData || snapshot.data == null) {
+
+              if (!snapshot.hasData) {
                 return const Scaffold(
-                  body: Center(child: Text('Failed to load sale details')),
+                  body: Center(child: Text("Failed to load sale")),
                 );
               }
 
-              final user = snapshot.data!['user'] as LoginModelApi;
-              final sale = snapshot.data!['sale'] as SaleModelApi?;
+              final data = snapshot.data!;
 
-              if (sale == null) {
-                return const Scaffold(
-                  body: Center(child: Text('Sale not found')),
-                );
-              }
-
-              return SaleDetailScreen(user: user, sale: sale);
+              return SaleDetailScreen(user: data['user'], sale: data['sale']);
             },
           );
         },
@@ -851,13 +869,89 @@ class AppRoutes {
         path: '/:company/sales/edit/:saleId',
         builder: (context, state) {
           final saleId = state.pathParameters['saleId'];
-          final extra = state.extra as Map<String, dynamic>;
-          final user = extra['user'] as LoginModelApi;
-          final sale = extra['sale'] as SaleModelApi;
+          final extra = state.extra;
 
-          return EditSaleScreen(user: user, sale: sale);
+          LoginModelApi? user;
+          SaleModelApi? sale;
+
+          /// SAFE extra parsing
+          if (extra is Map<String, dynamic>) {
+            final extraUser = extra['user'];
+            final extraSale = extra['sale'];
+
+            if (extraUser is LoginModelApi) {
+              user = extraUser;
+            } else if (extraUser is String) {
+              try {
+                user = LoginModelApi.fromLogin(jsonDecode(extraUser));
+              } catch (_) {}
+            }
+
+            if (extraSale is SaleModelApi) {
+              sale = extraSale;
+            } else if (extraSale is String) {
+              try {
+                sale = SaleModelApi.fromJson(jsonDecode(extraSale));
+              } catch (_) {}
+            }
+          }
+
+          /// If both exist → return immediately
+          if (user != null && sale != null) {
+            return EditSaleScreen(user: user, sale: sale);
+          }
+
+          /// fallback loading (Web refresh safe)
+          Future<Map<String, dynamic>?> loadData() async {
+            try {
+              final pref = await SharedPreferences.getInstance();
+
+              final userJson = pref.getString('user');
+
+              if (userJson == null) return null;
+
+              final loadedUser = LoginModelApi.fromLogin(jsonDecode(userJson));
+
+              final salesController = SalesControllersApi();
+
+              final loadedSale = await salesController.fetchSaleById(
+                context: context,
+                saleId: saleId!,
+                webUri: webUri,
+              );
+
+              if (loadedSale == null) return null;
+
+              return {'user': loadedUser, 'sale': loadedSale};
+            } catch (e) {
+              debugPrint("Edit route load error: $e");
+              return null;
+            }
+          }
+
+          return FutureBuilder<Map<String, dynamic>?>(
+            future: loadData(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+
+              if (!snapshot.hasData) {
+                return const Scaffold(
+                  body: Center(child: Text("Failed to load sale")),
+                );
+              }
+
+              final data = snapshot.data!;
+
+              return EditSaleScreen(user: data['user'], sale: data['sale']);
+            },
+          );
         },
       ),
+
       GoRoute(
         path: '/:company/sales/sales-report-preview',
         builder: (context, state) {
