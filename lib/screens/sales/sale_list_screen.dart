@@ -51,6 +51,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
   bool _isFetchingMore = false;
   bool _hasMore = true;
   bool _showSearchBar = false;
+  bool _isFirstLoadComplete = false;
 
   int _page = 1;
   final int _limit = 20;
@@ -64,24 +65,43 @@ class _SalesListScreenState extends State<SalesListScreen> {
   void initState() {
     super.initState();
 
-    _loadSales(reset: true);
-    _loadSummary();
-    summary = widget.summary;
+    _user = widget.user;
 
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-              _scrollController.position.maxScrollExtent - 200 &&
-          !_isFetchingMore &&
-          _hasMore) {
-        _loadSales();
-      }
-    });
+    _scrollController.addListener(_onScroll);
+
+    _initialLoad();
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isFetchingMore &&
+        _hasMore) {
+      _loadSales();
+    }
+  }
+
+  Future<void> _initialLoad() async {
+    await _loadSales(reset: true);
+
+    await _loadSummary();
+
+    summary = widget.summary;
+
+    if (mounted) {
+      setState(() {
+        _isFirstLoadComplete = true;
+      });
+    }
   }
 
   Future<void> _loadSummary() async {
@@ -134,13 +154,13 @@ class _SalesListScreenState extends State<SalesListScreen> {
   }
 
   Future<void> _loadSales({bool reset = false}) async {
-    // 🔓 Allow reset to bypass pagination guards
     if (!reset && (_isFetchingMore || !_hasMore)) return;
 
     if (reset) {
       _page = 1;
       _hasMore = true;
       _sales.clear();
+      _filteredSales.clear(); // IMPORTANT FIX
       setState(() => _isLoading = true);
     }
 
@@ -164,7 +184,15 @@ class _SalesListScreenState extends State<SalesListScreen> {
         if (sales.isEmpty) {
           _hasMore = false;
         } else {
-          _sales.addAll(sales);
+          /// 🔥 DUPLICATE PROTECTION
+          final existingIds = _sales.map((e) => e.id).toSet();
+
+          final newSales = sales
+              .where((sale) => !existingIds.contains(sale.id))
+              .toList();
+
+          _sales.addAll(newSales);
+
           _page++;
 
           if (sales.length < _limit) {
@@ -172,7 +200,6 @@ class _SalesListScreenState extends State<SalesListScreen> {
           }
         }
 
-        // 🔽 Keep filtered list in sync with main list
         _syncFilteredSales();
 
         _isLoading = false;
@@ -180,6 +207,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
         _isFetchingMore = false;
         _isLoading = false;
@@ -236,7 +264,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
     return ValueListenableBuilder<int>(
       valueListenable: SalesNotifier.notifier,
       builder: (_, value, ___) {
-        if (value != _lastNotifiedValue) {
+        if (value != _lastNotifiedValue && !_isLoading) {
           _lastNotifiedValue = value;
 
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -276,7 +304,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
           ),
         ],
       ),
-      body: _isLoading
+      body: _isLoading && !_isFirstLoadComplete
           ? const Center(child: CircularProgressIndicator())
           : LayoutBuilder(
               builder: (context, constraints) {
