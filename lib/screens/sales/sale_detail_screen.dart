@@ -1,4 +1,5 @@
 // screens/sales/sale_detail_screen.dart
+import 'package:business_inventory_app/utils/routes/navigation_routes.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -56,6 +57,72 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     } catch (e) {
       debugPrint('Error refreshing sale: $e');
     }
+  }
+
+  Future<void> _confirmCancelSale(SaleModelApi sale) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Cancel Sale"),
+          content: Text(
+            "Are you sure you want to cancel invoice #${sale.invoiceNo}?\n\n"
+            "This will restock inventory and deduct revenue.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text("No"),
+            ),
+
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text(
+                "Yes, Cancel",
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm != true) return;
+
+    _cancelSale(sale);
+  }
+
+  Future<void> _cancelSale(SaleModelApi sale) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final success = await SalesControllersApi().cancelSale(
+      context: context,
+      webUri: webUri,
+      saleId: sale.id!,
+    );
+
+    if (mounted) Navigator.pop(context);
+
+    if (!success) return;
+
+    /// Refresh this screen
+    await _refreshSale();
+
+    /// Notify entire app
+    SalesNotifier.notify();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("Sale #${sale.invoiceNo} cancelled successfully"),
+        backgroundColor: Colors.green,
+      ),
+    );
   }
 
   @override
@@ -312,7 +379,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               sizedBoxH15(),
 
               //   UPDATED EDIT BUTTON
-              _currentSale.status == "Confirmed"
+              _currentSale.status == "Confirmed" ||
+                      _currentSale.status == "Draft"
                   ? Padding(
                       padding: EdgeInsetsGeometry.symmetric(horizontal: 3),
                       child: Row(
@@ -323,7 +391,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                               Icon(Icons.cancel_rounded),
                               gradientColors:
                                   ColorTheme.color.cancelButtonColor,
-                              onPressed: () {},
+                              onPressed: () {
+                                _confirmCancelSale(_currentSale);
+                                pop(context);
+                              },
                             ),
                           ),
                           SizedBox(width: 7),
@@ -468,5 +539,13 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         ],
       ),
     );
+  }
+}
+
+class SalesNotifier {
+  static final ValueNotifier<int> notifier = ValueNotifier(0);
+
+  static void notify() {
+    notifier.value++;
   }
 }
