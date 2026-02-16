@@ -516,47 +516,79 @@ export const updatePaymentStatus = async (req, res) => {
 };
 
 // Cancel sale
+
 export const cancelSale = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
   try {
+    const saleId = req.params.id;
+    const userId = req.user?.id;
+
+    if (!saleId) {
+      throw new Error("Sale ID is required");
+    }
+
+    // Find sale
     const sale = await Sale.findOne({
-      _id: req.params.id,
-      createdBy: req.user?.id || null,
+      _id: saleId,
+      createdBy: userId,
     }).session(session);
 
     if (!sale) {
       throw new Error("Sale not found");
     }
 
+    // Prevent duplicate cancel
     if (sale.status === "Cancelled") {
-      throw new Error("Sale is already cancelled");
+      throw new Error("Sale already cancelled");
     }
 
+    if (sale.status === "Returned") {
+      throw new Error("Returned sale cannot be cancelled");
+    }
+
+    // ✅ Restore stock
     for (const item of sale.items) {
-      const product = await Product.findById(item.productId).session(session);
-      if (product) {
-        product.stock += item.quantity;
-        await product.save({ session });
+
+      const product = await Product.findById(item.productId)
+        .session(session);
+
+      if (!product) {
+        throw new Error(`Product not found: ${item.productId}`);
       }
+
+      const restoreQty = parseFloat(item.quantity);
+
+      product.stock = parseFloat(
+        (parseFloat(product.stock) + restoreQty).toFixed(2)
+      );
+
+      await product.save({ session });
     }
 
+    // ✅ Update sale
     sale.status = "Cancelled";
-    sale.updatedBy = req.user?.id || null;
+    sale.updatedBy = userId;
+    sale.cancelledAt = new Date();
+
     await sale.save({ session });
 
     await session.commitTransaction();
     session.endSession();
 
-    res.json({
+    res.status(200).json({
       success: true,
-      message: "Sale cancelled and inventory restored",
+      message: "Sale cancelled and stock restored successfully",
       data: sale,
     });
+
   } catch (error) {
+
     await session.abortTransaction();
     session.endSession();
+
+    console.error("Cancel Sale Error:", error);
 
     res.status(400).json({
       success: false,
@@ -564,7 +596,6 @@ export const cancelSale = async (req, res) => {
     });
   }
 };
-
 // Get sales summary
 export const getSalesSummary = async (req, res) => {
   try {
