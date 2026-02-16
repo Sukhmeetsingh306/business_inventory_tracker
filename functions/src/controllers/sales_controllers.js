@@ -516,7 +516,6 @@ export const updatePaymentStatus = async (req, res) => {
 };
 
 // Cancel sale
-
 export const cancelSale = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -525,70 +524,53 @@ export const cancelSale = async (req, res) => {
     const saleId = req.params.id;
     const userId = req.user?.id;
 
-    if (!saleId) {
-      throw new Error("Sale ID is required");
-    }
-
-    // Find sale
-    const sale = await Sale.findOne({
-      _id: saleId,
-      createdBy: userId,
-    }).session(session);
+    const sale = await Sale.findById(saleId).session(session);
 
     if (!sale) {
       throw new Error("Sale not found");
     }
 
-    // Prevent duplicate cancel
     if (sale.status === "Cancelled") {
       throw new Error("Sale already cancelled");
     }
 
-    if (sale.status === "Returned") {
-      throw new Error("Returned sale cannot be cancelled");
-    }
-
     // ✅ Restore stock
     for (const item of sale.items) {
+      const product = await Product.findById(item.productId).session(session);
 
-      const product = await Product.findById(item.productId)
-        .session(session);
-
-      if (!product) {
-        throw new Error(`Product not found: ${item.productId}`);
-      }
-
-      const restoreQty = parseFloat(item.quantity);
+      if (!product) continue;
 
       product.stock = parseFloat(
-        (parseFloat(product.stock) + restoreQty).toFixed(2)
+        (product.stock + item.quantity).toFixed(2)
       );
 
       await product.save({ session });
     }
 
-    // ✅ Update sale
+    // ✅ Reverse financial impact
     sale.status = "Cancelled";
-    sale.updatedBy = userId;
     sale.cancelledAt = new Date();
+    sale.cancelledBy = userId;
+    sale.cancelReason = req.body.reason || "Cancelled by user";
+
+    // optional: reset payment impact
+    sale.paidAmount = 0;
+    sale.dueAmount = 0;
 
     await sale.save({ session });
 
     await session.commitTransaction();
     session.endSession();
 
-    res.status(200).json({
+    res.json({
       success: true,
-      message: "Sale cancelled and stock restored successfully",
+      message: "Sale cancelled, stock restored, and revenue reversed",
       data: sale,
     });
 
   } catch (error) {
-
     await session.abortTransaction();
     session.endSession();
-
-    console.error("Cancel Sale Error:", error);
 
     res.status(400).json({
       success: false,
@@ -596,86 +578,128 @@ export const cancelSale = async (req, res) => {
     });
   }
 };
+
 // Get sales summary
 export const getSalesSummary = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const userId = req.user?.id;
 
-    const matchQuery = {
-      createdBy: userId ? new mongoose.Types.ObjectId(userId) : null,
-      status: { $ne: "Cancelled" },
-    };
+    const baseMatch = {};
 
-    if (startDate || endDate) {
-      matchQuery.invoiceDate = {};
-      if (startDate) matchQuery.invoiceDate.$gte = new Date(startDate);
-      if (endDate) matchQuery.invoiceDate.$lte = new Date(endDate);
+    if (userId) {
+      baseMatch.createdBy = new mongoose.Types.ObjectId(userId);
     }
 
-    const summary = await Sale.aggregate([
-      { $match: matchQuery },
+    if (startDate || endDate) {
+      baseMatch.invoiceDate = {};
+      if (startDate) baseMatch.invoiceDate.$gte = new Date(startDate);
+      if (endDate) baseMatch.invoiceDate.$lte = new Date(endDate);
+    }
+
+    // ✅ Confirmed Sales Summary
+    const confirmedSummary = await Sale.aggregate([
+      {
+        $match: {
+          ...baseMatch,
+          status: { $in: ["Confirmed", "Returned"] },
+        },
+      },
       {
         $group: {
           _id: null,
+
           totalSales: { $sum: 1 },
+
           totalRevenue: { $sum: "$grandTotal" },
+
           totalPaid: { $sum: "$paidAmount" },
+
           totalDue: { $sum: "$dueAmount" },
+
           totalQuantitySold: { $sum: "$totalQuantity" },
+
           totalTaxCollected: { $sum: "$totalGST" },
         },
       },
     ]);
 
-    const paymentStatusBreakdown = await Sale.aggregate([
-      { $match: matchQuery },
+    // ✅ Cancelled Sales Summary
+    const cancelledSummary = await Sale.aggregate([
+      {
+        $match: {
+          ...baseMatch,
+          status: "Cancelled",
+        },
+      },
       {
         $group: {
-          _id: "$paymentStatus",
-          count: { $sum: 1 },
-          amount: { $sum: "$grandTotal" },
+          _id: null,
+
+          cancelledSalesCount: { $sum: 1 },
+
+          cancelledRevenue: { $sum: "$grandTotal" },
+
+          cancelledQuantity: { $sum: "$totalQuantity" },
         },
       },
     ]);
 
-    const topProducts = await Sale.aggregate([
-      { $match: matchQuery },
-      { $unwind: "$items" },
-      {
-        $group: {
-          _id: "$items.productId",
-          productName: { $first: "$items.description" },
-          totalQuantity: { $sum: "$items.quantity" },
-          totalRevenue: { $sum: "$items.amount" },
-        },
-      },
-      { $sort: { totalRevenue: -1 } },
-      { $limit: 10 },
-    ]);
+    const confirmed = confirmedSummary[0] || {
+      totalSales: 0,
+      totalRevenue: 0,
+      totalPaid: 0,
+      totalDue: 0,
+      totalQuantitySold: 0,
+      totalTaxCollected: 0,
+    };
+
+    const cancelled = cancelledSummary[0] || {
+      cancelledSalesCount: 0,
+      cancelledRevenue: 0,
+      cancelledQuantity: 0,
+    };
 
     res.json({
       success: true,
       data: {
-        summary: summary[0] || {
-          totalSales: 0,
-          totalRevenue: 0,
-          totalPaid: 0,
-          totalDue: 0,
-          totalQuantitySold: 0,
-          totalTaxCollected: 0,
-        },
-        paymentStatusBreakdown,
-        topProducts,
+
+        // ✅ Active sales
+        totalSales: confirmed.totalSales,
+
+        totalRevenue: confirmed.totalRevenue,
+
+        totalPaid: confirmed.totalPaid,
+
+        totalDue: confirmed.totalDue,
+
+        totalQuantitySold: confirmed.totalQuantitySold,
+
+        totalTaxCollected: confirmed.totalTaxCollected,
+
+        // ✅ Cancelled tracking
+        cancelledSalesCount: cancelled.cancelledSalesCount,
+
+        cancelledRevenue: cancelled.cancelledRevenue,
+
+        cancelledQuantity: cancelled.cancelledQuantity,
+
+        // ✅ Net metrics
+        netRevenue:
+            confirmed.totalRevenue - cancelled.cancelledRevenue,
       },
     });
+
   } catch (error) {
+    console.error(error);
+
     res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 };
+
 
 // Get recent sales
 export const getRecentSales = async (req, res) => {

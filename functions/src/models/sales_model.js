@@ -108,6 +108,16 @@ const saleSchema = new mongoose.Schema(
       enum: ["Draft", "Confirmed", "Cancelled", "Returned"],
       default: "Confirmed",
     },
+    cancelledAt: {
+      type: Date,
+    },
+    cancelledBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserRegistration",
+    },
+    cancelReason: {
+      type: String,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserRegistration",
