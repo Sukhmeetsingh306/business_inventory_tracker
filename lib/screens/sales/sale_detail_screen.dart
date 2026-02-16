@@ -349,14 +349,14 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               _buildSectionCard(
                 title: 'Payment Information',
                 children: [
-                  _buildDetailRow('Status', _currentSale.status),
-                  _buildDetailRow('Payment', _currentSale.paymentStatus),
-                  _buildDetailRow(
+                  _buildDetailRowPayment('Status', _currentSale.status),
+                  _buildDetailRowPayment('Payment', _currentSale.paymentStatus),
+                  _buildDetailRowPayment(
                     'Method',
                     _currentSale.paymentMethod ?? 'N/A',
                   ),
                   if (_currentSale.paymentDate != null)
-                    _buildDetailRow(
+                    _buildDetailRowPayment(
                       'Payment Date',
                       '${_currentSale.paymentDate!.day}/${_currentSale.paymentDate!.month}/${_currentSale.paymentDate!.year}',
                     ),
@@ -384,27 +384,26 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               sizedBoxH15(),
 
               //   UPDATED EDIT BUTTON
-              _currentSale.status == "Confirmed" ||
-                      _currentSale.status == "Draft"
-                  ? Padding(
-                      padding: EdgeInsetsGeometry.symmetric(horizontal: 3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: buttonWithIcon(
-                              "Cancel Bill",
-                              Icon(Icons.cancel_rounded),
-                              gradientColors:
-                                  ColorTheme.color.cancelButtonColor,
-                              onPressed: () => _confirmCancelSale(_currentSale),
-                            ),
-                          ),
-                          SizedBox(width: 7),
-                          Expanded(child: editButtonSaleInvoice()),
-                        ],
+              if (_currentSale.status == "Confirmed" ||
+                  _currentSale.status == "Draft")
+                Padding(
+                  padding: EdgeInsetsGeometry.symmetric(horizontal: 3),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: buttonWithIcon(
+                          "Cancel Bill",
+                          Icon(Icons.cancel_rounded),
+                          gradientColors: ColorTheme.color.cancelButtonColor,
+                          onPressed: () => _confirmCancelSale(_currentSale),
+                        ),
                       ),
-                    )
-                  : editButtonSaleInvoice(),
+                      SizedBox(width: 7),
+                      Expanded(child: editButtonSaleInvoice()),
+                    ],
+                  ),
+                ),
+
               sizedBoxH20(),
             ],
           ),
@@ -488,7 +487,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value) {
+  Widget _buildDetailRowPayment(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
@@ -496,6 +495,33 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         children: [
           googleInterText(label, fontSize: 14, color: Colors.grey.shade600),
           googleInterText(value, fontSize: 14, fontWeight: FontWeight.w500),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: googleInterText(
+              label,
+              fontSize: 14,
+              color: Colors.grey.shade600,
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: googleInterText(
+              value,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
