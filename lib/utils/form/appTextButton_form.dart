@@ -80,19 +80,39 @@ Widget buttonWithIcon(
   final VoidCallback? onPressed,
   final double? buttonWidth,
   final double? buttonHeight,
+  final List<Color>? gradientColors, // Accepts gradient colors
 }) {
-  return SizedBox(
+  return Container(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: gradientColors != null
+          ? LinearGradient(
+              colors: gradientColors,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            )
+          : null,
+      color: gradientColors == null
+          ? ColorTheme.color.warehouseBackgroundColor
+          : null,
+    ),
     width: buttonWidth ?? double.infinity,
     height: buttonHeight ?? 52,
-    child: ElevatedButton.icon(
+    child: TextButton.icon(
       onPressed: onPressed,
       icon: prefixIcon,
       label: Text(text),
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.all(
-          ColorTheme.color.warehouseBackgroundColor,
-        ),
+        // backgroundColor: WidgetStateProperty.all(
+        //   ColorTheme.color.warehouseBackgroundColor,
+        // ),
         foregroundColor: WidgetStateProperty.all(Colors.white),
+        // shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+        //   RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        // ),
+        // padding: WidgetStateProperty.all<EdgeInsets>(
+        //   EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        // ),
         shape: WidgetStateProperty.all<RoundedRectangleBorder>(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
@@ -102,10 +122,9 @@ Widget buttonWithIcon(
         textStyle: WidgetStateProperty.all<TextStyle>(
           GoogleFonts.getFont(
             'Inter',
-            color: ColorTheme.color.blackColor,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.1,
             fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
           ),
         ),
       ),
