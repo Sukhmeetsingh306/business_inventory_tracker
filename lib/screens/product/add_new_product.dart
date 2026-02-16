@@ -181,10 +181,7 @@ class _AddNewProductState extends State<AddNewProduct> {
                   Expanded(
                     child: AppTextButton(
                       buttonText: 'Cancel',
-                      gradientColors: [
-                        ColorTheme.color.deleteColor,
-                        ColorTheme.color.deleteColorDark,
-                      ],
+                      gradientColors: ColorTheme.color.cancelButtonColor,
                       onPressed: () {
                         Navigator.pop(context, null);
                       },

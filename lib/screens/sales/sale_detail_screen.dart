@@ -313,15 +313,23 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
 
               //   UPDATED EDIT BUTTON
               _currentSale.status == "Confirmed"
-                  ? Row(
-                      children: [
-                        Expanded(
-                          child: buttonWithIcon(
-                            "Cancel Bill",
-                            Icon(Icons.cancel_rounded),
+                  ? Padding(
+                      padding: EdgeInsetsGeometry.symmetric(horizontal: 3),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: buttonWithIcon(
+                              "Cancel Bill",
+                              Icon(Icons.cancel_rounded),
+                              gradientColors:
+                                  ColorTheme.color.cancelButtonColor,
+                              onPressed: () {},
+                            ),
                           ),
-                        ),
-                      ],
+                          SizedBox(width: 7),
+                          Expanded(child: editButtonSaleInvoice()),
+                        ],
+                      ),
                     )
                   : editButtonSaleInvoice(),
               sizedBoxH20(),
