@@ -349,7 +349,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               _buildSectionCard(
                 title: 'Payment Information',
                 children: [
-                  _buildDetailRow('Status', _currentSale.paymentStatus),
+                  _buildDetailRow('Status', _currentSale.status),
+                  _buildDetailRow('Payment', _currentSale.paymentStatus),
                   _buildDetailRow(
                     'Method',
                     _currentSale.paymentMethod ?? 'N/A',
@@ -491,24 +492,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
-            flex: 2,
-            child: googleInterText(
-              label,
-              fontSize: 14,
-              color: Colors.grey.shade600,
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: googleInterText(
-              value,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          googleInterText(label, fontSize: 14, color: Colors.grey.shade600),
+          googleInterText(value, fontSize: 14, fontWeight: FontWeight.w500),
         ],
       ),
     );
