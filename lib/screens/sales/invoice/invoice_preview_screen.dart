@@ -172,6 +172,24 @@ class InvoicePreviewScreen extends StatelessWidget {
                     fontSize: 12,
                     color: Colors.grey.shade600,
                   ),
+                  if (sale.status == 'Confirmed')
+                    googleInterText(
+                      'Confirmed Sale Bill',
+                      fontSize: 12,
+                      color: ColorTheme.color.greenColor,
+                    ),
+                  if (sale.status == 'Cancelled')
+                    googleInterText(
+                      'Cancelled Sale Bill',
+                      fontSize: 12,
+                      color: ColorTheme.color.deleteColor,
+                    ),
+                  if (sale.status == 'Draft')
+                    googleInterText(
+                      'Drafted Sale Bill',
+                      fontSize: 12,
+                      color: ColorTheme.color.deleteColor,
+                    ),
                 ],
               ),
             ],
