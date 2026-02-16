@@ -29,7 +29,12 @@ class ColorThemeData {
   final chipSelectedColor = const Color.fromARGB(228, 38, 105, 214);
   final chipUnselectedColor = const Color.fromARGB(255, 238, 238, 238);
 
-  const ColorThemeData();
+  final List<Color> cancelButtonColor = [
+    const Color(0xFFEF4444),
+    const Color(0xFFDC2626),
+  ];
+
+  ColorThemeData();
 }
 
 // import 'package:flutter/material.dart';
