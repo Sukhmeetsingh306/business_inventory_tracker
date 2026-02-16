@@ -62,7 +62,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   Future<void> _confirmCancelSale(SaleModelApi sale) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -78,21 +78,19 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                 Expanded(
                   child: AppTextButton(
                     buttonText: 'No',
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => Navigator.pop(dialogContext, false),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: AppTextButton(
-                    onPressed: () {
-                      Navigator.pop(context, true);
-                      pop(context);
-                    },
+                    buttonText: 'Yes, Cancel',
                     gradientColors: [
                       ColorTheme.color.deleteColor,
                       ColorTheme.color.deleteColorDark,
                     ],
-                    buttonText: 'Yes, Cancel',
+                    onPressed: () =>
+                        Navigator.pop(dialogContext, true), // ONLY close dialog
                   ),
                 ),
               ],
@@ -104,7 +102,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
 
     if (confirm != true) return;
 
-    _cancelSale(sale);
+    await _cancelSale(sale);
   }
 
   Future<void> _cancelSale(SaleModelApi sale) async {
@@ -124,20 +122,11 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
 
     if (!success) return;
 
-    /// Refresh this screen
-    await _refreshSale();
-
-    /// Notify entire app
+    /// 🔥 notify ALL screens
     SalesNotifier.notify();
 
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Sale #${sale.invoiceNo} cancelled successfully"),
-        backgroundColor: Colors.green,
-      ),
-    );
+    /// go back
+    if (mounted) pop(context);
   }
 
   @override
