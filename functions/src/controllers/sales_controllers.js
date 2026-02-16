@@ -524,6 +524,8 @@ export const cancelSale = async (req, res) => {
     const saleId = req.params.id;
     const userId = req.user?.id;
 
+    console.log("Cancel sale controller hit");
+
     const sale = await Sale.findById(saleId).session(session);
 
     if (!sale) {
@@ -534,38 +536,44 @@ export const cancelSale = async (req, res) => {
       throw new Error("Sale already cancelled");
     }
 
-    // ✅ Restore stock
+    // Restore stock
     for (const item of sale.items) {
-      const product = await Product.findById(item.productId).session(session);
-
-      if (!product) continue;
-
-      product.stock = parseFloat(
-        (product.stock + item.quantity).toFixed(2)
+      await Product.updateOne(
+        { _id: item.productId },
+        {
+          $inc: { stock: item.quantity },
+        },
+        { session }
       );
-
-      await product.save({ session });
     }
 
-    // ✅ Reverse financial impact
-    sale.status = "Cancelled";
-    sale.cancelledAt = new Date();
-    sale.cancelledBy = userId;
-    sale.cancelReason = req.body.reason || "Cancelled by user";
+    // Update sale WITHOUT triggering validation
+    await Sale.updateOne(
+      { _id: saleId },
+      {
+        $set: {
+          status: "Cancelled",
+          cancelledAt: new Date(),
+          cancelledBy: userId,
+          cancelReason: req.body.reason || "Cancelled by user",
 
-    // optional: reset payment impact
-    sale.paidAmount = 0;
-    sale.dueAmount = 0;
+          paidAmount: 0,
+          dueAmount: 0,
 
-    await sale.save({ session });
+          updatedAt: new Date(),
+        },
+      },
+      { session }
+    );
 
     await session.commitTransaction();
     session.endSession();
 
+    console.log("Cancel sale controller hit end");
+
     res.json({
       success: true,
       message: "Sale cancelled, stock restored, and revenue reversed",
-      data: sale,
     });
 
   } catch (error) {
@@ -578,6 +586,7 @@ export const cancelSale = async (req, res) => {
     });
   }
 };
+
 
 // Get sales summary
 export const getSalesSummary = async (req, res) => {
