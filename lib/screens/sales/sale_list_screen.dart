@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
+import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'add_new_sale.dart';
@@ -54,6 +55,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
   final Set<String> _loadedSaleIds = {};
 
   int _page = 1;
+  int _lastNotifiedValue = -1;
   final int _limit = 20;
 
   String _filterStatus = 'All';
@@ -263,7 +265,23 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return _buildScaffold();
+    return ValueListenableBuilder<int>(
+      valueListenable: SalesNotifier.notifier,
+      builder: (context, value, child) {
+        /// only reload when notifier changes
+        if (value != _lastNotifiedValue) {
+          _lastNotifiedValue = value;
+
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _refresh(); // or _initialLoad()
+            }
+          });
+        }
+
+        return _buildScaffold();
+      },
+    );
   }
 
   Widget _buildScaffold() {
