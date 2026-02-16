@@ -1026,600 +1026,597 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          "Edit Sale - ${widget.sale.invoiceNo}",
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 20,
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-        actions: [
-          // IconButton(
-          //   onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
-          //   icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
-          //   tooltip: 'Delete Sale',
-          // ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black12,
-                  blurRadius: 10,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Form(
-                key: _formKey,
+  Widget leftPart() {
+    return Column(
+      children: [
+        Container(
+          padding: EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.blue.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.blue.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.receipt, color: Colors.blue.shade700),
+              SizedBox(width: 12),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Invoice Number (Read-only)
-                    Container(
-                      padding: EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.shade50,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.blue.shade200),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.receipt, color: Colors.blue.shade700),
-                          SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                googleInterText(
-                                  'Invoice: ${widget.sale.invoiceNo}',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.blue.shade700,
-                                ),
-                                SizedBox(height: 4),
-                                googleInterText(
-                                  'Date: ${widget.sale.invoiceDate!.day.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.month.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.year}',
-                                  fontSize: 12,
-                                  color: Colors.grey.shade700,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                    googleInterText(
+                      'Invoice: ${widget.sale.invoiceNo}',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue.shade700,
                     ),
-
-                    sizedBoxH15(),
-
-                    // Customer Information
-                    textFieldHighLight('Customer Information'),
-                    sizedBoxH15(), textFieldHighLight('Customer Name'),
-                    textFormField(
-                      _customerNameController,
-                      prefixIcon: Icon(Icons.person),
-                      hintText: 'Customer Name',
-                      (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Customer name is required';
-                        }
-                        return null;
-                      },
-                    ),
-                    sizedBoxH15(), textFieldHighLight('Phone Number'),
-                    textFormField(
-                      _customerPhoneController,
-                      prefixIcon: Icon(Icons.phone),
-                      hintText: '9876543210',
-                      keyboardType: TextInputType.phone,
-                      maxLength: 10,
-                      (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Phone number is required';
-                        }
-                        if (value.length != 10) {
-                          return 'Must be exactly 10 digits';
-                        }
-                        if (!value.startsWith(RegExp(r'[6-9]'))) {
-                          return 'Invalid phone number';
-                        }
-                        return null;
-                      },
-                      prefixText: '+91 ',
-                    ),
-                    sizedBoxH15(),
-                    textFieldHighLight('Customer Email (Optional)'),
-                    SmartEmailField(
-                      controller: _customerEmailController,
-                      hintText: 'Customer@gmail.com',
-                      domains: const [
-                        'gmail.com',
-                        'yahoo.com',
-                        'icloud.com',
-                        'outlook.com',
-                      ],
-                    ),
-                    sizedBoxH15(), textFieldHighLight('Address'),
-
-                    textFormField(
-                      _customerAddressController,
-                      prefixIcon: Icon(Icons.location_on),
-                      hintText: 'Address',
-                      minLines: 2,
-                      maxLines: 3,
-                      (value) => null,
-                    ),
-                    sizedBoxH15(), textFieldHighLight('GST IN (Optional)'),
-
-                    textFormField(
-                      _customerGSTINController,
-                      prefixIcon: Icon(Icons.credit_card),
-                      hintText: 'GSTIN (Optional)',
-                      (value) => null,
-                    ),
-
-                    sizedBoxH15(),
-                    Divider(thickness: 2),
-                    sizedBoxH15(),
-
-                    // Items Section
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        textFieldHighLight('Sale Items'),
-                        ElevatedButton.icon(
-                          onPressed: _showAddItemDialog,
-                          icon: Icon(Icons.add),
-                          label: Text('Add Item'),
-                          style: ButtonStyle(
-                            backgroundColor: WidgetStateProperty.all(
-                              ColorTheme.color.warehouseBackgroundColor,
-                            ),
-                            foregroundColor: WidgetStateProperty.all(
-                              Colors.white,
-                            ),
-                            shape:
-                                WidgetStateProperty.all<RoundedRectangleBorder>(
-                                  RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                ),
-                            padding: WidgetStateProperty.all<EdgeInsets>(
-                              EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 14,
-                              ),
-                            ),
-                            textStyle: WidgetStateProperty.all<TextStyle>(
-                              GoogleFonts.getFont(
-                                'Inter',
-                                color: ColorTheme.color.blackColor,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.1,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    sizedBoxH15(),
-
-                    // Items List
-                    if (_selectedItems.isEmpty)
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20.0),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.shopping_cart_outlined,
-                                size: 64,
-                                color: Colors.grey.shade400,
-                              ),
-                              SizedBox(height: 12),
-                              Text(
-                                'No items added yet',
-                                style: TextStyle(color: Colors.grey.shade600),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        itemCount: _selectedItems.length,
-                        itemBuilder: (context, index) {
-                          final item = _selectedItems[index];
-                          final product = item['product'] as ProductModelApi;
-                          final double itemTotal =
-                              item['quantity'] * item['sellingPrice'];
-
-                          return Card(
-                            margin: EdgeInsets.only(bottom: 12),
-                            elevation: 2,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12.0),
-                              child: Row(
-                                children: [
-                                  CircleAvatar(
-                                    backgroundColor: ColorTheme
-                                        .color
-                                        .warehouseBackgroundColor,
-                                    foregroundColor: Colors.white,
-                                    child: Text('${index + 1}'),
-                                  ),
-                                  SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item['description'],
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                        SizedBox(height: 4),
-                                        Text(
-                                          'Qty: ${item['quantity']} × ₹${item['sellingPrice'].toStringAsFixed(2)}',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: Colors.grey.shade700,
-                                          ),
-                                        ),
-                                        Text(
-                                          'GST: ${product.cgst + product.sgst}%',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey.shade600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        '₹${itemTotal.toStringAsFixed(2)}',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                          color: Colors.green.shade700,
-                                        ),
-                                      ),
-                                      SizedBox(height: 4),
-                                      IconButton(
-                                        icon: Icon(
-                                          Icons.delete,
-                                          color: Colors.red,
-                                          size: 20,
-                                        ),
-                                        onPressed: () => _removeItem(index),
-                                        padding: EdgeInsets.zero,
-                                        constraints: BoxConstraints(),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-
-                    sizedBoxH15(),
-
-                    // Totals Summary
-                    Container(
-                      padding: EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade300),
-                      ),
-                      child: Column(
-                        children: [
-                          _buildTotalRow('Subtotal', _subtotal),
-                          _buildTotalRow('CGST', _totalCGST),
-                          _buildTotalRow('SGST', _totalSGST),
-                          Divider(thickness: 2),
-                          _buildTotalRow(
-                            'Grand Total',
-                            _grandTotal,
-                            isBold: true,
-                          ),
-                          SizedBox(height: 8),
-                          _buildTotalRow(
-                            'Total Items',
-                            _totalQuantity,
-                            isQuantity: true,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    sizedBoxH15(),
-                    Divider(thickness: 2),
-                    sizedBoxH15(),
-
-                    // Payment Section
-                    // Payment Section
-                    textFieldHighLight('Payment Information'),
-                    sizedBoxH15(),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: buildDropdownField(
-                            name: 'Payment',
-                            hintText: 'Payment',
-                            value: _paymentStatus,
-                            items: const ['Paid', 'Partial', 'Unpaid'],
-                            onChanged: (value) {
-                              setState(() {
-                                _paymentStatus = value!;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: buildDropdownField(
-                            name: 'Method',
-                            hintText: 'Method',
-                            value: _paymentMethod,
-                            items: const ['Cash', 'Card', 'UPI', 'Bank'],
-                            onChanged: (value) {
-                              setState(() {
-                                _paymentMethod = value!;
-                              });
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    sizedBoxH15(),
-
-                    // Conditionally show Amount Paid field
-                    if (_paymentStatus == 'Partial') ...[
-                      textFieldHighLight('Amount Paid'),
-                      Focus(
-                        onFocusChange: (hasFocus) {
-                          if (hasFocus) {
-                            final text = _paidAmountController.text.trim();
-                            if (text == '0' ||
-                                text == '0.0' ||
-                                text == '0.00') {
-                              _paidAmountController.clear();
-                            }
-                          }
-                        },
-                        child: textFormField(
-                          _paidAmountController,
-                          prefixIcon: const Icon(Icons.currency_rupee),
-                          hintText: 'Enter partial amount',
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          onChanged: (value) {
-                            final entered = double.tryParse(value) ?? 0.0;
-
-                            if (entered > _grandTotal) {
-                              _paidAmountController.text = _grandTotal
-                                  .toStringAsFixed(2);
-                              _paidAmountController.selection =
-                                  TextSelection.fromPosition(
-                                    TextPosition(
-                                      offset: _paidAmountController.text.length,
-                                    ),
-                                  );
-                            }
-
-                            setState(() {});
-                          },
-                          (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter amount paid';
-                            }
-                            final amount = double.tryParse(value);
-                            if (amount == null) return 'Invalid amount';
-                            if (amount > _grandTotal) {
-                              return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
-                            }
-                            if (amount <= 0)
-                              return 'Amount must be greater than 0';
-                            return null;
-                          },
-                        ),
-                      ),
-                      sizedBoxH15(),
-
-                      Builder(
-                        builder: (_) {
-                          final paid =
-                              double.tryParse(_paidAmountController.text) ??
-                              0.0;
-                          final balance = (_grandTotal - paid).clamp(
-                            0.0,
-                            _grandTotal,
-                          );
-
-                          return Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.orange.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.orange.shade200),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.info_outline,
-                                  color: Colors.orange.shade700,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Balance due: ₹${balance.toStringAsFixed(2)}',
-                                    style: TextStyle(
-                                      color: Colors.orange.shade700,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-
-                    if (_paymentStatus == 'Paid')
-                      Container(
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.green.shade200),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.check_circle,
-                              color: Colors.green.shade700,
-                              size: 20,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
-                                style: TextStyle(
-                                  color: Colors.green.shade700,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (_paymentStatus == 'Unpaid')
-                      Container(
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.orange.shade200),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              color: Colors.orange.shade700,
-                              size: 20,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'No payment recorded. Full amount (₹${_grandTotal.toStringAsFixed(2)}) will be due',
-                                style: TextStyle(
-                                  color: Colors.orange.shade700,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                    sizedBoxH15(),
-
-                    textFieldHighLight('Notes'),
-                    textFormField(
-                      _notesController,
-                      prefixIcon: Icon(Icons.note),
-                      hintText: 'Notes (Optional)',
-                      minLines: 2,
-                      maxLines: 4,
-                      (value) => null,
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    // Action Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(context),
-                            style: OutlinedButton.styleFrom(
-                              padding: EdgeInsets.symmetric(vertical: 14),
-                              side: BorderSide(
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                              foregroundColor:
-                                  ColorTheme.color.warehouseBackgroundColor,
-                            ),
-                            child: Text('Cancel'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: _isUpdatingSale ? null : _updateSale,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  ColorTheme.color.warehouseBackgroundColor,
-                              foregroundColor: Colors.white,
-                              padding: EdgeInsets.symmetric(vertical: 14),
-                            ),
-                            child: Text(
-                              _isUpdatingSale ? 'Updating...' : 'Update Sale',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                    SizedBox(height: 4),
+                    googleInterText(
+                      'Date: ${widget.sale.invoiceDate!.day.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.month.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.year}',
+                      fontSize: 12,
+                      color: Colors.grey.shade700,
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
         ),
-      ),
+        sizedBoxH15(),
+
+        // Customer Information
+        textFieldHighLight('Customer Information'),
+        sizedBoxH15(), textFieldHighLight('Customer Name'),
+        textFormField(
+          _customerNameController,
+          prefixIcon: Icon(Icons.person),
+          hintText: 'Customer Name',
+          (value) {
+            if (value == null || value.isEmpty) {
+              return 'Customer name is required';
+            }
+            return null;
+          },
+        ),
+        sizedBoxH15(), textFieldHighLight('Phone Number'),
+        textFormField(
+          _customerPhoneController,
+          prefixIcon: Icon(Icons.phone),
+          hintText: '9876543210',
+          keyboardType: TextInputType.phone,
+          maxLength: 10,
+          (value) {
+            if (value == null || value.isEmpty) {
+              return 'Phone number is required';
+            }
+            if (value.length != 10) {
+              return 'Must be exactly 10 digits';
+            }
+            if (!value.startsWith(RegExp(r'[6-9]'))) {
+              return 'Invalid phone number';
+            }
+            return null;
+          },
+          prefixText: '+91 ',
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Customer Email (Optional)'),
+        SmartEmailField(
+          controller: _customerEmailController,
+          hintText: 'Customer@gmail.com',
+          domains: const [
+            'gmail.com',
+            'yahoo.com',
+            'icloud.com',
+            'outlook.com',
+          ],
+        ),
+        sizedBoxH15(), textFieldHighLight('Address'),
+
+        textFormField(
+          _customerAddressController,
+          prefixIcon: Icon(Icons.location_on),
+          hintText: 'Address',
+          minLines: 2,
+          maxLines: 3,
+          (value) => null,
+        ),
+        sizedBoxH15(), textFieldHighLight('GST IN (Optional)'),
+
+        textFormField(
+          _customerGSTINController,
+          prefixIcon: Icon(Icons.credit_card),
+          hintText: 'GSTIN (Optional)',
+          (value) => null,
+        ),
+
+        sizedBoxH15(),
+        Divider(thickness: 2),
+        sizedBoxH15(),
+
+        // Items Section
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            textFieldHighLight('Sale Items'),
+            ElevatedButton.icon(
+              onPressed: _showAddItemDialog,
+              icon: Icon(Icons.add),
+              label: Text('Add Item'),
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.all(
+                  ColorTheme.color.warehouseBackgroundColor,
+                ),
+                foregroundColor: WidgetStateProperty.all(Colors.white),
+                shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                padding: WidgetStateProperty.all<EdgeInsets>(
+                  EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                ),
+                textStyle: WidgetStateProperty.all<TextStyle>(
+                  GoogleFonts.getFont(
+                    'Inter',
+                    color: ColorTheme.color.blackColor,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        sizedBoxH15(),
+
+        // Items List
+        if (_selectedItems.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.shopping_cart_outlined,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'No items added yet',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          ListView.builder(
+            shrinkWrap: true,
+            physics: NeverScrollableScrollPhysics(),
+            itemCount: _selectedItems.length,
+            itemBuilder: (context, index) {
+              final item = _selectedItems[index];
+              final product = item['product'] as ProductModelApi;
+              final double itemTotal = item['quantity'] * item['sellingPrice'];
+
+              return Card(
+                margin: EdgeInsets.only(bottom: 12),
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor:
+                            ColorTheme.color.warehouseBackgroundColor,
+                        foregroundColor: Colors.white,
+                        child: Text('${index + 1}'),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item['description'],
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Qty: ${item['quantity']} × ₹${item['sellingPrice'].toStringAsFixed(2)}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            Text(
+                              'GST: ${product.cgst + product.sgst}%',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '₹${itemTotal.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Colors.green.shade700,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          IconButton(
+                            icon: Icon(
+                              Icons.delete,
+                              color: Colors.red,
+                              size: 20,
+                            ),
+                            onPressed: () => _removeItem(index),
+                            padding: EdgeInsets.zero,
+                            constraints: BoxConstraints(),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget rightPart(bool isLargeScreen) {
+    return Column(
+      children: [
+        if (!isLargeScreen) sizedBoxH15(),
+
+        // Totals Summary
+        Container(
+          padding: EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            children: [
+              _buildTotalRow('Subtotal', _subtotal),
+              _buildTotalRow('CGST', _totalCGST),
+              _buildTotalRow('SGST', _totalSGST),
+              Divider(thickness: 2),
+              _buildTotalRow('Grand Total', _grandTotal, isBold: true),
+              SizedBox(height: 8),
+              _buildTotalRow('Total Items', _totalQuantity, isQuantity: true),
+            ],
+          ),
+        ),
+
+        sizedBoxH15(),
+        Divider(thickness: 2),
+        sizedBoxH15(),
+
+        // Payment Section
+        // Payment Section
+        textFieldHighLight('Payment Information'),
+        sizedBoxH15(),
+
+        Row(
+          children: [
+            Expanded(
+              child: buildDropdownField(
+                name: 'Payment',
+                hintText: 'Payment',
+                value: _paymentStatus,
+                items: const ['Paid', 'Partial', 'Unpaid'],
+                onChanged: (value) {
+                  setState(() {
+                    _paymentStatus = value!;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: buildDropdownField(
+                name: 'Method',
+                hintText: 'Method',
+                value: _paymentMethod,
+                items: const ['Cash', 'Card', 'UPI', 'Bank'],
+                onChanged: (value) {
+                  setState(() {
+                    _paymentMethod = value!;
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+        sizedBoxH15(),
+
+        // Conditionally show Amount Paid field
+        if (_paymentStatus == 'Partial') ...[
+          textFieldHighLight('Amount Paid'),
+          Focus(
+            onFocusChange: (hasFocus) {
+              if (hasFocus) {
+                final text = _paidAmountController.text.trim();
+                if (text == '0' || text == '0.0' || text == '0.00') {
+                  _paidAmountController.clear();
+                }
+              }
+            },
+            child: textFormField(
+              _paidAmountController,
+              prefixIcon: const Icon(Icons.currency_rupee),
+              hintText: 'Enter partial amount',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (value) {
+                final entered = double.tryParse(value) ?? 0.0;
+
+                if (entered > _grandTotal) {
+                  _paidAmountController.text = _grandTotal.toStringAsFixed(2);
+                  _paidAmountController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: _paidAmountController.text.length),
+                  );
+                }
+
+                setState(() {});
+              },
+              (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please enter amount paid';
+                }
+                final amount = double.tryParse(value);
+                if (amount == null) return 'Invalid amount';
+                if (amount > _grandTotal) {
+                  return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
+                }
+                if (amount <= 0) return 'Amount must be greater than 0';
+                return null;
+              },
+            ),
+          ),
+          sizedBoxH15(),
+
+          Builder(
+            builder: (_) {
+              final paid = double.tryParse(_paidAmountController.text) ?? 0.0;
+              final balance = (_grandTotal - paid).clamp(0.0, _grandTotal);
+
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: Colors.orange.shade700,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Balance due: ₹${balance.toStringAsFixed(2)}',
+                        style: TextStyle(
+                          color: Colors.orange.shade700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+
+        if (_paymentStatus == 'Paid')
+          Container(
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.green.shade200),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle,
+                  color: Colors.green.shade700,
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
+                    style: TextStyle(
+                      color: Colors.green.shade700,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (_paymentStatus == 'Unpaid')
+          Container(
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.orange.shade200),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  color: Colors.orange.shade700,
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'No payment recorded. Full amount (₹${_grandTotal.toStringAsFixed(2)}) will be due',
+                    style: TextStyle(
+                      color: Colors.orange.shade700,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        sizedBoxH15(),
+
+        textFieldHighLight('Notes'),
+        textFormField(
+          _notesController,
+          prefixIcon: Icon(Icons.note),
+          hintText: 'Notes (Optional)',
+          minLines: 2,
+          maxLines: 4,
+          (value) => null,
+        ),
+
+        const SizedBox(height: 25),
+
+        // Action Buttons
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  side: BorderSide(
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                  ),
+                  foregroundColor: ColorTheme.color.warehouseBackgroundColor,
+                ),
+                child: Text('Cancel'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ElevatedButton(
+                onPressed: _isUpdatingSale ? null : _updateSale,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                ),
+                child: Text(
+                  _isUpdatingSale ? 'Updating...' : 'Update Sale',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildViewWeb(bool isLargeScreen) {
+    return Row(
+      children: [
+        Expanded(flex: 5, child: SingleChildScrollView(child: leftPart())),
+        const SizedBox(width: 24),
+        Expanded(
+          flex: 5,
+          child: SingleChildScrollView(child: rightPart(isLargeScreen)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildViewMobile(bool isLargeScreen) {
+    return SingleChildScrollView(
+      child: Column(children: [leftPart(), rightPart(isLargeScreen)]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLargeScreen = constraints.maxWidth > 900;
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F4F6),
+          appBar: AppBar(
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            title: googleInterText(
+              "Edit Sale - ${widget.sale.invoiceNo}",
+              color: ColorTheme.color.textWhiteColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 20,
+            ),
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 6,
+            centerTitle: true,
+            actions: [
+              // IconButton(
+              //   onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
+              //   icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
+              //   tooltip: 'Delete Sale',
+              // ),
+            ],
+          ),
+          body: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Form(
+                  key: _formKey,
+                  child: isLargeScreen
+                      ? _buildViewWeb(isLargeScreen)
+                      : _buildViewMobile(isLargeScreen),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
