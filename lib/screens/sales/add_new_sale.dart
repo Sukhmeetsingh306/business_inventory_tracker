@@ -848,6 +848,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                         Expanded(
                           child: AppTextButton(
                             onPressed: () => Navigator.pop(context),
+                            gradientColors: ColorTheme.color.cancelButtonColor,
                             buttonText: 'Cancel',
                           ),
                         ),
@@ -1649,7 +1650,11 @@ class _AddNewSaleState extends State<AddNewSale> {
         Row(
           children: [
             Expanded(
-              child: AppTextButton(buttonText: 'Clear', onPressed: _clearForm),
+              child: AppTextButton(
+                buttonText: 'Clear',
+                onPressed: _clearForm,
+                gradientColors: ColorTheme.color.cancelButtonColor,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(

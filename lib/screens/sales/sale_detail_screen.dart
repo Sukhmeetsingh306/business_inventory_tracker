@@ -64,23 +64,38 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text("Cancel Sale"),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: googleInterText("Cancel Sale?"),
           content: Text(
             "Are you sure you want to cancel invoice #${sale.invoiceNo}?\n\n"
             "This will restock inventory and deduct revenue.",
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text("No"),
-            ),
-
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text(
-                "Yes, Cancel",
-                style: TextStyle(color: Colors.red),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: AppTextButton(
+                    buttonText: 'No',
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AppTextButton(
+                    onPressed: () {
+                      Navigator.pop(context, true);
+                      pop(context);
+                    },
+                    gradientColors: [
+                      ColorTheme.color.deleteColor,
+                      ColorTheme.color.deleteColorDark,
+                    ],
+                    buttonText: 'Yes, Cancel',
+                  ),
+                ),
+              ],
             ),
           ],
         );
@@ -391,10 +406,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                               Icon(Icons.cancel_rounded),
                               gradientColors:
                                   ColorTheme.color.cancelButtonColor,
-                              onPressed: () {
-                                _confirmCancelSale(_currentSale);
-                                pop(context);
-                              },
+                              onPressed: () => _confirmCancelSale(_currentSale),
                             ),
                           ),
                           SizedBox(width: 7),
