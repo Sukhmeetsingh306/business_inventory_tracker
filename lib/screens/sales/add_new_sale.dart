@@ -7,17 +7,16 @@ import 'package:business_inventory_app/utils/code/build_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/code/sales_fun_code.dart';
+import '../../utils/code/scanner/product_scanner_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/smart_email_field.dart';
@@ -155,10 +154,6 @@ class _AddNewSaleState extends State<AddNewSale> {
     }
   }
 
-  String normalizeCode(String input) {
-    return input.replaceAll('\n', '').replaceAll('\r', '').trim().toUpperCase();
-  }
-
   String? extractProductName(String raw) {
     final cleaned = normalizeCode(raw);
 
@@ -171,14 +166,6 @@ class _AddNewSaleState extends State<AddNewSale> {
     }
 
     return null; // old style barcode without name
-  }
-
-  bool _isLowStock(ProductModelApi p) {
-    if (_isWeightUnit(p.unit)) {
-      return p.stock < 2.0; // weight-based
-    } else {
-      return p.stock < 10; // pieces-based
-    }
   }
 
   void _rebuildProductNameMap() {
@@ -198,203 +185,6 @@ class _AddNewSaleState extends State<AddNewSale> {
     final gstAmount = product.price * (gstRate / 100);
 
     return product.price + gstAmount;
-  }
-
-  Widget _buildProductList({
-    required BuildContext context,
-    required List<ProductModelApi> filteredProducts,
-    required void Function(void Function()) setDialogState,
-    required void Function(ProductModelApi product) onSelect,
-  }) {
-    final list = ListView.builder(
-      shrinkWrap: true,
-      itemCount: filteredProducts.length,
-      itemBuilder: (context, index) {
-        final product = filteredProducts[index];
-        final isOutOfStock = product.stock <= 0;
-
-        return ListTile(
-          dense: true,
-          enabled: !isOutOfStock,
-          leading: Icon(
-            Icons.inventory_2,
-            color: isOutOfStock ? Colors.red : Colors.green,
-            size: 20,
-          ),
-          title: Text(
-            product.name,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: isOutOfStock ? Colors.grey : Colors.black,
-            ),
-          ),
-          subtitle: Text(
-            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.priceWithGst}',
-            style: const TextStyle(fontSize: 12),
-          ),
-          trailing: isOutOfStock
-              ? Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: Colors.red),
-                  ),
-                  child: const Text(
-                    'Out of Stock',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.red,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                )
-              : null,
-          onTap: isOutOfStock ? null : () => onSelect(product),
-        );
-      },
-    );
-
-    // 🔐 Web-only fix for trackpad crash
-    if (kIsWeb) {
-      return ScrollConfiguration(
-        behavior: ScrollConfiguration.of(
-          context,
-        ).copyWith(scrollbars: false, overscroll: false),
-        child: list,
-      );
-    }
-
-    // 📱 Mobile keeps original behavior
-    return list;
-  }
-
-  Widget _buildMobileScanner(
-    BuildContext context,
-    void Function(ProductModelApi) onProductFound,
-  ) {
-    return Padding(
-      key: const ValueKey('scanner'),
-      padding: const EdgeInsets.only(bottom: 12),
-      child: SizedBox(
-        height: 220,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Stack(
-            children: [
-              MobileScanner(
-                onDetect: (capture) {
-                  final barcode = capture.barcodes.firstOrNull;
-                  final raw = barcode?.rawValue;
-                  if (raw == null || raw.isEmpty) return;
-
-                  final name = extractProductName(raw);
-                  if (name == null) return;
-
-                  final product = _productByName[name];
-                  if (product == null) return;
-
-                  onProductFound(product); // 👈 callback
-                },
-              ),
-              _scannerOverlay(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWebCameraScanner(
-    BuildContext context,
-    void Function(ProductModelApi) onProductFound,
-    void Function() onCameraFailed,
-  ) {
-    return Padding(
-      key: const ValueKey('scanner_web'),
-      padding: const EdgeInsets.only(bottom: 12),
-      child: SizedBox(
-        height: 220,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Stack(
-            children: [
-              MobileScanner(
-                controller: MobileScannerController(
-                  facing: CameraFacing.back, // 🔑 force back camera on phones
-                ),
-                onDetect: (capture) {
-                  final barcode = capture.barcodes.firstOrNull;
-                  final raw = barcode?.rawValue;
-                  if (raw == null || raw.isEmpty) return;
-
-                  final name = extractProductName(raw);
-                  if (name == null) return;
-
-                  final product = _productByName[name];
-                  if (product == null) return;
-
-                  onProductFound(product);
-                },
-                errorBuilder: (context, error) {
-                  // Desktop browser / no camera / permission denied
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    onCameraFailed();
-                  });
-                  return const SizedBox();
-                },
-              ),
-              _scannerOverlay(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _scannerOverlay() {
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Container(
-        height: 36,
-        color: Colors.black.withOpacity(0.5),
-        alignment: Alignment.center,
-        child: const Text(
-          'Align barcode inside frame',
-          style: TextStyle(color: Colors.white, fontSize: 12),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHardwareScannerFallback(
-    void Function(ProductModelApi) onProductFound,
-  ) {
-    return Column(
-      children: [
-        Container(
-          height: 120,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.qr_code_scanner, size: 40),
-              SizedBox(height: 8),
-              Text('Use external barcode scanner'),
-              Text('Click and scan', style: TextStyle(fontSize: 12)),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 
   void _showAddItemDialog() {
@@ -474,13 +264,14 @@ class _AddNewSaleState extends State<AddNewSale> {
                                     searchController.text.isEmpty)
                                 ? (!kIsWeb
                                       // MOBILE
-                                      ? _buildMobileScanner(
+                                      ? buildMobileScanner(
                                           context,
                                           applyProduct,
+                                          productByName: _productByName,
                                         )
                                       // WEB
                                       : (_webCameraAvailable
-                                            ? _buildWebCameraScanner(
+                                            ? buildWebCameraScanner(
                                                 context,
                                                 (product) {
                                                   applyProduct(product);
@@ -490,8 +281,9 @@ class _AddNewSaleState extends State<AddNewSale> {
                                                     _webCameraAvailable = false;
                                                   });
                                                 },
+                                                productByName: _productByName,
                                               )
-                                            : _buildHardwareScannerFallback(
+                                            : buildHardwareScannerFallback(
                                                 applyProduct,
                                               )))
                                 : const SizedBox(key: ValueKey('empty')),
@@ -549,12 +341,12 @@ class _AddNewSaleState extends State<AddNewSale> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: _isLowStock(selectedProduct!)
+                                color: isLowStock(selectedProduct!)
                                     ? Colors.red.shade50
                                     : Colors.green.shade50,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: _isLowStock(selectedProduct!)
+                                  color: isLowStock(selectedProduct!)
                                       ? Colors.red.shade200
                                       : Colors.green.shade200,
                                 ),
@@ -562,10 +354,10 @@ class _AddNewSaleState extends State<AddNewSale> {
                               child: Row(
                                 children: [
                                   Icon(
-                                    _isLowStock(selectedProduct!)
+                                    isLowStock(selectedProduct!)
                                         ? Icons.warning_amber_rounded
                                         : Icons.check_circle,
-                                    color: _isLowStock(selectedProduct!)
+                                    color: isLowStock(selectedProduct!)
                                         ? Colors.red.shade700
                                         : Colors.green,
                                     size: 20,
@@ -587,12 +379,12 @@ class _AddNewSaleState extends State<AddNewSale> {
                                           'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.priceWithGst}',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: _isLowStock(selectedProduct!)
+                                            color: isLowStock(selectedProduct!)
                                                 ? Colors.red.shade700
                                                 : Colors.grey.shade700,
                                           ),
                                         ),
-                                        if (_isLowStock(selectedProduct!))
+                                        if (isLowStock(selectedProduct!))
                                           Padding(
                                             padding: const EdgeInsets.only(
                                               top: 2,
@@ -659,10 +451,9 @@ class _AddNewSaleState extends State<AddNewSale> {
                                         ),
                                       ),
                                     )
-                                  : _buildProductList(
+                                  : buildProductList(
                                       context: context,
                                       filteredProducts: filteredProducts,
-                                      setDialogState: setDialogState,
                                       onSelect: (product) {
                                         final finalPrice = _resolveFinalPrice(
                                           product,

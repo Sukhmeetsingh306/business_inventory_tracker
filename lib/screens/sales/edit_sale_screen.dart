@@ -8,16 +8,20 @@ import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/code/build_code.dart';
+import '../../utils/code/scanner/product_scanner_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../product/weight/weight_input_field.dart';
 
 class EditSaleScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -56,12 +60,16 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
   final SalesControllersApi _salesControllerApi = SalesControllersApi();
 
   // State variables
+  bool _webCameraAvailable = true;
   bool _isUpdatingSale = false;
+
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
+  Map<String, ProductModelApi> _productByName = {};
 
   String _paymentStatus = 'Unpaid';
   String _paymentMethod = 'Cash';
+  String selectedUnit = 'pieces';
 
   // Calculated totals
   double _subtotal = 0.0;
@@ -183,7 +191,27 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     }
   }
 
+  void _rebuildProductNameMap() {
+    _productByName = {
+      for (final p in _availableProducts) normalizeCode(p.name): p,
+    };
+  }
+
+  double _resolveFinalPrice(ProductModelApi product) {
+    // If product price already includes GST, use the final price directly
+    if (product.isPriceIncludingGst) {
+      return product.priceWithGst;
+    }
+
+    // Otherwise, calculate GST on top of base price
+    final gstRate = product.totalGst; // e.g. 18
+    final gstAmount = product.price * (gstRate / 100);
+
+    return product.price + gstAmount;
+  }
+
   void _showAddItemDialog() {
+    _rebuildProductNameMap();
     ProductModelApi? selectedProduct;
     double quantity = 1.0;
     double sellingPrice = 0.0;
@@ -210,6 +238,18 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            void applyProduct(ProductModelApi product) {
+              final finalPrice = _resolveFinalPrice(product);
+
+              setDialogState(() {
+                selectedProduct = product;
+                sellingPrice = finalPrice;
+                priceController.text = finalPrice.toStringAsFixed(2);
+                quantityController.text = '1';
+                searchController.text = product.name;
+              });
+            }
+
             return AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -217,7 +257,9 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
               title: googleInterText('Add Item to Sale'),
               content: SingleChildScrollView(
                 child: SizedBox(
-                  width: MediaQuery.of(context).size.width * 0.85,
+                  width: MediaQuery.of(context).size.width > 970
+                      ? MediaQuery.of(context).size.width * 0.35
+                      : MediaQuery.of(context).size.width * 0.95,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -225,7 +267,52 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Search Field
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            switchInCurve: Curves.easeOut,
+                            switchOutCurve: Curves.easeIn,
+                            transitionBuilder: (child, animation) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: SizeTransition(
+                                  sizeFactor: animation,
+                                  axisAlignment: -1,
+                                  child: child,
+                                ),
+                              );
+                            },
+
+                            child:
+                                (selectedProduct == null &&
+                                    searchController.text.isEmpty)
+                                ? (!kIsWeb
+                                      // MOBILE
+                                      ? buildMobileScanner(
+                                          context,
+                                          applyProduct,
+                                          productByName: _productByName,
+                                        )
+                                      // WEB
+                                      : (_webCameraAvailable
+                                            ? buildWebCameraScanner(
+                                                context,
+                                                applyProduct, // cleaner
+
+                                                () {
+                                                  setDialogState(() {
+                                                    _webCameraAvailable = false;
+                                                  });
+                                                },
+
+                                                productByName: _productByName,
+                                              )
+                                            : buildHardwareScannerFallback(
+                                                applyProduct,
+                                              )))
+                                : const SizedBox(key: ValueKey('empty')),
+                          ),
+
+                          const SizedBox(height: 10),
                           textFieldHighLight('Search Product'),
                           textFormField(
                             searchController,
@@ -275,22 +362,30 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                           // Selected Product Display
                           if (selectedProduct != null)
                             Container(
-                              padding: EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.green.shade50,
+                                color: isLowStock(selectedProduct!)
+                                    ? Colors.red.shade50
+                                    : Colors.green.shade50,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: Colors.green.shade200,
+                                  color: isLowStock(selectedProduct!)
+                                      ? Colors.red.shade200
+                                      : Colors.green.shade200,
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.check_circle,
-                                    color: Colors.green,
+                                    isLowStock(selectedProduct!)
+                                        ? Icons.warning_amber_rounded
+                                        : Icons.check_circle,
+                                    color: isLowStock(selectedProduct!)
+                                        ? Colors.red.shade700
+                                        : Colors.green,
                                     size: 20,
                                   ),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -298,25 +393,41 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                                       children: [
                                         Text(
                                           selectedProduct!.name,
-                                          style: TextStyle(
+                                          style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 14,
                                           ),
                                         ),
                                         Text(
-                                          'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.price}',
+                                          'Stock: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit} | Price: ₹${selectedProduct!.priceWithGst}',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey.shade700,
+                                            color: isLowStock(selectedProduct!)
+                                                ? Colors.red.shade700
+                                                : Colors.grey.shade700,
                                           ),
                                         ),
+                                        if (isLowStock(selectedProduct!))
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
+                                            child: Text(
+                                              'Low Stock',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.red.shade700,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     ),
                                   ),
                                   IconButton(
-                                    icon: Icon(Icons.close, size: 20),
+                                    icon: const Icon(Icons.close, size: 20),
                                     padding: EdgeInsets.zero,
-                                    constraints: BoxConstraints(),
+                                    constraints: const BoxConstraints(),
                                     onPressed: () {
                                       setDialogState(() {
                                         selectedProduct = null;
@@ -352,7 +463,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                                               size: 48,
                                               color: Colors.grey.shade400,
                                             ),
-                                            SizedBox(height: 8),
+                                            const SizedBox(height: 8),
                                             Text(
                                               'No products found',
                                               style: TextStyle(
@@ -363,80 +474,22 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                                         ),
                                       ),
                                     )
-                                  : ListView.builder(
-                                      shrinkWrap: true,
-                                      itemCount: filteredProducts.length,
-                                      itemBuilder: (context, index) {
-                                        final product = filteredProducts[index];
-                                        final isOutOfStock = product.stock <= 0;
-
-                                        return ListTile(
-                                          dense: true,
-                                          enabled: !isOutOfStock,
-                                          leading: Icon(
-                                            Icons.inventory_2,
-                                            color: isOutOfStock
-                                                ? Colors.red
-                                                : Colors.green,
-                                            size: 20,
-                                          ),
-                                          title: Text(
-                                            product.name,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
-                                              color: isOutOfStock
-                                                  ? Colors.grey
-                                                  : Colors.black,
-                                            ),
-                                          ),
-                                          subtitle: Text(
-                                            'Stock: ${_formatQuantity(product.stock, product.unit)} ${product.unit} | ₹${product.price}',
-                                            style: TextStyle(fontSize: 12),
-                                          ),
-                                          trailing: isOutOfStock
-                                              ? Container(
-                                                  padding: EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 4,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.red.shade50,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          4,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: Colors.red,
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    'Out of Stock',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: Colors.red,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                )
-                                              : null,
-                                          onTap: isOutOfStock
-                                              ? null
-                                              : () {
-                                                  setDialogState(() {
-                                                    selectedProduct = product;
-                                                    sellingPrice =
-                                                        product.price;
-                                                    priceController.text =
-                                                        product.price
-                                                            .toString();
-                                                    searchController.clear();
-                                                    filteredProducts =
-                                                        _availableProducts;
-                                                  });
-                                                },
+                                  : buildProductList(
+                                      context: context,
+                                      filteredProducts: filteredProducts,
+                                      onSelect: (product) {
+                                        final finalPrice = _resolveFinalPrice(
+                                          product,
                                         );
+
+                                        setDialogState(() {
+                                          selectedProduct = product;
+                                          sellingPrice = finalPrice;
+                                          priceController.text = finalPrice
+                                              .toStringAsFixed(2);
+                                          searchController.clear();
+                                          filteredProducts = _availableProducts;
+                                        });
                                       },
                                     ),
                             ),
@@ -445,80 +498,87 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
 
                       const SizedBox(height: 15),
 
-                      // Quantity Input
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           textFieldHighLight('Quantity'),
                           SizedBox(height: 8),
-                          textFormField(
-                            quantityController,
-                            focusNode: quantityFocusNode,
-                            hintText: selectedProduct != null
-                                ? 'Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
-                                : 'Enter quantity',
-                            suffixText: selectedProduct?.unit ?? '',
-                            keyboardType: TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            onChanged: (value) {
-                              if (value.isEmpty) {
-                                quantity = 1.0;
-                              } else {
-                                quantity = double.tryParse(value) ?? 1.0;
-                              }
-                            },
-                            onEditingComplete: () {
-                              if (quantityController.text.isEmpty) {
+
+                          if (selectedProduct != null &&
+                              _isWeightUnit(selectedProduct!.unit))
+                            WeightInputField(
+                              onWeightChanged: (val) {
                                 setDialogState(() {
-                                  quantityController.text = '1';
-                                  quantity = 1.0;
-                                  isFirstFocus = true;
+                                  quantity = val; // always in KG internally
                                 });
-                              } else {
-                                //   Auto-format for pieces (whole numbers only)
-                                if (selectedProduct != null &&
-                                    !_isWeightUnit(selectedProduct!.unit)) {
-                                  final roundedQty = quantity
-                                      .round()
-                                      .toDouble();
-                                  if (roundedQty != quantity) {
-                                    setDialogState(() {
-                                      quantity = roundedQty;
-                                      quantityController.text = roundedQty
-                                          .toInt()
-                                          .toString();
-                                    });
+                              },
+                              onUnitChanged: (unit) {
+                                setDialogState(() {
+                                  selectedUnit = unit; // usually "kg"
+                                });
+                              },
+                            )
+                          else
+                            textFormField(
+                              quantityController,
+                              focusNode: quantityFocusNode,
+                              hintText: selectedProduct != null
+                                  ? 'Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
+                                  : 'Enter quantity',
+                              suffixText: selectedProduct?.unit ?? '',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              onChanged: (value) {
+                                if (value.isEmpty) {
+                                  quantity = 1.0;
+                                } else {
+                                  quantity = double.tryParse(value) ?? 1.0;
+                                }
+                              },
+                              onEditingComplete: () {
+                                if (quantityController.text.isEmpty) {
+                                  setDialogState(() {
+                                    quantityController.text = '1';
+                                    quantity = 1.0;
+                                    isFirstFocus = true;
+                                  });
+                                } else {
+                                  if (selectedProduct != null &&
+                                      !_isWeightUnit(selectedProduct!.unit)) {
+                                    final roundedQty = quantity
+                                        .round()
+                                        .toDouble();
+                                    if (roundedQty != quantity) {
+                                      setDialogState(() {
+                                        quantity = roundedQty;
+                                        quantityController.text = roundedQty
+                                            .toInt()
+                                            .toString();
+                                      });
+                                    }
                                   }
                                 }
-                              }
-                            },
-                            (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Enter Quantity';
-                              }
+                              },
+                              (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Enter Quantity';
+                                }
 
-                              final qty = double.tryParse(value);
-                              if (qty == null || qty <= 0) {
-                                return 'Must be > 0';
-                              }
+                                final qty = double.tryParse(value);
+                                if (qty == null || qty <= 0) {
+                                  return 'Must be > 0';
+                                }
 
-                              //   Check stock availability
-                              if (selectedProduct != null &&
-                                  qty > selectedProduct!.stock) {
-                                return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
-                              }
+                                if (selectedProduct != null &&
+                                    qty > selectedProduct!.stock) {
+                                  return 'Max: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
+                                }
 
-                              //   Validate whole numbers for pieces
-                              if (selectedProduct != null &&
-                                  !_isWeightUnit(selectedProduct!.unit) &&
-                                  qty != qty.roundToDouble()) {
-                                return 'Whole numbers only';
-                              }
-
-                              return null;
-                            },
-                          ),
+                                return null;
+                              },
+                            ),
 
                           if (selectedProduct != null)
                             Padding(
@@ -562,6 +622,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                             ),
                         ],
                       ),
+
                       const SizedBox(height: 15),
 
                       // Selling Price Input
@@ -573,9 +634,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                         hintText: selectedProduct != null
                             ? 'Default: ₹${selectedProduct!.price}'
                             : 'Enter price',
-
                         prefixIcon: Icon(Icons.currency_rupee),
-
                         keyboardType: TextInputType.numberWithOptions(
                           decimal: true,
                         ),
@@ -588,78 +647,81 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                 ),
               ),
               actions: [
-                Row(
+                Column(
                   children: [
-                    Expanded(
-                      child: AppTextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
-                        buttonText: 'Cancel',
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: AppTextButton(
-                        onPressed: () {
-                          if (selectedProduct == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Please select a product'),
-                              ),
-                            );
-                            return;
-                          }
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTextButton(
+                            onPressed: () => Navigator.pop(context),
+                            gradientColors: ColorTheme.color.cancelButtonColor,
+                            buttonText: 'Cancel',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: AppTextButton(
+                            onPressed: () {
+                              if (selectedProduct == null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Please select a product'),
+                                  ),
+                                );
+                                return;
+                              }
 
-                          if (quantity <= 0) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Quantity must be greater than 0',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
+                              if (quantity <= 0) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Quantity must be greater than 0',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
 
-                          if (quantity > selectedProduct!.stock) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Insufficient stock! Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
+                              if (quantity > selectedProduct!.stock) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Insufficient stock! Available: ${_formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
 
-                          if (!_isWeightUnit(selectedProduct!.unit) &&
-                              quantity != quantity.roundToDouble()) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Please use whole numbers for ${selectedProduct!.unit}',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
+                              if (!_isWeightUnit(selectedProduct!.unit) &&
+                                  quantity != quantity.roundToDouble()) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Please use whole numbers for ${selectedProduct!.unit}',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
 
-                          setState(() {
-                            _selectedItems.add(<String, dynamic>{
-                              'productId': selectedProduct!.id,
-                              'quantity': quantity,
-                              'description': selectedProduct!.name,
-                              'sellingPrice': sellingPrice,
-                              'product': selectedProduct,
-                            });
-                            _calculateTotals();
-                          });
+                              setState(() {
+                                _selectedItems.add(<String, dynamic>{
+                                  'productId': selectedProduct!.id,
+                                  'quantity': quantity,
+                                  'description': selectedProduct!.name,
+                                  'sellingPrice': sellingPrice,
+                                  'product': selectedProduct,
+                                });
+                                _calculateTotals();
+                              });
 
-                          Navigator.pop(context);
-                        },
-                        buttonText: 'Add Item',
-                      ),
+                              Navigator.pop(context);
+                            },
+                            buttonText: 'Add Item',
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1512,7 +1574,16 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(
+                      '/${widget.user.companyName}/sales/edit/${widget.sale.id}',
+                      extra: {'user': widget.user, 'sale': widget.sale},
+                    );
+                  }
+                },
                 style: OutlinedButton.styleFrom(
                   padding: EdgeInsets.symmetric(vertical: 14),
                   side: BorderSide(
