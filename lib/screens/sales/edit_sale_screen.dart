@@ -39,7 +39,6 @@ class EditSaleScreen extends StatefulWidget {
 }
 
 class _EditSaleScreenState extends State<EditSaleScreen> {
-  LoginModelApi? _user;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   // Controllers
@@ -83,7 +82,6 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
   void initState() {
     super.initState();
     _loadUserData();
-    _user = widget.user;
     _loadProducts();
   }
 
@@ -92,9 +90,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     final userJson = pref.getString('user');
     if (userJson != null) {
       final decodedUser = jsonDecode(userJson);
-      setState(() {
-        _user = LoginModelApi.fromLogin(decodedUser);
-      });
+      setState(() {});
     }
   }
 

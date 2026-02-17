@@ -1,6 +1,5 @@
 // screens/sales/sale_detail_screen.dart
 import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
-import 'package:business_inventory_app/utils/routes/navigation_routes.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -562,22 +561,22 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
       onPressed: () async {
         SaleModelApi? updatedSale;
 
-        if (kIsWeb) {
-          // For web, use go
-          context.go(
-            '/${widget.user.companyName}/sales/edit/${_currentSale.id}',
-            extra: {'user': widget.user, 'sale': _currentSale},
-          );
-        } else {
-          // For mobile/desktop, use push and wait for result
-          updatedSale = await Navigator.push<SaleModelApi>(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  EditSaleScreen(user: widget.user, sale: _currentSale),
-            ),
-          );
-        }
+        // if (kIsWeb) {
+        //   context.push(
+        //     '/${widget.user.companyName}/sales/edit/${_currentSale.id}',
+        //     extra: {'user': widget.user, 'sale': _currentSale},
+        //   );
+        // } else
+        // {
+        // For mobile/desktop, use push and wait for result
+        updatedSale = await Navigator.push<SaleModelApi>(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                EditSaleScreen(user: widget.user, sale: _currentSale),
+          ),
+        );
+        // }
 
         //   Update state if sale was updated
         if (updatedSale != null && mounted) {
