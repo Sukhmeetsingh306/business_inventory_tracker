@@ -1180,12 +1180,20 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
           (value) => null,
         ),
         sizedBoxH15(), textFieldHighLight('GST IN (Optional)'),
-
         textFormField(
           _customerGSTINController,
           prefixIcon: Icon(Icons.credit_card),
-          hintText: 'GSTIN (Optional)',
-          (value) => null,
+          inputFormatters: [UpperCaseTextFormatter()],
+          hintText: 'GST IN',
+          maxLength: 15,
+          (value) {
+            final v = value?.trim().toUpperCase() ?? '';
+            if (v.isEmpty) return null;
+            if (v.length != 15) {
+              return 'GST number must be exactly 15 characters';
+            }
+            return null;
+          },
         ),
 
         sizedBoxH15(),
