@@ -373,11 +373,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               'Method',
               _currentSale.paymentMethod ?? 'N/A',
             ),
-            if (_currentSale.paymentDate != null)
-              _buildDetailRowPayment(
-                'Payment Date',
-                '${_currentSale.paymentDate!.day}/${_currentSale.paymentDate!.month}/${_currentSale.paymentDate!.year}',
-              ),
+            _buildDetailRowPayment(
+              'Payment Date',
+              '${_currentSale.createdAt!.day}/${_currentSale.createdAt!.month}/${_currentSale.createdAt!.year}',
+            ),
           ],
         ),
 
