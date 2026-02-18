@@ -857,6 +857,7 @@ export const updateSale = async (req, res) => {
       {
         items: processedItems,
         customerName: customerDetails.name,
+        billedTo: customerDetails.name,   
         customerPhone: customerDetails.phone,
         customerEmail: customerDetails.email,
         customerAddress: customerDetails.address,
@@ -871,7 +872,7 @@ export const updateSale = async (req, res) => {
         dueAmount,
         paymentStatus,
         paymentMethod: paymentDetails?.method || existingSale.paymentMethod,
-        notes: notes || existingSale.notes,
+        notes: notes !== undefined ? notes : existingSale.notes,
         updatedAt: new Date(),
       },
       { new: true, session }
