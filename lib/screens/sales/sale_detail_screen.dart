@@ -147,6 +147,39 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     }
   }
 
+  bool _canEditSale(SaleModelApi sale) {
+    final createdTime = sale.createdAt ?? sale.invoiceDate;
+
+    if (createdTime == null) return false;
+
+    final now = DateTime.now();
+    final difference = now.difference(createdTime);
+
+    return difference.inMinutes <= 30;
+  }
+
+  void _showEditBlockedDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: googleInterText("Edit Not Allowed", fontWeight: FontWeight.w600),
+        content: const Text(
+          "Sales can only be edited within 30 minutes of creation.\nEdits are not allowed afterward.",
+          textAlign: TextAlign.start,
+        ),
+        actions: [
+          AppTextButton(
+            buttonText: 'OK',
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeroSection(bool isLargeScreen, {double? height}) {
     return Container(
       width: double.infinity,
@@ -555,10 +588,24 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   }
 
   Widget editButtonSaleInvoice() {
+    final canEdit = _canEditSale(_currentSale);
+
     return buttonWithIcon(
       'Edit Invoice',
       const Icon(Icons.edit),
+
+      gradientColors: canEdit
+          ? [
+              ColorTheme.color.warehouseBackgroundColor,
+              ColorTheme.color.warehouseBackgroundColor,
+            ]
+          : [Colors.grey, Colors.grey],
       onPressed: () async {
+        if (!canEdit) {
+          _showEditBlockedDialog();
+          return;
+        }
+
         final updatedSale = await Navigator.push<SaleModelApi>(
           context,
           MaterialPageRoute(
@@ -568,23 +615,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         );
 
         if (updatedSale != null && mounted) {
-          /// Update local UI instantly
-          setState(() {
-            _currentSale = updatedSale;
-          });
+          setState(() => _currentSale = updatedSale);
 
-          /// Notify entire app
           SalesNotifier.notify();
-
-          /// Optional but recommended: refresh from backend
           await _refreshSale();
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Sale updated successfully'),
-              backgroundColor: Colors.green,
-            ),
-          );
         }
       },
     );
