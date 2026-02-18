@@ -119,6 +119,9 @@ class SaleModelApi {
   final String? authorizedSignatory;
   final String status;
   final String? notes;
+  final String? cancelledBy;
+  final String? cancelReason;
+  final DateTime? cancelledAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -161,6 +164,9 @@ class SaleModelApi {
     this.authorizedSignatory,
     this.status = 'Confirmed',
     this.notes,
+    this.cancelledAt,
+    this.cancelledBy,
+    this.cancelReason,
     this.createdAt,
     this.updatedAt,
   });
@@ -218,6 +224,11 @@ class SaleModelApi {
         authorizedSignatory: json['authorizedSignatory'],
         status: json['status'] ?? 'Confirmed',
         notes: json['notes'],
+        cancelledAt: json['cancelledAt'] != null
+            ? DateTime.parse(json['cancelledAt'])
+            : null,
+        cancelledBy: json['cancelledBy'] ?? '',
+        cancelReason: json['cancelReason'] ?? '',
         createdAt: json['createdAt'] != null
             ? DateTime.parse(json['createdAt'])
             : null,
@@ -271,7 +282,126 @@ class SaleModelApi {
       'authorizedSignatory': authorizedSignatory,
       'status': status,
       'notes': notes,
+      'cancelledAt': cancelledAt,
+      'cancelReason': cancelReason,
+      'cancelledBy': cancelledBy,
     };
+  }
+
+  SaleModelApi copyWith({
+    String? id,
+    String? invoiceNo,
+    DateTime? invoiceDate,
+
+    String? businessName,
+    String? businessAddress,
+    String? businessState,
+    String? businessDescription,
+    String? gstin,
+
+    String? billedTo,
+    String? customerName,
+    String? customerPhone,
+    String? customerEmail,
+    String? customerGSTIN,
+    String? customerAddress,
+
+    String? shippedTo,
+    String? shippingAddress,
+
+    String? partyPAN,
+    String? partyMobileNo,
+    String? placeOfSupply,
+
+    String? reverseCharge,
+
+    List<SaleItemModelApi>? items,
+
+    double? subtotal,
+    double? totalCGST,
+    double? totalSGST,
+    double? totalGST,
+    double? grandTotal,
+    double? totalQuantity,
+
+    String? amountInWords,
+
+    Map<String, dynamic>? bankDetails,
+    List<String>? termsAndConditions,
+
+    String? paymentStatus,
+    double? paidAmount,
+    double? dueAmount,
+    String? paymentMethod,
+    DateTime? paymentDate,
+
+    String? authorizedSignatory,
+
+    String? status,
+    String? notes,
+    String? cancelReason,
+    String? cancelledBy,
+    DateTime? cancelledAt,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return SaleModelApi(
+      id: id ?? this.id,
+      invoiceNo: invoiceNo ?? this.invoiceNo,
+      invoiceDate: invoiceDate ?? this.invoiceDate,
+
+      businessName: businessName ?? this.businessName,
+      businessAddress: businessAddress ?? this.businessAddress,
+      businessState: businessState ?? this.businessState,
+      businessDescription: businessDescription ?? this.businessDescription,
+      gstin: gstin ?? this.gstin,
+
+      billedTo: billedTo ?? this.billedTo,
+      customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
+      customerEmail: customerEmail ?? this.customerEmail,
+      customerGSTIN: customerGSTIN ?? this.customerGSTIN,
+      customerAddress: customerAddress ?? this.customerAddress,
+
+      shippedTo: shippedTo ?? this.shippedTo,
+      shippingAddress: shippingAddress ?? this.shippingAddress,
+
+      partyPAN: partyPAN ?? this.partyPAN,
+      partyMobileNo: partyMobileNo ?? this.partyMobileNo,
+      placeOfSupply: placeOfSupply ?? this.placeOfSupply,
+
+      reverseCharge: reverseCharge ?? this.reverseCharge,
+
+      items: items ?? this.items,
+
+      subtotal: subtotal ?? this.subtotal,
+      totalCGST: totalCGST ?? this.totalCGST,
+      totalSGST: totalSGST ?? this.totalSGST,
+      totalGST: totalGST ?? this.totalGST,
+      grandTotal: grandTotal ?? this.grandTotal,
+      totalQuantity: totalQuantity ?? this.totalQuantity,
+
+      amountInWords: amountInWords ?? this.amountInWords,
+
+      bankDetails: bankDetails ?? this.bankDetails,
+      termsAndConditions: termsAndConditions ?? this.termsAndConditions,
+
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paidAmount: paidAmount ?? this.paidAmount,
+      dueAmount: dueAmount ?? this.dueAmount,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      paymentDate: paymentDate ?? this.paymentDate,
+
+      authorizedSignatory: authorizedSignatory ?? this.authorizedSignatory,
+
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      cancelReason: cancelReason ?? this.cancelReason,
+      cancelledBy: cancelledBy ?? this.cancelledBy,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
   }
 
   String toJsonString() => json.encode(toJson());

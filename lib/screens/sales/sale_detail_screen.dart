@@ -127,23 +127,24 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
 
     if (!success) return;
 
-    /// notify entire app
+    if (mounted) {
+      setState(() {
+        _currentSale = _currentSale.copyWith(
+          status: "Cancelled",
+          cancelledAt: DateTime.now(),
+        );
+      });
+    }
+
     SalesNotifier.notify();
 
-    /// SAFE navigation
-    if (!mounted) return;
-
-    if (kIsWeb) {
-      /// Web MUST use go() instead of pop()
-      context.go(
-        SalesDashboardScreen.routeName(widget.user.companyName),
-        extra: widget.user,
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Sale cancelled successfully"),
+          backgroundColor: Colors.red,
+        ),
       );
-    } else {
-      /// Mobile uses pop
-      if (Navigator.canPop(context)) {
-        context.pop();
-      }
     }
   }
 
@@ -285,6 +286,31 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   Widget rightPart() {
     return Column(
       children: [
+        if (_currentSale.status.toLowerCase() == "cancelled")
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: Colors.red.shade50,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.red.shade300),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.cancel, color: Colors.red.shade700),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: googleInterText(
+                    "This invoice has been cancelled.\nInventory has been restored.",
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.red.shade700,
+                  ),
+                ),
+              ],
+            ),
+          ),
         _buildSectionCard(
           title: 'Customer Information',
           children: [
@@ -407,9 +433,14 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               _currentSale.paymentMethod ?? 'N/A',
             ),
             _buildDetailRowPayment(
-              'Payment Date',
+              'Sale Date',
               '${_currentSale.createdAt!.day}/${_currentSale.createdAt!.month}/${_currentSale.createdAt!.year}',
             ),
+            if (_currentSale.status == "Cancelled")
+              _buildDetailRowPayment(
+                'Cancelled Date',
+                '${_currentSale.cancelledAt!.day}/${_currentSale.cancelledAt!.month}/${_currentSale.cancelledAt!.year}',
+              ),
           ],
         ),
 
@@ -433,8 +464,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         sizedBoxH15(),
 
         //   UPDATED EDIT BUTTON
-        if (_currentSale.status == "Confirmed" ||
-            _currentSale.status == "Draft")
+        if (_currentSale.status.toLowerCase() != "cancelled")
           Padding(
             padding: EdgeInsetsGeometry.symmetric(horizontal: 3),
             child: Row(
@@ -588,7 +618,9 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   }
 
   Widget editButtonSaleInvoice() {
-    final canEdit = _canEditSale(_currentSale);
+    final canEdit =
+        _canEditSale(_currentSale) &&
+        _currentSale.status.toLowerCase() != "cancelled";
 
     return buttonWithIcon(
       'Edit Invoice',
@@ -600,8 +632,19 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               ColorTheme.color.warehouseBackgroundColor,
             ]
           : [Colors.grey, Colors.grey],
+
       onPressed: () async {
-        if (!canEdit) {
+        if (_currentSale.status.toLowerCase() == "cancelled") {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Cancelled sales cannot be edited"),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+
+        if (!_canEditSale(_currentSale)) {
           _showEditBlockedDialog();
           return;
         }
@@ -618,6 +661,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
           setState(() => _currentSale = updatedSale);
 
           SalesNotifier.notify();
+
           await _refreshSale();
         }
       },
