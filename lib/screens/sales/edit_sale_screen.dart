@@ -17,11 +17,13 @@ import 'package:go_router/go_router.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/code/build_code.dart';
+import '../../utils/code/sales_fun_code.dart';
 import '../../utils/code/scanner/product_scanner_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../product/weight/weight_input_field.dart';
+import 'sale_detail_screen.dart';
 
 class EditSaleScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -769,91 +771,89 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
   }
 
   Future<void> _updateSale() async {
-    if (_formKey.currentState!.validate()) {
-      if (_selectedItems.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please add at least one item'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
+    if (!_formKey.currentState!.validate()) return;
+
+    if (_selectedItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please add at least one item'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isUpdatingSale = true);
+
+    try {
+      final items = _selectedItems
+          .map(
+            (item) => {
+              'productId': item['productId'],
+              'quantity': item['quantity'],
+              'description': item['description'],
+              'sellingPrice': item['sellingPrice'],
+            },
+          )
+          .toList();
+
+      final name = _customerNameController.text.trim();
+
+      final customerDetails = {
+        'name': name,
+        'billedTo': name,
+
+        /// 🔥 IMPORTANT FIX
+        'phone': '+91${_customerPhoneController.text.trim()}',
+        'email': _customerEmailController.text.trim(),
+        'address': _customerAddressController.text.trim(),
+        'gstin': _customerGSTINController.text.trim(),
+      };
+
+      double paidAmount = 0;
+
+      if (_paymentStatus == 'Paid') {
+        paidAmount = _grandTotal;
+      } else if (_paymentStatus == 'Partial') {
+        paidAmount = double.tryParse(_paidAmountController.text) ?? 0;
       }
 
-      setState(() {
-        _isUpdatingSale = true;
-      });
+      final paymentDetails = {
+        'status': _paymentStatus,
+        'paidAmount': paidAmount,
+        'method': _paymentMethod,
+      };
 
-      try {
-        final items = _selectedItems.map((item) {
-          return {
-            'productId': item['productId'],
-            'quantity': item['quantity'],
-            'description': item['description'],
-            'sellingPrice': item['sellingPrice'],
-          };
-        }).toList();
+      final updatedSale = await _salesControllerApi.updateSale(
+        context: context,
+        saleId: widget.sale.id!,
+        items: items,
+        customerDetails: customerDetails,
+        paymentDetails: paymentDetails,
+        notes: _notesController.text.trim(),
+        webUri: webUri,
+      );
 
-        final customerDetails = {
-          'name': _customerNameController.text.trim(),
-          'phone': '+91${_customerPhoneController.text.trim()}',
-          if (_customerEmailController.text.trim().isNotEmpty)
-            'email': _customerEmailController.text.trim(),
-          if (_customerAddressController.text.trim().isNotEmpty)
-            'address': _customerAddressController.text.trim(),
-          if (_customerGSTINController.text.trim().isNotEmpty)
-            'gstin': _customerGSTINController.text.trim(),
-        };
+      if (!mounted) return;
 
-        double paidAmount = 0.0;
-        if (_paymentStatus == 'Paid') {
-          paidAmount = _grandTotal;
-        } else if (_paymentStatus == 'Unpaid') {
-          paidAmount = 0.0;
-        } else if (_paymentStatus == 'Partial') {
-          paidAmount = double.tryParse(_paidAmountController.text) ?? 0.0;
-        }
+      if (updatedSale != null) {
+        /// notify globally
+        SalesNotifier.notify();
 
-        final paymentDetails = {
-          'status': _paymentStatus,
-          'paidAmount': paidAmount,
-          'method': _paymentMethod,
-        };
+        /// return updated sale safely
+        Navigator.of(context).pop(updatedSale);
+      }
+    } catch (e) {
+      debugPrint("Update sale error: $e");
 
-        //   Call update API
-        final updatedSale = await _salesControllerApi.updateSale(
-          context: context,
-          saleId: widget.sale.id!,
-          items: items,
-          customerDetails: customerDetails,
-          paymentDetails: paymentDetails,
-          notes: _notesController.text.trim(),
-          webUri: webUri,
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Update failed'), backgroundColor: Colors.red),
         );
-
-        if (updatedSale != null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Sale updated successfully!'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pop(context, updatedSale);
-        }
-      } catch (e) {
-        debugPrint('Update sale error: $e');
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to update sale: $e'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      } finally {
-        setState(() {
-          _isUpdatingSale = false;
-        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingSale = false);
       }
     }
   }

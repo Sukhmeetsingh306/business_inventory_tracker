@@ -848,7 +848,7 @@ class _AddNewSaleState extends State<AddNewSale> {
 
         if (sale != null && mounted) {
           // 🔔 Notify dashboard & other listeners
-          SalesNotifier.notifyChange();
+          SalesNotifier.notify();
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
