@@ -9,6 +9,7 @@ import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
+import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
@@ -557,45 +558,32 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   Widget editButtonSaleInvoice() {
     return buttonWithIcon(
       'Edit Invoice',
-      Icon(Icons.edit),
+      const Icon(Icons.edit),
       onPressed: () async {
-        SaleModelApi? updatedSale;
-
-        // if (kIsWeb) {
-        //   context.push(
-        //     '/${widget.user.companyName}/sales/edit/${_currentSale.id}',
-        //     extra: {'user': widget.user, 'sale': _currentSale},
-        //   );
-        // } else
-        // {
-        // For mobile/desktop, use push and wait for result
-        updatedSale = await Navigator.push<SaleModelApi>(
+        final updatedSale = await Navigator.push<SaleModelApi>(
           context,
           MaterialPageRoute(
-            builder: (context) =>
+            builder: (_) =>
                 EditSaleScreen(user: widget.user, sale: _currentSale),
           ),
         );
-        // }
 
-        //   Update state if sale was updated
         if (updatedSale != null && mounted) {
+          /// Update local UI instantly
           setState(() {
-            _currentSale = updatedSale!;
+            _currentSale = updatedSale;
           });
 
-          //   Show success message
+          /// Notify entire app
+          SalesNotifier.notify();
+
+          /// Optional but recommended: refresh from backend
+          await _refreshSale();
+
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.check_circle, color: Colors.white),
-                  SizedBox(width: 12),
-                  Text('Sale details updated successfully'),
-                ],
-              ),
+            const SnackBar(
+              content: Text('Sale updated successfully'),
               backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
             ),
           );
         }
@@ -695,13 +683,5 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         ],
       ),
     );
-  }
-}
-
-class SalesNotifier {
-  static final ValueNotifier<int> notifier = ValueNotifier(0);
-
-  static void notify() {
-    notifier.value++;
   }
 }
