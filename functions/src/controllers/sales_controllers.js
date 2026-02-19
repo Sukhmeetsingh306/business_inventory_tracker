@@ -1102,7 +1102,6 @@ export const deleteSale = async (req, res) => {
     session.endSession();
   }
 };
-
 export const exportSalesPreview = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -1126,28 +1125,55 @@ export const exportSalesPreview = async (req, res) => {
 
     if (range === "year" && finYear) {
       const parts = finYear.split("-");
-      const fyStart = parseInt(parts[0]); // 2024
-      const fyEnd = parseInt("20" + parts[1]); // "25" → 2025
+      const fyStart = parseInt(parts[0]);
+      const fyEnd = parseInt("20" + parts[1]);
 
-      startDate = new Date(fyStart, 3, 1, 0, 0, 0); // Apr 1, Start Year
-      endDate = new Date(fyEnd, 2, 31, 23, 59, 59); // Mar 31, Next Year
+      startDate = new Date(fyStart, 3, 1);
+      endDate = new Date(fyEnd, 2, 31, 23, 59, 59);
     }
 
     if (!startDate) startDate = new Date(2000, 0, 1);
     if (!endDate) endDate = new Date();
 
     const results = await Sale.find(
-      { createdBy: userId, invoiceDate: { $gte: startDate, $lte: endDate } },
-      "invoiceNo invoiceDate customerName billedTo grandTotal paymentStatus paidAmount"
+      {
+        createdBy: userId,
+        invoiceDate: { $gte: startDate, $lte: endDate },
+      },
+      `
+      invoiceNo
+      invoiceDate
+      customerName
+      billedTo
+      grandTotal
+      paymentStatus
+      paidAmount
+      dueAmount
+      status
+      cancelledAt
+      `
     ).sort({ invoiceDate: -1 });
 
     const data = results.map((s) => ({
       ...s.toObject(),
-      pendingAmount: -Math.max(Number(s.grandTotal) - Number(s.paidAmount), 0),
+
+      /// ✅ Correct pending calculation
+      pendingAmount:
+        s.status === "Cancelled"
+          ? 0
+          : Math.max(Number(s.dueAmount || 0), 0),
     }));
 
-    res.json({ success: true, count: data.length, data });
+    res.json({
+      success: true,
+      count: data.length,
+      data,
+    });
   } catch (err) {
-    res.status(500).json({ success: false, message: "Internal Server Error" });
+    console.error(err);
+    res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
   }
 };
