@@ -35,7 +35,7 @@ class SalesExportPreviewScreen extends StatelessWidget {
       });
 
     for (var sale in sortedSalesData) {
-      debugPrint("SALE STATUS RAW: ${sale["status"]}");
+      // debugPrint("SALE STATUS RAW: ${sale["status"]}");
 
       final status = sale["status"] ?? "Confirmed";
       final paymentStatus = sale["paymentStatus"] ?? "Paid";
