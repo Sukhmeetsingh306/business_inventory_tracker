@@ -107,7 +107,6 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   }
 
   Future<void> _cancelSale(SaleModelApi sale) async {
-    /// show loader
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -120,25 +119,24 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
       saleId: sale.id!,
     );
 
-    /// close loader
-    if (mounted && Navigator.canPop(context)) {
-      Navigator.pop(context);
-    }
+    Navigator.pop(context);
 
     if (!success) return;
 
-    if (mounted) {
+    /// IMPORTANT: FETCH FRESH SALE FROM SERVER
+    final freshSale = await SalesControllersApi().fetchSaleById(
+      context: context,
+      saleId: sale.id!,
+      webUri: webUri,
+    );
+
+    if (freshSale != null && mounted) {
       setState(() {
-        _currentSale = _currentSale.copyWith(
-          status: "Cancelled",
-          cancelledAt: DateTime.now(),
-        );
+        _currentSale = freshSale;
       });
-    }
 
-    SalesNotifier.notify();
+      SalesNotifier.notify();
 
-    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text("Sale cancelled successfully"),
