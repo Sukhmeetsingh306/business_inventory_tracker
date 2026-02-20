@@ -175,7 +175,7 @@ class SalesExportPreviewScreen extends StatelessWidget {
                             }
                           },
                           icon: Icon(Icons.print),
-                          label: Text('Print Invoice'),
+                          label: Text('Print Report'),
                           style: OutlinedButton.styleFrom(
                             padding: EdgeInsets.symmetric(vertical: 14),
                             side: BorderSide(
