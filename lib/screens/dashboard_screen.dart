@@ -816,23 +816,37 @@ class DataStatCard extends StatelessWidget {
             children: [
               Icon(icon, size: 28, color: color),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  googleTextSands(
-                    title,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
-                  const SizedBox(height: 4),
-                  googleInterText(
-                    value,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min, // ✅ VERY IMPORTANT
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      // ✅ prevents vertical overflow
+                      child: googleTextSands(
+                        title,
+                        fontSize: 15, // slightly smaller
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                        maxLines: 1, // ✅ prevents wrapping overflow
+                      ),
+                    ),
+
+                    const SizedBox(height: 2),
+
+                    Flexible(
+                      child: googleInterText(
+                        value,
+                        fontSize: 20, // slightly smaller
+                        fontWeight: FontWeight.w800,
+                        color: color,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

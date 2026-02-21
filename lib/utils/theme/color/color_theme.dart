@@ -4,7 +4,7 @@ import 'color_data_theme.dart';
 
 @immutable
 class ColorTheme {
-  static const color = ColorThemeData();
+  static ColorThemeData color = ColorThemeData();
 
   const ColorTheme();
 

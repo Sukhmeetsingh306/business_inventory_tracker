@@ -326,15 +326,17 @@ class SalesControllersApi {
 
       if (token == null) throw Exception('User not authenticated');
 
-      final response = await http
-          .patch(
-            Uri.parse('$webUri/sales/$saleId/cancel'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(const Duration(seconds: 10));
+      final url = '$webUri/sales/$saleId/cancel';
+
+      debugPrint("Cancel URL: $url");
+
+      final response = await http.patch(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       final responseData = jsonDecode(response.body);
 

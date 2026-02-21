@@ -275,6 +275,14 @@ class InvoicePdfGenerator {
               ),
             ),
             pw.SizedBox(height: 4),
+            if (sale.status == 'Cancelled')
+              pw.Text(
+                'CANCELLED SALE BILL',
+                style: _getTextStyle(
+                  fontSize: 12,
+                  fontWeight: pw.FontWeight.normal,
+                ),
+              ),
             // pw.Text(
             //   'Duplicate Copy',
             //   style: _getTextStyle(fontSize: 10, color: PdfColors.grey700),

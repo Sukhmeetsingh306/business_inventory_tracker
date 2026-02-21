@@ -35,17 +35,33 @@ class SalesExportPreviewScreen extends StatelessWidget {
       });
 
     for (var sale in sortedSalesData) {
+      // debugPrint("SALE STATUS RAW: ${sale["status"]}");
+
+      final status = sale["status"] ?? "Confirmed";
+      final paymentStatus = sale["paymentStatus"] ?? "Paid";
+
       final paid = (sale["paidAmount"] ?? 0).toDouble();
-      final pending = (sale["pendingAmount"] ?? 0).toDouble();
+
+      double pending = 0;
+
+      if (status != "Cancelled") {
+        if (paymentStatus == "Unpaid" || paymentStatus == "Partial") {
+          pending = (sale["dueAmount"] ?? 0).toDouble();
+        }
+      }
 
       totalReceived += paid;
-      totalPending += pending.abs();
+      totalPending += pending;
     }
 
     //  IconButton(
     //             icon: const Icon(Icons.print),
     //             onPressed: () => _printReport(context),
     //           ),
+    Text dataColumn(String text) {
+      return googleInterText(text, fontSize: 16);
+    }
+
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
@@ -84,13 +100,14 @@ class SalesExportPreviewScreen extends StatelessWidget {
                               showFirstLastButtons: true,
                               columnSpacing: 24,
                               horizontalMargin: 16,
-                              columns: const [
-                                DataColumn(label: Text("Invoice")),
-                                DataColumn(label: Text("Date")),
-                                DataColumn(label: Text("Customer")),
-                                DataColumn(label: Text("Amount")),
-                                DataColumn(label: Text("Status")),
-                                DataColumn(label: Text("Pending")),
+                              columns: [
+                                DataColumn(label: dataColumn("Invoice")),
+                                DataColumn(label: dataColumn("Date")),
+                                DataColumn(label: dataColumn("Customer")),
+                                DataColumn(label: dataColumn("Amount")),
+                                DataColumn(label: dataColumn("Payment")),
+                                DataColumn(label: dataColumn("Pending")),
+                                DataColumn(label: dataColumn("Status")),
                               ],
                               source: SalesDataSource(sortedSalesData),
                             ),
@@ -158,7 +175,7 @@ class SalesExportPreviewScreen extends StatelessWidget {
                             }
                           },
                           icon: Icon(Icons.print),
-                          label: Text('Print Invoice'),
+                          label: Text('Print Report'),
                           style: OutlinedButton.styleFrom(
                             padding: EdgeInsets.symmetric(vertical: 14),
                             side: BorderSide(

@@ -47,14 +47,16 @@ class _SalesListScreenState extends State<SalesListScreen> {
   Map<String, dynamic>? summary;
 
   List<SaleModelApi> _sales = [];
-  bool _isLoading = true;
-  bool _isFetchingMore = false;
   bool _hasMore = true;
   bool _showSearchBar = false;
+  bool _isRequestRunning = false;
+  bool _isInitialLoading = true;
+
+  final Set<String> _loadedSaleIds = {};
 
   int _page = 1;
-  final int _limit = 20;
   int _lastNotifiedValue = -1;
+  final int _limit = 20;
 
   String _filterStatus = 'All';
   String _filterPaymentStatus = 'All';
@@ -64,24 +66,46 @@ class _SalesListScreenState extends State<SalesListScreen> {
   void initState() {
     super.initState();
 
-    _loadSales(reset: true);
-    _loadSummary();
-    summary = widget.summary;
-
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-              _scrollController.position.maxScrollExtent - 200 &&
-          !_isFetchingMore &&
-          _hasMore) {
-        _loadSales();
-      }
-    });
+    _user = widget.user;
+    _scrollController.addListener(_onScroll);
+    _initialLoad();
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    final threshold = 200;
+
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - threshold) {
+      _loadSales();
+    }
+  }
+
+  Future<void> _initialLoad() async {
+    setState(() {
+      _isInitialLoading = true;
+    });
+
+    _page = 1;
+    _hasMore = true;
+    _loadedSaleIds.clear();
+    _sales.clear();
+
+    await Future.wait([_loadSales(), _loadSummary()]);
+
+    if (mounted) {
+      setState(() {
+        _isInitialLoading = false;
+      });
+    }
   }
 
   Future<void> _loadSummary() async {
@@ -133,21 +157,17 @@ class _SalesListScreenState extends State<SalesListScreen> {
     _filteredSales = List.from(_sales);
   }
 
-  Future<void> _loadSales({bool reset = false}) async {
-    // 🔓 Allow reset to bypass pagination guards
-    if (!reset && (_isFetchingMore || !_hasMore)) return;
+  Future<void> _loadSales() async {
+    if (_isRequestRunning || !_hasMore) return;
 
-    if (reset) {
-      _page = 1;
-      _hasMore = true;
-      _sales.clear();
-      setState(() => _isLoading = true);
-    }
+    _isRequestRunning = true;
 
-    setState(() => _isFetchingMore = true);
+    if (_page == 1) {
+      setState(() => _isInitialLoading = true);
+    } else {}
 
     try {
-      final sales = await _salesController.fetchSales(
+      final newSales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
         page: _page,
@@ -160,30 +180,34 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
       if (!mounted) return;
 
-      setState(() {
-        if (sales.isEmpty) {
-          _hasMore = false;
-        } else {
-          _sales.addAll(sales);
-          _page++;
+      /// Remove duplicates
+      final uniqueSales = newSales.where((sale) {
+        final id = sale.id;
+        if (id == null) return false;
+        if (_loadedSaleIds.contains(id)) {
+          return false;
+        }
+        _loadedSaleIds.add(id);
+        return true;
+      }).toList();
 
-          if (sales.length < _limit) {
-            _hasMore = false;
-          }
+      setState(() {
+        _sales.addAll(uniqueSales);
+
+        _filteredSales = List.from(_sales);
+
+        if (newSales.length < _limit) {
+          _hasMore = false;
         }
 
-        // 🔽 Keep filtered list in sync with main list
-        _syncFilteredSales();
+        _page++;
 
-        _isLoading = false;
-        _isFetchingMore = false;
+        _isInitialLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isFetchingMore = false;
-        _isLoading = false;
-      });
+      debugPrint("Pagination error: $e");
+    } finally {
+      _isRequestRunning = false;
     }
   }
 
@@ -231,17 +255,26 @@ class _SalesListScreenState extends State<SalesListScreen> {
     }
   }
 
+  Future<void> _refresh() async {
+    _page = 1;
+    _hasMore = true;
+    _loadedSaleIds.clear();
+
+    await _initialLoad();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: SalesNotifier.notifier,
-      builder: (_, value, ___) {
+      builder: (context, value, child) {
+        /// only reload when notifier changes
         if (value != _lastNotifiedValue) {
           _lastNotifiedValue = value;
 
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
-              _loadSales(reset: true); // 🔥 ALWAYS RESET
+              _refresh(); // or _initialLoad()
             }
           });
         }
@@ -272,11 +305,11 @@ class _SalesListScreenState extends State<SalesListScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => _loadSales(reset: true),
+            onPressed: () => _loadSales(),
           ),
         ],
       ),
-      body: _isLoading
+      body: _isInitialLoading
           ? const Center(child: CircularProgressIndicator())
           : LayoutBuilder(
               builder: (context, constraints) {
@@ -312,7 +345,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                 return isLargeScreen
                     ? _buildListWeb()
                     : RefreshIndicator(
-                        onRefresh: () => _loadSales(reset: true),
+                        onRefresh: _refresh,
                         child: _buildSalesListWithSearch(),
                       );
               },
@@ -331,7 +364,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
             );
 
             if (mounted && result == true) {
-              _loadSales(reset: true);
+              _loadSales();
             }
           }
         },
@@ -351,7 +384,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
       summary: summary,
       rightPane: RefreshIndicator(
         onRefresh: () async {
-          await _loadSales(reset: true);
+          await _loadSales();
           await _loadSummary();
         },
         child: _buildSalesListWithSearch(),
@@ -920,7 +953,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                               });
 
                               Navigator.pop(context);
-                              _loadSales(reset: true);
+                              _loadSales();
                             },
                           ),
                         ),
@@ -942,7 +975,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                           _filterPaymentStatus = tempPaymentStatus;
                         });
                         Navigator.pop(context);
-                        _loadSales(reset: true);
+                        _loadSales();
                       },
                     ),
                   ],

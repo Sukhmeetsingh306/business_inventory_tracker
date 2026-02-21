@@ -43,9 +43,16 @@ class SalesCalc {
 }
 
 class SalesNotifier {
+  /// Never nullable, never recreated
   static final ValueNotifier<int> notifier = ValueNotifier<int>(0);
 
-  static void notifyChange() {
+  /// Trigger refresh everywhere
+  static void notify() {
     notifier.value++;
+  }
+
+  /// Optional reset
+  static void reset() {
+    notifier.value = 0;
   }
 }

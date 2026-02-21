@@ -15,6 +15,8 @@ import '../../../utils/theme/color/color_theme.dart';
 import '../../../utils/validation/termsAndConditions_core.dart';
 import 'bank_tax_info_screen.dart';
 
+enum AddressField { street, city, state, postalCode, country }
+
 class CompanyAddressScreen extends StatefulWidget {
   const CompanyAddressScreen({
     super.key,
@@ -78,20 +80,27 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
   String _buildFullAddress() {
     List<String> addressParts = [];
 
-    if (_streetController.text.trim().isNotEmpty) {
-      addressParts.add(_streetController.text.trim());
-    }
-    if (_cityController.text.trim().isNotEmpty) {
-      addressParts.add(_cityController.text.trim());
-    }
-    if (_stateController.text.trim().isNotEmpty) {
-      addressParts.add(_stateController.text.trim());
-    }
-    if (_postalCodeController.text.trim().isNotEmpty) {
-      addressParts.add(_postalCodeController.text.trim());
-    }
-    if (_countryController.text.trim().isNotEmpty) {
-      addressParts.add(_countryController.text.trim());
+    Map<AddressField, TextEditingController> controllerMap = {
+      AddressField.street: _streetController,
+      AddressField.city: _cityController,
+      AddressField.state: _stateController,
+      AddressField.postalCode: _postalCodeController,
+      AddressField.country: _countryController,
+    };
+
+    for (var field in AddressField.values) {
+      switch (field) {
+        case AddressField.street:
+        case AddressField.city:
+        case AddressField.state:
+        case AddressField.postalCode:
+        case AddressField.country:
+          final text = controllerMap[field]!.text.trim();
+          if (text.isNotEmpty) {
+            addressParts.add(text);
+          }
+          break;
+      }
     }
 
     return addressParts.join(', ');
@@ -348,7 +357,7 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(30),
       ),
-      child: Column(children: [info()]),
+      child: Column(children: [info(), form(isLargeScreen, isLargeScreenWeb)]),
     );
   }
 

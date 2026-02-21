@@ -405,7 +405,10 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                   if (kIsWeb) {
                     context.go(
                       '/${widget.user.companyName}/sales/list',
-                      extra: {'user': widget.user},
+                      extra: {
+                        'user': widget.user,
+                        'summary': _summary?['summary'],
+                      },
                     );
                   } else {
                     context.push(
@@ -735,11 +738,20 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       final decoded = jsonDecode(response.body);
 
       if (decoded["success"] == true && decoded["data"] is List) {
+        final List<SaleModelApi> saleModels = (decoded["data"] as List)
+            .map((json) => SaleModelApi.fromJson(json))
+            .toList();
+
+        /// convert back to normalized JSON
+        final List<Map<String, dynamic>> normalizedSales = saleModels
+            .map((sale) => sale.toJson())
+            .toList();
+
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => SalesExportPreviewScreen(
-              salesData: decoded["data"],
+              salesData: normalizedSales,
               user: widget.user,
             ),
           ),

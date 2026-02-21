@@ -102,6 +102,8 @@ flutter:
     - assets/images/
     - assets/icon/
     - assets/svg/
+    - assets/fonts/Roboto/static/Roboto-Regular.ttf
+    - assets/fonts/Roboto/static/Roboto-Bold.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
