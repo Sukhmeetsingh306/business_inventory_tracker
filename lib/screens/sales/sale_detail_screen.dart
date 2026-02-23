@@ -432,7 +432,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               'Sale Date',
               '${_currentSale.createdAt!.day}/${_currentSale.createdAt!.month}/${_currentSale.createdAt!.year}',
             ),
-            if (_currentSale.status == "Cancelled")
+            if (_currentSale.status == "Cancelled" &&
+                _currentSale.cancelledAt != null)
               _buildDetailRowPayment(
                 'Cancelled Date',
                 '${_currentSale.cancelledAt!.day}/${_currentSale.cancelledAt!.month}/${_currentSale.cancelledAt!.year}',
