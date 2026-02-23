@@ -1102,7 +1102,24 @@ class AppRoutes {
       GoRoute(
         path: "/sales-Detail/:companyName/total-sales-detail",
         builder: (context, state) {
-          return TotalSalesSummary(user: state.extra as LoginModelApi);
+          final extra = state.extra;
+
+          LoginModelApi user;
+
+          if (extra is LoginModelApi) {
+            /// Mobile
+            user = extra;
+          } else if (extra is Map<String, dynamic>) {
+            /// Web Map → String → Model
+            user = LoginModelApi.fromJson(jsonEncode(extra));
+          } else if (extra is String) {
+            /// Web String → Model
+            user = LoginModelApi.fromJson(extra);
+          } else {
+            throw Exception("Invalid user data type: ${extra.runtimeType}");
+          }
+
+          return TotalSalesSummary(user: user);
         },
       ),
     ],

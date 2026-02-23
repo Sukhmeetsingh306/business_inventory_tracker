@@ -327,41 +327,106 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
                 final bool isLargeScreen = constraints.maxWidth > 970;
                 return RefreshIndicator(
                   onRefresh: _loadDashboardData,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_summary != null) ...[_buildSummarySection()],
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8.0),
-                            child: googleInterText(
-                              'Sales',
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          textFormField(
-                            _searchController,
-                            hintText: "Search sales...",
-                            (val) {
-                              return null;
-                            },
-                            onChanged: (value) {
-                              _searchQuery = value;
-                              _applyFilters();
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          _buildSalesList(),
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: isLargeScreen
+                      ? _buildWeb(isLargeScreen)
+                      : _buildMobile(isLargeScreen),
                 );
               },
             ),
+    );
+  }
+
+  Widget _buildWeb(bool isLargeScreen) {
+    return Padding(
+      padding: const EdgeInsets.all(18.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 4,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  if (_summary != null) ...[
+                    _buildSummarySection(),
+                    const SizedBox(height: 20),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            color: Colors.transparent,
+          ),
+          Expanded(
+            flex: 6,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: googleInterText(
+                      'Sales',
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  textFormField(
+                    _searchController,
+                    hintText: "Search sales...",
+                    (val) {
+                      return null;
+                    },
+                    onChanged: (value) {
+                      _searchQuery = value;
+                      _applyFilters();
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  _buildSalesList(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobile(bool isLargeScreen) {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_summary != null) ...[_buildSummarySection()],
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: googleInterText(
+                'Sales',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            textFormField(
+              _searchController,
+              hintText: "Search sales...",
+              (val) {
+                return null;
+              },
+              onChanged: (value) {
+                _searchQuery = value;
+                _applyFilters();
+              },
+            ),
+            const SizedBox(height: 10),
+            _buildSalesList(),
+          ],
+        ),
+      ),
     );
   }
 
