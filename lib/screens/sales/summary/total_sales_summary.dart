@@ -1,6 +1,7 @@
 import 'package:business_inventory_app/api/model/login_model_api.dart';
 import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
 import 'package:business_inventory_app/utils/code/sales_fun_code.dart';
+import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:flutter/material.dart';
 
 import '../../../api/controllers/sales_controller_api.dart';
@@ -27,6 +28,8 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
   final SalesControllersApi _salesController = SalesControllersApi();
   SalesFilter _currentFilter = SalesFilter.all;
   final ScrollController _scrollController = ScrollController();
+
+  final TextEditingController _searchController = TextEditingController();
 
   bool _isLoading = true;
   int lastNotifiedValue = -1;
@@ -138,25 +141,17 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
       final uniqueSales = newSales.where((sale) {
         final id = sale.id;
-
         if (id == null) return false;
-
         if (_loadedSaleIds.contains(id)) return false;
-
         _loadedSaleIds.add(id);
-
         return true;
       }).toList();
-
       setState(() {
         _sales.addAll(uniqueSales);
-
         _applyFilters();
-
         if (newSales.length < _limit) {
           _hasMore = false;
         }
-
         _page++;
       });
     } catch (e) {
@@ -336,22 +331,29 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
                     padding: const EdgeInsets.all(16.0),
                     child: SingleChildScrollView(
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (_summary != null) ...[
-                            _buildSummarySection(),
-                            const SizedBox(height: 20),
-                          ],
-                          TextField(
-                            decoration: const InputDecoration(
-                              hintText: "Search sales...",
-                              prefixIcon: Icon(Icons.search),
+                          if (_summary != null) ...[_buildSummarySection()],
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8.0),
+                            child: googleInterText(
+                              'Sales',
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
                             ),
+                          ),
+                          textFormField(
+                            _searchController,
+                            hintText: "Search sales...",
+                            (val) {
+                              return null;
+                            },
                             onChanged: (value) {
                               _searchQuery = value;
                               _applyFilters();
                             },
                           ),
-
+                          const SizedBox(height: 10),
                           _buildSalesList(),
                         ],
                       ),
@@ -403,11 +405,11 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
                 _applyFilters();
               },
               child: buildStatCard(
-                'Total Sales Confirmed',
+                'Confirmed Sales',
                 '$totalSales',
                 Icons.check_circle,
                 _currentFilter == SalesFilter.confirmed
-                    ? Colors.green.shade800
+                    ? Colors.green.shade900
                     : Colors.green,
               ),
             ),
@@ -421,15 +423,15 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
                       : SalesFilter.cancelled;
                 });
 
-                _applyFilters(); // ✅ REQUIRED
+                _applyFilters();
               },
 
               child: buildStatCard(
-                'Total Sales Cancelled',
+                'Cancelled Sales',
                 '$cancelledSales',
                 Icons.cancel,
                 _currentFilter == SalesFilter.cancelled
-                    ? Colors.red.shade800
+                    ? Colors.red.shade900
                     : Colors.red,
               ),
             ),
