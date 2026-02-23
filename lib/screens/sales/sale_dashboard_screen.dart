@@ -208,25 +208,25 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           itemCount: 4,
           itemBuilder: (context, index) {
             final items = [
-              _buildStatCard(
+              buildStatCard(
                 'Total Sales',
                 '${(summaryData['totalSales'] ?? 0) + (summaryData['cancelledSalesCount'])}',
                 Icons.receipt_long,
                 Colors.blue,
               ),
-              _buildStatCard(
+              buildStatCard(
                 'Total Revenue',
                 '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
                 Icons.currency_rupee,
                 Colors.green,
               ),
-              _buildStatCard(
+              buildStatCard(
                 'Amount Due',
                 '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
                 Icons.pending_actions,
                 Colors.orange,
               ),
-              _buildStatCard(
+              buildStatCard(
                 'Items Sold',
                 '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
                 Icons.inventory_2,
@@ -238,57 +238,6 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           },
         ),
       ],
-    );
-  }
-
-  Widget _buildStatCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Card(
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(icon, color: color, size: 28),
-                Container(
-                  padding: EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                googleInterText(
-                  title,
-                  fontSize: 12,
-                  color: Colors.grey.shade600,
-                ),
-                SizedBox(height: 4),
-                googleInterText(
-                  value,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -861,4 +810,46 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       ),
     );
   }
+}
+
+Widget buildStatCard(String title, String value, IconData icon, Color color) {
+  return Card(
+    elevation: 3,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    child: Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Icon(icon, color: color, size: 28),
+              Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              googleInterText(title, fontSize: 12, color: Colors.grey.shade600),
+              SizedBox(height: 4),
+              googleInterText(
+                value,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
