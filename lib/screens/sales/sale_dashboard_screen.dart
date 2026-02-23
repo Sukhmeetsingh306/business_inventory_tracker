@@ -14,7 +14,7 @@ import '../../api/model/sales_model_api.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
-import 'sale_export_preview_screen.dart';
+import 'report/sale_export_preview_screen.dart';
 
 class SalesDashboardScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -185,7 +185,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
   }
 
   Widget _buildSummarySection() {
-    final summaryData = _summary?['summary'] ?? {};
+    final summaryData = _summary ?? {};
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +195,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -210,7 +210,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
             final items = [
               _buildStatCard(
                 'Total Sales',
-                '${summaryData['totalSales'] ?? 0}',
+                '${(summaryData['totalSales'] ?? 0) + (summaryData['cancelledSalesCount'])}',
                 Icons.receipt_long,
                 Colors.blue,
               ),

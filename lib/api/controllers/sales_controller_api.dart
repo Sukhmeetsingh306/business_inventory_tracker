@@ -240,8 +240,6 @@ class SalesControllersApi {
         '$webUri/sales/summary',
       ).replace(queryParameters: queryParams);
 
-      debugPrint("SUMMARY API URL: $uri");
-
       final response = await http
           .get(
             uri,
@@ -251,10 +249,6 @@ class SalesControllersApi {
             },
           )
           .timeout(const Duration(seconds: 15));
-
-      debugPrint("SUMMARY STATUS: ${response.statusCode}");
-      debugPrint("SUMMARY RESPONSE: ${response.body}");
-
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = jsonDecode(response.body);
 
