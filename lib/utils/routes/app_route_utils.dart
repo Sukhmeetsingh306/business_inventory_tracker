@@ -39,6 +39,7 @@ import '../../screens/sales/invoice/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
+import '../../screens/sales/summary/total_sales_summary.dart';
 
 LoginModelApi? _parseUser(dynamic raw) {
   if (raw is LoginModelApi) return raw;
@@ -1095,6 +1096,13 @@ class AppRoutes {
         builder: (context, state) {
           final user = resolveUser(state.extra);
           return UserInfoCard(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: "/sales-Detail/:companyName/total-sales-detail",
+        builder: (context, state) {
+          return TotalSalesSummary(user: state.extra as LoginModelApi);
         },
       ),
     ],
