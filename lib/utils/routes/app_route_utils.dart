@@ -6,7 +6,7 @@ import 'package:business_inventory_app/screens/card/setting/account_setting_scre
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
-import 'package:business_inventory_app/screens/sales/sale_export_preview_screen.dart';
+import 'package:business_inventory_app/screens/sales/report/sale_export_preview_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
