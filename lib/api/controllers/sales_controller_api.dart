@@ -221,15 +221,26 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (token == null) {
+        throw Exception('User not authenticated');
+      }
 
+      /// Build query params safely
       final Map<String, String> queryParams = {};
-      if (startDate != null) queryParams['startDate'] = startDate;
-      if (endDate != null) queryParams['endDate'] = endDate;
+
+      if (startDate != null && startDate.isNotEmpty) {
+        queryParams['startDate'] = startDate;
+      }
+
+      if (endDate != null && endDate.isNotEmpty) {
+        queryParams['endDate'] = endDate;
+      }
 
       final uri = Uri.parse(
         '$webUri/sales/summary',
       ).replace(queryParameters: queryParams);
+
+      debugPrint("SUMMARY API URL: $uri");
 
       final response = await http
           .get(
@@ -239,19 +250,41 @@ class SalesControllersApi {
               'Authorization': 'Bearer $token',
             },
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 15));
+
+      debugPrint("SUMMARY STATUS: ${response.statusCode}");
+      debugPrint("SUMMARY RESPONSE: ${response.body}");
 
       if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
+        final Map<String, dynamic> responseData = jsonDecode(response.body);
 
-        if (responseData['success'] == true) {
-          return responseData['data'];
+        if (responseData['success'] == true && responseData['data'] != null) {
+          final summary = Map<String, dynamic>.from(responseData['data']);
+
+          /// Ensure all keys exist (prevents UI crash)
+          return {
+            "totalSales": summary["totalSales"] ?? 0,
+            "totalRevenue": (summary["totalRevenue"] ?? 0).toDouble(),
+            "totalPaid": (summary["totalPaid"] ?? 0).toDouble(),
+            "totalDue": (summary["totalDue"] ?? 0).toDouble(),
+            "totalQuantitySold": (summary["totalQuantitySold"] ?? 0).toDouble(),
+            "totalTaxCollected": (summary["totalTaxCollected"] ?? 0).toDouble(),
+
+            /// cancelled metrics
+            "cancelledSalesCount": summary["cancelledSalesCount"] ?? 0,
+            "cancelledRevenue": (summary["cancelledRevenue"] ?? 0).toDouble(),
+            "cancelledQuantity": (summary["cancelledQuantity"] ?? 0).toDouble(),
+
+            /// net
+            "netRevenue": (summary["netRevenue"] ?? 0).toDouble(),
+          };
         }
       }
 
       return null;
     } catch (e) {
-      debugPrint('Fetch sales summary error: ${e.toString()}');
+      debugPrint("❌ Fetch sales summary error: $e");
+
       return null;
     }
   }
