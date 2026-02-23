@@ -218,7 +218,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                   if (kIsWeb) {
                     context.go(
                       '/sales-Detail/${widget.user.companyName}/total-sales-detail',
-                      extra: widget.user,
+                      extra: widget.user.toJson(),
                     );
                   } else {
                     context.push(
