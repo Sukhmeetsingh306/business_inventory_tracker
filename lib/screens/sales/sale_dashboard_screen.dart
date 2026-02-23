@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
+import '../../utils/code/resuable_sale_code.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
@@ -157,7 +158,11 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           Expanded(
             flex: 6,
             child: SingleChildScrollView(
-              child: _buildRecentSalesSection(isLargeScreen),
+              child: RecentSalesWidget(
+                user: widget.user,
+                recentSales: _recentSales,
+                isLargeScreen: isLargeScreen,
+              ),
             ),
           ),
         ],
@@ -166,21 +171,21 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
   }
 
   Widget _buildContent(bool isLargeScreen) {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return ListView(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_summary != null) ...[
-            _buildSummarySection(),
-            const SizedBox(height: 20),
-          ],
-          _buildQuickActions(),
+      children: [
+        if (_summary != null) ...[
+          _buildSummarySection(),
           const SizedBox(height: 20),
-          _buildRecentSalesSection(isLargeScreen),
         ],
-      ),
+        _buildQuickActions(),
+        const SizedBox(height: 20),
+        RecentSalesWidget(
+          user: widget.user,
+          recentSales: _recentSales,
+          isLargeScreen: isLargeScreen,
+        ),
+      ],
     );
   }
 
@@ -208,11 +213,26 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           itemCount: 4,
           itemBuilder: (context, index) {
             final items = [
-              buildStatCard(
-                'Total Sales',
-                '${(summaryData['totalSales'] ?? 0) + (summaryData['cancelledSalesCount'])}',
-                Icons.receipt_long,
-                Colors.blue,
+              GestureDetector(
+                onTap: () {
+                  if (kIsWeb) {
+                    context.go(
+                      '/sales-Detail/${widget.user.companyName}/total-sales-detail',
+                      extra: widget.user,
+                    );
+                  } else {
+                    context.push(
+                      '/sales-Detail/${widget.user.companyName}/total-sales-detail',
+                      extra: widget.user,
+                    );
+                  }
+                },
+                child: buildStatCard(
+                  'Total Sales',
+                  '${(summaryData['totalSales'] ?? 0) + (summaryData['cancelledSalesCount'])}',
+                  Icons.receipt_long,
+                  Colors.blue,
+                ),
               ),
               buildStatCard(
                 'Total Revenue',
@@ -254,7 +274,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         Row(
           children: [
             Expanded(
-              child: _buildActionButton(
+              child: buildActionButton(
                 'New Sale',
                 Icons.add_circle_outline,
                 Colors.green,
@@ -275,7 +295,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
             ),
             SizedBox(width: 12),
             Expanded(
-              child: _buildActionButton(
+              child: buildActionButton(
                 'View All',
                 Icons.list_alt,
                 Colors.blue,
@@ -301,218 +321,6 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         ),
       ],
     );
-  }
-
-  Widget _buildActionButton(
-    String label,
-    IconData icon,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color, width: 1.5),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 24),
-            SizedBox(width: 8),
-            googleInterText(
-              label,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRecentSalesSection(bool isLargeScreen) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            googleInterText(
-              'Recent Sales',
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-            if (_recentSales.isNotEmpty)
-              TextButton(
-                onPressed: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/${widget.user.companyName}/sales/list',
-                      extra: {
-                        'user': widget.user,
-                        'summary': _summary?['summary'],
-                      },
-                    );
-                  } else {
-                    context.push(
-                      '/${widget.user.companyName}/sales/list',
-                      extra: {'user': widget.user},
-                    );
-                  }
-                },
-                child: Text('View All'),
-              ),
-          ],
-        ),
-        SizedBox(height: 12),
-        if (_recentSales.isEmpty)
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32.0),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.receipt_long,
-                    size: 64,
-                    color: Colors.grey.shade400,
-                  ),
-                  SizedBox(height: 16),
-                  googleInterText(
-                    'No recent sales',
-                    fontSize: 16,
-                    color: Colors.grey.shade600,
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _recentSales.length > (isLargeScreen ? 10 : 5)
-                ? (isLargeScreen ? 10 : 5)
-                : _recentSales.length,
-            itemBuilder: (context, index) {
-              final sale = _recentSales[index];
-              return _buildRecentSaleCard(sale);
-            },
-          ),
-      ],
-    );
-  }
-
-  Widget _buildRecentSaleCard(SaleModelApi sale) {
-    return Card(
-      margin: EdgeInsets.only(bottom: 12),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: InkWell(
-        onTap: () {
-          if (kIsWeb) {
-            context.go(
-              '/${widget.user.companyName}/sales/${sale.id}',
-              extra: {'user': widget.user, 'sale': sale},
-            );
-          } else {
-            context.push(
-              '/${widget.user.companyName}/sales/${sale.id}',
-              extra: {'user': widget.user, 'sale': sale},
-            );
-          }
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _getPaymentStatusColor(
-                    sale.paymentStatus,
-                  ).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.receipt,
-                  color: _getPaymentStatusColor(sale.paymentStatus),
-                  size: 24,
-                ),
-              ),
-              SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    googleInterText(
-                      'Invoice #${sale.invoiceNo ?? "N/A"}',
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    SizedBox(height: 4),
-                    googleInterText(
-                      sale.billedTo,
-                      fontSize: 14,
-                      color: Colors.grey.shade600,
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  googleInterText(
-                    SalesCalc.money(SalesCalc.finalAmount(sale)),
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green.shade700,
-                  ),
-                  SizedBox(height: 4),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _getPaymentStatusColor(
-                        sale.paymentStatus,
-                      ).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: _getPaymentStatusColor(sale.paymentStatus),
-                      ),
-                    ),
-                    child: googleInterText(
-                      sale.paymentStatus,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: _getPaymentStatusColor(sale.paymentStatus),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Color _getPaymentStatusColor(String paymentStatus) {
-    switch (paymentStatus) {
-      case 'Paid':
-        return Colors.green;
-      case 'Unpaid':
-        return Colors.red;
-      case 'Partial':
-        return Colors.orange;
-      default:
-        return Colors.grey;
-    }
   }
 
   void _showMonthPicker() {
@@ -847,6 +655,39 @@ Widget buildStatCard(String title, String value, IconData icon, Color color) {
                 color: color,
               ),
             ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget buildActionButton(
+  String label,
+  IconData icon,
+  Color color,
+  VoidCallback onTap,
+) {
+  return InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color, width: 1.5),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: 24),
+          SizedBox(width: 8),
+          googleInterText(
+            label,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: color,
           ),
         ],
       ),
