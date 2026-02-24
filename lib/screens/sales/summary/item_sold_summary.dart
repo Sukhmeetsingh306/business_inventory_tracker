@@ -133,8 +133,8 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                 final unit = _productUnits[productName] ?? "";
 
                 return Card(
-                  elevation: 3,
-                  margin: const EdgeInsets.only(bottom: 12),
+                  elevation: 2,
+                  margin: const EdgeInsets.only(bottom: 16),
 
                   child: ExpansionTile(
                     leading: CircleAvatar(
@@ -144,29 +144,42 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
 
                     title: googleInterText(
                       productName,
-                      fontSize: 16,
+                      fontSize: 17,
                       fontWeight: FontWeight.w600,
                     ),
 
                     trailing: googleInterText(
                       formatQuantityWithUnit(totalQty, unit),
-                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
                     ),
 
                     children: invoiceList.map((detail) {
                       return ListTile(
-                        leading: const Icon(Icons.receipt_long),
+                        leading: Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: const Icon(Icons.receipt_long),
+                        ),
 
-                        title: googleInterText(
-                          "Invoice #${detail.invoiceNo}",
-                          fontWeight: FontWeight.w500,
+                        title: Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: googleInterText(
+                            "Invoice #${detail.invoiceNo}",
+                            fontWeight: FontWeight.w500,
+                            fontSize: 14,
+                          ),
                         ),
 
                         subtitle: detail.date != null
-                            ? googleInterText(
-                                "${detail.date!.day}/${detail.date!.month}/${detail.date!.year}",
-                                fontSize: 12,
-                                color: Colors.grey,
+                            ? Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 0,
+                                ),
+                                child: googleInterText(
+                                  "${detail.date!.day}/${detail.date!.month}/${detail.date!.year}",
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
                               )
                             : null,
 
@@ -174,6 +187,7 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                           formatQuantityWithUnit(detail.quantity, detail.unit),
                           fontWeight: FontWeight.bold,
                           color: Colors.blue,
+                          fontSize: 14,
                         ),
                       );
                     }).toList(),
