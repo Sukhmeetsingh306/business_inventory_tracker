@@ -27,7 +27,7 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
 
   /// Product → Total Quantity Map
   Map<String, double> _productTotals = {};
-
+  Map<String, String> _productUnits = {};
   Map<String, List<ProductSaleDetail>> _productInvoiceDetails = {};
 
   @override
@@ -60,6 +60,7 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
 
   void _calculateTotals(List<SaleModelApi> sales) {
     final Map<String, double> totals = {};
+    final Map<String, String> units = {};
     final Map<String, List<ProductSaleDetail>> invoiceMap = {};
 
     for (final sale in sales) {
@@ -68,9 +69,13 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
       for (final item in sale.items) {
         final productName = item.description;
         final qty = item.quantity;
+        final unit = item.unit;
 
         /// total qty
         totals[productName] = (totals[productName] ?? 0) + qty;
+
+        /// store unit
+        units[productName] = unit;
 
         /// invoice detail
         invoiceMap.putIfAbsent(productName, () => []);
@@ -79,6 +84,7 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
           ProductSaleDetail(
             invoiceNo: sale.invoiceNo ?? "N/A",
             quantity: qty,
+            unit: unit,
             date: sale.invoiceDate,
           ),
         );
@@ -86,13 +92,18 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
     }
 
     _productTotals = totals;
+    _productUnits = units;
     _productInvoiceDetails = invoiceMap;
   }
 
-  String formatQuantity(double qty) {
-    return qty
-        .toStringAsFixed(6) // keep up to 6 decimals safely
-        .replaceAll(RegExp(r'\.?0+$'), ''); // remove trailing zeros
+  String formatQuantityWithUnit(num qty, String? unit) {
+    final quantityStr = qty
+        .toStringAsFixed(6)
+        .replaceAll(RegExp(r'\.?0+$'), '');
+
+    if (unit == null || unit.isEmpty) return quantityStr;
+
+    return "$quantityStr $unit";
   }
 
   @override
@@ -117,10 +128,9 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
               itemCount: _productTotals.length,
               itemBuilder: (context, index) {
                 final productName = _productTotals.keys.elementAt(index);
-
                 final totalQty = _productTotals[productName]!;
-
                 final invoiceList = _productInvoiceDetails[productName]!;
+                final unit = _productUnits[productName] ?? "";
 
                 return Card(
                   elevation: 3,
@@ -139,10 +149,8 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                     ),
 
                     trailing: googleInterText(
-                      formatQuantity(totalQty),
-                      fontSize: 18,
+                      formatQuantityWithUnit(totalQty, unit),
                       fontWeight: FontWeight.bold,
-                      color: Colors.green,
                     ),
 
                     children: invoiceList.map((detail) {
@@ -163,7 +171,7 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                             : null,
 
                         trailing: googleInterText(
-                          formatQuantity(detail.quantity),
+                          formatQuantityWithUnit(detail.quantity, detail.unit),
                           fontWeight: FontWeight.bold,
                           color: Colors.blue,
                         ),
@@ -181,10 +189,12 @@ class ProductSaleDetail {
   final String invoiceNo;
   final double quantity;
   final DateTime? date;
+  final String unit;
 
   ProductSaleDetail({
     required this.invoiceNo,
     required this.quantity,
+    required this.unit,
     this.date,
   });
 }
