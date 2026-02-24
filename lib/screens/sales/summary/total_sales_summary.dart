@@ -413,34 +413,33 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
   Widget _buildMobile(bool isLargeScreen) {
     return Padding(
       padding: const EdgeInsets.all(16.0),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (_summary != null) ...[_buildSummarySection()],
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: googleInterText(
-                'Sales',
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_summary != null) ...[_buildSummarySection()],
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            child: googleInterText(
+              'Sales',
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
             ),
-            textFormField(
-              _searchController,
-              hintText: "Search sales...",
-              (val) {
-                return null;
-              },
-              onChanged: (value) {
-                _searchQuery = value;
-                _applyFilters();
-              },
-            ),
-            const SizedBox(height: 10),
-            _buildSalesList(),
-          ],
-        ),
+          ),
+          textFormField(
+            _searchController,
+            hintText: "Search sales...",
+            (val) {
+              return null;
+            },
+            onChanged: (value) {
+              _searchQuery = value;
+              _applyFilters();
+            },
+          ),
+          const SizedBox(height: 10),
+          Expanded(child: SingleChildScrollView(child: _buildSalesList())),
+        ],
       ),
     );
   }
