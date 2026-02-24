@@ -28,6 +28,8 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
   /// Product → Total Quantity Map
   Map<String, double> _productTotals = {};
 
+  Map<String, List<ProductSaleDetail>> _productInvoiceDetails = {};
+
   @override
   void initState() {
     super.initState();
@@ -58,21 +60,33 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
 
   void _calculateTotals(List<SaleModelApi> sales) {
     final Map<String, double> totals = {};
+    final Map<String, List<ProductSaleDetail>> invoiceMap = {};
 
     for (final sale in sales) {
-      /// ignore cancelled
       if (sale.status == "Cancelled") continue;
 
       for (final item in sale.items) {
         final productName = item.description;
-
         final qty = item.quantity;
 
+        /// total qty
         totals[productName] = (totals[productName] ?? 0) + qty;
+
+        /// invoice detail
+        invoiceMap.putIfAbsent(productName, () => []);
+
+        invoiceMap[productName]!.add(
+          ProductSaleDetail(
+            invoiceNo: sale.invoiceNo ?? "N/A",
+            quantity: qty,
+            date: sale.invoiceDate,
+          ),
+        );
       }
     }
 
     _productTotals = totals;
+    _productInvoiceDetails = invoiceMap;
   }
 
   @override
@@ -98,12 +112,15 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
               itemBuilder: (context, index) {
                 final productName = _productTotals.keys.elementAt(index);
 
-                final quantity = _productTotals[productName]!;
+                final totalQty = _productTotals[productName]!;
+
+                final invoiceList = _productInvoiceDetails[productName]!;
 
                 return Card(
                   elevation: 3,
                   margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
+
+                  child: ExpansionTile(
                     leading: CircleAvatar(
                       backgroundColor: Colors.blue.shade100,
                       child: const Icon(Icons.inventory),
@@ -116,15 +133,52 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                     ),
 
                     trailing: googleInterText(
-                      quantity.toStringAsFixed(0),
+                      totalQty.toStringAsFixed(0),
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Colors.green,
                     ),
+
+                    children: invoiceList.map((detail) {
+                      return ListTile(
+                        leading: const Icon(Icons.receipt_long),
+
+                        title: googleInterText(
+                          "Invoice #${detail.invoiceNo}",
+                          fontWeight: FontWeight.w500,
+                        ),
+
+                        subtitle: detail.date != null
+                            ? googleInterText(
+                                "${detail.date!.day}/${detail.date!.month}/${detail.date!.year}",
+                                fontSize: 12,
+                                color: Colors.grey,
+                              )
+                            : null,
+
+                        trailing: googleInterText(
+                          detail.quantity.toStringAsFixed(0),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
+                      );
+                    }).toList(),
                   ),
                 );
               },
             ),
     );
   }
+}
+
+class ProductSaleDetail {
+  final String invoiceNo;
+  final double quantity;
+  final DateTime? date;
+
+  ProductSaleDetail({
+    required this.invoiceNo,
+    required this.quantity,
+    this.date,
+  });
 }
