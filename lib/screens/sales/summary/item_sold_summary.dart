@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:flutter/material.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/login_model_api.dart';
@@ -5,6 +6,7 @@ import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/theme/color/color_theme.dart';
+import '../sale_dashboard_screen.dart';
 
 class ItemSoldSummary extends StatefulWidget {
   final LoginModelApi user;
@@ -20,20 +22,57 @@ class ItemSoldSummary extends StatefulWidget {
 
 class _ItemSoldSummaryState extends State<ItemSoldSummary> {
   final SalesControllersApi _salesController = SalesControllersApi();
+  final TextEditingController _searchController = TextEditingController();
 
   bool _isLoading = true;
 
   List<SaleModelApi> _sales = [];
 
   /// Product → Total Quantity Map
+  Map<String, dynamic>? _summary;
   Map<String, double> _productTotals = {};
   Map<String, String> _productUnits = {};
   Map<String, List<ProductSaleDetail>> _productInvoiceDetails = {};
+  Map<String, double> _filteredProductTotals = {};
+  Map<String, List<ProductSaleDetail>> _filteredProductInvoiceDetails = {};
+
+  List<SaleModelApi> _recentSales = [];
+
+  String _searchQuery = "";
 
   @override
   void initState() {
     super.initState();
     _loadSales();
+    _loadDashboardData();
+  }
+
+  Future<void> _loadDashboardData() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // Fetch summary
+      final summary = await _salesController.fetchSalesSummary(
+        context: context,
+        webUri: webUri,
+      );
+
+      // Fetch recent sales
+      final recentSales = await _salesController.fetchSales(
+        context: context,
+        webUri: webUri,
+        limit: 10,
+      );
+
+      setState(() {
+        _summary = summary;
+        _recentSales = recentSales;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Error loading dashboard: $e');
+      setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _loadSales() async {
@@ -58,6 +97,33 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
     }
   }
 
+  void _applySearchFilter(String query) {
+    _searchQuery = query.toLowerCase();
+
+    if (_searchQuery.isEmpty) {
+      setState(() {
+        _filteredProductTotals = Map.from(_productTotals);
+        _filteredProductInvoiceDetails = Map.from(_productInvoiceDetails);
+      });
+      return;
+    }
+
+    final filteredTotals = <String, double>{};
+    final filteredInvoices = <String, List<ProductSaleDetail>>{};
+
+    _productTotals.forEach((productName, totalQty) {
+      if (productName.toLowerCase().contains(_searchQuery)) {
+        filteredTotals[productName] = totalQty;
+        filteredInvoices[productName] = _productInvoiceDetails[productName]!;
+      }
+    });
+
+    setState(() {
+      _filteredProductTotals = filteredTotals;
+      _filteredProductInvoiceDetails = filteredInvoices;
+    });
+  }
+
   void _calculateTotals(List<SaleModelApi> sales) {
     final Map<String, double> totals = {};
     final Map<String, String> units = {};
@@ -71,13 +137,8 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
         final qty = item.quantity;
         final unit = item.unit;
 
-        /// total qty
         totals[productName] = (totals[productName] ?? 0) + qty;
-
-        /// store unit
         units[productName] = unit;
-
-        /// invoice detail
         invoiceMap.putIfAbsent(productName, () => []);
 
         invoiceMap[productName]!.add(
@@ -94,6 +155,7 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
     _productTotals = totals;
     _productUnits = units;
     _productInvoiceDetails = invoiceMap;
+    _applySearchFilter("");
   }
 
   String formatQuantityWithUnit(num qty, String? unit) {
@@ -104,6 +166,42 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
     if (unit == null || unit.isEmpty) return quantityStr;
 
     return "$quantityStr $unit";
+  }
+
+  Widget _buildSummarySection() {
+    final summaryData = _summary ?? {};
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          'Sales Summary',
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+
+        const SizedBox(height: 12),
+
+        GridView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 280,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.5,
+          ),
+          children: [
+            buildStatCard(
+              'Items Sold',
+              '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
+              Icons.inventory_2,
+              Colors.purple,
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
   @override
@@ -117,83 +215,117 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
           fontWeight: FontWeight.bold,
         ),
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
 
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _productTotals.isEmpty
           ? const Center(child: Text("No items sold"))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _productTotals.length,
-              itemBuilder: (context, index) {
-                final productName = _productTotals.keys.elementAt(index);
-                final totalQty = _productTotals[productName]!;
-                final invoiceList = _productInvoiceDetails[productName]!;
-                final unit = _productUnits[productName] ?? "";
+          : Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_summary != null) ...[_buildSummarySection()],
 
-                return Card(
-                  elevation: 2,
-                  margin: const EdgeInsets.only(bottom: 16),
-
-                  child: ExpansionTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.blue.shade100,
-                      child: const Icon(Icons.inventory),
-                    ),
-
-                    title: googleInterText(
-                      productName,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-
-                    trailing: googleInterText(
-                      formatQuantityWithUnit(totalQty, unit),
-                      fontSize: 15,
-                    ),
-
-                    children: invoiceList.map((detail) {
-                      return ListTile(
-                        leading: Padding(
-                          padding: EdgeInsets.only(left: 8),
-                          child: const Icon(Icons.receipt_long),
-                        ),
-
-                        title: Padding(
-                          padding: EdgeInsets.only(left: 8),
-                          child: googleInterText(
-                            "Invoice #${detail.invoiceNo}",
-                            fontWeight: FontWeight.w500,
-                            fontSize: 14,
-                          ),
-                        ),
-
-                        subtitle: detail.date != null
-                            ? Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 0,
-                                ),
-                                child: googleInterText(
-                                  "${detail.date!.day}/${detail.date!.month}/${detail.date!.year}",
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                ),
-                              )
-                            : null,
-
-                        trailing: googleInterText(
-                          formatQuantityWithUnit(detail.quantity, detail.unit),
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
-                          fontSize: 14,
-                        ),
-                      );
-                    }).toList(),
+                  const Divider(),
+                  googleInterText(
+                    'Products',
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
                   ),
-                );
-              },
+                  const SizedBox(height: 5),
+                  textFormField(
+                    _searchController,
+                    (val) {
+                      return null;
+                    },
+                    hintText: 'Search Product...',
+                    onChanged: _applySearchFilter,
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(5),
+                      itemCount: _filteredProductTotals.length,
+                      itemBuilder: (context, index) {
+                        final productName = _filteredProductTotals.keys
+                            .elementAt(index);
+                        final totalQty = _filteredProductTotals[productName]!;
+                        final invoiceList =
+                            _filteredProductInvoiceDetails[productName]!;
+                        final unit = _productUnits[productName] ?? "";
+
+                        return Card(
+                          elevation: 2,
+                          margin: const EdgeInsets.only(bottom: 16),
+
+                          child: ExpansionTile(
+                            leading: CircleAvatar(
+                              backgroundColor: Colors.blue.shade100,
+                              child: const Icon(Icons.inventory),
+                            ),
+
+                            title: googleInterText(
+                              productName,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+
+                            trailing: googleInterText(
+                              formatQuantityWithUnit(totalQty, unit),
+                              fontSize: 15,
+                            ),
+
+                            children: invoiceList.map((detail) {
+                              return ListTile(
+                                leading: Padding(
+                                  padding: EdgeInsets.only(left: 8),
+                                  child: const Icon(Icons.receipt_long),
+                                ),
+
+                                title: Padding(
+                                  padding: EdgeInsets.only(left: 8),
+                                  child: googleInterText(
+                                    "Invoice #${detail.invoiceNo}",
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 14,
+                                  ),
+                                ),
+
+                                subtitle: detail.date != null
+                                    ? Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 0,
+                                        ),
+                                        child: googleInterText(
+                                          "${detail.date!.day}/${detail.date!.month}/${detail.date!.year}",
+                                          fontSize: 12,
+                                          color: Colors.grey,
+                                        ),
+                                      )
+                                    : null,
+
+                                trailing: googleInterText(
+                                  formatQuantityWithUnit(
+                                    detail.quantity,
+                                    detail.unit,
+                                  ),
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.blue,
+                                  fontSize: 14,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
     );
   }
