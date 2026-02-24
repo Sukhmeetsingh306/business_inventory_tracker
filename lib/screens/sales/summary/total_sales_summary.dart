@@ -1,5 +1,6 @@
 import 'package:business_inventory_app/api/model/login_model_api.dart';
 import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
+import 'package:business_inventory_app/utils/code/build_code.dart';
 import 'package:business_inventory_app/utils/code/sales_fun_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
 import '../../../utils/code/resuable_sale_code.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
+import '../../../utils/form/appTextButton_form.dart';
 import '../../../utils/theme/color/color_theme.dart';
 
 enum SalesFilter { all, confirmed, cancelled }
@@ -216,6 +218,9 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
   void _showFilterSheet() {
     showModalBottomSheet(
       context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
       builder: (context) {
         String tempStatus = _statusFilter;
         String tempPayment = _paymentFilter;
@@ -227,44 +232,55 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DropdownButton<String>(
-                    value: tempStatus,
-                    isExpanded: true,
-                    items:
-                        [
-                          "All",
-                          "Confirmed",
-                          "Cancelled",
-                          "Draft",
-                          "Returned",
-                        ].map((e) {
-                          return DropdownMenuItem(value: e, child: Text(e));
-                        }).toList(),
-                    onChanged: (value) {
-                      setModalState(() {
-                        tempStatus = value!;
-                      });
-                    },
+                  googleInterText(
+                    "Filter Sales Detail",
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 25,
                   ),
-
-                  const SizedBox(height: 10),
-
-                  DropdownButton<String>(
-                    value: tempPayment,
-                    isExpanded: true,
-                    items: ["All", "Paid", "Partial", "Unpaid"].map((e) {
-                      return DropdownMenuItem(value: e, child: Text(e));
-                    }).toList(),
-                    onChanged: (value) {
-                      setModalState(() {
-                        tempPayment = value!;
-                      });
-                    },
-                  ),
-
+                  const SizedBox(height: 8),
+                  const Divider(height: 1, thickness: 1),
                   const SizedBox(height: 20),
-
-                  ElevatedButton(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: buildDropdownField(
+                          name: 'Sales',
+                          hintText: 'All',
+                          value: tempStatus,
+                          items: const [
+                            "All",
+                            "Confirmed",
+                            "Cancelled",
+                            "Draft",
+                            "Returned",
+                          ],
+                          onChanged: (value) {
+                            setModalState(() {
+                              tempStatus = value!;
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: buildDropdownField(
+                          name: 'Payment',
+                          hintText: 'All',
+                          value: _paymentFilter,
+                          items: ["All", "Paid", "Partial", "Unpaid"],
+                          onChanged: (value) {
+                            setModalState(() {
+                              tempPayment = value!;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  AppTextButton(
+                    buttonText: 'Apply',
                     onPressed: () {
                       setState(() {
                         _statusFilter = tempStatus;
@@ -275,7 +291,6 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
                       Navigator.pop(context);
                     },
-                    child: const Text("Apply"),
                   ),
                 ],
               ),
