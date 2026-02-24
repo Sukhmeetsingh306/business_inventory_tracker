@@ -7,6 +7,7 @@ import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
 import 'package:business_inventory_app/screens/sales/report/sale_export_preview_screen.dart';
+import 'package:business_inventory_app/screens/sales/summary/item_sold_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
@@ -1120,6 +1121,30 @@ class AppRoutes {
           }
 
           return TotalSalesSummary(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: "/sales-Detail/:companyName/total-sold-detail",
+        builder: (context, state) {
+          final extra = state.extra;
+
+          LoginModelApi user;
+
+          if (extra is LoginModelApi) {
+            /// Mobile
+            user = extra;
+          } else if (extra is Map<String, dynamic>) {
+            /// Web Map → String → Model
+            user = LoginModelApi.fromJson(jsonEncode(extra));
+          } else if (extra is String) {
+            /// Web String → Model
+            user = LoginModelApi.fromJson(extra);
+          } else {
+            throw Exception("Invalid user data type: ${extra.runtimeType}");
+          }
+
+          return ItemSoldSummary(user: user);
         },
       ),
     ],

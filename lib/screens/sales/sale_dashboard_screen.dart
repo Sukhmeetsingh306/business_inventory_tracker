@@ -16,6 +16,7 @@ import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'report/sale_export_preview_screen.dart';
+import 'summary/item_sold_summary.dart';
 
 class SalesDashboardScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -246,11 +247,26 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 Icons.pending_actions,
                 Colors.orange,
               ),
-              buildStatCard(
-                'Items Sold',
-                '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
-                Icons.inventory_2,
-                Colors.purple,
+              InkWell(
+                onTap: () {
+                  if (kIsWeb) {
+                    context.go(
+                      '/sales-Detail/${widget.user.companyName}/total-sold-detail',
+                      extra: widget.user.toJson(),
+                    );
+                  } else {
+                    context.push(
+                      '/sales-Detail/${widget.user.companyName}/total-sold-detail',
+                      extra: widget.user,
+                    );
+                  }
+                },
+                child: buildStatCard(
+                  'Items Sold',
+                  '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
+                  Icons.inventory_2,
+                  Colors.purple,
+                ),
               ),
             ];
 
