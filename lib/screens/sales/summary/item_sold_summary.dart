@@ -89,6 +89,12 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
     _productInvoiceDetails = invoiceMap;
   }
 
+  String formatQuantity(double qty) {
+    return qty
+        .toStringAsFixed(6) // keep up to 6 decimals safely
+        .replaceAll(RegExp(r'\.?0+$'), ''); // remove trailing zeros
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -133,7 +139,7 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                     ),
 
                     trailing: googleInterText(
-                      totalQty.toStringAsFixed(0),
+                      formatQuantity(totalQty),
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Colors.green,
@@ -157,7 +163,7 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                             : null,
 
                         trailing: googleInterText(
-                          detail.quantity.toStringAsFixed(0),
+                          formatQuantity(detail.quantity),
                           fontWeight: FontWeight.bold,
                           color: Colors.blue,
                         ),
