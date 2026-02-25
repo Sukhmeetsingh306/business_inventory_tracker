@@ -1,7 +1,9 @@
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:flutter/material.dart';
+import '../../../api/controllers/product_controllers_api.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/login_model_api.dart';
+import '../../../api/model/product_model_api.dart';
 import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
@@ -22,11 +24,12 @@ class ItemSoldSummary extends StatefulWidget {
 
 class _ItemSoldSummaryState extends State<ItemSoldSummary> {
   final SalesControllersApi _salesController = SalesControllersApi();
+  final ProductControllersApi _productController = ProductControllersApi();
   final TextEditingController _searchController = TextEditingController();
 
-  bool _isLoading = true;
+  ProductModelApi? _product;
 
-  List<SaleModelApi> _sales = [];
+  bool _isLoading = true;
 
   /// Product → Total Quantity Map
   Map<String, dynamic>? _summary;
@@ -35,10 +38,16 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
   Map<String, List<ProductSaleDetail>> _productInvoiceDetails = {};
   Map<String, double> _filteredProductTotals = {};
   Map<String, List<ProductSaleDetail>> _filteredProductInvoiceDetails = {};
+  Map<String, ProductModelApi> _productDetails = {};
 
   List<SaleModelApi> _recentSales = [];
 
   String _searchQuery = "";
+  double get purchaseCost => _product?.purchaseCost ?? 0;
+  double get cgstAmount => purchaseCost * (_product?.cgst ?? 0) / 100;
+  double get sgstAmount => purchaseCost * (_product?.sgst ?? 0) / 100;
+  double get totalGst => cgstAmount + sgstAmount;
+  double get finalCost => purchaseCost + totalGst;
 
   @override
   void initState() {
@@ -88,7 +97,6 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
       _calculateTotals(sales);
 
       setState(() {
-        _sales = sales;
         _isLoading = false;
       });
     } catch (e) {
@@ -124,25 +132,33 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
     });
   }
 
-  void _calculateTotals(List<SaleModelApi> sales) {
+  Future<void> _calculateTotals(List<SaleModelApi> sales) async {
     final Map<String, double> totals = {};
     final Map<String, String> units = {};
     final Map<String, List<ProductSaleDetail>> invoiceMap = {};
+
+    final Set<String> productIds = {};
 
     for (final sale in sales) {
       if (sale.status == "Cancelled") continue;
 
       for (final item in sale.items) {
+        final productId = item.productId; // IMPORTANT
         final productName = item.description;
         final qty = item.quantity;
         final unit = item.unit;
 
-        totals[productName] = (totals[productName] ?? 0) + qty;
-        units[productName] = unit;
-        invoiceMap.putIfAbsent(productName, () => []);
+        productIds.add(productId);
 
-        invoiceMap[productName]!.add(
+        totals[productId] = (totals[productId] ?? 0) + qty;
+        units[productId] = unit;
+
+        invoiceMap.putIfAbsent(productId, () => []);
+
+        invoiceMap[productId]!.add(
           ProductSaleDetail(
+            productId: productId,
+            productName: productName,
             invoiceNo: sale.invoiceNo ?? "N/A",
             quantity: qty,
             unit: unit,
@@ -155,7 +171,29 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
     _productTotals = totals;
     _productUnits = units;
     _productInvoiceDetails = invoiceMap;
+
+    await _fetchProductDetails(productIds);
+
     _applySearchFilter("");
+  }
+
+  Future<void> _fetchProductDetails(Set<String> productIds) async {
+    final Map<String, ProductModelApi> details = {};
+
+    for (final productId in productIds) {
+      final product = await _productController.fetchProductById(
+        context,
+        productId,
+      );
+
+      if (product != null) {
+        details[productId] = product;
+      }
+    }
+
+    setState(() {
+      _productDetails = details;
+    });
   }
 
   String formatQuantityWithUnit(num qty, String? unit) {
@@ -257,13 +295,20 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
             padding: const EdgeInsets.all(5),
             itemCount: _filteredProductTotals.length,
             itemBuilder: (context, index) {
-              final productName = _filteredProductTotals.keys.elementAt(index);
-
-              final totalQty = _filteredProductTotals[productName]!;
-
-              final invoiceList = _filteredProductInvoiceDetails[productName]!;
-
-              final unit = _productUnits[productName] ?? "";
+              final productId = _filteredProductTotals.keys.elementAt(index);
+              final totalQty = _filteredProductTotals[productId]!;
+              final invoiceList = _filteredProductInvoiceDetails[productId]!;
+              final product = _productDetails[productId];
+              final productName =
+                  product?.name ?? invoiceList.first.productName;
+              final unit = _productUnits[productId] ?? "";
+              final purchaseCost = product?.purchaseCost ?? 0;
+              final cgstPercent = product?.cgst ?? 0;
+              final sgstPercent = product?.sgst ?? 0;
+              final cgstAmount = purchaseCost * cgstPercent / 100;
+              final sgstAmount = purchaseCost * sgstPercent / 100;
+              final totalGst = cgstAmount + sgstAmount;
+              final finalPrice = purchaseCost + totalGst;
 
               return Card(
                 elevation: 2,
@@ -359,6 +404,46 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                     ),
                     const SizedBox(height: 10),
                     const Divider(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        children: [
+                          _buildDetailRow(
+                            "Purchase Cost",
+                            product != null
+                                ? "₹${purchaseCost.toStringAsFixed(2)}"
+                                : "Loading...",
+                          ),
+
+                          _buildDetailRow(
+                            "CGST (${cgstPercent.toStringAsFixed(2)}%)",
+                            product != null
+                                ? "₹${cgstAmount.toStringAsFixed(2)}"
+                                : "Loading...",
+                          ),
+
+                          _buildDetailRow(
+                            "SGST (${sgstPercent.toStringAsFixed(2)}%)",
+                            product != null
+                                ? "₹${sgstAmount.toStringAsFixed(2)}"
+                                : "Loading...",
+                          ),
+                          _buildDetailRow(
+                            "Final Price (with GST)",
+                            product != null
+                                ? "₹${finalPrice.toStringAsFixed(2)}"
+                                : "Loading...",
+                          ),
+                          _buildDetailRow(
+                            "Product Code",
+                            product?.code ?? "N/A",
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -429,12 +514,16 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
 }
 
 class ProductSaleDetail {
+  final String productId;
+  final String productName;
   final String invoiceNo;
   final double quantity;
   final DateTime? date;
   final String unit;
 
   ProductSaleDetail({
+    required this.productId,
+    required this.productName,
     required this.invoiceNo,
     required this.quantity,
     required this.unit,
