@@ -285,48 +285,96 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
                     fontSize: 15,
                   ),
 
-                  children: invoiceList.map((detail) {
-                    return ListTile(
-                      leading: const Padding(
-                        padding: EdgeInsets.only(left: 8),
-                        child: Icon(Icons.receipt_long),
-                      ),
+                  children: [
+                    /// Invoice List
+                    ...invoiceList.map((detail) {
+                      return ListTile(
+                        leading: const Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: Icon(Icons.receipt_long),
+                        ),
 
-                      title: Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: googleInterText(
-                          "Invoice #${detail.invoiceNo}",
-                          fontWeight: FontWeight.w500,
+                        title: Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: googleInterText(
+                            "Invoice #${detail.invoiceNo}",
+                            fontWeight: FontWeight.w500,
+                            fontSize: 14,
+                          ),
+                        ),
+
+                        subtitle: detail.date != null
+                            ? Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: googleInterText(
+                                  "${detail.date!.day}/${detail.date!.month}/${detail.date!.year}",
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              )
+                            : null,
+
+                        trailing: googleInterText(
+                          formatQuantityWithUnit(detail.quantity, detail.unit),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
                           fontSize: 14,
                         ),
-                      ),
+                      );
+                    }),
 
-                      subtitle: detail.date != null
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              child: googleInterText(
-                                "${detail.date!.day}/${detail.date!.month}/${detail.date!.year}",
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                            )
-                          : null,
+                    /// Divider
+                    const Divider(thickness: 1, height: 20),
 
-                      trailing: googleInterText(
-                        formatQuantityWithUnit(detail.quantity, detail.unit),
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blue,
-                        fontSize: 14,
+                    /// Product Details Section
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
                       ),
-                    );
-                  }).toList(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildDetailRow(
+                            "Total Sold",
+                            formatQuantityWithUnit(totalQty, unit),
+                          ),
+                          const SizedBox(height: 6),
+                          _buildDetailRow(
+                            "Number of Invoices",
+                            invoiceList.length.toString(),
+                          ),
+                          const SizedBox(height: 6),
+                          _buildDetailRow(
+                            "Average per Invoice",
+                            formatQuantityWithUnit(
+                              totalQty / invoiceList.length,
+                              unit,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Divider(),
+                  ],
                 ),
               );
             },
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        googleInterText(label, fontSize: 13, color: Colors.grey.shade700),
+        googleInterText(value, fontSize: 14, fontWeight: FontWeight.w600),
       ],
     );
   }
