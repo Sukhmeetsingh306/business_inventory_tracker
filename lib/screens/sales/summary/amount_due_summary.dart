@@ -269,11 +269,9 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
 
               /// Only this scrolls
               Expanded(
-                child: SingleChildScrollView(
-                  child: _filteredSales.isEmpty
-                      ? _buildEmptySearchUI()
-                      : _buildSalesList(),
-                ),
+                child: _filteredSales.isEmpty
+                    ? Center(child: _buildEmptySearchUI())
+                    : SingleChildScrollView(child: _buildSalesList()),
               ),
             ],
           ),
