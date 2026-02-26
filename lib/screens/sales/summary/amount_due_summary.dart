@@ -221,7 +221,65 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
   }
 
   Widget _buildWeb(bool isLargeScreen) {
-    return Container();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 2,
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                if (_summary != null) ...[
+                  _buildSummarySection(),
+                  const SizedBox(height: 20),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Container(
+          width: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          color: Colors.transparent,
+        ),
+        Expanded(
+          flex: 8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// Title
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                child: googleInterText(
+                  'Due Amount From Sales',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              /// Search Field
+              textFormField(
+                _searchController,
+                (val) => null,
+                hintText: "Search by Invoice or Customer...",
+                onChanged: _applySearchFilter,
+              ),
+
+              const SizedBox(height: 10),
+
+              /// Only this scrolls
+              Expanded(
+                child: SingleChildScrollView(
+                  child: _filteredSales.isEmpty
+                      ? _buildEmptySearchUI()
+                      : _buildSalesList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildMobile(bool isLargeScreen) {

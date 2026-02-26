@@ -377,32 +377,34 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
           ),
           Expanded(
             flex: 6,
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8.0),
-                    child: googleInterText(
-                      'Sales',
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: googleInterText(
+                    'Sales',
+                    fontSize: 25,
+                    fontWeight: FontWeight.bold,
                   ),
-                  textFormField(
-                    _searchController,
-                    hintText: "Search sales...",
-                    (val) {
-                      return null;
-                    },
-                    onChanged: (value) {
-                      _searchQuery = value;
-                      _applyFilters();
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  _buildSalesList(),
-                ],
-              ),
+                ),
+                textFormField(
+                  _searchController,
+                  hintText: "Search sales...",
+                  (val) {
+                    return null;
+                  },
+                  onChanged: (value) {
+                    _searchQuery = value;
+                    _applyFilters();
+                  },
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: SingleChildScrollView(child: _buildSalesList()),
+                ),
+              ],
             ),
           ),
         ],
