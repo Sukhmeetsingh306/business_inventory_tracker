@@ -10,6 +10,7 @@ import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/textForm_form.dart';
 import '../../../utils/theme/color/color_theme.dart';
 import '../sale_dashboard_screen.dart';
+import 'item_sold_summary.dart';
 
 class AmountDueSummary extends StatefulWidget {
   final LoginModelApi user;
@@ -36,6 +37,12 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
   Map<String, dynamic>? _summary;
   List<SaleModelApi> _filteredSales = [];
   List<SaleModelApi> recentSalesS = [];
+  List<SaleModelApi> _sales = [];
+  Map<String, double> _productTotals = {};
+  Map<String, String> _productUnits = {};
+  Map<String, List<ProductSaleDetail>> _productInvoiceDetails = {};
+  Map<String, double> _filteredProductTotals = {};
+  Map<String, List<ProductSaleDetail>> _filteredProductInvoiceDetails = {};
 
   @override
   void initState() {
@@ -91,6 +98,7 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
       dueSales.sort((a, b) => b.dueAmount.compareTo(a.dueAmount));
 
       setState(() {
+        _sales = sales;
         _filteredSales = dueSales;
         _isLoading = false;
       });
@@ -98,6 +106,31 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
       debugPrint("Error loading sales: $e");
       setState(() => _isLoading = false);
     }
+  }
+
+  void _applySearchFilter(String query) {
+    final lowerQuery = query.toLowerCase();
+
+    if (lowerQuery.isEmpty) {
+      setState(() {
+        _filteredSales = _sales.where((sale) {
+          return sale.status != "Cancelled" &&
+              (sale.paymentStatus == "Partial" ||
+                  sale.paymentStatus == "Unpaid");
+        }).toList();
+      });
+      return;
+    }
+
+    setState(() {
+      _filteredSales = _sales.where((sale) {
+        return (sale.invoiceNo!.toLowerCase().contains(lowerQuery) ||
+                sale.customerName!.toLowerCase().contains(lowerQuery) ||
+                sale.paymentStatus.toLowerCase().contains(lowerQuery)) &&
+            sale.status != "Cancelled" &&
+            (sale.paymentStatus == "Partial" || sale.paymentStatus == "Unpaid");
+      }).toList();
+    });
   }
 
   @override
@@ -263,14 +296,11 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
         ),
         textFormField(
           _searchController,
-          hintText: "Search sales...",
-          (val) {
-            return null;
-          },
-          onChanged: (value) {
-            searchQuery = value;
-          },
+          (val) => null,
+          hintText: "Search by Invoice or Customer...",
+          onChanged: _applySearchFilter,
         ),
+
         const SizedBox(height: 10),
         Expanded(child: SingleChildScrollView(child: _buildSalesList())),
       ],
