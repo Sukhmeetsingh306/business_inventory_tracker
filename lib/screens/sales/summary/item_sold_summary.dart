@@ -1,5 +1,8 @@
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../../api/controllers/product_controllers_api.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/login_model_api.dart';
@@ -494,7 +497,35 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _productTotals.isEmpty
-          ? const Center(child: Text("No items sold"))
+          ? Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final bool isLargeScreen = constraints.maxWidth > 970;
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      /* your refresh logic */
+                    },
+                    child: buildNoItemsSoldUI(
+                      isLargeScreen,
+                      onPressed: () {
+                        if (kIsWeb) {
+                          context.go(
+                            '/${widget.user.companyName}/sales/add-sale',
+                            extra: {'user': widget.user},
+                          );
+                        } else {
+                          context.push(
+                            '/${widget.user.companyName}/sales/add-sale',
+                            extra: {'user': widget.user},
+                          );
+                        }
+                      },
+                    ), // Pass the flag here
+                  );
+                },
+              ),
+            )
           : Padding(
               padding: const EdgeInsets.all(16.0),
               child: LayoutBuilder(
@@ -529,4 +560,79 @@ class ProductSaleDetail {
     required this.unit,
     this.date,
   });
+}
+
+Widget buildNoItemsSoldUI(bool isLargeScreen, {VoidCallback? onPressed}) {
+  return Center(
+    child: Card(
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        width: isLargeScreen ? 700 : 350,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            /// Icon
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.inventory_2_outlined,
+                size: 48,
+                color: ColorTheme.color.warehouseBackgroundColor,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            /// Title
+            googleInterText(
+              "No Items Sold Yet",
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.black87,
+            ),
+
+            const SizedBox(height: 8),
+
+            /// Subtitle
+            googleInterText(
+              "Products will appear here once sales are created.",
+              fontSize: 14,
+              color: Colors.grey.shade600,
+              textAlign: TextAlign.center,
+            ),
+
+            const SizedBox(height: 20),
+
+            /// Optional action button
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: onPressed,
+              icon: const Icon(Icons.add, color: Colors.white),
+              label: googleInterText(
+                "Create Sale",
+                color: Colors.white,
+                fontWeight: FontWeight.w500,
+                fontSize: 20,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
