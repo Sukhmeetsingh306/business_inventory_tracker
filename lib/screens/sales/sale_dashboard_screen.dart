@@ -16,7 +16,6 @@ import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'report/sale_export_preview_screen.dart';
-import 'summary/item_sold_summary.dart';
 
 class SalesDashboardScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -241,11 +240,26 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 Icons.currency_rupee,
                 Colors.green,
               ),
-              buildStatCard(
-                'Amount Due',
-                '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
-                Icons.pending_actions,
-                Colors.orange,
+              InkWell(
+                onTap: () {
+                  if (kIsWeb) {
+                    context.go(
+                      '/sales-Detail/${widget.user.companyName}/amount-due-summary',
+                      extra: widget.user.toJson(),
+                    );
+                  } else {
+                    context.push(
+                      '/sales-Detail/${widget.user.companyName}/amount-due-summary',
+                      extra: widget.user,
+                    );
+                  }
+                },
+                child: buildStatCard(
+                  'Amount Due',
+                  '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
+                  Icons.pending_actions,
+                  Colors.orange,
+                ),
               ),
               InkWell(
                 onTap: () {
