@@ -37,7 +37,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
   int lastNotifiedValue = -1;
 
   Map<String, dynamic>? _summary;
-  List<SaleModelApi> _recentSales = [];
+  List<SaleModelApi> recentSalesS = [];
   List<SaleModelApi> _sales = [];
   List<SaleModelApi> _filteredSales = [];
 
@@ -182,7 +182,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
       setState(() {
         _summary = summary;
-        _recentSales = recentSales;
+        recentSalesS = recentSales;
         _isLoading = false;
       });
     } catch (e) {
