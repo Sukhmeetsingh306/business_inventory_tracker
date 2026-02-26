@@ -10,7 +10,6 @@ import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/textForm_form.dart';
 import '../../../utils/theme/color/color_theme.dart';
 import '../sale_dashboard_screen.dart';
-import 'item_sold_summary.dart';
 
 class AmountDueSummary extends StatefulWidget {
   final LoginModelApi user;
@@ -38,11 +37,6 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
   List<SaleModelApi> _filteredSales = [];
   List<SaleModelApi> recentSalesS = [];
   List<SaleModelApi> _sales = [];
-  Map<String, double> _productTotals = {};
-  Map<String, String> _productUnits = {};
-  Map<String, List<ProductSaleDetail>> _productInvoiceDetails = {};
-  Map<String, double> _filteredProductTotals = {};
-  Map<String, List<ProductSaleDetail>> _filteredProductInvoiceDetails = {};
 
   @override
   void initState() {
@@ -226,53 +220,6 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
     );
   }
 
-  Widget _buildNoPendingUI(bool isLargeScreen) {
-    return Center(
-      child: Card(
-        elevation: 3,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Container(
-          width: isLargeScreen ? 400 : double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_circle_outline,
-                  size: 48,
-                  color: Colors.green,
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              googleInterText(
-                "No Pending Payments",
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-
-              const SizedBox(height: 8),
-
-              googleInterText(
-                "All sales are fully paid.",
-                fontSize: 14,
-                color: Colors.grey.shade600,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildWeb(bool isLargeScreen) {
     return Container();
   }
@@ -302,8 +249,35 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
         ),
 
         const SizedBox(height: 10),
-        Expanded(child: SingleChildScrollView(child: _buildSalesList())),
+        Expanded(
+          child: _filteredSales.isEmpty
+              ? _buildEmptySearchUI()
+              : SingleChildScrollView(child: _buildSalesList()),
+        ),
       ],
+    );
+  }
+
+  Widget _buildEmptySearchUI() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.search_off, size: 50, color: Colors.grey.shade400),
+          const SizedBox(height: 12),
+          googleInterText(
+            "No matching sales found",
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+          const SizedBox(height: 6),
+          googleInterText(
+            "Try a different invoice or customer name",
+            fontSize: 13,
+            color: Colors.grey,
+          ),
+        ],
+      ),
     );
   }
 
@@ -332,12 +306,7 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
 
                   return RefreshIndicator(
                     onRefresh: _loadSales,
-
-                    /// ✅ If NO due sales
-                    child: _filteredSales.isEmpty
-                        ? _buildNoPendingUI(isLargeScreen)
-                        /// ✅ If due sales exist
-                        : isLargeScreen
+                    child: isLargeScreen
                         ? _buildWeb(isLargeScreen)
                         : _buildMobile(isLargeScreen),
                   );
