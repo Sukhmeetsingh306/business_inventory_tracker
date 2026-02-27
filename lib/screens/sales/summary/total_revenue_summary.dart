@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
+import '../../../utils/code/reuseable_sale_code.dart';
 import '../../../utils/code/sales_fun_code.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/textForm_form.dart';
@@ -79,17 +80,37 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
         limit: 1000,
       );
 
-      final dueSales = sales.where((sale) {
-        return sale.status != "Cancelled" &&
-            (sale.paymentStatus == "Partial" || sale.paymentStatus == "Unpaid");
-      }).toList();
+      final confirmedSales = sales
+          .where((sale) => sale.status == "Confirmed")
+          .toList();
 
-      /// Optional: Sort highest due first
-      dueSales.sort((a, b) => b.dueAmount.compareTo(a.dueAmount));
+      double totalRevenue = 0;
+      double collectedRevenue = 0;
+      double outstandingRevenue = 0;
+
+      for (var sale in confirmedSales) {
+        totalRevenue += sale.grandTotal;
+
+        if (sale.paymentStatus == "Paid") {
+          collectedRevenue += sale.grandTotal;
+        } else if (sale.paymentStatus == "Partial") {
+          collectedRevenue += sale.paidAmount;
+          outstandingRevenue += sale.dueAmount;
+        } else if (sale.paymentStatus == "Unpaid") {
+          outstandingRevenue += sale.grandTotal;
+        }
+      }
 
       setState(() {
-        _sales = sales;
-        _filteredSales = dueSales;
+        _sales = confirmedSales;
+        _filteredSales = confirmedSales;
+
+        _summary = {
+          "totalRevenue": totalRevenue,
+          "collectedRevenue": collectedRevenue,
+          "outstandingRevenue": outstandingRevenue,
+        };
+
         _isLoading = false;
       });
     } catch (e) {
@@ -103,22 +124,16 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
 
     if (lowerQuery.isEmpty) {
       setState(() {
-        _filteredSales = _sales.where((sale) {
-          return sale.status != "Cancelled" &&
-              (sale.paymentStatus == "Partial" ||
-                  sale.paymentStatus == "Unpaid");
-        }).toList();
+        _filteredSales = _sales;
       });
       return;
     }
 
     setState(() {
       _filteredSales = _sales.where((sale) {
-        return (sale.invoiceNo!.toLowerCase().contains(lowerQuery) ||
-                sale.customerName!.toLowerCase().contains(lowerQuery) ||
-                sale.paymentStatus.toLowerCase().contains(lowerQuery)) &&
-            sale.status != "Cancelled" &&
-            (sale.paymentStatus == "Partial" || sale.paymentStatus == "Unpaid");
+        return sale.invoiceNo!.toLowerCase().contains(lowerQuery) ||
+            sale.customerName!.toLowerCase().contains(lowerQuery) ||
+            sale.paymentStatus.toLowerCase().contains(lowerQuery);
       }).toList();
     });
   }
@@ -130,11 +145,10 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         googleInterText(
-          'Sales Summary',
+          'Revenue Overview',
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
-
         const SizedBox(height: 12),
 
         GridView(
@@ -153,9 +167,57 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
               Icons.currency_rupee,
               Colors.green,
             ),
+
+            buildStatCard(
+              'Collected Amount',
+              '₹${(summaryData['totalPaid'] ?? 0).toStringAsFixed(2)}',
+              Icons.account_balance_wallet,
+              Colors.blue,
+            ),
+
+            buildStatCard(
+              'Outstanding Revenue',
+              '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
+              Icons.pending_actions,
+              Colors.orange,
+            ),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildEmptySearchUI() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.search_off, size: 50, color: Colors.grey.shade400),
+          const SizedBox(height: 12),
+          googleInterText(
+            "No matching sales found",
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+          const SizedBox(height: 6),
+          googleInterText(
+            "Try a different invoice or customer name",
+            fontSize: 13,
+            color: Colors.grey,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSalesList() {
+    return ListView.builder(
+      controller: _scrollController,
+      itemCount: _filteredSales.length,
+      itemBuilder: (context, index) {
+        final sale = _filteredSales[index];
+        return buildSaleCard(context: context, sale: sale, user: widget.user);
+      },
     );
   }
 
@@ -176,33 +238,66 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_summary != null) ...[
-                    _buildSummarySection(),
-                    const SizedBox(height: 20),
-                  ],
-                  const Divider(),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8.0),
-                    child: googleInterText(
-                      'Due Amount From Sales',
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  textFormField(
-                    _searchController,
-                    (val) => null,
-                    hintText: "Search by Invoice or Customer...",
-                    onChanged: _applySearchFilter,
-                  ),
+          : GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_summary != null) ...[
+                            _buildSummarySection(),
+                            const SizedBox(height: 20),
+                          ],
 
-                  const SizedBox(height: 10),
-                ],
+                          const Divider(),
+
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8.0),
+                            child: googleInterText(
+                              'Revenue Sales',
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+
+                          textFormField(
+                            _searchController,
+                            (val) => null,
+                            hintText: "Search by Invoice or Customer...",
+                            onChanged: _applySearchFilter,
+                          ),
+
+                          const SizedBox(height: 10),
+
+                          _filteredSales.isEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 40,
+                                  ),
+                                  child: _buildEmptySearchUI(),
+                                )
+                              : ListView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: _filteredSales.length,
+                                  itemBuilder: (context, index) {
+                                    final sale = _filteredSales[index];
+                                    return buildSaleCard(
+                                      context: context,
+                                      sale: sale,
+                                      user: widget.user,
+                                    );
+                                  },
+                                ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
     );
