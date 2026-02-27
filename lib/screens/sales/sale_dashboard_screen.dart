@@ -11,7 +11,7 @@ import 'package:http/http.dart' as http;
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
-import '../../utils/code/resuable_sale_code.dart';
+import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
