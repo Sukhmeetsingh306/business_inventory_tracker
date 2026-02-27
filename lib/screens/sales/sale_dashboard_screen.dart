@@ -22,8 +22,8 @@ class SalesDashboardScreen extends StatefulWidget {
 
   const SalesDashboardScreen({super.key, required this.user});
 
-  static String routeName(String companyName) => '/salesDetail/$companyName';
-  static String routePath(String companyName) => '/salesDetail/:company';
+  static String routeName(String companyName) => '/sales-Detail/$companyName';
+  static String routePath(String companyName) => '/sales-Detail/:company';
 
   @override
   State<SalesDashboardScreen> createState() => _SalesDashboardScreenState();
@@ -234,11 +234,26 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                   Colors.blue,
                 ),
               ),
-              buildStatCard(
-                'Total Revenue',
-                '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
-                Icons.currency_rupee,
-                Colors.green,
+              InkWell(
+                onTap: () {
+                  if (kIsWeb) {
+                    context.go(
+                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary',
+                      extra: widget.user.toJson(),
+                    );
+                  } else {
+                    context.push(
+                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary',
+                      extra: widget.user,
+                    );
+                  }
+                },
+                child: buildStatCard(
+                  'Total Revenue',
+                  '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
+                  Icons.currency_rupee,
+                  Colors.green,
+                ),
               ),
               InkWell(
                 onTap: () {
