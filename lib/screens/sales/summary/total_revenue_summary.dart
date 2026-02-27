@@ -269,7 +269,64 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
   }
 
   Widget _buildWeb(bool isLargeScreen) {
-    return Container();
+    return Padding(
+      padding: const EdgeInsets.all(18.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 4, child: _buildSummarySection()),
+          Container(
+            width: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            color: Colors.transparent,
+          ),
+          Expanded(
+            flex: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                /// Title
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: googleInterText(
+                    'Revenue Sales',
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                /// Search
+                textFormField(
+                  _searchController,
+                  (val) => null,
+                  hintText: "Search by Invoice or Customer...",
+                  onChanged: _applySearchFilter,
+                ),
+
+                const SizedBox(height: 10),
+
+                Expanded(
+                  child: _filteredSales.isEmpty
+                      ? Center(child: _buildEmptySearchUI())
+                      : ListView.builder(
+                          controller: _scrollController,
+                          itemCount: _filteredSales.length,
+                          itemBuilder: (context, index) {
+                            final sale = _filteredSales[index];
+                            return buildSaleCard(
+                              context: context,
+                              sale: sale,
+                              user: widget.user,
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildBody() {
