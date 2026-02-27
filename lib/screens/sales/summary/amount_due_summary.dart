@@ -176,36 +176,9 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
     );
   }
 
-  Widget _buildNoDueUI() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.check_circle_outline,
-            size: 60,
-            color: Colors.green.shade400,
-          ),
-          const SizedBox(height: 12),
-          googleInterText(
-            "No Pending Payments 🎉",
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-          const SizedBox(height: 6),
-          googleInterText(
-            "All sales are fully paid.",
-            fontSize: 14,
-            color: Colors.grey,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSalesList() {
     if (_filteredSales.isEmpty) {
-      return _buildNoDueUI();
+      return _buildEmptySearchUI();
     }
 
     return ListView.builder(
