@@ -151,7 +151,7 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
         ),
         const SizedBox(height: 12),
 
-        GridView(
+        GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -160,28 +160,32 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
             mainAxisSpacing: 12,
             childAspectRatio: 1.5,
           ),
-          children: [
-            buildStatCard(
-              'Total Revenue',
-              '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
-              Icons.currency_rupee,
-              Colors.green,
-            ),
+          itemCount: 3,
+          itemBuilder: (context, index) {
+            final items = [
+              buildStatCard(
+                'Total Revenue',
+                '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
+                Icons.currency_rupee,
+                Colors.green,
+              ),
 
-            buildStatCard(
-              'Collected Amount',
-              '₹${(summaryData['totalPaid'] ?? 0).toStringAsFixed(2)}',
-              Icons.account_balance_wallet,
-              Colors.blue,
-            ),
+              buildStatCard(
+                'Collected Amount',
+                '₹${(summaryData['totalPaid'] ?? 0).toStringAsFixed(2)}',
+                Icons.account_balance_wallet,
+                Colors.blue,
+              ),
 
-            buildStatCard(
-              'Outstanding Revenue',
-              '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
-              Icons.pending_actions,
-              Colors.orange,
-            ),
-          ],
+              buildStatCard(
+                'Outstanding Revenue',
+                '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
+                Icons.pending_actions,
+                Colors.orange,
+              ),
+            ];
+            return items[index];
+          },
         ),
       ],
     );
@@ -210,15 +214,62 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
     );
   }
 
-  Widget _buildSalesList() {
-    return ListView.builder(
-      controller: _scrollController,
-      itemCount: _filteredSales.length,
-      itemBuilder: (context, index) {
-        final sale = _filteredSales[index];
-        return buildSaleCard(context: context, sale: sale, user: widget.user);
-      },
+  Widget _buildMobile(bool isLargeScreen) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_summary != null) ...[
+            _buildSummarySection(),
+            const SizedBox(height: 20),
+          ],
+
+          const Divider(),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            child: googleInterText(
+              'Revenue Sales',
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          textFormField(
+            _searchController,
+            (val) => null,
+            hintText: "Search by Invoice or Customer...",
+            onChanged: _applySearchFilter,
+          ),
+
+          const SizedBox(height: 10),
+
+          _filteredSales.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  child: _buildEmptySearchUI(),
+                )
+              : ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _filteredSales.length,
+                  itemBuilder: (context, index) {
+                    final sale = _filteredSales[index];
+                    return buildSaleCard(
+                      context: context,
+                      sale: sale,
+                      user: widget.user,
+                    );
+                  },
+                ),
+        ],
+      ),
     );
+  }
+
+  Widget _buildWeb(bool isLargeScreen) {
+    return Container();
   }
 
   Widget _buildBody() {
@@ -243,58 +294,13 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
               child: SafeArea(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_summary != null) ...[
-                            _buildSummarySection(),
-                            const SizedBox(height: 20),
-                          ],
+                    final bool isLargeScreen = constraints.maxWidth > 970;
 
-                          const Divider(),
-
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8.0),
-                            child: googleInterText(
-                              'Revenue Sales',
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          textFormField(
-                            _searchController,
-                            (val) => null,
-                            hintText: "Search by Invoice or Customer...",
-                            onChanged: _applySearchFilter,
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          _filteredSales.isEmpty
-                              ? Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 40,
-                                  ),
-                                  child: _buildEmptySearchUI(),
-                                )
-                              : ListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: _filteredSales.length,
-                                  itemBuilder: (context, index) {
-                                    final sale = _filteredSales[index];
-                                    return buildSaleCard(
-                                      context: context,
-                                      sale: sale,
-                                      user: widget.user,
-                                    );
-                                  },
-                                ),
-                        ],
-                      ),
+                    return RefreshIndicator(
+                      onRefresh: _loadDashboardData,
+                      child: isLargeScreen
+                          ? _buildWeb(isLargeScreen)
+                          : _buildMobile(isLargeScreen),
                     );
                   },
                 ),
