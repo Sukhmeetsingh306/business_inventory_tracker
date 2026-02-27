@@ -14,6 +14,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'add_new_sale.dart';
 import 'invoice/invoice_pdf.dart';
+import 'sale_dashboard_screen.dart';
 
 class SalesListScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -44,7 +45,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   List<SaleModelApi> _filteredSales = [];
 
-  Map<String, dynamic>? summary;
+  Map<String, dynamic>? _summary;
 
   List<SaleModelApi> _sales = [];
   bool _hasMore = true;
@@ -116,8 +117,9 @@ class _SalesListScreenState extends State<SalesListScreen> {
       );
 
       if (!mounted) return;
+
       setState(() {
-        summary = result?['summary'];
+        _summary = result;
       });
     } catch (e) {
       debugPrint('Failed to load summary in list screen: $e');
@@ -342,12 +344,12 @@ class _SalesListScreenState extends State<SalesListScreen> {
                   );
                 }
 
-                return isLargeScreen
-                    ? _buildListWeb()
-                    : RefreshIndicator(
-                        onRefresh: _refresh,
-                        child: _buildSalesListWithSearch(),
-                      );
+                return RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: isLargeScreen
+                      ? _buildWeb()
+                      : _buildSalesListWithSearch(),
+                );
               },
             ),
       floatingActionButton: FloatingActionButton.extended(
@@ -378,16 +380,27 @@ class _SalesListScreenState extends State<SalesListScreen> {
     );
   }
 
-  Widget _buildListWeb() {
-    return WebDashboardScaffold(
-      user: widget.user,
-      summary: summary,
-      rightPane: RefreshIndicator(
-        onRefresh: () async {
-          await _loadSales();
-          await _loadSummary();
-        },
-        child: _buildSalesListWithSearch(),
+  Widget _buildWeb() {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 4,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [_buildSummarySection(), const SizedBox(height: 20)],
+              ),
+            ),
+          ),
+          Container(
+            width: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            color: Colors.transparent,
+          ),
+          Expanded(flex: 6, child: _buildSalesListWithSearch()),
+        ],
       ),
     );
   }
@@ -537,7 +550,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
   }
 
   int get _totalSalesCount {
-    return summary?['totalSales'] ?? _sales.length;
+    return _summary?['totalSales'] ?? _sales.length;
   }
 
   Widget _buildSalesListWithSearch() {
@@ -631,6 +644,123 @@ class _SalesListScreenState extends State<SalesListScreen> {
                     return _buildSaleCard(sale);
                   },
                 ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummarySection() {
+    final summaryData = _summary ?? {};
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          'Sales Summary',
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 280,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.5,
+          ),
+          itemCount: 4,
+          itemBuilder: (context, index) {
+            final items = [
+              GestureDetector(
+                onTap: () {
+                  if (kIsWeb) {
+                    context.go(
+                      '/sales-Detail/${widget.user.companyName}/total-sales-detail',
+                      extra: widget.user.toJson(),
+                    );
+                  } else {
+                    context.push(
+                      '/sales-Detail/${widget.user.companyName}/total-sales-detail',
+                      extra: widget.user,
+                    );
+                  }
+                },
+                child: buildStatCard(
+                  'Total Sales',
+                  '${(summaryData['totalSales'] ?? 0) + (summaryData['cancelledSalesCount'] ?? 0)}',
+                  Icons.receipt_long,
+                  Colors.blue,
+                ),
+              ),
+              InkWell(
+                onTap: () {
+                  if (kIsWeb) {
+                    context.go(
+                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary',
+                      extra: widget.user.toJson(),
+                    );
+                  } else {
+                    context.push(
+                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary',
+                      extra: widget.user,
+                    );
+                  }
+                },
+                child: buildStatCard(
+                  'Total Revenue',
+                  '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
+                  Icons.currency_rupee,
+                  Colors.green,
+                ),
+              ),
+              InkWell(
+                onTap: () {
+                  if (kIsWeb) {
+                    context.go(
+                      '/sales-Detail/${widget.user.companyName}/amount-due-summary',
+                      extra: widget.user.toJson(),
+                    );
+                  } else {
+                    context.push(
+                      '/sales-Detail/${widget.user.companyName}/amount-due-summary',
+                      extra: widget.user,
+                    );
+                  }
+                },
+                child: buildStatCard(
+                  'Amount Due',
+                  '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
+                  Icons.pending_actions,
+                  Colors.orange,
+                ),
+              ),
+              InkWell(
+                onTap: () {
+                  if (kIsWeb) {
+                    context.go(
+                      '/sales-Detail/${widget.user.companyName}/total-sold-detail',
+                      extra: widget.user.toJson(),
+                    );
+                  } else {
+                    context.push(
+                      '/sales-Detail/${widget.user.companyName}/total-sold-detail',
+                      extra: widget.user,
+                    );
+                  }
+                },
+                child: buildStatCard(
+                  'Items Sold',
+                  '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
+                  Icons.inventory_2,
+                  Colors.purple,
+                ),
+              ),
+            ];
+
+            return items[index];
+          },
         ),
       ],
     );
@@ -985,234 +1115,6 @@ class _SalesListScreenState extends State<SalesListScreen> {
           },
         );
       },
-    );
-  }
-}
-
-class WebDashboardScaffold extends StatelessWidget {
-  final LoginModelApi user;
-  final Widget rightPane;
-  final Map<String, dynamic>? summary;
-
-  const WebDashboardScaffold({
-    super.key,
-    required this.user,
-    required this.rightPane,
-    this.summary,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      body: Padding(
-        padding: const EdgeInsets.all(18.0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 4,
-              child: SingleChildScrollView(
-                child: buildSummarySection(summary: summary),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(flex: 6, child: rightPane),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuickActions() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        googleInterText(
-          'Find Sales & Actions',
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-        SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: buildActionButton(
-                'Find Sale',
-                Icons.add_circle_outline,
-                Colors.green,
-                () {},
-              ),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text('right'),
-              // buildActionButton(
-              //   'View All',
-              //   Icons.list_alt,
-              //   Colors.blue,
-              //   () {
-              //     if (kIsWeb) {
-              //       context.go(
-              //         '/${widget.user.companyName}/sales/list',
-              //         extra: {
-              //           'user': widget.user,
-              //           'summary': _summary?['summary'],
-              //         },
-              //       );
-              //     } else {
-              //       context.push(
-              //         '/${widget.user.companyName}/sales/list',
-              //         extra: {'user': widget.user},
-              //       );
-              //     }
-              //   },
-              // ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget buildSummarySection({Map<String, dynamic>? summary}) {
-    final summaryData = summary ?? {};
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        googleInterText(
-          'Sales Summary',
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-        const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 280,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.5,
-          ),
-          itemCount: 4,
-          itemBuilder: (context, index) {
-            final items = [
-              _buildStatCard(
-                'Total Sales',
-                '${summaryData['totalSales'] ?? 0}',
-                Icons.receipt_long,
-                Colors.blue,
-              ),
-              _buildStatCard(
-                'Total Revenue',
-                '₹${(summaryData['totalRevenue'] ?? 0).toStringAsFixed(2)}',
-                Icons.currency_rupee,
-                Colors.green,
-              ),
-              _buildStatCard(
-                'Amount Due',
-                '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
-                Icons.pending_actions,
-                Colors.orange,
-              ),
-              _buildStatCard(
-                'Items Sold',
-                '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
-                Icons.inventory_2,
-                Colors.purple,
-              ),
-            ];
-
-            return items[index];
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Card(
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(icon, color: color, size: 28),
-                Container(
-                  padding: EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                googleInterText(
-                  title,
-                  fontSize: 12,
-                  color: Colors.grey.shade600,
-                ),
-                SizedBox(height: 4),
-                googleInterText(
-                  value,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget buildActionButton(
-    String label,
-    IconData icon,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color, width: 1.5),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 24),
-            SizedBox(width: 8),
-            googleInterText(
-              label,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

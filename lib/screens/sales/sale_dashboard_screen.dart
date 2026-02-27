@@ -348,10 +348,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                   if (kIsWeb) {
                     context.go(
                       '/${widget.user.companyName}/sales/list',
-                      extra: {
-                        'user': widget.user,
-                        'summary': _summary?['summary'],
-                      },
+                      extra: {'user': widget.user, 'summary': _summary},
                     );
                   } else {
                     context.push(
