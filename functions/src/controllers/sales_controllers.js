@@ -599,14 +599,14 @@ export const getSalesSummary = async (req, res) => {
     if (userId) {
       baseMatch.createdBy = new mongoose.Types.ObjectId(userId);
     }
-
     if (startDate || endDate) {
       baseMatch.invoiceDate = {};
-      if (startDate) baseMatch.invoiceDate.$gte = new Date(startDate);
-      if (endDate) baseMatch.invoiceDate.$lte = new Date(endDate);
+      if (startDate)
+        baseMatch.invoiceDate.$gte = new Date(startDate);
+      if (endDate)
+        baseMatch.invoiceDate.$lte = new Date(endDate);
     }
 
-    // ✅ Confirmed Sales Summary
     const confirmedSummary = await Sale.aggregate([
       {
         $match: {
@@ -617,23 +617,20 @@ export const getSalesSummary = async (req, res) => {
       {
         $group: {
           _id: null,
-
           totalSales: { $sum: 1 },
-
-          totalRevenue: { $sum: "$grandTotal" },
-
-          totalPaid: { $sum: "$paidAmount" },
-
-          totalDue: { $sum: "$dueAmount" },
-
-          totalQuantitySold: { $sum: "$totalQuantity" },
-
-          totalTaxCollected: { $sum: "$totalGST" },
+          totalRevenue: { $sum: { $ifNull: ["$grandTotal", 0] } },
+          totalPaid: { $sum: { $ifNull: ["$paidAmount", 0] } },
+          totalDue: { $sum: { $ifNull: ["$dueAmount", 0] } },
+          totalQuantitySold: {
+            $sum: { $ifNull: ["$totalQuantity", 0] },
+          },
+          totalTaxCollected: {
+            $sum: { $ifNull: ["$totalGST", 0] },
+          },
         },
       },
     ]);
 
-    // ✅ Cancelled Sales Summary
     const cancelledSummary = await Sale.aggregate([
       {
         $match: {
@@ -644,68 +641,56 @@ export const getSalesSummary = async (req, res) => {
       {
         $group: {
           _id: null,
-
           cancelledSalesCount: { $sum: 1 },
-
-          cancelledRevenue: { $sum: "$grandTotal" },
-
-          cancelledQuantity: { $sum: "$totalQuantity" },
+          cancelledRevenue: {
+            $sum: { $ifNull: ["$grandTotal", 0] },
+          },
+          cancelledQuantity: {
+            $sum: { $ifNull: ["$totalQuantity", 0] },
+          },
         },
       },
     ]);
 
-    const confirmed = confirmedSummary[0] || {
-      totalSales: 0,
-      totalRevenue: 0,
-      totalPaid: 0,
-      totalDue: 0,
-      totalQuantitySold: 0,
-      totalTaxCollected: 0,
-    };
-
-    const cancelled = cancelledSummary[0] || {
-      cancelledSalesCount: 0,
-      cancelledRevenue: 0,
-      cancelledQuantity: 0,
-    };
+    const confirmed = confirmedSummary[0] || {};
+    const cancelled = cancelledSummary[0] || {};
 
     res.json({
       success: true,
+
       data: {
-
-        // ✅ Active sales
-        totalSales: confirmed.totalSales,
-
-        totalRevenue: confirmed.totalRevenue,
-
-        totalPaid: confirmed.totalPaid,
-
-        totalDue: confirmed.totalDue,
-
-        totalQuantitySold: confirmed.totalQuantitySold,
-
-        totalTaxCollected: confirmed.totalTaxCollected,
-
-        // ✅ Cancelled tracking
-        cancelledSalesCount: cancelled.cancelledSalesCount,
-
-        cancelledRevenue: cancelled.cancelledRevenue,
-
-        cancelledQuantity: cancelled.cancelledQuantity,
-
-        // ✅ Net metrics
+        totalSales: confirmed.totalSales || 0,
+        totalRevenue: confirmed.totalRevenue || 0,
+        totalPaid: confirmed.totalPaid || 0,
+        totalDue: confirmed.totalDue || 0,
+        totalQuantitySold:
+          confirmed.totalQuantitySold || 0,
+        totalTaxCollected:
+          confirmed.totalTaxCollected || 0,
+        cancelledSalesCount:
+          cancelled.cancelledSalesCount || 0,
+        cancelledRevenue:
+          cancelled.cancelledRevenue || 0,
+        cancelledQuantity:
+          cancelled.cancelledQuantity || 0,
         netRevenue:
-            confirmed.totalRevenue - cancelled.cancelledRevenue,
+          (confirmed.totalRevenue || 0) -
+          (cancelled.cancelledRevenue || 0),
+        netQuantity:
+          (confirmed.totalQuantitySold || 0) -
+          (cancelled.cancelledQuantity || 0),
       },
     });
 
   } catch (error) {
-    console.error(error);
+
+    console.error("Sales summary error:", error);
 
     res.status(500).json({
       success: false,
       message: error.message,
     });
+
   }
 };
 

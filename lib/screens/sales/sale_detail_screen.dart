@@ -1,9 +1,7 @@
 // screens/sales/sale_detail_screen.dart
-import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
@@ -434,7 +432,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               'Sale Date',
               '${_currentSale.createdAt!.day}/${_currentSale.createdAt!.month}/${_currentSale.createdAt!.year}',
             ),
-            if (_currentSale.status == "Cancelled")
+            if (_currentSale.status == "Cancelled" &&
+                _currentSale.cancelledAt != null)
               _buildDetailRowPayment(
                 'Cancelled Date',
                 '${_currentSale.cancelledAt!.day}/${_currentSale.cancelledAt!.month}/${_currentSale.cancelledAt!.year}',

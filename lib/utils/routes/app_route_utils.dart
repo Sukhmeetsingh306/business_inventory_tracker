@@ -6,7 +6,10 @@ import 'package:business_inventory_app/screens/card/setting/account_setting_scre
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/screens/product/product_detail_screen.dart';
-import 'package:business_inventory_app/screens/sales/sale_export_preview_screen.dart';
+import 'package:business_inventory_app/screens/sales/report/sale_export_preview_screen.dart';
+import 'package:business_inventory_app/screens/sales/summary/amount_due_summary.dart';
+import 'package:business_inventory_app/screens/sales/summary/item_sold_summary.dart';
+import 'package:business_inventory_app/screens/sales/summary/total_revenue_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:business_inventory_app/screens/auth/login_auth_screen.dart';
@@ -39,6 +42,7 @@ import '../../screens/sales/invoice/invoice_preview_screen.dart';
 import '../../screens/sales/sale_dashboard_screen.dart';
 import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
+import '../../screens/sales/summary/total_sales_summary.dart';
 
 LoginModelApi? _parseUser(dynamic raw) {
   if (raw is LoginModelApi) return raw;
@@ -765,7 +769,7 @@ class AppRoutes {
       ),
       // Add this route to your GoRouter configuration
       GoRoute(
-        path: '/salesDetail/:company',
+        path: '/sales-Detail/:company',
         builder: (context, state) {
           final extra = state.extra;
 
@@ -1095,6 +1099,102 @@ class AppRoutes {
         builder: (context, state) {
           final user = resolveUser(state.extra);
           return UserInfoCard(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: "/sales-Detail/:companyName/total-sales-detail",
+        builder: (context, state) {
+          final extra = state.extra;
+
+          LoginModelApi user;
+
+          if (extra is LoginModelApi) {
+            /// Mobile
+            user = extra;
+          } else if (extra is Map<String, dynamic>) {
+            /// Web Map → String → Model
+            user = LoginModelApi.fromJson(jsonEncode(extra));
+          } else if (extra is String) {
+            /// Web String → Model
+            user = LoginModelApi.fromJson(extra);
+          } else {
+            throw Exception("Invalid user data type: ${extra.runtimeType}");
+          }
+
+          return TotalSalesSummary(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: "/sales-Detail/:companyName/total-sold-detail",
+        builder: (context, state) {
+          final extra = state.extra;
+
+          LoginModelApi user;
+
+          if (extra is LoginModelApi) {
+            /// Mobile
+            user = extra;
+          } else if (extra is Map<String, dynamic>) {
+            /// Web Map → String → Model
+            user = LoginModelApi.fromJson(jsonEncode(extra));
+          } else if (extra is String) {
+            /// Web String → Model
+            user = LoginModelApi.fromJson(extra);
+          } else {
+            throw Exception("Invalid user data type: ${extra.runtimeType}");
+          }
+
+          return ItemSoldSummary(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: "/sales-Detail/:companyName/amount-due-summary",
+        builder: (context, state) {
+          final extra = state.extra;
+
+          LoginModelApi user;
+
+          if (extra is LoginModelApi) {
+            /// Mobile
+            user = extra;
+          } else if (extra is Map<String, dynamic>) {
+            /// Web Map → String → Model
+            user = LoginModelApi.fromJson(jsonEncode(extra));
+          } else if (extra is String) {
+            /// Web String → Model
+            user = LoginModelApi.fromJson(extra);
+          } else {
+            throw Exception("Invalid user data type: ${extra.runtimeType}");
+          }
+
+          return AmountDueSummary(user: user);
+        },
+      ),
+
+      GoRoute(
+        path: "/sales-Detail/:companyName/total-revenue-summary",
+        builder: (context, state) {
+          final extra = state.extra;
+
+          LoginModelApi user;
+
+          if (extra is LoginModelApi) {
+            /// Mobile
+            user = extra;
+          } else if (extra is Map<String, dynamic>) {
+            /// Web Map → String → Model
+            user = LoginModelApi.fromJson(jsonEncode(extra));
+          } else if (extra is String) {
+            /// Web String → Model
+            user = LoginModelApi.fromJson(extra);
+          } else {
+            throw Exception("Invalid user data type: ${extra.runtimeType}");
+          }
+
+          return TotalRevenueSummary(user: user);
         },
       ),
     ],
