@@ -152,7 +152,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     final now = DateTime.now();
     final difference = now.difference(createdTime);
 
-    return difference.inMinutes <= 30;
+    return difference.inDays <= 1.5;
   }
 
   void _showEditBlockedDialog() {
@@ -162,7 +162,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: googleInterText("Edit Not Allowed", fontWeight: FontWeight.w600),
         content: const Text(
-          "Sales can only be edited within 30 minutes of creation.\nEdits are not allowed afterward.",
+          "Sales can only be edited within 36 hours of creation.\nEdits are not allowed afterward.",
           textAlign: TextAlign.start,
         ),
         actions: [
