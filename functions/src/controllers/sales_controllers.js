@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { Sale } from "../models/sales_model.js";
 import { Product } from "../models/product_models.js";
 import { UserRegistration } from "../models/user_registration_model.js";
+import { SaleReturn } from "../models/sale_return_models.js";
 import { Parser } from "json2csv";
 import { getNextInvoiceNumber } from "../utils/invoice_counter.js";
 
@@ -1160,5 +1161,117 @@ export const exportSalesPreview = async (req, res) => {
       success: false,
       message: "Internal Server Error",
     });
+  }
+};
+
+export const createSaleReturn = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  console.log("Create sale return controller hit");
+
+  try {
+    const { id } = req.params; // saleId
+    const { items, reason } = req.body;
+
+    const sale = await Sale.findById(id).session(session);
+
+    if (!sale) {
+      throw new Error("Original sale not found");
+    }
+
+    if (sale.createdBy.toString() !== req.user.id) {
+      throw new Error("Not authorized");
+    }
+
+    if (!items || items.length === 0) {
+      throw new Error("At least one return item required");
+    }
+
+    console.log("Processing return for sale:", sale.invoiceNo);
+    let processedReturnItems = [];
+    let totalReturnAmount = 0;
+
+    for (const returnItem of items) {
+      const originalItem = sale.items.find((item) => {
+      const originalProductId = item.productId._id
+        ? item.productId._id.toString()
+        : item.productId.toString();
+
+      return originalProductId === returnItem.productId;
+    });
+
+      if (!originalItem) {
+        throw new Error("Product not found in original sale");
+      }
+
+      const returnQty = Number(returnItem.quantity);
+
+      if (returnQty <= 0) {
+        throw new Error("Invalid return quantity");
+      }
+
+      if (returnQty > originalItem.quantity) {
+        throw new Error(
+          `Return quantity exceeds sold quantity for ${originalItem.description}`
+        );
+      }
+
+      console.log(`Processing return for product ${originalItem.description}: Return Qty = ${returnQty}, Original Qty = ${originalItem.quantity}`
+      );
+
+      const ratePerUnit =
+        originalItem.amount / originalItem.quantity;
+
+      const returnAmount = ratePerUnit * returnQty;
+
+      totalReturnAmount += returnAmount;
+
+      processedReturnItems.push({
+        productId: originalItem.productId,
+        description: originalItem.description,
+        quantity: returnQty,
+        unit: originalItem.unit,
+        rate: ratePerUnit,
+        returnAmount: parseFloat(returnAmount.toFixed(2)),
+      });
+
+      // Increase stock
+      await Product.findByIdAndUpdate(
+        originalItem.productId,
+        { $inc: { stock: returnQty } },
+        { session }
+      );
+    }
+
+    const saleReturn = new SaleReturn({
+      originalSale: sale._id,
+      originalInvoiceNo: sale.invoiceNo,
+      customerName: sale.customerName,
+      items: processedReturnItems,
+      totalReturnAmount: parseFloat(totalReturnAmount.toFixed(2)),
+      reason,
+      createdBy: req.user.id,
+    });
+
+    await saleReturn.save({ session });
+
+    await session.commitTransaction();
+
+    res.status(201).json({
+      success: true,
+      message: "Return processed successfully",
+      data: saleReturn,
+    });
+
+    console.log("Create sale return controller hit end");
+  } catch (error) {
+    await session.abortTransaction();
+    console.error("Return error:", error);
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  } finally {
+    session.endSession();
   }
 };
