@@ -2,6 +2,7 @@
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
@@ -14,6 +15,7 @@ import '../../utils/theme/color/color_theme.dart';
 import 'edit_sale_screen.dart'; //   Add this import
 import 'invoice/invoice_pdf.dart';
 import 'invoice/invoice_preview_screen.dart';
+import 'sales_return_screen.dart';
 
 class SaleDetailScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -171,6 +173,78 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
             onPressed: () {
               Navigator.pop(context);
             },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showEditDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: googleInterText("Edit & Return", fontWeight: FontWeight.w600),
+        content: const Text(
+          "You can edit and return the items in sale invoice.\n\n",
+          textAlign: TextAlign.start,
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                flex: 5,
+                child: AppTextButton(
+                  buttonText: 'Return',
+                  gradientColors: [
+                    ColorTheme.color.warehouseBackgroundColor,
+                    ColorTheme.color.warehouseBackgroundColor,
+                  ],
+                  onPressed: () {
+                    Navigator.pop(context);
+                    // Navigator.push(
+                    //   context,
+                    //   MaterialPageRoute(
+                    //     builder: (_) => SalesReturnScreen(
+                    //       user: widget.user,
+                    //       sale: _currentSale,
+                    //     ),
+                    //   ),
+                    // );
+                    context.push(
+                      SalesReturnScreen.routeName(
+                        widget.user.companyName,
+                        _currentSale.id!,
+                      ),
+                      extra: {'user': widget.user, 'sale': _currentSale},
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 5,
+                child: AppTextButton(
+                  buttonText: 'Edit Invoice',
+                  gradientColors: [
+                    ColorTheme.color.warehouseBackgroundColor,
+                    ColorTheme.color.warehouseBackgroundColor,
+                  ],
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => EditSaleScreen(
+                          user: widget.user,
+                          sale: _currentSale,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -475,7 +549,12 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                   ),
                 ),
                 SizedBox(width: 7),
-                Expanded(child: editButtonSaleInvoice()),
+                Expanded(
+                  child: AppTextButton(
+                    buttonText: 'Edit & Return',
+                    onPressed: _showEditDialog,
+                  ),
+                ),
               ],
             ),
           ),
