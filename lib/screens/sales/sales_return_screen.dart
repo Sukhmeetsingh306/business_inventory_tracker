@@ -1,0 +1,413 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../api/controllers/product_controllers_api.dart';
+import '../../api/controllers/sales_controller_api.dart';
+import '../../api/model/login_model_api.dart';
+import '../../api/model/product_model_api.dart';
+import '../../api/model/sales_model_api.dart';
+import '../../utils/code/text_code.dart';
+import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/space_widget_utils.dart';
+import '../../utils/theme/color/color_theme.dart';
+
+class SalesReturnScreen extends StatefulWidget {
+  final LoginModelApi user;
+  final SaleModelApi sale;
+  const SalesReturnScreen({super.key, required this.user, required this.sale});
+
+  static String routeName(String companyName, String saleId) =>
+      '/$companyName/sales/$saleId/sale-return';
+  @override
+  State<SalesReturnScreen> createState() => _SalesReturnScreenState();
+}
+
+class _SalesReturnScreenState extends State<SalesReturnScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  final TextEditingController _customerNameController = TextEditingController();
+  final TextEditingController _customerPhoneController =
+      TextEditingController();
+  final TextEditingController _customerEmailController =
+      TextEditingController();
+  final TextEditingController _customerAddressController =
+      TextEditingController();
+  final TextEditingController _customerGSTINController =
+      TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _paidAmountController = TextEditingController();
+
+  // API Controllers
+  final ProductControllersApi _productControllerApi = ProductControllersApi();
+  final SalesControllersApi _salesControllerApi = SalesControllersApi();
+
+  List<ProductModelApi> _availableProducts = [];
+  List<Map<String, dynamic>> _selectedItems = [];
+  Map<String, ProductModelApi> _productByName = {};
+
+  String _paymentStatus = 'Unpaid';
+  String _paymentMethod = 'Cash';
+  String selectedUnit = 'pieces';
+
+  double _subtotal = 0.0;
+  double _totalCGST = 0.0;
+  double _totalSGST = 0.0;
+  double _totalGST = 0.0;
+  double _grandTotal = 0.0;
+  double _totalQuantity = 0.0;
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+    _loadProducts();
+  }
+
+  Future<void> _loadUserData() async {
+    final pref = await SharedPreferences.getInstance();
+    final userJson = pref.getString('user');
+    if (userJson != null) {
+      final decodedUser = jsonDecode(userJson);
+      setState(() {});
+    }
+  }
+
+  Future<void> _loadProducts() async {
+    try {
+      final products = await _productControllerApi.fetchProducts(context);
+      setState(() {
+        _availableProducts = products;
+      });
+      //   Load existing sale data AFTER products are loaded
+      _loadExistingSaleData();
+    } catch (e) {
+      debugPrint('Error loading products: $e');
+    }
+  }
+
+  void _loadExistingSaleData() {
+    _customerNameController.text = widget.sale.billedTo;
+    _customerPhoneController.text =
+        widget.sale.customerPhone?.replaceFirst('+91', '') ?? '';
+    _customerEmailController.text = widget.sale.customerEmail ?? '';
+    _customerAddressController.text = widget.sale.customerAddress ?? '';
+    _customerGSTINController.text = widget.sale.customerGSTIN ?? '';
+    _notesController.text = widget.sale.notes ?? '';
+
+    // Load payment details
+    _paymentStatus = widget.sale.paymentStatus;
+    _paymentMethod = widget.sale.paymentMethod ?? 'Cash';
+    _paidAmountController.text = widget.sale.paidAmount.toString();
+
+    _selectedItems = widget.sale.items.map<Map<String, dynamic>>((item) {
+      // Try to find the product in available products
+      final product = _availableProducts.firstWhere(
+        (p) => p.id == item.productId,
+        orElse: () => ProductModelApi.fromSaleItem(
+          productId: item.productId,
+          description: item.description,
+          unit: item.unit,
+          costRate: item.costRate,
+          quantity: item.quantity,
+          cgstRate: item.cgstRate,
+          sgstRate: item.sgstRate,
+          hsnSacCode: item.hsnSacCode,
+          companyName: widget.user.companyName,
+        ),
+      );
+
+      return <String, dynamic>{
+        'productId': item.productId,
+        'quantity': item.quantity,
+        'description': item.description,
+        'sellingPrice': item.costRate,
+        'product': product,
+      };
+    }).toList();
+
+    _calculateTotals();
+  }
+
+  void _calculateTotals() {
+    double subtotal = 0.0;
+    double totalCGST = 0.0;
+    double totalSGST = 0.0;
+    double totalQuantity = 0.0;
+
+    for (var item in _selectedItems) {
+      //   Add explicit casting
+      final ProductModelApi product = item['product'] as ProductModelApi;
+      final double quantity = (item['quantity'] as num).toDouble();
+      final double price = (item['sellingPrice'] as num).toDouble();
+
+      final double itemCost = quantity * price;
+      final double cgst = (itemCost * product.cgst) / 100;
+      final double sgst = (itemCost * product.sgst) / 100;
+
+      subtotal += itemCost;
+      totalCGST += cgst;
+      totalSGST += sgst;
+      totalQuantity += quantity;
+    }
+
+    setState(() {
+      _subtotal = subtotal;
+      _totalCGST = totalCGST;
+      _totalSGST = totalSGST;
+      _totalGST = totalCGST + totalSGST;
+      _grandTotal = subtotal + _totalGST;
+      _totalQuantity = totalQuantity;
+    });
+  }
+
+  Container textFieldHighLightView(String label, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(8),
+        color: Colors.grey.shade100,
+      ),
+      child: Row(
+        children: [
+          Icon(icon),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 16, color: Colors.black),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.blue.shade200),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.receipt, color: Colors.blue.shade700),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      googleInterText(
+                        'Invoice: ${widget.sale.invoiceNo}',
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue.shade700,
+                      ),
+                      SizedBox(height: 4),
+                      googleInterText(
+                        'Date: ${widget.sale.invoiceDate!.day.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.month.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.year}',
+                        fontSize: 12,
+                        color: Colors.grey.shade700,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('Customer Information'),
+          sizedBoxH15(),
+          textFieldHighLight('Customer Name'),
+          textFieldHighLightView(
+            _customerNameController.text.isEmpty
+                ? widget.sale.customerName ?? 'N/A'
+                : _customerNameController.text,
+            Icons.person,
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('Phone Number'),
+          textFieldHighLightView(
+            _customerPhoneController.text.isEmpty
+                ? widget.sale.customerPhone ?? 'N/A'
+                : _customerPhoneController.text,
+            Icons.phone,
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('Email Address'),
+          textFieldHighLightView(
+            _customerEmailController.text.isEmpty
+                ? (widget.sale.customerEmail == null ||
+                          widget.sale.customerEmail!.isEmpty
+                      ? 'email not available'
+                      : widget.sale.customerEmail!)
+                : _customerEmailController.text,
+            Icons.email,
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('Address'),
+          textFieldHighLightView(
+            _customerAddressController.text.isEmpty
+                ? (widget.sale.customerAddress == null ||
+                          widget.sale.customerAddress!.isEmpty
+                      ? 'address not available'
+                      : widget.sale.customerAddress!)
+                : _customerAddressController.text,
+            Icons.home,
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('GST IN'),
+          textFieldHighLightView(
+            _customerGSTINController.text.isEmpty
+                ? (widget.sale.customerGSTIN == null ||
+                          widget.sale.customerGSTIN!.isEmpty
+                      ? 'gst not available'
+                      : widget.sale.customerGSTIN!)
+                : _customerGSTINController.text,
+            Icons.confirmation_num,
+          ),
+          sizedBoxH15(),
+          Divider(thickness: 2),
+          sizedBoxH15(),
+
+          textFieldHighLight('Sale Items'),
+          sizedBoxH15(),
+          ListView.builder(
+            shrinkWrap: true,
+            physics: NeverScrollableScrollPhysics(),
+            itemCount: _selectedItems.length,
+            itemBuilder: (context, index) {
+              final item = _selectedItems[index];
+              final product = item['product'] as ProductModelApi;
+              final double itemTotal = item['quantity'] * item['sellingPrice'];
+
+              return Card(
+                margin: EdgeInsets.only(bottom: 12),
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor:
+                            ColorTheme.color.warehouseBackgroundColor,
+                        foregroundColor: Colors.white,
+                        child: Text('${index + 1}'),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item['description'],
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Qty: ${item['quantity']} × ₹${item['sellingPrice'].toStringAsFixed(2)}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                            Text(
+                              'GST: ${product.cgst + product.sgst}%',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '₹${itemTotal.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Colors.green.shade700,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLargeScreen = constraints.maxWidth > 900;
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F4F6),
+          appBar: AppBar(
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            title: googleInterText(
+              "Return Sale - ${widget.sale.invoiceNo}",
+              color: ColorTheme.color.textWhiteColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 20,
+            ),
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 6,
+            centerTitle: true,
+            actions: [
+              // IconButton(
+              //   onPressed: () => _deleteSaleWithConfirmation(context, widget.sale),
+              //   icon: Icon(Icons.delete_outline_rounded, color: Colors.white),
+              //   tooltip: 'Delete Sale',
+              // ),
+            ],
+          ),
+          body: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Form(key: _formKey, child: _buildBody()),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
