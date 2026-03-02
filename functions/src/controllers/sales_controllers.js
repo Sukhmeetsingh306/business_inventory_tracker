@@ -1167,7 +1167,6 @@ export const exportSalesPreview = async (req, res) => {
 export const createSaleReturn = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
-  console.log("Create sale return controller hit");
 
   try {
     const { id } = req.params; // saleId
@@ -1187,18 +1186,17 @@ export const createSaleReturn = async (req, res) => {
       throw new Error("At least one return item required");
     }
 
-    console.log("Processing return for sale:", sale.invoiceNo);
     let processedReturnItems = [];
     let totalReturnAmount = 0;
 
     for (const returnItem of items) {
       const originalItem = sale.items.find((item) => {
-      const originalProductId = item.productId._id
-        ? item.productId._id.toString()
-        : item.productId.toString();
+        const originalProductId = item.productId._id
+          ? item.productId._id.toString()
+          : item.productId.toString();
 
-      return originalProductId === returnItem.productId;
-    });
+        return originalProductId === returnItem.productId;
+      });
 
       if (!originalItem) {
         throw new Error("Product not found in original sale");
@@ -1210,14 +1208,34 @@ export const createSaleReturn = async (req, res) => {
         throw new Error("Invalid return quantity");
       }
 
-      if (returnQty > originalItem.quantity) {
-        throw new Error(
-          `Return quantity exceeds sold quantity for ${originalItem.description}`
-        );
-      }
+      // 🔹 Calculate already returned quantity for this product
+      const previousReturns = await SaleReturn.aggregate([
+        { $match: { originalSale: sale._id } },
+        { $unwind: "$items" },
+        {
+          $match: {
+            "items.productId": originalItem.productId,
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalReturned: { $sum: "$items.quantity" },
+          },
+        },
+      ]);
 
-      console.log(`Processing return for product ${originalItem.description}: Return Qty = ${returnQty}, Original Qty = ${originalItem.quantity}`
+      const alreadyReturned = previousReturns[0]?.totalReturned || 0;
+
+      const remainingQty = parseFloat(
+      (originalItem.quantity - originalItem.returnedQuantity).toFixed(3)
+    );
+
+    if (returnQty > remainingQty) {
+      throw new Error(
+        `Return exceeds remaining quantity. Remaining: ${remainingQty}`
       );
+}
 
       const ratePerUnit =
         originalItem.amount / originalItem.quantity;
@@ -1235,7 +1253,7 @@ export const createSaleReturn = async (req, res) => {
         returnAmount: parseFloat(returnAmount.toFixed(2)),
       });
 
-      // Increase stock
+      // 🔹 Increase stock
       await Product.findByIdAndUpdate(
         originalItem.productId,
         { $inc: { stock: returnQty } },
@@ -1255,6 +1273,30 @@ export const createSaleReturn = async (req, res) => {
 
     await saleReturn.save({ session });
 
+    // 🔥 Update Sale level tracking
+
+    sale.totalReturnedAmount = parseFloat(
+      (sale.totalReturnedAmount + totalReturnAmount).toFixed(2)
+    );
+
+    // Check if fully returned
+    const allItemsFullyReturned = sale.items.every(
+      (item) => item.returnedQuantity >= item.quantity
+    );
+
+    if (allItemsFullyReturned) {
+      sale.status = "Returned";
+      sale.isPartiallyReturned = false;
+      sale.returnedAt = new Date();
+      sale.returnedBy = req.user.id;
+    } else {
+      sale.isPartiallyReturned = true;
+    }
+
+    sale.returnReason = reason || sale.returnReason;
+
+    await sale.save({ session });
+
     await session.commitTransaction();
 
     res.status(201).json({
@@ -1262,11 +1304,8 @@ export const createSaleReturn = async (req, res) => {
       message: "Return processed successfully",
       data: saleReturn,
     });
-
-    console.log("Create sale return controller hit end");
   } catch (error) {
     await session.abortTransaction();
-    console.error("Return error:", error);
     res.status(400).json({
       success: false,
       message: error.message,
