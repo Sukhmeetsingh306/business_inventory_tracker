@@ -7,25 +7,32 @@ const saleItemSchema = new mongoose.Schema({
   hsnSacCode: { type: String },
   size: { type: String },
   quantity: { type: Number, required: true },
+
+  returnedQuantity: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+
   unit: {
-  type: String,
-  required: true,
-  enum: [
-    "pieces",
-    "kg",
-    "g",
-    "mg",
-    "gram",
-    "kilogram",
-    "litre",
-    "liter",
-    "l",
-    "ml",
-    "millilitre",
-    "milliliter",
-  ],
-  default: "pieces",
-},
+    type: String,
+    required: true,
+    enum: [
+      "pieces",
+      "kg",
+      "g",
+      "mg",
+      "gram",
+      "kilogram",
+      "litre",
+      "liter",
+      "l",
+      "ml",
+      "millilitre",
+      "milliliter",
+    ],
+    default: "pieces",
+  },
 
   costRate: { type: Number, required: true },
   costAmount: { type: Number, required: true },
@@ -118,6 +125,29 @@ const saleSchema = new mongoose.Schema(
     cancelReason: {
       type: String,
     },
+    isPartiallyReturned: {
+      type: Boolean,
+      default: false
+    },
+
+    totalReturnedAmount: {
+      type: Number,
+      default: 0
+    },
+
+    returnedAt: {
+      type: Date
+    },
+
+    returnedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserRegistration"
+    },
+
+    returnReason: {
+      type: String
+    },
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserRegistration",
