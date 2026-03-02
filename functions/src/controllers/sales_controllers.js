@@ -1229,6 +1229,15 @@ export const createSaleReturn = async (req, res) => {
       originalItem.returnedQuantity = parseFloat(
         (originalItem.returnedQuantity + returnQty).toFixed(3)
       );
+      sale.items.forEach(item => {
+        if (!item.costAmount) {
+          item.costAmount = item.quantity * item.costRate;
+        }
+
+        if (!item.totalGst) {
+          item.totalGst = item.cgstAmount + item.sgstAmount;
+        }
+      });
       sale.markModified("items");
       // 🔹 Restore stock
       await Product.findByIdAndUpdate(
