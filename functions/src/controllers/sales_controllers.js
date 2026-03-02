@@ -1177,15 +1177,12 @@ export const createSaleReturn = async (req, res) => {
     if (!sale) {
       throw new Error("Original sale not found");
     }
-
     if (sale.createdBy.toString() !== req.user.id) {
       throw new Error("Not authorized");
     }
-
     if (sale.status === "Returned") {
       throw new Error("Sale is already fully returned");
     }
-
     if (!items || items.length === 0) {
       throw new Error("At least one return item required");
     }
@@ -1194,41 +1191,31 @@ export const createSaleReturn = async (req, res) => {
     let totalReturnAmount = 0;
 
     for (const returnItem of items) {
-
       const originalItem = sale.items.find((item) =>
         item.productId.toString() === returnItem.productId
       );
-
       if (!originalItem) {
         throw new Error("Product not found in original sale");
       }
-
       const returnQty = parseFloat(returnItem.quantity);
-
       if (isNaN(returnQty) || returnQty <= 0) {
         throw new Error("Invalid return quantity");
       }
-
       // 🔒 Safe decimal calculation
       const remainingQty = parseFloat(
         (originalItem.quantity - originalItem.returnedQuantity).toFixed(3)
       );
-
       if (returnQty > remainingQty) {
         throw new Error(
           `Return exceeds remaining quantity. Remaining: ${remainingQty} ${originalItem.unit}`
         );
       }
-
       // 🔹 Calculate return value
       const ratePerUnit = originalItem.amount / originalItem.quantity;
-
       const returnAmount = parseFloat(
         (ratePerUnit * returnQty).toFixed(2)
       );
-
       totalReturnAmount += returnAmount;
-
       processedReturnItems.push({
         productId: originalItem.productId,
         description: originalItem.description,
@@ -1242,7 +1229,7 @@ export const createSaleReturn = async (req, res) => {
       originalItem.returnedQuantity = parseFloat(
         (originalItem.returnedQuantity + returnQty).toFixed(3)
       );
-
+      sale.markModified("items");
       // 🔹 Restore stock
       await Product.findByIdAndUpdate(
         originalItem.productId,
@@ -1281,19 +1268,14 @@ export const createSaleReturn = async (req, res) => {
     } else {
       sale.isPartiallyReturned = true;
     }
-
     sale.returnReason = reason || sale.returnReason;
-
     await sale.save({ session });
-
     await session.commitTransaction();
-
     res.status(201).json({
       success: true,
       message: "Return processed successfully",
       data: saleReturn,
     });
-
   } catch (error) {
     await session.abortTransaction();
     res.status(400).json({
