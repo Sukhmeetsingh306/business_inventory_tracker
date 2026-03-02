@@ -18,6 +18,7 @@ class SaleItemModelApi {
   final double totalGst;
   final double amount;
   final String productId;
+  final double returnedQuantity;
 
   SaleItemModelApi({
     required this.srNo,
@@ -34,6 +35,7 @@ class SaleItemModelApi {
     required this.cgstAmount,
     required this.totalGst,
     required this.amount,
+    required this.returnedQuantity,
     required this.productId,
   });
 
@@ -53,6 +55,7 @@ class SaleItemModelApi {
       cgstAmount: (json['cgstAmount'] ?? 0).toDouble(),
       totalGst: (json['totalGst'] ?? 0).toDouble(),
       amount: (json['amount'] ?? 0).toDouble(),
+      returnedQuantity: (json['returnedQuantity'] ?? 0).toDouble(),
       productId: json['productId'] is Map
           ? json['productId']['_id'] ?? ''
           : json['productId'] ?? '',
@@ -75,6 +78,7 @@ class SaleItemModelApi {
       'cgstAmount': cgstAmount,
       'totalGst': totalGst,
       'amount': amount,
+      'returnedQuantity': returnedQuantity,
       'productId': productId,
     };
   }
@@ -119,6 +123,8 @@ class SaleModelApi {
   final String? authorizedSignatory;
   final String status;
   final String? notes;
+  final bool isPartiallyReturned;
+  final double totalReturnedAmount;
   final String? cancelledBy;
   final String? cancelReason;
   final DateTime? cancelledAt;
@@ -164,6 +170,8 @@ class SaleModelApi {
     this.authorizedSignatory,
     this.status = 'Confirmed',
     this.notes,
+    this.isPartiallyReturned = false,
+    this.totalReturnedAmount = 0.0,
     this.cancelledAt,
     this.cancelledBy,
     this.cancelReason,
@@ -227,6 +235,8 @@ class SaleModelApi {
         cancelledAt: json['cancelledAt'] != null
             ? DateTime.parse(json['cancelledAt'])
             : null,
+        isPartiallyReturned: json['isPartiallyReturned'] ?? false,
+        totalReturnedAmount: (json['totalReturnedAmount'] ?? 0).toDouble(),
         cancelledBy: json['cancelledBy'] ?? '',
         cancelReason: json['cancelReason'] ?? '',
         createdAt: json['createdAt'] != null
@@ -282,6 +292,8 @@ class SaleModelApi {
       'authorizedSignatory': authorizedSignatory,
       'status': status,
       'notes': notes,
+      'isPartiallyReturned': isPartiallyReturned,
+      'totalReturnedAmount': totalReturnedAmount,
       'cancelledAt': cancelledAt,
       'cancelReason': cancelReason,
       'cancelledBy': cancelledBy,
@@ -339,6 +351,8 @@ class SaleModelApi {
 
     String? status,
     String? notes,
+    bool? isPartiallyReturned,
+    double? totalReturnedAmount,
     String? cancelReason,
     String? cancelledBy,
     DateTime? cancelledAt,
@@ -396,12 +410,22 @@ class SaleModelApi {
 
       status: status ?? this.status,
       notes: notes ?? this.notes,
+      isPartiallyReturned: isPartiallyReturned ?? this.isPartiallyReturned,
+      totalReturnedAmount: totalReturnedAmount ?? this.totalReturnedAmount,
       cancelReason: cancelReason ?? this.cancelReason,
       cancelledBy: cancelledBy ?? this.cancelledBy,
       cancelledAt: cancelledAt ?? this.cancelledAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
+  }
+
+  // 🔹 Computed Financial Getters
+
+  double get netSaleAmount => grandTotal - totalReturnedAmount;
+  bool get isFullyReturned => status == "Returned";
+  double get totalReturnedQuantity {
+    return items.fold(0.0, (sum, item) => sum + item.returnedQuantity);
   }
 
   String toJsonString() => json.encode(toJson());
