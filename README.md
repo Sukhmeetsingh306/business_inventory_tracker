@@ -1,100 +1,143 @@
-# business_inventory_app
+INVENTORY MANAGER – FULL STACK BUSINESS MANAGEMENT SYSTEM Author:
+Sukhmeet Singh Year: 2025
 
-A new Flutter project.
+  ---------------------
+  PROJECT DESCRIPTION
+  ---------------------
 
-## Getting Started
+Inventory Manager is a production-ready full stack business management
+system designed to help shop owners and small-to-medium enterprises
+efficiently manage inventory, sales, returns, customers, and business
+insights.
 
-This project is a starting point for a Flutter application.
+The system is built using Flutter (Web + Mobile) for the frontend and
+Node.js + Express with MongoDB for the backend. The architecture follows
+clean coding principles, modular structure, and scalable design patterns
+suitable for real-world deployment.
 
-A few resources to get you started if this is your first Flutter project:
+  ---------------------
+  SYSTEM ARCHITECTURE
+  ---------------------
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Frontend: Flutter (Web + Mobile) Communication: REST APIs Backend:
+Node.js + Express Database: MongoDB (Mongoose ORM)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-# business_inventory_tracker
+The system follows a clean separation of concerns with modular
+controllers, middleware-based authentication, and structured API
+routing.
 
+  ---------------
+  CORE FEATURES
+  ---------------
 
-## Sales Functionality
+1.  Inventory Management
 
-┌─────────────────────────────────────────────────────────────┐
-│                    FLUTTER (Frontend)                       │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │  Sales Screen UI                                    │    │
-│  │  - Select products                                  │    │
-│  │  - Enter customer details                           │    │
-│  │  - Show invoice preview                             │    │
-│  └─────────────────────────────────────────────────────┘    │
-│                          │                                  │
-│                          │ HTTP Request                     │
-│                          │ POST /api/sales                  │
-│                          ▼                                  │
-└─────────────────────────────────────────────────────────────┘
+-   Add, edit, and delete products
+-   Real-time stock tracking
+-   Category and subcategory support
+-   Low stock monitoring
+-   Bulk stock updates
+-   Organized product structure for scalability
 
-┌────────────────────────────────────────────────────────────┐
-│                  NODE.JS (Backend)                         │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  Sales Controller                                   │   │
-│  │  ✓ Validates data                                   │   │
-│  │  ✓ Checks stock availability                        │   │
-│  │  ✓ Calculates totals, GST, amounts                  │   │
-│  │  ✓ Reduces product stock (inventory)                │   │
-│  │  ✓ Saves sale to MongoDB                            │   │
-│  │  ✓ Returns success/error response                   │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                          │                                 │
-│                          ▼                                 │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │              MongoDB Database                       │   │
-│  │  - Sales Collection                                 │   │
-│  │  - Products Collection (stock updated)              │   │
-│  └─────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
+2.  Sales Management
 
+-   Invoice generation
+-   Automatic stock deduction after sale
+-   Tax and grand total calculation
+-   Customer-linked billing
+-   Search and filter system
+-   Transaction validation
 
-┌─────────────────────────────────────────────┐
-│         SALES SUMMARY (October 2025)        │
-├─────────────────────────────────────────────┤
-│ Total Invoices:        150                  │
-│ Total Revenue:         ₹18,50,000           │
-│ Amount Received:       ₹12,00,000           │
-│ Amount Pending:        ₹6,50,000            │
-│ Items Sold:            2,500 units          │
-│ GST Collected:         ₹3,33,000            │
-└─────────────────────────────────────────────┘
+3.  Sale Return System
 
+-   Partial and full return support
+-   Automatic stock restoration
+-   Return invoice generation
+-   Validation checks to prevent incorrect returns
+-   Proper return transaction handling
 
-┌─────────────────────────────────────────────┐
-│        PAYMENT STATUS BREAKDOWN             │
-├─────────────────────────────────────────────┤
-│ Status    │ Count │ Amount                  │
-├───────────┼───────┼─────────────────────────┤
-│ Paid      │   80  │ ₹9,50,000     (51.4%)   │
-│ Unpaid    │   50  │ ₹6,50,000     (35.1%)   │
-│ Partial   │   20  │ ₹2,50,000     (13.5%)   │
-└─────────────────────────────────────────────┘
+4.  Customer Management
 
+-   Store customer information
+-   Phone and email storage
+-   Purchase history tracking
+-   Searchable customer database
 
-┌────────────────────────────────────────────────────────────┐
-│              TOP 10 PRODUCTS BY REVENUE                    │
-├────────────────────────────────────────────────────────────┤
-│ Rank │ Product      │ Quantity Sold │ Revenue              │
-├──────┼──────────────┼───────────────┼──────────────────────┤
-│  1   │ PVC Pipe     │     350       │ ₹3,36,357            │
-│  2   │ Steel Rod    │     200       │ ₹1,80,000            │
-│  3   │ Cement Bag   │     150       │ ₹75,000              │
-│  4   │ Paint        │     120       │ ₹60,000              │
-│  5   │ Tiles        │     100       │ ₹50,000              │
-│  ...                                                       │
-└────────────────────────────────────────────────────────────┘
+5.  Reporting and Insights
 
+-   Revenue tracking
+-   Sales summaries
+-   Filter-based analytics
+-   Business performance monitoring
 
-| Syntax    | Meaning                                                           |
-| --------- | ----------------------------------------------------------------- |
-| $match    | Aggregation stage: filter documents                                |
-| $group    | Aggregation stage: group documents                                |
-| $sum,$avg | Aggregation operator: compute sum/average                         |
-| "$field"   | Reference: use value from given field in each document             |
-| "field"    | Literal string: not used for field reference in aggregation stages |
+6.  Authentication and Security
+
+-   JWT-based authentication
+-   Secure middleware protection
+-   Token validation
+-   Scalable role-based access structure (future-ready)
+
+  ------------
+  TECH STACK
+  ------------
+
+Frontend: - Flutter (Responsive Web + Mobile) - Reusable widgets - API
+service layer - Clean UI structure
+
+Backend: - Node.js - Express.js - MongoDB - Mongoose - JWT
+Authentication - RESTful API architecture
+
+Architecture Pattern: - Modular MVC structure - Centralized error
+handling - Middleware-based validation - Optimized database queries
+
+  ------------------------
+  ENGINEERING HIGHLIGHTS
+  ------------------------
+
+-   Clean and scalable architecture
+-   Business-oriented data flow
+-   Transaction-safe logic for sales and returns
+-   Modular and maintainable backend structure
+-   Optimized search and filtering
+-   Production-ready project organization
+-   Cloud deployment ready (AWS / VPS / Docker compatible)
+
+  ---------------------
+  FUTURE ENHANCEMENTS
+  ---------------------
+
+-   Role-based access control (Admin / Staff)
+-   GST and tax automation
+-   PDF invoice generation
+-   Barcode integration
+-   Advanced analytics dashboard
+-   Multi-branch support
+-   Cloud-native deployment pipeline
+
+  --------------------------
+  WHY THIS PROJECT MATTERS
+  --------------------------
+
+This project demonstrates:
+
+-   Full stack ownership
+-   Real-world business logic implementation
+-   API integration expertise
+-   Database design capability
+-   Scalable system architecture thinking
+-   Production mindset development
+
+It reflects the ability to design, build, and maintain a real-world
+business application from scratch with professional engineering
+practices.
+
+  ------------------
+  COPYRIGHT NOTICE
+  ------------------
+
+© 2025 Sukhmeet Singh. All Rights Reserved.
+
+This software and its source code are proprietary intellectual property.
+Unauthorized copying, modification, distribution, or commercial use of
+this software, in whole or in part, is strictly prohibited without
+explicit written permission from the author.
