@@ -1169,7 +1169,7 @@ export const createSaleReturn = async (req, res) => {
   session.startTransaction();
 
   try {
-    const { id } = req.params; // saleId
+    const { id } = req.params;
     const { items, reason } = req.body;
 
     const sale = await Sale.findById(id).session(session);
@@ -1182,6 +1182,10 @@ export const createSaleReturn = async (req, res) => {
       throw new Error("Not authorized");
     }
 
+    if (sale.status === "Returned") {
+      throw new Error("Sale is already fully returned");
+    }
+
     if (!items || items.length === 0) {
       throw new Error("At least one return item required");
     }
@@ -1190,57 +1194,38 @@ export const createSaleReturn = async (req, res) => {
     let totalReturnAmount = 0;
 
     for (const returnItem of items) {
-      const originalItem = sale.items.find((item) => {
-        const originalProductId = item.productId._id
-          ? item.productId._id.toString()
-          : item.productId.toString();
 
-        return originalProductId === returnItem.productId;
-      });
+      const originalItem = sale.items.find((item) =>
+        item.productId.toString() === returnItem.productId
+      );
 
       if (!originalItem) {
         throw new Error("Product not found in original sale");
       }
 
-      const returnQty = Number(returnItem.quantity);
+      const returnQty = parseFloat(returnItem.quantity);
 
-      if (returnQty <= 0) {
+      if (isNaN(returnQty) || returnQty <= 0) {
         throw new Error("Invalid return quantity");
       }
 
-      // 🔹 Calculate already returned quantity for this product
-      const previousReturns = await SaleReturn.aggregate([
-        { $match: { originalSale: sale._id } },
-        { $unwind: "$items" },
-        {
-          $match: {
-            "items.productId": originalItem.productId,
-          },
-        },
-        {
-          $group: {
-            _id: null,
-            totalReturned: { $sum: "$items.quantity" },
-          },
-        },
-      ]);
-
-      const alreadyReturned = previousReturns[0]?.totalReturned || 0;
-
+      // 🔒 Safe decimal calculation
       const remainingQty = parseFloat(
-      (originalItem.quantity - originalItem.returnedQuantity).toFixed(3)
-    );
-
-    if (returnQty > remainingQty) {
-      throw new Error(
-        `Return exceeds remaining quantity. Remaining: ${remainingQty}`
+        (originalItem.quantity - originalItem.returnedQuantity).toFixed(3)
       );
-}
 
-      const ratePerUnit =
-        originalItem.amount / originalItem.quantity;
+      if (returnQty > remainingQty) {
+        throw new Error(
+          `Return exceeds remaining quantity. Remaining: ${remainingQty} ${originalItem.unit}`
+        );
+      }
 
-      const returnAmount = ratePerUnit * returnQty;
+      // 🔹 Calculate return value
+      const ratePerUnit = originalItem.amount / originalItem.quantity;
+
+      const returnAmount = parseFloat(
+        (ratePerUnit * returnQty).toFixed(2)
+      );
 
       totalReturnAmount += returnAmount;
 
@@ -1249,11 +1234,16 @@ export const createSaleReturn = async (req, res) => {
         description: originalItem.description,
         quantity: returnQty,
         unit: originalItem.unit,
-        rate: ratePerUnit,
-        returnAmount: parseFloat(returnAmount.toFixed(2)),
+        rate: parseFloat(ratePerUnit.toFixed(2)),
+        returnAmount,
       });
 
-      // 🔹 Increase stock
+      // 🔹 Update returnedQuantity safely
+      originalItem.returnedQuantity = parseFloat(
+        (originalItem.returnedQuantity + returnQty).toFixed(3)
+      );
+
+      // 🔹 Restore stock
       await Product.findByIdAndUpdate(
         originalItem.productId,
         { $inc: { stock: returnQty } },
@@ -1261,6 +1251,7 @@ export const createSaleReturn = async (req, res) => {
       );
     }
 
+    // 🔥 Create SaleReturn document
     const saleReturn = new SaleReturn({
       originalSale: sale._id,
       originalInvoiceNo: sale.invoiceNo,
@@ -1273,15 +1264,13 @@ export const createSaleReturn = async (req, res) => {
 
     await saleReturn.save({ session });
 
-    // 🔥 Update Sale level tracking
-
+    // 🔥 Update Sale tracking
     sale.totalReturnedAmount = parseFloat(
       (sale.totalReturnedAmount + totalReturnAmount).toFixed(2)
     );
 
-    // Check if fully returned
     const allItemsFullyReturned = sale.items.every(
-      (item) => item.returnedQuantity >= item.quantity
+      (item) => parseFloat(item.returnedQuantity.toFixed(3)) >= parseFloat(item.quantity.toFixed(3))
     );
 
     if (allItemsFullyReturned) {
@@ -1304,6 +1293,7 @@ export const createSaleReturn = async (req, res) => {
       message: "Return processed successfully",
       data: saleReturn,
     });
+
   } catch (error) {
     await session.abortTransaction();
     res.status(400).json({
