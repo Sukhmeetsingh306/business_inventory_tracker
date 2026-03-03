@@ -9,8 +9,10 @@ import '../../api/model/sales_model_api.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
+import '../../utils/form/textForm_form.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../product/weight/weight_input_field.dart';
 
 class SalesReturnScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -45,6 +47,10 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   List<ProductModelApi> _availableProducts = [];
 
   List<Map<String, dynamic>> _returnedItems = [];
+
+  ProductModelApi? selectedProduct;
+  double sellingPrice = 0.0;
+  String selectedUnit = 'pieces';
 
   @override
   void initState() {
@@ -199,62 +205,229 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     );
   }
 
+  double quantity = 1.0;
+
   void _askQuantity(SaleItemModelApi item, double remainingQty) {
-    final controller = TextEditingController();
+    TextEditingController quantityController = TextEditingController(text: '1');
+    double quantity = 0;
+
+    bool isWeightUnit(String unit) {
+      const weightUnits = [
+        "kg",
+        "g",
+        "gram",
+        "kilogram",
+        "mg",
+        "litre",
+        "liter",
+        "ml",
+        "millilitre",
+        "milliliter",
+      ];
+      return weightUnits.contains(unit.toLowerCase());
+    }
+
+    String formatQuantity(double qty, String unit) {
+      if (isWeightUnit(unit)) {
+        // Show decimal for weight units (only if needed)
+        return qty.toStringAsFixed(qty == qty.toInt() ? 0 : 2);
+      } else {
+        // Show whole number for pieces
+        return qty.toInt().toString();
+      }
+    }
+
+    final quantityFocusNode = FocusNode();
+    bool isFirstFocus = true;
+
+    quantityFocusNode.addListener(() {
+      if (quantityFocusNode.hasFocus &&
+          isFirstFocus &&
+          quantityController.text == '1') {
+        quantityController.clear();
+        isFirstFocus = false;
+      }
+    });
 
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: Text("Return ${item.description}"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text("Remaining: $remainingQty ${item.unit}"),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(labelText: "Return Quantity"),
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Cancel"),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final qty = double.tryParse(controller.text) ?? 0;
+              title: googleInterText("Return ${item.description}"),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  googleInterText(
+                    "Total Sold: ${item.quantity} ${item.unit}",
+                    fontSize: 14,
+                  ),
+                  googleInterText(
+                    "Remaining: $remainingQty ${item.unit}",
+                    fontSize: 14,
+                  ),
+                  const SizedBox(height: 16),
 
-                if (qty <= 0 || qty > remainingQty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Invalid return quantity")),
-                  );
-                  return;
-                }
+                  // 🔹 Weight UI
+                  if (isWeightUnit(item.unit))
+                    WeightInputField(
+                      onWeightChanged: (val) {
+                        setDialogState(() {
+                          quantity = val; // always in KG internally
+                        });
+                      },
+                      onUnitChanged: (unit) {
+                        setDialogState(() {
+                          selectedUnit = unit; // usually "kg"
+                        });
+                      },
+                    )
+                  else
+                    textFormField(
+                      quantityController,
+                      focusNode: quantityFocusNode,
+                      hintText: selectedProduct != null
+                          ? 'Available: ${formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}'
+                          : 'Enter quantity',
+                      suffixText: selectedProduct?.unit ?? '',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onChanged: (value) {
+                        if (value.isEmpty) {
+                          quantity = 1.0;
+                        } else {
+                          quantity = double.tryParse(value) ?? 1.0;
+                        }
+                      },
+                      onEditingComplete: () {
+                        if (quantityController.text.isEmpty) {
+                          setDialogState(() {
+                            quantityController.text = '1';
+                            quantity = 1.0;
+                            isFirstFocus = true;
+                          });
+                        } else {
+                          if (selectedProduct != null &&
+                              !isWeightUnit(selectedProduct!.unit)) {
+                            final roundedQty = quantity.round().toDouble();
+                            if (roundedQty != quantity) {
+                              setDialogState(() {
+                                quantity = roundedQty;
+                                quantityController.text = roundedQty
+                                    .toInt()
+                                    .toString();
+                              });
+                            }
+                          }
+                        }
+                      },
+                      (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Enter Quantity';
+                        }
 
-                setState(() {
-                  final existingIndex = _returnedItems.indexWhere(
-                    (e) => e['saleItem'].productId == item.productId,
-                  );
+                        final qty = double.tryParse(value);
+                        if (qty == null || qty <= 0) {
+                          return 'Must be > 0';
+                        }
 
-                  if (existingIndex != -1) {
-                    _returnedItems[existingIndex]['quantity'] =
-                        (_returnedItems[existingIndex]['quantity'] + qty);
-                  } else {
-                    _returnedItems.add({'saleItem': item, 'quantity': qty});
-                  }
-                });
+                        if (selectedProduct != null &&
+                            qty > selectedProduct!.stock) {
+                          return 'Max: ${formatQuantity(selectedProduct!.stock, selectedProduct!.unit)} ${selectedProduct!.unit}';
+                        }
 
-                Navigator.pop(context);
-              },
-              child: const Text("Add"),
-            ),
-          ],
+                        return null;
+                      },
+                    ),
+
+                  const SizedBox(height: 10),
+
+                  // 🔹 Help Box
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isWeightUnit(item.unit)
+                              ? Icons.scale
+                              : Icons.format_list_numbered,
+                          size: 16,
+                          color: Colors.blue,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isWeightUnit(item.unit)
+                                ? "Enter decimal value (e.g. 0.25)"
+                                : "Only whole numbers allowed",
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppTextButton(
+                        onPressed: () => Navigator.pop(context),
+                        gradientColors: ColorTheme.color.cancelButtonColor,
+                        buttonText: 'Cancel',
+                      ),
+                    ),
+
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AppTextButton(
+                        onPressed: () {
+                          if (quantity <= 0 || quantity > remainingQty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text("Invalid return quantity"),
+                              ),
+                            );
+                            return;
+                          }
+
+                          setState(() {
+                            final existingIndex = _returnedItems.indexWhere(
+                              (e) => e['saleItem'].productId == item.productId,
+                            );
+
+                            if (existingIndex != -1) {
+                              _returnedItems[existingIndex]['quantity'] +=
+                                  quantity;
+                            } else {
+                              _returnedItems.add({
+                                'saleItem': item,
+                                'quantity': quantity,
+                              });
+                            }
+                          });
+
+                          Navigator.pop(context);
+                        },
+                        buttonText: "Add",
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
         );
       },
     );
