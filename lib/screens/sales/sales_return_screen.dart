@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/product_controllers_api.dart';
@@ -40,13 +41,13 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   final TextEditingController _paidAmountController = TextEditingController();
 
   // API Controllers
-  final ProductControllersApi _productControllerApi = ProductControllersApi();
   final SalesControllersApi _salesControllerApi = SalesControllersApi();
+  final ProductControllersApi _productControllerApi = ProductControllersApi();
 
-  List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
-  Map<String, ProductModelApi> _productByName = {};
+  List<ProductModelApi> _availableProducts = [];
 
+  List<Map<String, dynamic>> _returnedItems = [];
   String _paymentStatus = 'Unpaid';
   String _paymentMethod = 'Cash';
   String selectedUnit = 'pieces';
@@ -62,15 +63,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     super.initState();
     _loadUserData();
     _loadProducts();
-  }
-
-  Future<void> _loadUserData() async {
-    final pref = await SharedPreferences.getInstance();
-    final userJson = pref.getString('user');
-    if (userJson != null) {
-      final decodedUser = jsonDecode(userJson);
-      setState(() {});
-    }
   }
 
   Future<void> _loadProducts() async {
@@ -126,39 +118,115 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       };
     }).toList();
 
-    _calculateTotals();
+    //_calculateTotals();
   }
 
-  void _calculateTotals() {
-    double subtotal = 0.0;
-    double totalCGST = 0.0;
-    double totalSGST = 0.0;
-    double totalQuantity = 0.0;
-
-    for (var item in _selectedItems) {
-      //   Add explicit casting
-      final ProductModelApi product = item['product'] as ProductModelApi;
-      final double quantity = (item['quantity'] as num).toDouble();
-      final double price = (item['sellingPrice'] as num).toDouble();
-
-      final double itemCost = quantity * price;
-      final double cgst = (itemCost * product.cgst) / 100;
-      final double sgst = (itemCost * product.sgst) / 100;
-
-      subtotal += itemCost;
-      totalCGST += cgst;
-      totalSGST += sgst;
-      totalQuantity += quantity;
+  Future<void> _loadUserData() async {
+    final pref = await SharedPreferences.getInstance();
+    final userJson = pref.getString('user');
+    if (userJson != null) {
+      final decodedUser = jsonDecode(userJson);
+      setState(() {});
     }
+  }
 
-    setState(() {
-      _subtotal = subtotal;
-      _totalCGST = totalCGST;
-      _totalSGST = totalSGST;
-      _totalGST = totalCGST + totalSGST;
-      _grandTotal = subtotal + _totalGST;
-      _totalQuantity = totalQuantity;
-    });
+  void _showReturnItemDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Select Item to Return"),
+          content: SizedBox(
+            width: 400,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: widget.sale.items.length,
+              itemBuilder: (context, index) {
+                final item = widget.sale.items[index];
+
+                final remainingQty =
+                    item.quantity - (item.returnedQuantity ?? 0);
+
+                if (remainingQty <= 0) return const SizedBox();
+
+                return ListTile(
+                  title: Text(item.description),
+                  subtitle: Text(
+                    "Sold: ${item.quantity} ${item.unit} | Remaining: $remainingQty",
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _askQuantity(item, remainingQty);
+                  },
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _askQuantity(SaleItemModelApi item, double remainingQty) {
+    final controller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text("Return ${item.description}"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text("Remaining: $remainingQty ${item.unit}"),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(labelText: "Return Quantity"),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final qty = double.tryParse(controller.text) ?? 0;
+
+                if (qty <= 0 || qty > remainingQty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Invalid return quantity")),
+                  );
+                  return;
+                }
+
+                setState(() {
+                  final existingIndex = _returnedItems.indexWhere(
+                    (e) => e['saleItem'].productId == item.productId,
+                  );
+
+                  if (existingIndex != -1) {
+                    _returnedItems[existingIndex]['quantity'] =
+                        (_returnedItems[existingIndex]['quantity'] + qty);
+                  } else {
+                    _returnedItems.add({'saleItem': item, 'quantity': qty});
+                  }
+                });
+
+                Navigator.pop(context);
+              },
+              child: const Text("Add"),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Container textFieldHighLightView(String label, IconData icon) {
@@ -285,7 +353,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
             itemCount: _selectedItems.length,
             itemBuilder: (context, index) {
               final item = _selectedItems[index];
-              final product = item['product'] as ProductModelApi;
+              final gst = item['gst'];
               final double itemTotal = item['quantity'] * item['sellingPrice'];
 
               return Card(
@@ -324,13 +392,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                                 color: Colors.grey.shade700,
                               ),
                             ),
-                            Text(
-                              'GST: ${product.cgst + product.sgst}%',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
+                            Text('GST: $gst%'),
                           ],
                         ),
                       ),
@@ -354,6 +416,156 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               );
             },
           ),
+          Divider(thickness: 2),
+          sizedBoxH15(),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              textFieldHighLight('Return Items'),
+              ElevatedButton.icon(
+                onPressed: _showReturnItemDialog,
+                icon: Icon(Icons.add),
+                label: Text('Return Item'),
+                style: ButtonStyle(
+                  backgroundColor: WidgetStateProperty.all(
+                    ColorTheme.color.warehouseBackgroundColor,
+                  ),
+                  foregroundColor: WidgetStateProperty.all(Colors.white),
+                  shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  padding: WidgetStateProperty.all<EdgeInsets>(
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  ),
+                  textStyle: WidgetStateProperty.all<TextStyle>(
+                    GoogleFonts.getFont(
+                      'Inter',
+                      color: ColorTheme.color.blackColor,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.1,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          sizedBoxH15(),
+          sizedBoxH15(),
+          if (_returnedItems.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.shopping_cart_outlined,
+                      size: 64,
+                      color: Colors.grey.shade400,
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'No Return added yet',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _returnedItems.length,
+              itemBuilder: (context, index) {
+                final entry = _returnedItems[index];
+                final SaleItemModelApi item = entry['saleItem'];
+                final double qty = entry['quantity'];
+
+                final double itemTotal = qty * item.costRate;
+                final double gstPercent = item.cgstRate + item.sgstRate;
+
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor:
+                              ColorTheme.color.warehouseBackgroundColor,
+                          foregroundColor: Colors.white,
+                          child: Text('${index + 1}'),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.description,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Qty: $qty × ₹${item.costRate.toStringAsFixed(2)}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                              Text(
+                                'GST: $gstPercent%',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '₹${itemTotal.toStringAsFixed(2)}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                color: Colors.green.shade700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            IconButton(
+                              icon: const Icon(
+                                Icons.delete,
+                                color: Colors.red,
+                                size: 20,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _returnedItems.removeAt(index);
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
