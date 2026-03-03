@@ -1,16 +1,14 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/product_controllers_api.dart';
-import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/product_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/form/appTextButton_form.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
@@ -41,23 +39,13 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   final TextEditingController _paidAmountController = TextEditingController();
 
   // API Controllers
-  final SalesControllersApi _salesControllerApi = SalesControllersApi();
   final ProductControllersApi _productControllerApi = ProductControllersApi();
 
   List<Map<String, dynamic>> _selectedItems = [];
   List<ProductModelApi> _availableProducts = [];
 
   List<Map<String, dynamic>> _returnedItems = [];
-  String _paymentStatus = 'Unpaid';
-  String _paymentMethod = 'Cash';
-  String selectedUnit = 'pieces';
 
-  double _subtotal = 0.0;
-  double _totalCGST = 0.0;
-  double _totalSGST = 0.0;
-  double _totalGST = 0.0;
-  double _grandTotal = 0.0;
-  double _totalQuantity = 0.0;
   @override
   void initState() {
     super.initState();
@@ -87,9 +75,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     _customerGSTINController.text = widget.sale.customerGSTIN ?? '';
     _notesController.text = widget.sale.notes ?? '';
 
-    // Load payment details
-    _paymentStatus = widget.sale.paymentStatus;
-    _paymentMethod = widget.sale.paymentMethod ?? 'Cash';
     _paidAmountController.text = widget.sale.paidAmount.toString();
 
     _selectedItems = widget.sale.items.map<Map<String, dynamic>>((item) {
@@ -125,9 +110,26 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     final pref = await SharedPreferences.getInstance();
     final userJson = pref.getString('user');
     if (userJson != null) {
-      final decodedUser = jsonDecode(userJson);
+      // final decodedUser = jsonDecode(userJson);
       setState(() {});
     }
+  }
+
+  double _getRemainingQty(SaleItemModelApi item) {
+    final alreadyReturnedFromBackend = item.returnedQuantity;
+
+    double locallyAddedQty = 0;
+
+    for (var entry in _returnedItems) {
+      final SaleItemModelApi saleItem = entry['saleItem'];
+      final double qty = entry['quantity'];
+
+      if (saleItem.productId == item.productId) {
+        locallyAddedQty += qty;
+      }
+    }
+
+    return item.quantity - alreadyReturnedFromBackend - locallyAddedQty;
   }
 
   void _showReturnItemDialog() {
@@ -135,34 +137,63 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text("Select Item to Return"),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: googleInterText("Select Item to Return"),
           content: SizedBox(
-            width: 400,
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: widget.sale.items.length,
-              itemBuilder: (context, index) {
-                final item = widget.sale.items[index];
+            width: MediaQuery.of(context).size.width > 970
+                ? MediaQuery.of(context).size.width * 0.35
+                : MediaQuery.of(context).size.width * 0.9,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxHeight: 400, // Prevent overflow
+              ),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.sale.items.length,
+                itemBuilder: (context, index) {
+                  final item = widget.sale.items[index];
+                  final remainingQty = _getRemainingQty(item);
 
-                final remainingQty =
-                    item.quantity - (item.returnedQuantity ?? 0);
+                  if (remainingQty <= 0) return const SizedBox();
 
-                if (remainingQty <= 0) return const SizedBox();
-
-                return ListTile(
-                  title: Text(item.description),
-                  subtitle: Text(
-                    "Sold: ${item.quantity} ${item.unit} | Remaining: $remainingQty",
-                  ),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _askQuantity(item, remainingQty);
-                  },
-                );
-              },
+                  return Card(
+                    elevation: 1,
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    child: ListTile(
+                      title: googleInterText(
+                        item.description,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      subtitle: googleInterText(
+                        "Sold: ${item.quantity} ${item.unit}\nRemaining: $remainingQty",
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      trailing: Icon(
+                        Icons.arrow_forward_ios,
+                        size: 16,
+                        color: ColorTheme.color.warehouseBackgroundColor,
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        _askQuantity(item, remainingQty);
+                      },
+                    ),
+                  );
+                },
+              ),
             ),
           ),
+          actions: [
+            AppTextButton(
+              onPressed: () => Navigator.pop(context),
+              gradientColors: ColorTheme.color.cancelButtonColor,
+              buttonText: 'Cancel',
+            ),
+          ],
         );
       },
     );
@@ -353,7 +384,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
             itemCount: _selectedItems.length,
             itemBuilder: (context, index) {
               final item = _selectedItems[index];
-              final gst = item['gst'];
+              final product = item['product'] as ProductModelApi;
               final double itemTotal = item['quantity'] * item['sellingPrice'];
 
               return Card(
@@ -392,7 +423,13 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                                 color: Colors.grey.shade700,
                               ),
                             ),
-                            Text('GST: $gst%'),
+                            Text(
+                              'GST: ${product.cgst + product.sgst}%',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
                           ],
                         ),
                       ),
