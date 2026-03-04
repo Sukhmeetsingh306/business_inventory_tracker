@@ -302,7 +302,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   Widget leftPart() {
     return Column(
       children: [
-        _buildSectionCard(
+        buildSectionCard(
           title: 'Business Information',
           children: [
             _buildDetailRow('Business Name', _currentSale.businessName),
@@ -360,7 +360,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               ],
             ),
           ),
-        _buildSectionCard(
+        buildSectionCard(
           title: 'Customer Information',
           children: [
             _buildDetailRow('Billed To', _currentSale.billedTo),
@@ -378,7 +378,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         SizedBox(height: 16),
 
         // Items Card
-        _buildSectionCard(
+        buildSectionCard(
           title: 'Items (${_currentSale.items.length})',
           children: [
             ListView.separated(
@@ -444,7 +444,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         SizedBox(height: 16),
 
         // Totals Card
-        _buildSectionCard(
+        buildSectionCard(
           title: 'Billing Summary',
           children: [
             _buildTotalRow('Subtotal', _currentSale.subtotal),
@@ -472,7 +472,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         SizedBox(height: 16),
 
         // Payment Info Card
-        _buildSectionCard(
+        buildSectionCard(
           title: 'Payment Information',
           children: [
             _buildDetailRowPayment('Status', _currentSale.status),
@@ -498,7 +498,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
           SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: _buildSectionCard(
+            child: buildSectionCard(
               title: 'Notes',
               children: [
                 googleInterText(
@@ -723,32 +723,6 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     );
   }
 
-  Widget _buildSectionCard({
-    required String title,
-    required List<Widget> children,
-  }) {
-    return Card(
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            googleInterText(
-              title,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-            SizedBox(height: 12),
-            ...children,
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildDetailRowPayment(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -816,4 +790,30 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
       ),
     );
   }
+}
+
+Widget buildSectionCard({
+  required String title,
+  required List<Widget> children,
+}) {
+  return Card(
+    elevation: 3,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    child: Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          googleInterText(
+            title,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+          SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    ),
+  );
 }
