@@ -81,6 +81,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     super.initState();
     _loadUserData();
     _loadProducts();
+    _loadPreviousReturns();
   }
 
   Future<void> _loadProducts() async {
@@ -160,6 +161,34 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     }
 
     return item.quantity - alreadyReturnedFromBackend - locallyAddedQty;
+  }
+
+  Future<void> _loadPreviousReturns() async {
+    final returns = await _salesControllerApi.fetchSaleReturns(
+      context: context,
+      saleId: widget.sale.id!,
+      webUri: webUri,
+    );
+
+    List<Map<String, dynamic>> previousItems = [];
+
+    for (var saleReturn in returns) {
+      for (var item in saleReturn.items) {
+        final originalSaleItem = widget.sale.items.firstWhere(
+          (s) => s.productId == item.productId,
+        );
+
+        previousItems.add({
+          'saleItem': originalSaleItem,
+          'quantity': item.quantity,
+          'locked': true, // already returned
+        });
+      }
+    }
+
+    setState(() {
+      _returnedItems = previousItems;
+    });
   }
 
   void _showReturnItemDialog() {
@@ -1043,9 +1072,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                     child: Row(
                       children: [
                         CircleAvatar(
-                          backgroundColor: isLocked
-                              ? Colors.grey
-                              : ColorTheme.color.warehouseBackgroundColor,
+                          backgroundColor:
+                              ColorTheme.color.warehouseBackgroundColor,
                           foregroundColor: Colors.white,
                           child: Text('${index + 1}'),
                         ),
@@ -1080,6 +1108,13 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                                 ),
                               ),
 
+                              Text(
+                                'Date: ${DateTime.now().day.toString().padLeft(2, '0')}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().year}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
                               if (isLocked)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 4),
