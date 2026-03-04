@@ -610,7 +610,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         };
       }).toList();
 
-      final result = await _salesControllerApi.createSaleReturn(
+      await _salesControllerApi.createSaleReturn(
         context: context,
         saleId: widget.sale.id!,
         items: items,
@@ -621,15 +621,13 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         webUri: webUri,
       );
 
-      if (result != null) {
-        showAppSnackBar(
-          context,
-          "Return created successfully",
-          backgroundColor: Colors.green,
-        );
+      showAppSnackBar(
+        context,
+        "Return created successfully",
+        backgroundColor: Colors.green,
+      );
 
-        Navigator.pop(context, true);
-      }
+      Navigator.pop(context, true);
     } catch (e) {
       showAppSnackBar(context, "Return failed: $e");
     }
@@ -639,16 +637,35 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     final confirm = await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Confirm Return"),
-        content: const Text("Are you sure you want to process this return?"),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: googleInterText("Confirm Return?", fontWeight: FontWeight.w600),
+        content: googleInterText(
+          "Are you sure you want to process this return?\n\n",
+          fontWeight: FontWeight.normal,
+          fontSize: 14,
+        ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("Cancel"),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text("Confirm"),
+          Row(
+            children: [
+              Expanded(
+                child: AppTextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  gradientColors: ColorTheme.color.cancelButtonColor,
+                  buttonText: 'Cancel',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppTextButton(
+                  onPressed: () => _confirmReturn(),
+                  gradientColors: [
+                    ColorTheme.color.warehouseBackgroundColor,
+                    ColorTheme.color.warehouseBackgroundColor,
+                  ],
+                  buttonText: 'Confirm',
+                ),
+              ),
+            ],
           ),
         ],
       ),
