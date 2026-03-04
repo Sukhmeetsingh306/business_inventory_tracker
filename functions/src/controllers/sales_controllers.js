@@ -1170,7 +1170,12 @@ export const createSaleReturn = async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { items, reason } = req.body;
+    const {
+      items,
+      reason,
+      refundType,
+      refundMethod
+    } = req.body;
 
     const sale = await Sale.findById(id).session(session);
 
@@ -1185,6 +1190,14 @@ export const createSaleReturn = async (req, res) => {
     }
     if (!items || items.length === 0) {
       throw new Error("At least one return item required");
+    }
+
+    if (!refundType) {
+      throw new Error("Refund type is required");
+    }
+
+    if (refundType === "refund" && !refundMethod) {
+      throw new Error("Refund method is required");
     }
 
     let processedReturnItems = [];
@@ -1229,25 +1242,39 @@ export const createSaleReturn = async (req, res) => {
       originalItem.returnedQuantity = parseFloat(
         (originalItem.returnedQuantity + returnQty).toFixed(3)
       );
-      sale.items.forEach(item => {
-        if (!item.costAmount) {
-          item.costAmount = item.quantity * item.costRate;
-        }
-
-        if (!item.totalGst) {
-          item.totalGst = item.cgstAmount + item.sgstAmount;
-        }
-      });
       sale.markModified("items");
       // 🔹 Restore stock
-      await Product.findByIdAndUpdate(
-        originalItem.productId,
+      await Product.updateOne(
+        { _id: originalItem.productId },
         { $inc: { stock: returnQty } },
         { session }
       );
     }
 
-    // 🔥 Create SaleReturn document
+    sale.items.forEach(item => {
+      if (!item.costAmount) {
+        item.costAmount = item.quantity * item.costRate;
+      }
+
+      if (!item.totalGst) {
+        item.totalGst = item.cgstAmount + item.sgstAmount;
+      }
+    });
+
+    sale.markModified("items");
+
+    let adjustedAgainstDue = 0;
+
+    if (refundType === "refund" && sale.dueAmount > 0) {
+      adjustedAgainstDue = Math.min(sale.dueAmount, totalReturnAmount);
+
+      sale.dueAmount = parseFloat(
+        (sale.dueAmount - adjustedAgainstDue).toFixed(2)
+      );
+    }
+
+    const storeCreditCreated = refundType === "store_credit";
+
     const saleReturn = new SaleReturn({
       originalSale: sale._id,
       originalInvoiceNo: sale.invoiceNo,
@@ -1255,6 +1282,11 @@ export const createSaleReturn = async (req, res) => {
       items: processedReturnItems,
       totalReturnAmount: parseFloat(totalReturnAmount.toFixed(2)),
       reason,
+      refundType,
+      refundMethod: refundType === "refund" ? refundMethod : null,
+      refundStatus: "Processed",
+      adjustedAgainstDue,
+      storeCreditCreated,
       createdBy: req.user.id,
     });
 
