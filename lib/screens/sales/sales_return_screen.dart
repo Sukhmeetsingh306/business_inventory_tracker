@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/sales/sale_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +7,7 @@ import '../../api/controllers/product_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/product_model_api.dart';
 import '../../api/model/sales_model_api.dart';
+import '../../utils/code/build_code.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
@@ -448,6 +450,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     bool isBold = false,
     bool isQuantity = false,
     Color? color,
+    double? fontSize,
   }) {
     String displayValue;
 
@@ -467,7 +470,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: isBold ? 18 : 14,
+              fontSize: fontSize,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -548,6 +551,138 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       _returnTotal = subtotal + _returnGST;
       _returnQuantity = qty;
     });
+  }
+
+  double get _saleDue => widget.sale.dueAmount;
+
+  double get _returnAmount => _returnTotal;
+
+  String paymentMethod = 'Cash';
+  bool showRefundPaymentSection = false;
+  String paymentStatus = 'Unpaid';
+  double get _adjustedRefund {
+    final due = _saleDue;
+    final refund = _returnAmount;
+
+    if (due <= 0) return refund;
+
+    if (refund <= due) {
+      return 0; // refund fully adjusts due
+    }
+
+    return refund - due; // remaining to give customer
+  }
+
+  double get _newDueAfterReturn {
+    final due = _saleDue;
+    final refund = _returnAmount;
+
+    if (refund >= due) return 0;
+
+    return due - refund;
+  }
+
+  Widget paymentSelection() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.blue.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.blue.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildTotalRow("Return Amount", _returnAmount),
+
+          _buildTotalRow("Previous Due", _saleDue),
+
+          Divider(),
+
+          if (_saleDue > 0 && _returnAmount <= _saleDue)
+            _buildTotalRow(
+              "Adjusted Against Due",
+              _returnAmount,
+              color: Colors.orange,
+            ),
+
+          if (_saleDue > 0 && _returnAmount > _saleDue)
+            _buildTotalRow(
+              "Refund To\nCustomer",
+              _adjustedRefund,
+              color: Colors.green,
+              isBold: true,
+              fontSize: 16,
+            ),
+
+          if (_saleDue > 0 && _returnAmount < _saleDue)
+            _buildTotalRow(
+              "Remaining Due",
+              _newDueAfterReturn,
+              color: Colors.red,
+              isBold: true,
+              fontSize: 16,
+            ),
+
+          if (_saleDue == 0)
+            _buildTotalRow(
+              "Refund To\nCustomer",
+              _returnAmount,
+              color: Colors.green,
+              isBold: true,
+              fontSize: 16,
+            ),
+          if (_adjustedRefund > 0) ...[
+            textFieldHighLight('Refund Payment Information'),
+            sizedBoxH15(),
+
+            Row(
+              children: [
+                Expanded(
+                  child: buildDropdownField(
+                    name: 'Refund Method',
+                    hintText: 'Method',
+                    value: paymentMethod,
+                    items: const ['Cash', 'Card', 'UPI', 'Bank'],
+                    onChanged: (value) {
+                      setState(() {
+                        paymentMethod = value!;
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+
+            sizedBoxH15(),
+
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.payments, color: Colors.green.shade700),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Refund amount: ₹${_adjustedRefund.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        color: Colors.green.shade700,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _buildBody() {
@@ -902,7 +1037,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           ),
 
           sizedBoxH15(),
-          Divider(thickness: 2),
+          const Divider(thickness: 2),
+          sizedBoxH15(),
           Container(
             padding: EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -931,8 +1067,76 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                   widget.sale.paymentMethod ?? "N/A",
                 ),
                 _buildTotalRow('Payment Status', widget.sale.paymentStatus),
+                _buildTotalRow(
+                  'Sale Date',
+                  '${widget.sale.createdAt!.day.toString().padLeft(2, '0')}-${widget.sale.createdAt!.month.toString().padLeft(2, '0')}-${widget.sale.createdAt!.year}',
+                ),
               ],
             ),
+          ),
+          sizedBoxH15(),
+          const Divider(thickness: 2),
+          sizedBoxH15(),
+          buildSectionCard(
+            title: 'Payment Return',
+            children: [
+              googleInterText(
+                "After processing the return, you can choose to refund the return amount to the customer or keep it as store credit for future purchases.",
+                fontSize: 14,
+                color: Colors.grey.shade700,
+              ),
+              const SizedBox(height: 12),
+              Column(
+                children: [
+                  AppTextButton(
+                    onPressed: _returnedItems.isEmpty
+                        ? null
+                        : () {
+                            setState(() {
+                              showRefundPaymentSection = true;
+                            });
+                          },
+                    buttonText: 'Refund to Customer',
+                    gradientColors: [
+                      ColorTheme.color.warehouseBackgroundColor,
+                      ColorTheme.color.warehouseBackgroundColor,
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  AppTextButton(
+                    onPressed: () {
+                      setState(() {
+                        showRefundPaymentSection = false;
+                      });
+                    },
+                    buttonText: 'Keep as Store Credit',
+                    gradientColors: ColorTheme.color.cancelButtonColor,
+                  ),
+                ],
+              ),
+
+              // if (showRefundPaymentSection) ...[
+              //   sizedBoxH15(),
+              //   textFieldHighLight('Payment Information'),
+              //   sizedBoxH15(),
+
+              //   paymentSelection(),
+              // ],
+              AnimatedSwitcher(
+                duration: Duration(milliseconds: 300),
+                child: showRefundPaymentSection
+                    ? Column(
+                        children: [
+                          sizedBoxH15(),
+                          textFieldHighLight('Payment Information'),
+                          sizedBoxH15(),
+
+                          paymentSelection(),
+                        ],
+                      )
+                    : SizedBox(),
+              ),
+            ],
           ),
         ],
       ),
