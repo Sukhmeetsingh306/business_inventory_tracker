@@ -1577,7 +1577,10 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         Row(
           children: [
             Expanded(
-              child: OutlinedButton(
+              child: buttonWithIcon(
+                "Cancel Bill",
+                Icon(Icons.cancel_rounded),
+                gradientColors: ColorTheme.color.cancelButtonColor,
                 onPressed: () {
                   if (context.canPop()) {
                     context.pop();
@@ -1588,29 +1591,13 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     );
                   }
                 },
-                style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  side: BorderSide(
-                    color: ColorTheme.color.warehouseBackgroundColor,
-                  ),
-                  foregroundColor: ColorTheme.color.warehouseBackgroundColor,
-                ),
-                child: Text('Cancel'),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: ElevatedButton(
+              child: AppTextButton(
+                buttonText: _isUpdatingSale ? 'Updating...' : 'Update Sale',
                 onPressed: _isUpdatingSale ? null : _updateSale,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                ),
-                child: Text(
-                  _isUpdatingSale ? 'Updating...' : 'Update Sale',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
               ),
             ),
           ],
