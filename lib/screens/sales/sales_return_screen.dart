@@ -58,6 +58,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   String selectedUnit = 'pieces';
   String paymentMethod = 'Cash';
   String paymentStatus = 'Unpaid';
+  String? selectedReturnMode;
+  // values: "refund" or "store_credit"
 
   double sellingPrice = 0.0;
   double _returnSubtotal = 0.0;
@@ -68,11 +70,11 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   double _returnQuantity = 0.0;
 
   double get _saleDue => widget.sale.dueAmount;
-
   double get _returnAmount => _returnTotal;
 
   bool showRefundPaymentSection = false;
   bool isUpdatingSale = false;
+  bool isConfirmPressed = false;
 
   @override
   void initState() {
@@ -615,8 +617,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         saleId: widget.sale.id!,
         items: items,
         totalReturnAmount: _returnTotal,
-        refundType: showRefundPaymentSection ? "refund" : "store_credit",
-        refundMethod: showRefundPaymentSection ? paymentMethod : null,
+        refundType: selectedReturnMode!,
+        refundMethod: selectedReturnMode == "refund" ? paymentMethod : null,
         reason: _notesController.text,
         webUri: webUri,
       );
@@ -657,7 +659,14 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: AppTextButton(
-                  onPressed: () => _confirmReturn(),
+                  onPressed: isConfirmPressed
+                      ? null
+                      : () {
+                          setState(() {
+                            isConfirmPressed = true;
+                          });
+                          _confirmReturn();
+                        },
                   gradientColors: [
                     ColorTheme.color.warehouseBackgroundColor,
                     ColorTheme.color.warehouseBackgroundColor,
@@ -1015,8 +1024,10 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               itemCount: _returnedItems.length,
               itemBuilder: (context, index) {
                 final entry = _returnedItems[index];
+
                 final SaleItemModelApi item = entry['saleItem'];
                 final double qty = entry['quantity'];
+                final bool isLocked = entry['locked'] ?? false;
 
                 final double itemTotal = qty * item.costRate;
                 final double gstPercent = item.cgstRate + item.sgstRate;
@@ -1032,12 +1043,14 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                     child: Row(
                       children: [
                         CircleAvatar(
-                          backgroundColor:
-                              ColorTheme.color.warehouseBackgroundColor,
+                          backgroundColor: isLocked
+                              ? Colors.grey
+                              : ColorTheme.color.warehouseBackgroundColor,
                           foregroundColor: Colors.white,
                           child: Text('${index + 1}'),
                         ),
                         const SizedBox(width: 12),
+
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1050,6 +1063,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                                 ),
                               ),
                               const SizedBox(height: 4),
+
                               Text(
                                 'Qty: $qty × ₹${item.costRate.toStringAsFixed(2)}',
                                 style: TextStyle(
@@ -1057,6 +1071,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                                   color: Colors.grey.shade700,
                                 ),
                               ),
+
                               Text(
                                 'GST: $gstPercent%',
                                 style: TextStyle(
@@ -1064,9 +1079,23 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                                   color: Colors.grey.shade600,
                                 ),
                               ),
+
+                              if (isLocked)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    "Already Returned",
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.orange.shade700,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
+
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
@@ -1079,19 +1108,22 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.delete,
-                                color: Colors.red,
-                                size: 20,
+
+                            /// 🔒 Hide delete if already returned
+                            if (!isLocked)
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.red,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _returnedItems.removeAt(index);
+                                    _calculateReturnTotals();
+                                  });
+                                },
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _returnedItems.removeAt(index);
-                                  _calculateReturnTotals();
-                                });
-                              },
-                            ),
                           ],
                         ),
                       ],
@@ -1187,6 +1219,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                         ? null
                         : () {
                             setState(() {
+                              selectedReturnMode = "refund";
                               showRefundPaymentSection = true;
                             });
                           },
@@ -1196,13 +1229,18 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                       ColorTheme.color.warehouseBackgroundColor,
                     ],
                   ),
+
                   const SizedBox(height: 12),
+
                   AppTextButton(
-                    onPressed: () {
-                      setState(() {
-                        showRefundPaymentSection = false;
-                      });
-                    },
+                    onPressed: _returnedItems.isEmpty
+                        ? null
+                        : () {
+                            setState(() {
+                              selectedReturnMode = "store_credit";
+                              showRefundPaymentSection = false;
+                            });
+                          },
                     buttonText: 'Keep as Store Credit',
                     gradientColors: ColorTheme.color.cancelButtonColor,
                   ),
@@ -1218,13 +1256,12 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               // ],
               AnimatedSwitcher(
                 duration: Duration(milliseconds: 300),
-                child: showRefundPaymentSection
+                child: selectedReturnMode == "refund"
                     ? Column(
                         children: [
                           sizedBoxH15(),
                           textFieldHighLight('Payment Information'),
                           sizedBoxH15(),
-
                           paymentSelection(),
                         ],
                       )
@@ -1261,7 +1298,19 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               Expanded(
                 child: AppTextButton(
                   buttonText: isUpdatingSale ? 'Returning...' : 'Return Sale',
-                  onPressed: isUpdatingSale ? null : _confirmReturnDialog,
+                  onPressed: isUpdatingSale
+                      ? null
+                      : () {
+                          if (selectedReturnMode == null) {
+                            showAppSnackBar(
+                              context,
+                              "Please select Refund or Store Credit before confirming",
+                            );
+                            return;
+                          }
+
+                          _confirmReturnDialog();
+                        },
                 ),
               ),
             ],
