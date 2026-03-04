@@ -49,8 +49,16 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   List<Map<String, dynamic>> _returnedItems = [];
 
   ProductModelApi? selectedProduct;
-  double sellingPrice = 0.0;
+
   String selectedUnit = 'pieces';
+
+  double sellingPrice = 0.0;
+  double _returnSubtotal = 0.0;
+  double _returnCGST = 0.0;
+  double _returnSGST = 0.0;
+  double _returnGST = 0.0;
+  double _returnTotal = 0.0;
+  double _returnQuantity = 0.0;
 
   @override
   void initState() {
@@ -416,6 +424,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                                 'quantity': quantity,
                               });
                             }
+                            _calculateReturnTotals();
                           });
 
                           Navigator.pop(context);
@@ -430,6 +439,39 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           },
         );
       },
+    );
+  }
+
+  Widget _buildTotalRow(
+    String label,
+    double value, {
+    bool isBold = false,
+    bool isQuantity = false,
+  }) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: isBold ? 18 : 14,
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+          Text(
+            isQuantity
+                ? value.toStringAsFixed(0)
+                : '₹${value.toStringAsFixed(2)}',
+            style: TextStyle(
+              fontSize: isBold ? 18 : 14,
+              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              color: isBold ? Colors.green.shade700 : Colors.black,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -454,6 +496,37 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         ],
       ),
     );
+  }
+
+  void _calculateReturnTotals() {
+    double subtotal = 0.0;
+    double totalCGST = 0.0;
+    double totalSGST = 0.0;
+    double totalQuantity = 0.0;
+
+    for (var entry in _returnedItems) {
+      final SaleItemModelApi item = entry['saleItem'];
+      final double qty = (entry['quantity'] as num).toDouble();
+
+      final double itemCost = qty * item.costRate;
+
+      final double cgst = (itemCost * item.cgstRate) / 100;
+      final double sgst = (itemCost * item.sgstRate) / 100;
+
+      subtotal += itemCost;
+      totalCGST += cgst;
+      totalSGST += sgst;
+      totalQuantity += qty;
+    }
+
+    setState(() {
+      _returnSubtotal = subtotal;
+      _returnCGST = totalCGST;
+      _returnSGST = totalSGST;
+      _returnGST = totalCGST + totalSGST;
+      _returnTotal = subtotal + _returnGST;
+      _returnQuantity = totalQuantity;
+    });
   }
 
   Widget _buildBody() {
@@ -626,7 +699,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               );
             },
           ),
-          Divider(thickness: 2),
+          const Divider(thickness: 2),
           sizedBoxH15(),
 
           Row(
@@ -776,6 +849,34 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                 );
               },
             ),
+          const Divider(thickness: 2),
+          sizedBoxH15(),
+          Container(
+            padding: EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Column(
+              children: [
+                _buildTotalRow('Subtotal', _returnSubtotal),
+                _buildTotalRow('CGST', _returnCGST),
+                _buildTotalRow('SGST', _returnSGST),
+                Divider(thickness: 2),
+                _buildTotalRow('Grand Total', _returnTotal, isBold: true),
+                SizedBox(height: 8),
+                _buildTotalRow(
+                  'Total Items',
+                  _returnQuantity,
+                  isQuantity: true,
+                ),
+              ],
+            ),
+          ),
+
+          sizedBoxH15(),
+          Divider(thickness: 2),
         ],
       ),
     );
