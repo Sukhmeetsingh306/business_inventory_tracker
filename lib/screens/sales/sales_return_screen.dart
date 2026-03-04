@@ -444,12 +444,23 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
   Widget _buildTotalRow(
     String label,
-    double value, {
+    dynamic value, {
     bool isBold = false,
     bool isQuantity = false,
+    Color? color,
   }) {
+    String displayValue;
+
+    if (value is num) {
+      displayValue = isQuantity
+          ? value.toStringAsFixed(0)
+          : '₹${value.toStringAsFixed(2)}';
+    } else {
+      displayValue = value.toString();
+    }
+
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 2.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -461,13 +472,11 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
             ),
           ),
           Text(
-            isQuantity
-                ? value.toStringAsFixed(0)
-                : '₹${value.toStringAsFixed(2)}',
+            displayValue,
             style: TextStyle(
               fontSize: isBold ? 18 : 14,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-              color: isBold ? Colors.green.shade700 : Colors.black,
+              color: color ?? (isBold ? Colors.green.shade700 : Colors.black),
             ),
           ),
         ],
@@ -499,33 +508,45 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   }
 
   void _calculateReturnTotals() {
-    double subtotal = 0.0;
-    double totalCGST = 0.0;
-    double totalSGST = 0.0;
-    double totalQuantity = 0.0;
+    if (_returnedItems.isEmpty) {
+      setState(() {
+        _returnSubtotal = 0;
+        _returnCGST = 0;
+        _returnSGST = 0;
+        _returnGST = 0;
+        _returnTotal = 0;
+        _returnQuantity = 0;
+      });
+      return;
+    }
+
+    double subtotal = 0;
+    double cgst = 0;
+    double sgst = 0;
+    double qty = 0;
 
     for (var entry in _returnedItems) {
       final SaleItemModelApi item = entry['saleItem'];
-      final double qty = (entry['quantity'] as num).toDouble();
+      final double quantity = entry['quantity'];
 
-      final double itemCost = qty * item.costRate;
+      final amount = quantity * item.costRate;
 
-      final double cgst = (itemCost * item.cgstRate) / 100;
-      final double sgst = (itemCost * item.sgstRate) / 100;
+      final cgstAmount = amount * item.cgstRate / 100;
+      final sgstAmount = amount * item.sgstRate / 100;
 
-      subtotal += itemCost;
-      totalCGST += cgst;
-      totalSGST += sgst;
-      totalQuantity += qty;
+      subtotal += amount;
+      cgst += cgstAmount;
+      sgst += sgstAmount;
+      qty += quantity;
     }
 
     setState(() {
       _returnSubtotal = subtotal;
-      _returnCGST = totalCGST;
-      _returnSGST = totalSGST;
-      _returnGST = totalCGST + totalSGST;
+      _returnCGST = cgst;
+      _returnSGST = sgst;
+      _returnGST = cgst + sgst;
       _returnTotal = subtotal + _returnGST;
-      _returnQuantity = totalQuantity;
+      _returnQuantity = qty;
     });
   }
 
@@ -838,6 +859,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                               onPressed: () {
                                 setState(() {
                                   _returnedItems.removeAt(index);
+                                  _calculateReturnTotals();
                                 });
                               },
                             ),
@@ -860,11 +882,15 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
             ),
             child: Column(
               children: [
-                _buildTotalRow('Subtotal', _returnSubtotal),
+                _buildTotalRow('Return Subtotal', _returnSubtotal),
                 _buildTotalRow('CGST', _returnCGST),
                 _buildTotalRow('SGST', _returnSGST),
                 Divider(thickness: 2),
-                _buildTotalRow('Grand Total', _returnTotal, isBold: true),
+                _buildTotalRow(
+                  'Grand Total\nReturn Amount',
+                  _returnTotal,
+                  isBold: true,
+                ),
                 SizedBox(height: 8),
                 _buildTotalRow(
                   'Total Items',
@@ -877,6 +903,37 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
           sizedBoxH15(),
           Divider(thickness: 2),
+          Container(
+            padding: EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                googleInterText("Payment Summary", fontSize: 16),
+                const SizedBox(height: 8),
+                _buildTotalRow('Invoice Total', widget.sale.grandTotal),
+                _buildTotalRow(
+                  'Paid',
+                  widget.sale.paidAmount,
+                  color: Colors.green,
+                ),
+                _buildTotalRow(
+                  'Due Amount',
+                  widget.sale.dueAmount,
+                  color: Colors.red,
+                ),
+                _buildTotalRow(
+                  'Payment Method',
+                  widget.sale.paymentMethod ?? "N/A",
+                ),
+                _buildTotalRow('Payment Status', widget.sale.paymentStatus),
+              ],
+            ),
+          ),
         ],
       ),
     );
