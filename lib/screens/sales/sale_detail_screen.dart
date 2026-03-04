@@ -164,7 +164,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: googleInterText("Edit Not Allowed", fontWeight: FontWeight.w600),
         content: const Text(
-          "Sales can only be edited within 36 hours of creation.\nEdits are not allowed afterward.",
+          "Sales can only be edited within 36 hours of creation.\nEdits are not allowed afterward.\n\n",
           textAlign: TextAlign.start,
         ),
         actions: [
@@ -222,28 +222,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              Expanded(
-                flex: 5,
-                child: AppTextButton(
-                  buttonText: 'Edit Invoice',
-                  gradientColors: [
-                    ColorTheme.color.warehouseBackgroundColor,
-                    ColorTheme.color.warehouseBackgroundColor,
-                  ],
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => EditSaleScreen(
-                          user: widget.user,
-                          sale: _currentSale,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
+              Expanded(flex: 5, child: editButtonSaleInvoice()),
             ],
           ),
         ],
@@ -698,9 +677,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         _canEditSale(_currentSale) &&
         _currentSale.status.toLowerCase() != "cancelled";
 
-    return buttonWithIcon(
-      'Edit Invoice',
-      const Icon(Icons.edit),
+    return AppTextButton(
+      buttonText: 'Edit Invoice',
 
       gradientColors: canEdit
           ? [
@@ -721,6 +699,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         }
 
         if (!_canEditSale(_currentSale)) {
+          Navigator.pop(context); // Close the edit & return dialog
           _showEditBlockedDialog();
           return;
         }
