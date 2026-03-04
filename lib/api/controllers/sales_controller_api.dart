@@ -634,7 +634,7 @@ class SalesControllersApi {
     }
   }
 
-  Future<bool> createSaleReturn({
+  Future<SaleReturnModelApi?> createSaleReturn({
     required BuildContext context,
     required String saleId,
     required List<Map<String, dynamic>> items,
@@ -654,8 +654,8 @@ class SalesControllersApi {
         "items": items,
         "totalReturnAmount": totalReturnAmount,
         "refundType": refundType,
-        "refundMethod": refundMethod,
         "reason": reason,
+        if (refundMethod != null) "refundMethod": refundMethod,
       };
 
       final response = await http
@@ -679,19 +679,22 @@ class SalesControllersApi {
             backgroundColor: Colors.green,
           );
         }
-        return true;
+
+        return SaleReturnModelApi.fromJson(responseData['data']);
       } else {
         if (context.mounted) {
           showAppSnackBar(context, responseData['message'] ?? 'Return failed');
         }
-        return false;
+        return null;
       }
     } catch (e) {
       debugPrint('Create sale return error: ${e.toString()}');
+
       if (context.mounted) {
         showAppSnackBar(context, 'Error: ${e.toString()}');
       }
-      return false;
+
+      return null;
     }
   }
 

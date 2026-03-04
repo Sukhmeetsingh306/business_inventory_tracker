@@ -17,7 +17,7 @@ class SaleReturnItemModelApi {
 
   factory SaleReturnItemModelApi.fromJson(Map<String, dynamic> json) {
     return SaleReturnItemModelApi(
-      productId: json['productId'] ?? '',
+      productId: json['productId']?.toString() ?? '',
       description: json['description'] ?? '',
       quantity: (json['quantity'] ?? 0).toDouble(),
       unit: json['unit'] ?? '',
@@ -34,6 +34,11 @@ class SaleReturnModelApi {
   final String originalInvoiceNo;
   final String customerName;
   final double totalReturnAmount;
+  final String refundType;
+  final String? refundMethod;
+  final String refundStatus;
+  final double adjustedAgainstDue;
+  final bool storeCreditCreated;
   final String? reason;
   final List<SaleReturnItemModelApi> items;
   final DateTime createdAt;
@@ -45,6 +50,11 @@ class SaleReturnModelApi {
     required this.originalInvoiceNo,
     required this.customerName,
     required this.totalReturnAmount,
+    required this.refundType,
+    this.refundMethod,
+    required this.refundStatus,
+    required this.adjustedAgainstDue,
+    required this.storeCreditCreated,
     required this.items,
     required this.createdAt,
     this.reason,
@@ -52,15 +62,20 @@ class SaleReturnModelApi {
 
   factory SaleReturnModelApi.fromJson(Map<String, dynamic> json) {
     return SaleReturnModelApi(
-      id: json['_id'],
-      returnInvoiceNo: json['returnInvoiceNo'],
-      originalSale: json['originalSale'],
-      originalInvoiceNo: json['originalInvoiceNo'],
+      id: json['_id'] ?? '',
+      returnInvoiceNo: json['returnInvoiceNo'] ?? '',
+      originalSale: json['originalSale']?.toString() ?? '',
+      originalInvoiceNo: json['originalInvoiceNo'] ?? '',
       customerName: json['customerName'] ?? '',
       totalReturnAmount: (json['totalReturnAmount'] ?? 0).toDouble(),
+      refundType: json['refundType'] ?? 'refund',
+      refundMethod: json['refundMethod'],
+      refundStatus: json['refundStatus'] ?? 'Processed',
+      adjustedAgainstDue: (json['adjustedAgainstDue'] ?? 0).toDouble(),
+      storeCreditCreated: json['storeCreditCreated'] ?? false,
       reason: json['reason'],
       createdAt: DateTime.parse(json['createdAt']),
-      items: (json['items'] as List)
+      items: (json['items'] as List? ?? [])
           .map((e) => SaleReturnItemModelApi.fromJson(e))
           .toList(),
     );
