@@ -15,6 +15,7 @@ import {
   deleteSale,
   exportSalesPreview,
   createSaleReturn,
+  getSaleReturns
 } from "../controllers/sales_controllers.js";
 
 import authMiddleware from "../middleware/auth_middleware.js";
@@ -33,6 +34,7 @@ salesRouter.get("/summary", getSalesSummary);
 salesRouter.get("/recent", getRecentSales);
 salesRouter.get("/export", authMiddleware, exportSalesPreview);
 salesRouter.get("/invoice/:invoiceNo", getSaleByInvoiceNo);
+salesRouter.get("/:id/returns", getSaleReturns); // Search by query params
 
 salesRouter.get("/:id", getSaleById);   // ALWAYS LAST
 

@@ -1327,3 +1327,25 @@ export const createSaleReturn = async (req, res) => {
     session.endSession();
   }
 };
+
+export const getSaleReturns = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const returns = await SaleReturn.find({
+      originalSale: id,
+      createdBy: req.user.id
+    }).sort({ createdAt: 1 });
+
+    res.status(200).json({
+      success: true,
+      data: returns
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
