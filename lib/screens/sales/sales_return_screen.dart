@@ -4,9 +4,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/product_controllers_api.dart';
+import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/product_model_api.dart';
 import '../../api/model/sales_model_api.dart';
+import '../../globals_variables.dart';
 import '../../utils/code/build_code.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
@@ -44,6 +46,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
   // API Controllers
   final ProductControllersApi _productControllerApi = ProductControllersApi();
+  final SalesControllersApi _salesControllerApi = SalesControllersApi();
 
   List<Map<String, dynamic>> _selectedItems = [];
   List<ProductModelApi> _availableProducts = [];
@@ -53,6 +56,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   ProductModelApi? selectedProduct;
 
   String selectedUnit = 'pieces';
+  String paymentMethod = 'Cash';
+  String paymentStatus = 'Unpaid';
 
   double sellingPrice = 0.0;
   double _returnSubtotal = 0.0;
@@ -61,6 +66,13 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   double _returnGST = 0.0;
   double _returnTotal = 0.0;
   double _returnQuantity = 0.0;
+
+  double get _saleDue => widget.sale.dueAmount;
+
+  double get _returnAmount => _returnTotal;
+
+  bool showRefundPaymentSection = false;
+  bool isUpdatingSale = false;
 
   @override
   void initState() {
@@ -553,13 +565,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     });
   }
 
-  double get _saleDue => widget.sale.dueAmount;
-
-  double get _returnAmount => _returnTotal;
-
-  String paymentMethod = 'Cash';
-  bool showRefundPaymentSection = false;
-  String paymentStatus = 'Unpaid';
   double get _adjustedRefund {
     final due = _saleDue;
     final refund = _returnAmount;
@@ -580,6 +585,78 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     if (refund >= due) return 0;
 
     return due - refund;
+  }
+
+  Future<void> _confirmReturn() async {
+    if (_returnedItems.isEmpty) {
+      showAppSnackBar(context, "No return items selected");
+      return;
+    }
+
+    try {
+      final List<Map<String, dynamic>> items = _returnedItems.map((entry) {
+        final SaleItemModelApi item = entry['saleItem'];
+        final double qty = entry['quantity'];
+
+        final double returnAmount = qty * item.costRate;
+
+        return {
+          "productId": item.productId,
+          "description": item.description,
+          "quantity": qty,
+          "unit": item.unit,
+          "rate": item.costRate,
+          "returnAmount": returnAmount,
+        };
+      }).toList();
+
+      final result = await _salesControllerApi.createSaleReturn(
+        context: context,
+        saleId: widget.sale.id!,
+        items: items,
+        totalReturnAmount: _returnTotal,
+        refundType: showRefundPaymentSection ? "refund" : "store_credit",
+        refundMethod: showRefundPaymentSection ? paymentMethod : null,
+        reason: _notesController.text,
+        webUri: webUri,
+      );
+
+      if (result != null) {
+        showAppSnackBar(
+          context,
+          "Return created successfully",
+          backgroundColor: Colors.green,
+        );
+
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      showAppSnackBar(context, "Return failed: $e");
+    }
+  }
+
+  Future<void> _confirmReturnDialog() async {
+    final confirm = await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Confirm Return"),
+        content: const Text("Are you sure you want to process this return?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Confirm"),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    _confirmReturn();
   }
 
   Widget paymentSelection() {
@@ -1135,6 +1212,40 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                         ],
                       )
                     : SizedBox(),
+              ),
+            ],
+          ),
+          sizedBoxH15(),
+          const Divider(thickness: 2),
+          sizedBoxH15(),
+          textFieldHighLight('Reason For Return (Optional)'),
+          textFormField(
+            _notesController,
+            prefixIcon: Icon(Icons.note),
+            hintText: 'Reason (Optional)',
+            minLines: 2,
+            maxLines: 4,
+            (value) => null,
+          ),
+          sizedBoxH15(),
+          Row(
+            children: [
+              Expanded(
+                child: buttonWithIcon(
+                  "Cancel Bill",
+                  Icon(Icons.cancel_rounded),
+                  gradientColors: ColorTheme.color.cancelButtonColor,
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AppTextButton(
+                  buttonText: isUpdatingSale ? 'Returning...' : 'Return Sale',
+                  onPressed: isUpdatingSale ? null : _confirmReturnDialog,
+                ),
               ),
             ],
           ),
