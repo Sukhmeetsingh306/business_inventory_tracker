@@ -50,8 +50,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
   List<Map<String, dynamic>> _selectedItems = [];
   List<ProductModelApi> _availableProducts = [];
-
   List<ReturnItemUiModel> _returnedItems = [];
+
   ProductModelApi? selectedProduct;
 
   String selectedUnit = 'pieces';
@@ -67,8 +67,9 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   double _returnGST = 0.0;
   double _returnTotal = 0.0;
   double _returnQuantity = 0.0;
+  double _currentDue = 0;
 
-  double get _saleDue => widget.sale.dueAmount;
+  double get _saleDue => _currentDue;
   double get _returnAmount => _returnTotal;
 
   bool showRefundPaymentSection = false;
@@ -78,6 +79,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   @override
   void initState() {
     super.initState();
+    _currentDue = widget.sale.dueAmount;
     _loadUserData();
     _loadProducts();
     _loadPreviousReturns();
@@ -158,6 +160,18 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
     return item.quantity - alreadyReturned - locallyAddedQty;
   }
+
+  // Future<void> _loadSale() async {
+  //   final sale = await _salesControllerApi.fetchSaleById(
+  //     context: context,
+  //     saleId: widget.sale.id!,
+  //     webUri: webUri,
+  //   );
+
+  //   setState(() {
+  //     _currentSale = sale;
+  //   });
+  // }
 
   Future<void> _loadPreviousReturns() async {
     final returns = await _salesControllerApi.fetchSaleReturns(
@@ -594,27 +608,14 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     });
   }
 
-  double get _adjustedRefund {
-    final due = _saleDue;
-    final refund = _returnAmount;
+  double get _adjustedAgainstDue =>
+      _returnAmount <= _saleDue ? _returnAmount : _saleDue;
 
-    if (due <= 0) return refund;
+  double get _adjustedRefund =>
+      _returnAmount > _saleDue ? _returnAmount - _saleDue : 0;
 
-    if (refund <= due) {
-      return 0; // refund fully adjusts due
-    }
-
-    return refund - due; // remaining to give customer
-  }
-
-  double get _newDueAfterReturn {
-    final due = _saleDue;
-    final refund = _returnAmount;
-
-    if (refund >= due) return 0;
-
-    return due - refund;
-  }
+  double get _newDueAfterReturn =>
+      _saleDue > _returnAmount ? _saleDue - _returnAmount : 0;
 
   Future<void> _confirmReturn() async {
     if (_returnedItems.isEmpty) {
@@ -642,7 +643,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           })
           .toList();
 
-      await _salesControllerApi.createSaleReturn(
+      final result = await _salesControllerApi.createSaleReturn(
         context: context,
         saleId: widget.sale.id!,
         items: items,
@@ -653,13 +654,17 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         webUri: webUri,
       );
 
+      if (result != null) {
+        Navigator.pop(context, true); // return success
+      }
+
       showAppSnackBar(
         context,
         "Return created successfully",
         backgroundColor: Colors.green,
       );
-
-      Navigator.pop(context, true);
+      Navigator.pop(context, true); // return success
+      Navigator.pop(context, true); // return success
     } catch (e) {
       showAppSnackBar(context, "Return failed: $e");
     }
@@ -730,39 +735,31 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
           Divider(),
 
-          if (_saleDue > 0 && _returnAmount <= _saleDue)
+          if (_saleDue > 0)
             _buildTotalRow(
               "Adjusted Against Due",
-              _returnAmount,
+              _adjustedAgainstDue,
               color: Colors.orange,
             ),
 
-          if (_saleDue > 0 && _returnAmount > _saleDue)
+          if (_adjustedRefund > 0)
             _buildTotalRow(
-              "Refund To\nCustomer",
+              "Refund To Customer",
               _adjustedRefund,
               color: Colors.green,
               isBold: true,
               fontSize: 16,
             ),
 
-          if (_saleDue > 0 && _returnAmount < _saleDue)
+          if (_newDueAfterReturn > 0)
             _buildTotalRow(
-              "Remaining Due",
+              "Due After Return",
               _newDueAfterReturn,
               color: Colors.red,
               isBold: true,
               fontSize: 16,
             ),
 
-          if (_saleDue == 0)
-            _buildTotalRow(
-              "Refund To\nCustomer",
-              _returnAmount,
-              color: Colors.green,
-              isBold: true,
-              fontSize: 16,
-            ),
           if (_adjustedRefund > 0) ...[
             textFieldHighLight('Refund Payment Information'),
             sizedBoxH15(),
@@ -802,8 +799,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                     child: Text(
                       'Refund amount: ₹${_adjustedRefund.toStringAsFixed(2)}',
                       style: TextStyle(
+                        fontSize: 14,
                         color: Colors.green.shade700,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -1223,8 +1220,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                   color: Colors.green,
                 ),
                 _buildTotalRow(
-                  'Due Amount',
-                  widget.sale.dueAmount,
+                  'Due After Return',
+                  _newDueAfterReturn,
                   color: Colors.red,
                 ),
                 _buildTotalRow(
