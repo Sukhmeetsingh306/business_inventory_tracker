@@ -550,7 +550,9 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   }
 
   void _calculateReturnTotals() {
-    if (_returnedItems.isEmpty) {
+    final newReturnItems = _returnedItems.where((e) => !e.locked).toList();
+
+    if (newReturnItems.isEmpty) {
       setState(() {
         _returnSubtotal = 0;
         _returnCGST = 0;
@@ -567,7 +569,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     double sgst = 0;
     double qty = 0;
 
-    for (var entry in _returnedItems) {
+    for (var entry in newReturnItems) {
       final SaleItemModelApi item = entry.saleItem;
       final double quantity = entry.quantity;
 
