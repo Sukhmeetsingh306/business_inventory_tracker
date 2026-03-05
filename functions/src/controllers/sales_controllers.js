@@ -1170,24 +1170,20 @@ export const createSaleReturn = async (req, res) => {
 
   try {
     const { id } = req.params;
-    const {
-      items,
-      reason,
-      refundType,
-      refundMethod
-    } = req.body;
+    const { items, reason, refundType, refundMethod } = req.body;
 
     const sale = await Sale.findById(id).session(session);
 
-    if (!sale) {
-      throw new Error("Original sale not found");
-    }
+    if (!sale) throw new Error("Original sale not found");
+
     if (sale.createdBy.toString() !== req.user.id) {
       throw new Error("Not authorized");
     }
+
     if (sale.status === "Returned") {
-      throw new Error("Sale is already fully returned");
+      throw new Error("Sale already fully returned");
     }
+
     if (!items || items.length === 0) {
       throw new Error("At least one return item required");
     }
@@ -1197,53 +1193,63 @@ export const createSaleReturn = async (req, res) => {
     }
 
     if (refundType === "refund" && !refundMethod) {
-      throw new Error("Refund method is required");
+      throw new Error("Refund method required");
     }
 
     let processedReturnItems = [];
     let totalReturnAmount = 0;
 
+    // -----------------------------
+    // PROCESS RETURN ITEMS
+    // -----------------------------
     for (const returnItem of items) {
-      const originalItem = sale.items.find((item) =>
-        item.productId.toString() === returnItem.productId
+      const originalItem = sale.items.find(
+        (item) => item.productId.toString() === returnItem.productId
       );
+
       if (!originalItem) {
         throw new Error("Product not found in original sale");
       }
+
       const returnQty = parseFloat(returnItem.quantity);
+
       if (isNaN(returnQty) || returnQty <= 0) {
         throw new Error("Invalid return quantity");
       }
-      // 🔒 Safe decimal calculation
+
       const remainingQty = parseFloat(
         (originalItem.quantity - originalItem.returnedQuantity).toFixed(3)
       );
+
       if (returnQty > remainingQty) {
         throw new Error(
           `Return exceeds remaining quantity. Remaining: ${remainingQty} ${originalItem.unit}`
         );
       }
-      // 🔹 Calculate return value
+
       const ratePerUnit = originalItem.amount / originalItem.quantity;
-      const returnAmount = parseFloat(
-        (ratePerUnit * returnQty).toFixed(2)
-      );
+
+      const returnAmount = parseFloat((ratePerUnit * returnQty).toFixed(2));
+
       totalReturnAmount += returnAmount;
+
       processedReturnItems.push({
         productId: originalItem.productId,
         description: originalItem.description,
         quantity: returnQty,
         unit: originalItem.unit,
         rate: parseFloat(ratePerUnit.toFixed(2)),
-        returnAmount,
+        returnAmount
       });
 
-      // 🔹 Update returnedQuantity safely
+      // Update returned qty
       originalItem.returnedQuantity = parseFloat(
         (originalItem.returnedQuantity + returnQty).toFixed(3)
       );
+
       sale.markModified("items");
-      // 🔹 Restore stock
+
+      // Restore stock
       await Product.updateOne(
         { _id: originalItem.productId },
         { $inc: { stock: returnQty } },
@@ -1251,7 +1257,10 @@ export const createSaleReturn = async (req, res) => {
       );
     }
 
-    sale.items.forEach(item => {
+    // -----------------------------
+    // ENSURE COST FIELDS EXIST
+    // -----------------------------
+    sale.items.forEach((item) => {
       if (!item.costAmount) {
         item.costAmount = item.quantity * item.costRate;
       }
@@ -1262,46 +1271,101 @@ export const createSaleReturn = async (req, res) => {
     });
 
     sale.markModified("items");
+// -----------------------------
+// HANDLE REFUND / DUE ADJUSTMENT
+// -----------------------------
 
-    let adjustedAgainstDue = 0;
+let adjustedAgainstDue = 0;
+let refundAmount = 0;
 
-    if (refundType === "refund" && sale.dueAmount > 0) {
-      adjustedAgainstDue = Math.min(sale.dueAmount, totalReturnAmount);
+const previousDue = sale.dueAmount || 0;
 
-      sale.dueAmount = parseFloat(
-        (sale.dueAmount - adjustedAgainstDue).toFixed(2)
-      );
-    }
+// If return amount is less than or equal to due
+if (totalReturnAmount <= previousDue) {
+
+  adjustedAgainstDue = totalReturnAmount;
+  sale.dueAmount = parseFloat((previousDue - totalReturnAmount).toFixed(2));
+
+  refundAmount = 0;
+
+} else {
+
+  // Return amount greater than due
+  adjustedAgainstDue = previousDue;
+
+  refundAmount = parseFloat(
+    (totalReturnAmount - previousDue).toFixed(2)
+  );
+
+  sale.dueAmount = 0;
+}
+
+// -----------------------------
+// UPDATE TOTAL RETURNED AMOUNT
+// -----------------------------
+
+sale.totalReturnedAmount = parseFloat(
+  ((sale.totalReturnedAmount || 0) + totalReturnAmount).toFixed(2)
+);
+
+// -----------------------------
+// UPDATE PAYMENT STATUS
+// -----------------------------
+
+if (sale.dueAmount === 0 && refundAmount === 0) {
+  sale.paymentStatus = "Paid";
+} else if (sale.paidAmount === 0) {
+  sale.paymentStatus = "Unpaid";
+} else {
+  sale.paymentStatus = "Partial";
+}
+
+sale.markModified("dueAmount");
+sale.markModified("paymentStatus");
+sale.markModified("totalReturnedAmount");
 
     const storeCreditCreated = refundType === "store_credit";
 
+    // -----------------------------
+    // CREATE RETURN DOCUMENT
+    // -----------------------------
     const saleReturn = new SaleReturn({
       originalSale: sale._id,
       originalInvoiceNo: sale.invoiceNo,
       customerName: sale.customerName,
+
       items: processedReturnItems,
+
       totalReturnAmount: parseFloat(totalReturnAmount.toFixed(2)),
+
       reason,
+
       refundType,
+
       refundMethod: refundType === "refund" ? refundMethod : null,
+
       refundStatus: "Processed",
+
       adjustedAgainstDue,
+
+      refundAmount,
+
       storeCreditCreated,
-      createdBy: req.user.id,
+
+      createdBy: req.user.id
     });
 
     await saleReturn.save({ session });
 
-    // 🔥 Update Sale tracking
-    sale.totalReturnedAmount = parseFloat(
-      (sale.totalReturnedAmount + totalReturnAmount).toFixed(2)
+    // CHECK IF FULLY RETURNED
+    // -----------------------------
+    const allItemsReturned = sale.items.every(
+      (item) =>
+        parseFloat(item.returnedQuantity.toFixed(3)) >=
+        parseFloat(item.quantity.toFixed(3))
     );
 
-    const allItemsFullyReturned = sale.items.every(
-      (item) => parseFloat(item.returnedQuantity.toFixed(3)) >= parseFloat(item.quantity.toFixed(3))
-    );
-
-    if (allItemsFullyReturned) {
+    if (allItemsReturned) {
       sale.status = "Returned";
       sale.isPartiallyReturned = false;
       sale.returnedAt = new Date();
@@ -1309,20 +1373,30 @@ export const createSaleReturn = async (req, res) => {
     } else {
       sale.isPartiallyReturned = true;
     }
+
     sale.returnReason = reason || sale.returnReason;
+
     await sale.save({ session });
+
     await session.commitTransaction();
+
     res.status(201).json({
       success: true,
       message: "Return processed successfully",
-      data: saleReturn,
+      data: {
+        return: saleReturn,
+        sale
+      }
     });
+
   } catch (error) {
     await session.abortTransaction();
+
     res.status(400).json({
       success: false,
-      message: error.message,
+      message: error.message
     });
+
   } finally {
     session.endSession();
   }
