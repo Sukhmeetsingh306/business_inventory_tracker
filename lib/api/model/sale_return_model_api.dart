@@ -38,6 +38,7 @@ class SaleReturnModelApi {
   final String? refundMethod;
   final String refundStatus;
   final double adjustedAgainstDue;
+  final double refundAmount;
   final bool storeCreditCreated;
   final String? reason;
   final List<SaleReturnItemModelApi> items;
@@ -54,6 +55,7 @@ class SaleReturnModelApi {
     this.refundMethod,
     required this.refundStatus,
     required this.adjustedAgainstDue,
+    required this.refundAmount,
     required this.storeCreditCreated,
     required this.items,
     required this.createdAt,
@@ -74,6 +76,7 @@ class SaleReturnModelApi {
       adjustedAgainstDue: (json['adjustedAgainstDue'] ?? 0).toDouble(),
       storeCreditCreated: json['storeCreditCreated'] ?? false,
       reason: json['reason'],
+      refundAmount: (json['refundAmount'] ?? 0).toDouble(),
       createdAt: DateTime.parse(json['createdAt']),
       items: (json['items'] as List? ?? [])
           .map((e) => SaleReturnItemModelApi.fromJson(e))
