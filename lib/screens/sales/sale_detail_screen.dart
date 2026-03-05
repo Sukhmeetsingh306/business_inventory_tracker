@@ -179,7 +179,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     );
   }
 
-  void _showEditDialog() {
+  void _showEditDialog() async {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -200,24 +200,20 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                     ColorTheme.color.warehouseBackgroundColor,
                     ColorTheme.color.warehouseBackgroundColor,
                   ],
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(context);
-                    // Navigator.push(
-                    //   context,
-                    //   MaterialPageRoute(
-                    //     builder: (_) => SalesReturnScreen(
-                    //       user: widget.user,
-                    //       sale: _currentSale,
-                    //     ),
-                    //   ),
-                    // );
-                    context.push(
+
+                    final result = await context.push(
                       SalesReturnScreen.routeName(
                         widget.user.companyName,
                         _currentSale.id!,
                       ),
                       extra: {'user': widget.user, 'sale': _currentSale},
                     );
+
+                    if (result == true) {
+                      await _refreshSale();
+                    }
                   },
                 ),
               ),
@@ -456,6 +452,22 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               _currentSale.grandTotal,
               isGrandTotal: true,
             ),
+
+            /// Show only if something was returned
+            if (_currentSale.totalReturnedAmount > 0)
+              _buildTotalRow(
+                'Returned Amount',
+                _currentSale.totalReturnedAmount,
+                color: Colors.orange,
+              ),
+
+            /// Net Sale after return
+            if (_currentSale.totalReturnedAmount > 0)
+              _buildTotalRow(
+                'Net Sale After Return',
+                _currentSale.grandTotal - _currentSale.totalReturnedAmount,
+                color: Colors.blue,
+              ),
             _buildTotalRow(
               'Paid Amount',
               _currentSale.paidAmount,
