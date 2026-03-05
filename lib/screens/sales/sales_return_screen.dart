@@ -51,8 +51,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   List<Map<String, dynamic>> _selectedItems = [];
   List<ProductModelApi> _availableProducts = [];
 
-  List<Map<String, dynamic>> _returnedItems = [];
-
+  List<ReturnItemUiModel> _returnedItems = [];
   ProductModelApi? selectedProduct;
 
   String selectedUnit = 'pieces';
@@ -147,20 +146,17 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   }
 
   double _getRemainingQty(SaleItemModelApi item) {
-    final alreadyReturnedFromBackend = item.returnedQuantity;
+    final alreadyReturned = item.returnedQuantity;
 
     double locallyAddedQty = 0;
 
     for (var entry in _returnedItems) {
-      final SaleItemModelApi saleItem = entry['saleItem'];
-      final double qty = entry['quantity'];
-
-      if (saleItem.productId == item.productId) {
-        locallyAddedQty += qty;
+      if (entry.saleItem.productId == item.productId && !entry.locked) {
+        locallyAddedQty += entry.quantity;
       }
     }
 
-    return item.quantity - alreadyReturnedFromBackend - locallyAddedQty;
+    return item.quantity - alreadyReturned - locallyAddedQty;
   }
 
   Future<void> _loadPreviousReturns() async {
@@ -170,7 +166,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       webUri: webUri,
     );
 
-    List<Map<String, dynamic>> previousItems = [];
+    List<ReturnItemUiModel> previousItems = [];
 
     for (var saleReturn in returns) {
       for (var item in saleReturn.items) {
@@ -178,11 +174,14 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           (s) => s.productId == item.productId,
         );
 
-        previousItems.add({
-          'saleItem': originalSaleItem,
-          'quantity': item.quantity,
-          'locked': true, // already returned
-        });
+        previousItems.add(
+          ReturnItemUiModel(
+            saleItem: originalSaleItem,
+            quantity: item.quantity,
+            locked: true,
+            returnDate: saleReturn.createdAt,
+          ),
+        );
       }
     }
 
@@ -456,19 +455,16 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                           }
 
                           setState(() {
-                            final existingIndex = _returnedItems.indexWhere(
-                              (e) => e['saleItem'].productId == item.productId,
+                            /// ALWAYS ADD A NEW RETURN ITEM
+                            _returnedItems.add(
+                              ReturnItemUiModel(
+                                saleItem: item,
+                                quantity: quantity,
+                                locked: false,
+                                returnDate: DateTime.now(),
+                              ),
                             );
 
-                            if (existingIndex != -1) {
-                              _returnedItems[existingIndex]['quantity'] +=
-                                  quantity;
-                            } else {
-                              _returnedItems.add({
-                                'saleItem': item,
-                                'quantity': quantity,
-                              });
-                            }
                             _calculateReturnTotals();
                           });
 
@@ -572,8 +568,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     double qty = 0;
 
     for (var entry in _returnedItems) {
-      final SaleItemModelApi item = entry['saleItem'];
-      final double quantity = entry['quantity'];
+      final SaleItemModelApi item = entry.saleItem;
+      final double quantity = entry.quantity;
 
       final amount = quantity * item.costRate;
 
@@ -625,21 +621,24 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     }
 
     try {
-      final List<Map<String, dynamic>> items = _returnedItems.map((entry) {
-        final SaleItemModelApi item = entry['saleItem'];
-        final double qty = entry['quantity'];
+      final List<Map<String, dynamic>> items = _returnedItems
+          .where((entry) => !entry.locked)
+          .map((entry) {
+            final SaleItemModelApi item = entry.saleItem;
+            final double qty = entry.quantity;
 
-        final double returnAmount = qty * item.costRate;
+            final double returnAmount = qty * item.costRate;
 
-        return {
-          "productId": item.productId,
-          "description": item.description,
-          "quantity": qty,
-          "unit": item.unit,
-          "rate": item.costRate,
-          "returnAmount": returnAmount,
-        };
-      }).toList();
+            return {
+              "productId": item.productId,
+              "description": item.description,
+              "quantity": qty,
+              "unit": item.unit,
+              "rate": item.costRate,
+              "returnAmount": returnAmount,
+            };
+          })
+          .toList();
 
       await _salesControllerApi.createSaleReturn(
         context: context,
@@ -710,8 +709,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     );
 
     if (confirm != true) return;
-
-    _confirmReturn();
   }
 
   Widget paymentSelection() {
@@ -1053,13 +1050,13 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               itemCount: _returnedItems.length,
               itemBuilder: (context, index) {
                 final entry = _returnedItems[index];
-
-                final SaleItemModelApi item = entry['saleItem'];
-                final double qty = entry['quantity'];
-                final bool isLocked = entry['locked'] ?? false;
-
-                final double itemTotal = qty * item.costRate;
+                final item = entry.saleItem;
+                final qty = entry.quantity;
+                final isLocked = entry.locked;
                 final double gstPercent = item.cgstRate + item.sgstRate;
+                final double itemTotal =
+                    qty * item.costRate * gstPercent / 100 +
+                    qty * item.costRate;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 12),
@@ -1072,8 +1069,9 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                     child: Row(
                       children: [
                         CircleAvatar(
-                          backgroundColor:
-                              ColorTheme.color.warehouseBackgroundColor,
+                          backgroundColor: isLocked
+                              ? Colors.grey
+                              : ColorTheme.color.warehouseBackgroundColor,
                           foregroundColor: Colors.white,
                           child: Text('${index + 1}'),
                         ),
@@ -1108,13 +1106,17 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                                 ),
                               ),
 
-                              Text(
-                                'Date: ${DateTime.now().day.toString().padLeft(2, '0')}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().year}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600,
+                              if (entry.returnDate != null)
+                                Text(
+                                  'Date: ${entry.returnDate!.day.toString().padLeft(2, '0')}-'
+                                  '${entry.returnDate!.month.toString().padLeft(2, '0')}-'
+                                  '${entry.returnDate!.year}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
                                 ),
-                              ),
+
                               if (isLocked)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 4),
@@ -1406,4 +1408,18 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       },
     );
   }
+}
+
+class ReturnItemUiModel {
+  final SaleItemModelApi saleItem;
+  double quantity;
+  final bool locked;
+  final DateTime? returnDate;
+
+  ReturnItemUiModel({
+    required this.saleItem,
+    required this.quantity,
+    this.locked = false,
+    this.returnDate,
+  });
 }
