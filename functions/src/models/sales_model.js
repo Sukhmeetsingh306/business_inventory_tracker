@@ -177,9 +177,13 @@ saleSchema.pre("save", async function (next) {
 });
 
 
-// Calculate due amount before saving
 saleSchema.pre("save", function (next) {
-  this.dueAmount = this.grandTotal - this.paidAmount;
+  const returned = this.totalReturnedAmount || 0;
+
+  const netSale = this.grandTotal - returned;
+
+  this.dueAmount = Math.max(netSale - this.paidAmount, 0);
+
   next();
 });
 
