@@ -43,24 +43,24 @@ const saleReturnSchema = new mongoose.Schema(
       enum: ["refund", "store_credit"],
       required: true,
     },
-
     refundMethod: {
       type: String,
       enum: ["Cash", "Card", "UPI", "Bank", null],
       default: null,
     },
-
     refundStatus: {
       type: String,
       enum: ["Pending", "Processed"],
       default: "Processed",
     },
-
     adjustedAgainstDue: {
       type: Number,
       default: 0,
     },
-
+    refundAmount: {
+      type: Number,
+      default: 0
+    },
     storeCreditCreated: {
       type: Boolean,
       default: false,
