@@ -444,16 +444,20 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
           title: 'Billing Summary',
           children: [
             _buildTotalRow('Subtotal', _currentSale.subtotal),
+
             _buildTotalRow('CGST', _currentSale.totalCGST),
+
             _buildTotalRow('SGST', _currentSale.totalSGST),
-            Divider(thickness: 2),
+
+            const Divider(thickness: 2),
+
             _buildTotalRow(
               'Grand Total',
               _currentSale.grandTotal,
               isGrandTotal: true,
             ),
 
-            /// Show only if something was returned
+            /// Returned Amount
             if (_currentSale.totalReturnedAmount > 0)
               _buildTotalRow(
                 'Returned Amount',
@@ -461,18 +465,24 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                 color: Colors.orange,
               ),
 
-            /// Net Sale after return
+            /// Net Sale
             if (_currentSale.totalReturnedAmount > 0)
               _buildTotalRow(
-                'Net Sale After Return',
+                'Net Sale',
                 _currentSale.grandTotal - _currentSale.totalReturnedAmount,
                 color: Colors.blue,
               ),
+
+            const Divider(),
+
+            /// Paid
             _buildTotalRow(
               'Paid Amount',
               _currentSale.paidAmount,
               color: Colors.green,
             ),
+
+            /// Due
             _buildTotalRow(
               'Due Amount',
               _currentSale.dueAmount,
