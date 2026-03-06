@@ -24,7 +24,12 @@ const creditUsageSchema = new mongoose.Schema(
 );
 
 const storeCreditSchema = new mongoose.Schema(
-{
+    {
+    customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    index: true
+    },
   customerName: {
     type: String,
     required: true,
