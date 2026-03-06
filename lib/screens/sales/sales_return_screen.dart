@@ -854,19 +854,21 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: Text("Select Customer"),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: googleInterText("Select Customer"),
               content: SizedBox(
                 width: 400,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     /// Search
-                    TextField(
-                      controller: searchController,
-                      decoration: InputDecoration(
-                        hintText: "Search customer",
-                        prefixIcon: Icon(Icons.search),
-                      ),
+                    textFormField(
+                      searchController,
+                      (value) => value!.isEmpty ? 'Enter Customer Name' : null,
+                      hintText: "Search by name or phone",
+                      prefixIcon: Icon(Icons.search),
                       onChanged: (value) {
                         setState(() {
                           filtered = customers.where((c) {
@@ -915,13 +917,17 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                     const SizedBox(height: 10),
 
                     /// Create Button
-                    ElevatedButton.icon(
+                    buttonWithIcon(
+                      'Create Customer',
+                      Icon(Icons.person_add),
                       onPressed: () {
                         Navigator.pop(context);
                         _showCreateCustomerDialog();
                       },
-                      icon: Icon(Icons.person_add),
-                      label: Text("Create Customer"),
+                      gradientColors: [
+                        ColorTheme.color.warehouseBackgroundColor,
+                        ColorTheme.color.warehouseBackgroundColor,
+                      ],
                     ),
                   ],
                 ),
