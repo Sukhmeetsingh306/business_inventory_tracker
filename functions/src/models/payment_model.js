@@ -23,8 +23,12 @@ const paymentAllocationSchema = new mongoose.Schema(
 
 const paymentSchema = new mongoose.Schema(
 {
-
-  customerName: {
+    customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Customer",
+    index: true
+    },
+    customerName: {
     type: String,
     required: true
   },
