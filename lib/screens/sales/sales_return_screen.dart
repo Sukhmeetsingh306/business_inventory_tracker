@@ -946,39 +946,82 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text("Create Customer"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              decoration: InputDecoration(labelText: "Customer Name"),
-            ),
-
-            TextField(
-              controller: phone,
-              decoration: InputDecoration(labelText: "Phone"),
-            ),
-          ],
+        title: googleInterText("Create Customer"),
+        content: SizedBox(
+          width: MediaQuery.of(context).size.width > 970
+              ? MediaQuery.of(context).size.width * 0.35
+              : MediaQuery.of(context).size.width * 0.9,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              textFieldHighLight('Customer Name'),
+              textFormField(name, prefixIcon: Icon(Icons.person), (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Customer name is required';
+                }
+                return null;
+              }, hintText: "Customer Name"),
+              textFieldHighLight('Phone Number'),
+              const SizedBox(height: 12),
+              textFormField(
+                phone,
+                prefixIcon: Icon(Icons.phone),
+                hintText: '9876543210',
+                keyboardType: TextInputType.phone,
+                maxLength: 10,
+                (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Phone number is required';
+                  }
+                  if (value.length != 10) {
+                    return 'Phone number must be exactly 10 digits';
+                  }
+                  if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+                    return 'Phone number must contain only digits';
+                  }
+                  if (!value.startsWith(RegExp(r'[6-9]'))) {
+                    return 'Phone number must start with 6, 7, 8, or 9';
+                  }
+                  return null;
+                },
+                //   Add prefix text
+                prefixText: '+91 ',
+              ),
+              const SizedBox(height: 25),
+            ],
+          ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text("Cancel"),
-          ),
+          Row(
+            children: [
+              Expanded(
+                child: AppTextButton(
+                  buttonText: 'Cancel',
+                  onPressed: () => Navigator.pop(context),
+                  gradientColors: ColorTheme.color.cancelButtonColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppTextButton(
+                  buttonText: 'Create',
+                  onPressed: () async {
+                    await _customerControllerApi.createCustomer(
+                      context: context,
+                      name: name.text,
+                      phone: phone.text,
+                      webUri: webUri,
+                    );
 
-          ElevatedButton(
-            onPressed: () async {
-              await _customerControllerApi.createCustomer(
-                context: context,
-                name: name.text,
-                phone: phone.text,
-                webUri: webUri,
-              );
-
-              Navigator.pop(context);
-            },
-            child: Text("Create"),
+                    Navigator.pop(context);
+                  },
+                  gradientColors: [
+                    ColorTheme.color.warehouseBackgroundColor,
+                    ColorTheme.color.warehouseBackgroundColor,
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
