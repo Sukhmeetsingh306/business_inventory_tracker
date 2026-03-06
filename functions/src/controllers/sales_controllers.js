@@ -1601,9 +1601,10 @@ export const getCustomersList = async (req, res) => {
       },
       {
         $group: {
-          _id: "$customerPhone",
-          customerName: { $first: "$customerName" },
-          customerPhone: { $first: "$customerPhone" },
+          _id: {
+            customerName: "$customerName",
+            customerPhone: "$customerPhone"
+          },
           totalSales: { $sum: "$grandTotal" },
           totalDue: { $sum: "$dueAmount" },
           invoices: { $sum: 1 },
@@ -1613,8 +1614,8 @@ export const getCustomersList = async (req, res) => {
       {
         $project: {
           _id: 0,
-          customerName: "$_id.name",
-          customerPhone: "$_id.phone",
+          customerName: "$_id.customerName",
+          customerPhone: "$_id.customerPhone",
           totalSales: 1,
           totalDue: 1,
           invoices: 1,
