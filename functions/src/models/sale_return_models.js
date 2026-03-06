@@ -30,6 +30,12 @@ const saleReturnSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    customerId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Customer",
+  required: true,
+  index: true
+},
     customerName: String,
     totalReturnAmount: {
       type: Number,
