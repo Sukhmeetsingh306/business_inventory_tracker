@@ -7,6 +7,7 @@ import { productRouter } from "./src/routes/product_routes.js";
 import { codesRouter } from "./src/routes/user_code_routes.js";
 import { salesRouter } from "./src/routes/sales_routes.js";
 import { analyticsRouter } from "./src/routes/analytics_routes.js";
+import { customerRouter } from "./src/routes/customer_routes.js";
 
 dotenv.config(); // Load .env variables
 
@@ -21,6 +22,7 @@ app.use(routerRegister);
 app.use("/product/codes", codesRouter);
 app.use("/product", productRouter);
 app.use("/sales", salesRouter);
+app.use("/customers", customerRouter);
 app.use("/analytics", analyticsRouter);
 
 if (!uri) {
