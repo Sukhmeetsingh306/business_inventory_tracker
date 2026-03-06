@@ -147,7 +147,22 @@ const saleSchema = new mongoose.Schema(
     returnReason: {
       type: String
     },
-
+    storeCreditUsed: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    storeCreditReferences: [
+      {
+        creditId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "StoreCredit"
+        },
+        amountUsed: {
+          type: Number
+        }
+      }
+    ],
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserRegistration",
@@ -179,11 +194,10 @@ saleSchema.pre("save", async function (next) {
 
 saleSchema.pre("save", function (next) {
   const returned = this.totalReturnedAmount || 0;
-
+  const creditUsed = this.storeCreditUsed || 0;
   const netSale = this.grandTotal - returned;
-
-  this.dueAmount = Math.max(netSale - this.paidAmount, 0);
-
+  const payable = netSale - creditUsed;
+  this.dueAmount = Math.max(payable - this.paidAmount, 0);
   next();
 });
 
