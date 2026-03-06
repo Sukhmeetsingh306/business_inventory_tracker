@@ -65,6 +65,11 @@ const saleSchema = new mongoose.Schema(
     businessDescription: { type: String },
     gstin: { type: String, set: (value) => value?.toUpperCase() },
     billedTo: { type: String, required: true },
+    customerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Customer",
+      index: true
+    },
     customerName: { type: String },
     customerPhone: { type: String },
     customerEmail: { type: String },
