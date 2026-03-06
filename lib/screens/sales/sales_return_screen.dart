@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/controllers/product_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
@@ -47,6 +48,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   // API Controllers
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   final SalesControllersApi _salesControllerApi = SalesControllersApi();
+  final CustomerControllersApi _customerControllerApi =
+      CustomerControllersApi();
 
   List<Map<String, dynamic>> _selectedItems = [];
   List<ProductModelApi> _availableProducts = [];
@@ -58,6 +61,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   String paymentMethod = 'Cash';
   String paymentStatus = 'Unpaid';
   String? selectedReturnMode;
+  String? _selectedCustomerId;
   // values: "refund" or "store_credit"
 
   double sellingPrice = 0.0;
@@ -813,6 +817,168 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     );
   }
 
+  Future<void> _checkCustomerAccount() async {
+    if (_selectedCustomerId == null) {
+      _showCustomerSelectionDialog();
+      return;
+    }
+
+    final account = await _customerControllerApi.getCustomerAccount(
+      context: context,
+      customerId: _selectedCustomerId!,
+      webUri: webUri,
+    );
+
+    if (account == null) {
+      _showCustomerSelectionDialog();
+    } else {
+      setState(() {
+        selectedReturnMode = "store_credit";
+      });
+    }
+  }
+
+  void _showCustomerSelectionDialog() async {
+    final customers = await _customerControllerApi.fetchCustomerList(
+      context: context,
+      webUri: webUri,
+    );
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        List filtered = customers;
+
+        TextEditingController searchController = TextEditingController();
+
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: Text("Select Customer"),
+              content: SizedBox(
+                width: 400,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    /// Search
+                    TextField(
+                      controller: searchController,
+                      decoration: InputDecoration(
+                        hintText: "Search customer",
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          filtered = customers.where((c) {
+                            final name = (c["name"] ?? "")
+                                .toString()
+                                .toLowerCase();
+                            final phone = (c["phone"] ?? "")
+                                .toString()
+                                .toLowerCase();
+
+                            return name.contains(value.toLowerCase()) ||
+                                phone.contains(value.toLowerCase());
+                          }).toList();
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+
+                    /// Customer List
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (_, index) {
+                          final customer = filtered[index];
+
+                          return ListTile(
+                            title: Text(customer["name"] ?? ""),
+                            subtitle: Text(customer["phone"] ?? ""),
+                            onTap: () {
+                              setState(() {
+                                _selectedCustomerId = customer["_id"];
+
+                                _customerNameController.text =
+                                    customer["name"] ?? "";
+                                _customerPhoneController.text =
+                                    customer["phone"] ?? "";
+                              });
+
+                              Navigator.pop(context);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    /// Create Button
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _showCreateCustomerDialog();
+                      },
+                      icon: Icon(Icons.person_add),
+                      label: Text("Create Customer"),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showCreateCustomerDialog() {
+    TextEditingController name = TextEditingController();
+    TextEditingController phone = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text("Create Customer"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: name,
+              decoration: InputDecoration(labelText: "Customer Name"),
+            ),
+
+            TextField(
+              controller: phone,
+              decoration: InputDecoration(labelText: "Phone"),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text("Cancel"),
+          ),
+
+          ElevatedButton(
+            onPressed: () async {
+              await _customerControllerApi.createCustomer(
+                context: context,
+                name: name.text,
+                phone: phone.text,
+                webUri: webUri,
+              );
+
+              Navigator.pop(context);
+            },
+            child: Text("Create"),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBody() {
     return SingleChildScrollView(
       child: Column(
@@ -1272,10 +1438,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                     onPressed: _returnedItems.isEmpty
                         ? null
                         : () {
-                            setState(() {
-                              selectedReturnMode = "store_credit";
-                              showRefundPaymentSection = false;
-                            });
+                            _checkCustomerAccount();
                           },
                     buttonText: 'Keep as Store Credit',
                     gradientColors: ColorTheme.color.cancelButtonColor,
@@ -1421,4 +1584,20 @@ class ReturnItemUiModel {
     this.locked = false,
     this.returnDate,
   });
+}
+
+class CustomerModel {
+  final String id;
+  final String name;
+  final String phone;
+
+  CustomerModel({required this.id, required this.name, required this.phone});
+
+  factory CustomerModel.fromJson(Map<String, dynamic> json) {
+    return CustomerModel(
+      id: json["_id"],
+      name: json["name"],
+      phone: json["phone"] ?? "",
+    );
+  }
 }
