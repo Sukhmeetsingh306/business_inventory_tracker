@@ -1220,7 +1220,21 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                   ),
                 ),
 
-                const Icon(Icons.arrow_drop_down),
+                /// Clear button
+                if (_selectedCustomerId != null)
+                  IconButton(
+                    icon: const Icon(Icons.clear, size: 20),
+                    onPressed: () {
+                      setState(() {
+                        _selectedCustomerId = null;
+                        _customerAccount = null;
+                        _customerNameController.clear();
+                        _customerPhoneController.clear();
+                      });
+                    },
+                  )
+                else
+                  const Icon(Icons.arrow_drop_down),
               ],
             ),
           ),
