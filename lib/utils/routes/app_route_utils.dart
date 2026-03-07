@@ -31,6 +31,8 @@ import '../../screens/card/edit/tax_edit_setting_Screen.dart';
 import '../../screens/card/setting/bank_detail_setting_screen.dart';
 import '../../screens/card/setting/company_detail_setting_screen.dart';
 import '../../screens/card/setting/tax_detail_setting_screen.dart';
+import '../../screens/customer/customer_account_screen.dart';
+import '../../screens/customer/customer_list_screen.dart';
 import '../../screens/dashboard_screen.dart';
 import '../../screens/inventory/invnetory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
@@ -1281,6 +1283,108 @@ class AppRoutes {
               final data = snapshot.data!;
 
               return SalesReturnScreen(user: data['user'], sale: data['sale']);
+            },
+          );
+        },
+      ),
+
+      GoRoute(
+        path: "/:companyName/customers",
+        builder: (context, state) {
+          final extra = state.extra;
+
+          LoginModelApi? user;
+
+          if (extra is LoginModelApi) {
+            user = extra;
+          } else if (extra is Map<String, dynamic>) {
+            final raw = extra['user'];
+            if (raw is LoginModelApi) {
+              user = raw;
+            } else if (raw is Map<String, dynamic>) {
+              user = LoginModelApi.fromLogin(raw);
+            } else if (raw is String) {
+              user = LoginModelApi.fromJson(raw);
+            }
+          } else if (extra is String) {
+            // Direct JSON case
+            user = LoginModelApi.fromJson(extra);
+          }
+
+          if (user != null) {
+            return CustomerListScreen(user: user);
+          }
+
+          // Fallback: load from SharedPreferences
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+            try {
+              return LoginModelApi.fromJson(userJson);
+            } catch (e) {
+              debugPrint('Failed to parse user from pref: $e');
+              return null;
+            }
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('User not found. Please login again'),
+                  ),
+                );
+              }
+              return CustomerListScreen(user: snapshot.data!);
+            },
+          );
+        },
+      ),
+
+      GoRoute(
+        path: '/:companyName/customers/:customerId',
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+          final extra = state.extra;
+
+          LoginModelApi? user;
+
+          if (extra is LoginModelApi) {
+            user = extra;
+          }
+
+          if (user != null) {
+            return CustomerAccountScreen(user: user, customerId: customerId);
+          }
+
+          Future<LoginModelApi?> loadUserFromPref() async {
+            final pref = await SharedPreferences.getInstance();
+            final userJson = pref.getString('user');
+            if (userJson == null) return null;
+            return LoginModelApi.fromJson(userJson);
+          }
+
+          return FutureBuilder<LoginModelApi?>(
+            future: loadUserFromPref(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+
+              return CustomerAccountScreen(
+                user: snapshot.data!,
+                customerId: customerId,
+              );
             },
           );
         },
