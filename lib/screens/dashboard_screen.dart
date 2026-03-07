@@ -1,4 +1,5 @@
 import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
+import 'package:business_inventory_app/screens/customer/customer_list_screen.dart';
 import 'package:business_inventory_app/screens/sales/sale_dashboard_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -293,6 +294,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         _loadProducts();
                       });
                 }
+              },
+            ),
+            const Divider(thickness: 1.2),
+            _manage(
+              'Customers',
+              icon: const Icon(
+                Icons.person_2_outlined,
+                color: Colors.orangeAccent,
+              ),
+              onTap: () {
+                context.push(
+                  CustomerListScreen.routeName(_user!.companyName),
+                  extra: _user,
+                );
               },
             ),
             const Divider(thickness: 1.2),
