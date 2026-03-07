@@ -1,5 +1,3 @@
-// models/store_credit_model.js
-
 import mongoose from "mongoose";
 
 const creditUsageSchema = new mongoose.Schema(
@@ -8,9 +6,7 @@ const creditUsageSchema = new mongoose.Schema(
     type: mongoose.Schema.Types.ObjectId,
     ref: "Sale"
   },
-  invoiceNo: {
-    type: String
-  },
+  invoiceNo: String,
   amountUsed: {
     type: Number,
     required: true
@@ -24,52 +20,35 @@ const creditUsageSchema = new mongoose.Schema(
 );
 
 const storeCreditSchema = new mongoose.Schema(
-    {
-    customerId: {
+{
+  customerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Customer",
-    index: true
-    },
-  customerName: {
-    type: String,
     required: true,
     index: true
   },
-  customerPhone: {
-    type: String,
-    index: true
-  },
-  customerEmail: {
-    type: String
-  },
-  // reference to original sale
+  // snapshot info
+  customerName: String,
+  customerPhone: String,
+  customerEmail: String,
   originalSale: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Sale",
     required: true
   },
-  originalInvoiceNo: {
-    type: String
-  },
-  // reference to return
   returnId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "SaleReturn"
   },
-  returnInvoiceNo: {
-    type: String
-  },
   creditAmount: {
     type: Number,
-    required: true
+    required: true,
+    min: 0
   },
   remainingAmount: {
     type: Number,
-    required: true
-  },
-  usedAmount: {
-    type: Number,
-    default: 0
+    required: true,
+    min: 0
   },
   creditUsage: [creditUsageSchema],
   status: {
@@ -78,11 +57,10 @@ const storeCreditSchema = new mongoose.Schema(
     default: "active"
   },
   expiryDate: {
-    type: Date
+    type: Date,
+    default: () => new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
   },
-  notes: {
-    type: String
-  },
+  notes: String,
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "UserRegistration",
@@ -92,12 +70,8 @@ const storeCreditSchema = new mongoose.Schema(
 { timestamps: true }
 );
 
-// useful indexes
-storeCreditSchema.index({ customerName: 1, createdBy: 1 });
+storeCreditSchema.index({ customerId: 1, createdBy: 1 });
 storeCreditSchema.index({ createdBy: 1 });
 storeCreditSchema.index({ status: 1 });
 
-export const StoreCredit = mongoose.model(
-  "StoreCredit",
-  storeCreditSchema
-);
+export const StoreCredit = mongoose.model("StoreCredit", storeCreditSchema);
