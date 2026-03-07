@@ -54,6 +54,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   List<Map<String, dynamic>> _selectedItems = [];
   List<ProductModelApi> _availableProducts = [];
   List<ReturnItemUiModel> _returnedItems = [];
+  List<Map<String, dynamic>> _customers = [];
+  Map<String, dynamic>? _customerAccount;
 
   ProductModelApi? selectedProduct;
 
@@ -818,10 +820,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   }
 
   Future<void> _checkCustomerAccount() async {
-    if (_selectedCustomerId == null) {
-      _showCustomerSelectionDialog();
-      return;
-    }
+    if (_selectedCustomerId == null) return;
 
     final account = await _customerControllerApi.getCustomerAccount(
       context: context,
@@ -829,10 +828,9 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       webUri: webUri,
     );
 
-    if (account == null) {
-      _showCustomerSelectionDialog();
-    } else {
+    if (account != null) {
       setState(() {
+        _customerAccount = account;
         selectedReturnMode = "store_credit";
       });
     }
@@ -852,7 +850,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         TextEditingController searchController = TextEditingController();
 
         return StatefulBuilder(
-          builder: (context, setState) {
+          builder: (context, dialogSetState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -870,7 +868,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                       hintText: "Search by name or phone",
                       prefixIcon: Icon(Icons.search),
                       onChanged: (value) {
-                        setState(() {
+                        dialogSetState(() {
                           filtered = customers.where((c) {
                             final name = (c["name"] ?? "")
                                 .toString()
@@ -893,27 +891,24 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                         itemCount: filtered.length,
                         itemBuilder: (_, index) {
                           final customer = filtered[index];
-
                           return ListTile(
                             title: Text(customer["name"] ?? ""),
                             subtitle: Text(customer["phone"] ?? ""),
-                            onTap: () {
+                            onTap: () async {
+                              Navigator.pop(context);
                               setState(() {
                                 _selectedCustomerId = customer["_id"];
-
                                 _customerNameController.text =
                                     customer["name"] ?? "";
                                 _customerPhoneController.text =
                                     customer["phone"] ?? "";
                               });
-
-                              Navigator.pop(context);
+                              await _checkCustomerAccount();
                             },
                           );
                         },
                       ),
                     ),
-
                     const SizedBox(height: 10),
 
                     /// Create Button
@@ -936,6 +931,176 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           },
         );
       },
+    );
+  }
+
+  Widget storeCreditInformation() {
+    if (_customerAccount == null) return SizedBox();
+
+    final totalCredit = _customerAccount!["totalCredit"] ?? 0;
+    final totalDue = _customerAccount!["totalDue"] ?? 0;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.orange.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          textFieldHighLight("Store Credit Information"),
+          const SizedBox(height: 10),
+
+          Row(
+            children: [
+              Icon(Icons.person, color: Colors.orange.shade700),
+              const SizedBox(width: 8),
+              Text(
+                _customerNameController.text,
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          _buildTotalRow("Customer Due", totalDue),
+
+          _buildTotalRow("Existing Store Credit", totalCredit),
+
+          const Divider(),
+
+          _buildTotalRow(
+            "Credit After Return",
+            totalCredit + _returnAmount,
+            color: Colors.green,
+            isBold: true,
+          ),
+
+          const SizedBox(height: 10),
+
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.account_balance_wallet,
+                  size: 18,
+                  color: Colors.orange.shade800,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "Return amount ₹${_returnAmount.toStringAsFixed(2)} will be added to customer's store credit wallet.",
+                    style: TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget creditSummary() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.blue.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.blue.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildTotalRow("Return Amount", _returnAmount),
+
+          _buildTotalRow("Previous Due", _saleDue),
+
+          Divider(),
+
+          if (_saleDue > 0)
+            _buildTotalRow(
+              "Adjusted Against Due",
+              _adjustedAgainstDue,
+              color: Colors.orange,
+            ),
+
+          if (_adjustedRefund > 0)
+            _buildTotalRow(
+              "Refund To Customer",
+              _adjustedRefund,
+              color: Colors.green,
+              isBold: true,
+              fontSize: 16,
+            ),
+
+          if (_newDueAfterReturn > 0)
+            _buildTotalRow(
+              "Due After Return",
+              _newDueAfterReturn,
+              color: Colors.red,
+              isBold: true,
+              fontSize: 16,
+            ),
+
+          if (_adjustedRefund > 0) ...[
+            textFieldHighLight('Refund Payment Information'),
+            sizedBoxH15(),
+
+            Row(
+              children: [
+                Expanded(
+                  child: buildDropdownField(
+                    name: 'Refund Method',
+                    hintText: 'Method',
+                    value: paymentMethod,
+                    items: const ['Cash', 'Card', 'UPI', 'Bank'],
+                    onChanged: (value) {
+                      setState(() {
+                        paymentMethod = value!;
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+
+            sizedBoxH15(),
+
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.payments, color: Colors.green.shade700),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Refund amount: ₹${_adjustedRefund.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.green.shade700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1025,6 +1190,49 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget customerDropdown() {
+    return Column(
+      children: [
+        textFieldHighLight("Select Customer"),
+
+        GestureDetector(
+          onTap: () {
+            _showCustomerSelectionDialog();
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.person, color: Colors.grey.shade700),
+                const SizedBox(width: 10),
+
+                Expanded(
+                  child: Text(
+                    _selectedCustomerId == null
+                        ? "Select Customer"
+                        : "${_customerNameController.text} (${_customerPhoneController.text})",
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: _customerNameController.text.isEmpty
+                          ? Colors.grey
+                          : Colors.black,
+                    ),
+                  ),
+                ),
+
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1480,14 +1688,21 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                       ColorTheme.color.warehouseBackgroundColor,
                     ],
                   ),
-
                   const SizedBox(height: 12),
-
                   AppTextButton(
                     onPressed: _returnedItems.isEmpty
                         ? null
-                        : () {
-                            _checkCustomerAccount();
+                        : () async {
+                            final customers = await _customerControllerApi
+                                .fetchCustomerList(
+                                  context: context,
+                                  webUri: webUri,
+                                );
+
+                            setState(() {
+                              selectedReturnMode = "store_credit";
+                              _customers = customers;
+                            });
                           },
                     buttonText: 'Keep as Store Credit',
                     gradientColors: ColorTheme.color.cancelButtonColor,
@@ -1511,6 +1726,20 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                           textFieldHighLight('Payment Information'),
                           sizedBoxH15(),
                           paymentSelection(),
+                        ],
+                      )
+                    : selectedReturnMode == "store_credit"
+                    ? Column(
+                        children: [
+                          sizedBoxH15(),
+                          textFieldHighLight('Store Credit Information'),
+                          sizedBoxH15(),
+                          customerDropdown(),
+                          sizedBoxH15(),
+                          creditSummary(),
+                          sizedBoxH15(),
+                          if (_customerAccount != null)
+                            storeCreditInformation(),
                         ],
                       )
                     : SizedBox(),
