@@ -31,11 +31,10 @@ const saleReturnSchema = new mongoose.Schema(
       required: true,
     },
     customerId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "Customer",
-  required: true,
-  index: true
-},
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Customer",
+      index: true
+    },
     customerName: String,
     totalReturnAmount: {
       type: Number,
