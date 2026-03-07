@@ -659,9 +659,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         totalReturnAmount: _returnTotal,
         refundType: selectedReturnMode!,
         refundMethod: selectedReturnMode == "refund" ? paymentMethod : null,
-        customerId: selectedReturnMode == "store_credit"
-            ? _selectedCustomerId
-            : null,
+        customerId: _selectedCustomerId,
         reason: _notesController.text,
         webUri: webUri,
       );
