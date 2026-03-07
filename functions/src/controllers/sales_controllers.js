@@ -6,6 +6,7 @@ import { UserRegistration } from "../models/user_registration_model.js";
 import { SaleReturn } from "../models/sale_return_models.js";
 import { Parser } from "json2csv";
 import { getNextInvoiceNumber } from "../utils/invoice_counter.js";
+import { StoreCredit } from "../models/store_credit_models.js";
 
 // Helper function to convert number to words (Indian format)
 const numberToWords = (num) => {
@@ -287,7 +288,6 @@ export const createSale = async (req, res) => {
     });
   }
 };
-
 
 //   Helper function to map state to GST code
 function getPlaceOfSupplyFromState(state) {
@@ -588,7 +588,6 @@ export const cancelSale = async (req, res) => {
   }
 };
 
-
 // Get sales summary
 export const getSalesSummary = async (req, res) => {
   try {
@@ -694,7 +693,6 @@ export const getSalesSummary = async (req, res) => {
 
   }
 };
-
 
 // Get recent sales
 export const getRecentSales = async (req, res) => {
@@ -1170,30 +1168,27 @@ export const createSaleReturn = async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { items, reason, refundType, refundMethod } = req.body;
-
+    const { items, reason, refundType, refundMethod, customerId } = req.body;
     const sale = await Sale.findById(id).session(session);
-
+    
     if (!sale) throw new Error("Original sale not found");
-
     if (sale.createdBy.toString() !== req.user.id) {
       throw new Error("Not authorized");
     }
-
     if (sale.status === "Returned") {
       throw new Error("Sale already fully returned");
     }
-
     if (!items || items.length === 0) {
       throw new Error("At least one return item required");
     }
-
-    if (!refundType) {
+   if (!refundType) {
       throw new Error("Refund type is required");
     }
-
     if (refundType === "refund" && !refundMethod) {
       throw new Error("Refund method required");
+    }
+    if (refundType === "store_credit" && !customerId) {
+      throw new Error("Customer ID required for store credit");
     }
 
     let processedReturnItems = [];
@@ -1271,61 +1266,61 @@ export const createSaleReturn = async (req, res) => {
     });
 
     sale.markModified("items");
-// -----------------------------
-// HANDLE REFUND / DUE ADJUSTMENT
-// -----------------------------
+    // -----------------------------
+    // HANDLE REFUND / DUE ADJUSTMENT
+    // -----------------------------
 
-let adjustedAgainstDue = 0;
-let refundAmount = 0;
+    let adjustedAgainstDue = 0;
+    let refundAmount = 0;
 
-const previousDue = sale.dueAmount || 0;
+    const previousDue = sale.dueAmount || 0;
 
-// If return amount is less than or equal to due
-if (totalReturnAmount <= previousDue) {
+    // If return amount is less than or equal to due
+    if (totalReturnAmount <= previousDue) {
 
-  adjustedAgainstDue = totalReturnAmount;
-  sale.dueAmount = parseFloat((previousDue - totalReturnAmount).toFixed(2));
+      adjustedAgainstDue = totalReturnAmount;
+      sale.dueAmount = parseFloat((previousDue - totalReturnAmount).toFixed(2));
 
-  refundAmount = 0;
+      refundAmount = 0;
 
-} else {
+    } else {
 
-  // Return amount greater than due
-  adjustedAgainstDue = previousDue;
+      // Return amount greater than due
+      adjustedAgainstDue = previousDue;
 
-  refundAmount = parseFloat(
-    (totalReturnAmount - previousDue).toFixed(2)
-  );
+      refundAmount = parseFloat(
+        (totalReturnAmount - previousDue).toFixed(2)
+      );
 
-  sale.dueAmount = 0;
-}
+      sale.dueAmount = 0;
+    }
 
-// -----------------------------
-// UPDATE TOTAL RETURNED AMOUNT
-// -----------------------------
+    // -----------------------------
+    // UPDATE TOTAL RETURNED AMOUNT
+    // -----------------------------
 
-sale.totalReturnedAmount = parseFloat(
-  ((sale.totalReturnedAmount || 0) + totalReturnAmount).toFixed(2)
-);
+    sale.totalReturnedAmount = parseFloat(
+      ((sale.totalReturnedAmount || 0) + totalReturnAmount).toFixed(2)
+    );
 
-// -----------------------------
-// UPDATE PAYMENT STATUS
-// -----------------------------
+    // -----------------------------
+    // UPDATE PAYMENT STATUS
+    // -----------------------------
 
-const payableAmount =
-  sale.grandTotal - sale.totalReturnedAmount - (sale.storeCreditUsed || 0);
+    const payableAmount =
+      sale.grandTotal - sale.totalReturnedAmount - (sale.storeCreditUsed || 0);
 
-if (sale.paidAmount >= payableAmount) {
-  sale.paymentStatus = "Paid";
-} else if (sale.paidAmount === 0) {
-  sale.paymentStatus = "Unpaid";
-} else {
-  sale.paymentStatus = "Partial";
-}
+    if (sale.paidAmount >= payableAmount) {
+      sale.paymentStatus = "Paid";
+    } else if (sale.paidAmount === 0) {
+      sale.paymentStatus = "Unpaid";
+    } else {
+      sale.paymentStatus = "Partial";
+    }
 
-sale.markModified("dueAmount");
-sale.markModified("paymentStatus");
-sale.markModified("totalReturnedAmount");
+    sale.markModified("dueAmount");
+    sale.markModified("paymentStatus");
+    sale.markModified("totalReturnedAmount");
 
     const storeCreditCreated = refundType === "store_credit";
 
@@ -1335,26 +1330,17 @@ sale.markModified("totalReturnedAmount");
     const saleReturn = new SaleReturn({
       originalSale: sale._id,
       originalInvoiceNo: sale.invoiceNo,
+      customerId: customerId,
       customerName: sale.customerName,
-
       items: processedReturnItems,
-
       totalReturnAmount: parseFloat(totalReturnAmount.toFixed(2)),
-
       reason,
-
       refundType,
-
       refundMethod: refundType === "refund" ? refundMethod : null,
-
       refundStatus: "Processed",
-
       adjustedAgainstDue,
-
       refundAmount,
-
       storeCreditCreated,
-
       createdBy: req.user.id
     });
 
@@ -1381,28 +1367,20 @@ sale.markModified("totalReturnedAmount");
 
     await sale.save({ session });
 
-    // -----------------------------
-// CREATE STORE CREDIT
-// -----------------------------
-
-let createdStoreCredit = null;
-
-if (refundType === "store_credit") {
-
-  createdStoreCredit = new StoreCredit({
-    customerName: sale.customerName,
-    customerPhone: sale.customerPhone,
-    originalSale: sale._id,
-    returnId: saleReturn._id,
-    creditAmount: totalReturnAmount,
-    remainingAmount: totalReturnAmount,
-    createdBy: req.user.id
-  });
-
-  await createdStoreCredit.save({ session });
-
-}
-
+    let createdStoreCredit = null;
+    if (refundType === "store_credit") {
+      createdStoreCredit = new StoreCredit({
+        customerId: customerId,
+        customerName: sale.customerName,
+        customerPhone: sale.customerPhone,
+        originalSale: sale._id,
+        returnId: saleReturn._id,
+        creditAmount: refundAmount,
+        remainingAmount: refundAmount,
+        createdBy: req.user.id
+      });
+      await createdStoreCredit.save({ session });
+    }
     await session.commitTransaction();
 
     res.status(201).json({
