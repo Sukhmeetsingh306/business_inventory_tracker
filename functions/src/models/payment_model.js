@@ -30,7 +30,6 @@ const paymentSchema = new mongoose.Schema(
     },
     customerName: {
     type: String,
-    required: true
   },
 
   customerPhone: {
