@@ -1191,6 +1191,20 @@ export const createSaleReturn = async (req, res) => {
       throw new Error("Customer ID required for store credit");
     }
 
+
+    let customerName = sale.customerName;
+    let customerPhone = sale.customerPhone;
+
+    if (customerId) {
+      const customer = await Customer.findById(customerId).session(session);
+
+      if (customer) {
+        customerName = customer.name;
+        customerPhone = customer.phone;
+      }
+    }
+
+
     let processedReturnItems = [];
     let totalReturnAmount = 0;
 
@@ -1201,33 +1215,24 @@ export const createSaleReturn = async (req, res) => {
       const originalItem = sale.items.find(
         (item) => item.productId.toString() === returnItem.productId
       );
-
       if (!originalItem) {
         throw new Error("Product not found in original sale");
       }
-
       const returnQty = parseFloat(returnItem.quantity);
-
       if (isNaN(returnQty) || returnQty <= 0) {
         throw new Error("Invalid return quantity");
       }
-
       const remainingQty = parseFloat(
         (originalItem.quantity - originalItem.returnedQuantity).toFixed(3)
       );
-
       if (returnQty > remainingQty) {
         throw new Error(
           `Return exceeds remaining quantity. Remaining: ${remainingQty} ${originalItem.unit}`
         );
       }
-
       const ratePerUnit = originalItem.amount / originalItem.quantity;
-
       const returnAmount = parseFloat((ratePerUnit * returnQty).toFixed(2));
-
       totalReturnAmount += returnAmount;
-
       processedReturnItems.push({
         productId: originalItem.productId,
         description: originalItem.description,
@@ -1236,14 +1241,11 @@ export const createSaleReturn = async (req, res) => {
         rate: parseFloat(ratePerUnit.toFixed(2)),
         returnAmount
       });
-
       // Update returned qty
       originalItem.returnedQuantity = parseFloat(
         (originalItem.returnedQuantity + returnQty).toFixed(3)
       );
-
       sale.markModified("items");
-
       // Restore stock
       await Product.updateOne(
         { _id: originalItem.productId },
@@ -1251,15 +1253,10 @@ export const createSaleReturn = async (req, res) => {
         { session }
       );
     }
-
-    // -----------------------------
-    // ENSURE COST FIELDS EXIST
-    // -----------------------------
     sale.items.forEach((item) => {
       if (!item.costAmount) {
         item.costAmount = item.quantity * item.costRate;
       }
-
       if (!item.totalGst) {
         item.totalGst = item.cgstAmount + item.sgstAmount;
       }
@@ -1277,36 +1274,20 @@ export const createSaleReturn = async (req, res) => {
 
     // If return amount is less than or equal to due
     if (totalReturnAmount <= previousDue) {
-
       adjustedAgainstDue = totalReturnAmount;
       sale.dueAmount = parseFloat((previousDue - totalReturnAmount).toFixed(2));
-
       refundAmount = 0;
-
     } else {
-
       // Return amount greater than due
       adjustedAgainstDue = previousDue;
-
       refundAmount = parseFloat(
         (totalReturnAmount - previousDue).toFixed(2)
       );
-
       sale.dueAmount = 0;
     }
-
-    // -----------------------------
-    // UPDATE TOTAL RETURNED AMOUNT
-    // -----------------------------
-
     sale.totalReturnedAmount = parseFloat(
       ((sale.totalReturnedAmount || 0) + totalReturnAmount).toFixed(2)
     );
-
-    // -----------------------------
-    // UPDATE PAYMENT STATUS
-    // -----------------------------
-
     const payableAmount =
       sale.grandTotal - sale.totalReturnedAmount - (sale.storeCreditUsed || 0);
 
@@ -1323,15 +1304,15 @@ export const createSaleReturn = async (req, res) => {
     sale.markModified("totalReturnedAmount");
 
     const storeCreditCreated = refundType === "store_credit";
-
     // -----------------------------
     // CREATE RETURN DOCUMENT
     // -----------------------------
     const saleReturn = new SaleReturn({
       originalSale: sale._id,
       originalInvoiceNo: sale.invoiceNo,
-      customerId: customerId,
-      customerName: sale.customerName,
+      customerId: customerId || null,
+      customerName,
+      customerPhone,
       items: processedReturnItems,
       totalReturnAmount: parseFloat(totalReturnAmount.toFixed(2)),
       reason,
@@ -1368,9 +1349,9 @@ export const createSaleReturn = async (req, res) => {
     await sale.save({ session });
 
     let createdStoreCredit = null;
-    if (refundType === "store_credit") {
+    if (refundType === "store_credit" && refundAmount > 0) {
       createdStoreCredit = new StoreCredit({
-        customerId: customerId,
+        customerId,
         customerName: sale.customerName,
         customerPhone: sale.customerPhone,
         originalSale: sale._id,
