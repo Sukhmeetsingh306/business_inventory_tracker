@@ -641,6 +641,7 @@ class SalesControllersApi {
     required double totalReturnAmount,
     required String refundType,
     String? refundMethod,
+    String? customerId,
     required String reason,
     required String webUri,
   }) async {
@@ -656,7 +657,11 @@ class SalesControllersApi {
         "refundType": refundType,
         "reason": reason,
         if (refundMethod != null) "refundMethod": refundMethod,
+        if (customerId != null) "customerId": customerId,
       };
+
+      debugPrint('Creating return for sale $saleId with ${items.length} items');
+      debugPrint('Return amount: $totalReturnAmount, Refund type: $refundType');
 
       final response = await http
           .post(
@@ -680,7 +685,7 @@ class SalesControllersApi {
           );
         }
 
-        return SaleReturnModelApi.fromJson(responseData['data']);
+        return SaleReturnModelApi.fromJson(responseData['data']['return']);
       } else {
         if (context.mounted) {
           showAppSnackBar(context, responseData['message'] ?? 'Return failed');
