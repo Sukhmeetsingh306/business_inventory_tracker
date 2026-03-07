@@ -3,6 +3,7 @@ import { getNextInvoiceNumber } from "../utils/invoice_counter.js";
 import { Sale } from "../models/sales_model.js";
 import { Customer } from "../models/customer_models.js";
 import { StoreCredit } from "../models/store_credit_models.js";
+import { Payment } from "../models/payment_model.js";
 
 export const getOrCreateCustomer = async (req, res) => {
   const { name, phone } = req.body;
@@ -159,40 +160,33 @@ export const receiveCustomerPayment = async (req, res) => {
 };
 
 export const getCustomerAccount = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const sales = await Sale.find({
-      customerId: id,
-      createdBy: req.user.id
-    }).sort({ createdAt: -1 });
-    const returns = await SaleReturn.find({
-      customerId: id,
-      createdBy: req.user.id
-    }).sort({ createdAt: -1 });
-    const credits = await StoreCredit.find({
-      customerId: id,
-      createdBy: req.user.id
-    });
-    const totalDue = sales.reduce((sum, sale) => sum + sale.dueAmount, 0);
-    const totalCredit = credits.reduce(
-      (sum, c) => sum + c.remainingAmount,
-      0
-    );
-    res.json({
-      success: true,
-      customerId: id,
-      totalDue,
-      totalCredit,
-      sales,
-      returns,
-      credits
-    });
-  } catch (error) {
-    res.status(500).json({
+  const { id } = req.params;
+
+  const customer = await Customer.findById(id);
+
+  if (!customer) {
+    return res.status(404).json({
       success: false,
-      message: error.message
+      message: "Customer not found"
     });
   }
+
+  const sales = await Sale.find({ customerId: id });
+  const credits = await StoreCredit.find({ customerId: id });
+  const payments = await Payment.find({ customerId: id });
+
+  const totalDue = sales.reduce((s, sale) => s + sale.dueAmount, 0);
+  const totalCredit = credits.reduce((s, c) => s + c.remainingAmount, 0);
+
+  res.json({
+    success: true,
+    customer,
+    totalDue,
+    totalCredit,
+    sales,
+    credits,
+    payments
+  });
 };
 
 export const getCustomersList = async (req, res) => {
