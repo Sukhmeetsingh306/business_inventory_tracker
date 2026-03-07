@@ -101,8 +101,6 @@ class CustomerControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
 
-      if (token == null) throw Exception("User not authenticated");
-
       final response = await http.get(
         Uri.parse("$webUri/customers/$customerId/account"),
         headers: {
