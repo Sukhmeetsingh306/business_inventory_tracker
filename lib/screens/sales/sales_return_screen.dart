@@ -512,7 +512,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     double? fontSize,
   }) {
     String displayValue;
-
     if (value is num) {
       displayValue = isQuantity
           ? value.toStringAsFixed(0)
@@ -521,24 +520,34 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       displayValue = value.toString();
     }
 
+    final textStyle = TextStyle(
+      fontSize: isBold ? 18 : 14,
+      fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+      color: color ?? (isBold ? Colors.green.shade700 : Colors.black),
+    );
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+          Expanded(
+            // Give label flexible space
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              ),
             ),
           ),
-          Text(
-            displayValue,
-            style: TextStyle(
-              fontSize: isBold ? 18 : 14,
-              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-              color: color ?? (isBold ? Colors.green.shade700 : Colors.black),
+          Flexible(
+            child: Text(
+              displayValue,
+              style: textStyle,
+              textAlign: TextAlign.right,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -970,13 +979,12 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           const SizedBox(height: 10),
 
           _buildTotalRow("Customer Due", totalDue),
-
           _buildTotalRow("Existing Store Credit", totalCredit),
-
+          _buildTotalRow('Credit After Return', _returnAmount),
           const Divider(),
 
           _buildTotalRow(
-            "Credit After Return",
+            "Credit Balance",
             totalCredit + _returnAmount,
             // _adjustedRefund,
             color: Colors.green,
