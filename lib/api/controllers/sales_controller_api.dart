@@ -660,9 +660,6 @@ class SalesControllersApi {
         if (customerId != null) "customerId": customerId,
       };
 
-      debugPrint('Creating return for sale $saleId with ${items.length} items');
-      debugPrint('Return amount: $totalReturnAmount, Refund type: $refundType');
-
       final response = await http
           .post(
             Uri.parse('$webUri/sales/$saleId/return'),
