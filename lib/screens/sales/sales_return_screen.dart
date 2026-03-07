@@ -630,24 +630,18 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     }
 
     try {
-      final List<Map<String, dynamic>> items = _returnedItems
-          .where((entry) => !entry.locked)
-          .map((entry) {
-            final SaleItemModelApi item = entry.saleItem;
-            final double qty = entry.quantity;
+      final items = _returnedItems.where((entry) => !entry.locked).map((entry) {
+        final item = entry.saleItem;
 
-            final double returnAmount = qty * item.costRate;
-
-            return {
-              "productId": item.productId,
-              "description": item.description,
-              "quantity": qty,
-              "unit": item.unit,
-              "rate": item.costRate,
-              "returnAmount": returnAmount,
-            };
-          })
-          .toList();
+        return {
+          "productId": item.productId,
+          "description": item.description,
+          "quantity": entry.quantity,
+          "unit": item.unit,
+          "rate": item.costRate,
+          "returnAmount": entry.quantity * item.costRate,
+        };
+      }).toList();
 
       final result = await _salesControllerApi.createSaleReturn(
         context: context,
@@ -656,21 +650,22 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         totalReturnAmount: _returnTotal,
         refundType: selectedReturnMode!,
         refundMethod: selectedReturnMode == "refund" ? paymentMethod : null,
+        customerId: selectedReturnMode == "store_credit"
+            ? _selectedCustomerId
+            : null,
         reason: _notesController.text,
         webUri: webUri,
       );
 
       if (result != null) {
-        Navigator.pop(context, true); // return success
-      }
+        showAppSnackBar(
+          context,
+          "Return created successfully",
+          backgroundColor: Colors.green,
+        );
 
-      showAppSnackBar(
-        context,
-        "Return created successfully",
-        backgroundColor: Colors.green,
-      );
-      Navigator.pop(context, true); // return success
-      Navigator.pop(context, true); // return success
+        Navigator.pop(context, true); // go back
+      }
     } catch (e) {
       showAppSnackBar(context, "Return failed: $e");
     }
@@ -702,11 +697,9 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                 child: AppTextButton(
                   onPressed: isConfirmPressed
                       ? null
-                      : () {
-                          setState(() {
-                            isConfirmPressed = true;
-                          });
-                          _confirmReturn();
+                      : () async {
+                          Navigator.pop(context, true); // close dialog
+                          await _confirmReturn();
                         },
                   gradientColors: [
                     ColorTheme.color.warehouseBackgroundColor,
@@ -768,6 +761,8 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
           if (_adjustedRefund > 0) ...[
             textFieldHighLight('Refund Payment Information'),
+            sizedBoxH15(),
+            customerDropdown(),
             sizedBoxH15(),
 
             Row(
@@ -892,8 +887,16 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                         itemBuilder: (_, index) {
                           final customer = filtered[index];
                           return ListTile(
-                            title: Text(customer["name"] ?? ""),
-                            subtitle: Text(customer["phone"] ?? ""),
+                            title: googleInterText(
+                              customer["name"] ?? "",
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            subtitle: googleInterText(
+                              customer["phone"] ?? "",
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                            ),
                             onTap: () async {
                               Navigator.pop(context);
                               setState(() {
@@ -975,6 +978,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           _buildTotalRow(
             "Credit After Return",
             totalCredit + _returnAmount,
+            // _adjustedRefund,
             color: Colors.green,
             isBold: true,
           ),
@@ -1020,12 +1024,9 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildTotalRow("Return Amount", _returnAmount),
-
+          _buildTotalRow("Credit Amount", _returnAmount),
           _buildTotalRow("Previous Due", _saleDue),
-
           Divider(),
-
           if (_saleDue > 0)
             _buildTotalRow(
               "Adjusted Against Due",
@@ -1035,7 +1036,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
           if (_adjustedRefund > 0)
             _buildTotalRow(
-              "Refund To Customer",
+              "Credit To Customer",
               _adjustedRefund,
               color: Colors.green,
               isBold: true,
@@ -1044,34 +1045,20 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
           if (_newDueAfterReturn > 0)
             _buildTotalRow(
-              "Due After Return",
-              _newDueAfterReturn,
+              "Credit After Return",
+              _adjustedRefund > 0
+                  ? _newDueAfterReturn
+                  : _saleDue - _returnAmount,
               color: Colors.red,
               isBold: true,
               fontSize: 16,
             ),
 
           if (_adjustedRefund > 0) ...[
-            textFieldHighLight('Refund Payment Information'),
+            textFieldHighLight('Credit Information'),
             sizedBoxH15(),
 
-            Row(
-              children: [
-                Expanded(
-                  child: buildDropdownField(
-                    name: 'Refund Method',
-                    hintText: 'Method',
-                    value: paymentMethod,
-                    items: const ['Cash', 'Card', 'UPI', 'Bank'],
-                    onChanged: (value) {
-                      setState(() {
-                        paymentMethod = value!;
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
+            customerDropdown(),
 
             sizedBoxH15(),
 
@@ -1088,7 +1075,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Refund amount: ₹${_adjustedRefund.toStringAsFixed(2)}',
+                      'Credit amount: ₹${_adjustedRefund.toStringAsFixed(2)}',
                       style: TextStyle(
                         fontSize: 14,
                         color: Colors.green.shade700,
@@ -1734,8 +1721,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                           sizedBoxH15(),
                           textFieldHighLight('Store Credit Information'),
                           sizedBoxH15(),
-                          customerDropdown(),
-                          sizedBoxH15(),
                           creditSummary(),
                           sizedBoxH15(),
                           if (_customerAccount != null)
@@ -1785,7 +1770,14 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                             );
                             return;
                           }
-
+                          if (selectedReturnMode == "store_credit" &&
+                              _selectedCustomerId == null) {
+                            showAppSnackBar(
+                              context,
+                              "Please select a customer for store credit",
+                            );
+                            return;
+                          }
                           _confirmReturnDialog();
                         },
                 ),
