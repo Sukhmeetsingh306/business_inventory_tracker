@@ -724,6 +724,80 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     if (confirm != true) return;
   }
 
+  Widget paymentRefundInformation() {
+    if (_customerAccount == null) return SizedBox();
+
+    final totalCredit = _customerAccount!["totalCredit"] ?? 0;
+    final totalDue = _customerAccount!["totalDue"] ?? 0;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.orange.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          textFieldHighLight("Refund Information"),
+          const SizedBox(height: 10),
+
+          Row(
+            children: [
+              Icon(Icons.person, color: Colors.orange.shade700),
+              const SizedBox(width: 8),
+              Text(
+                _customerNameController.text,
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          _buildTotalRow("Customer Due", totalDue),
+          _buildTotalRow('Refund', _returnAmount),
+          const Divider(),
+
+          _buildTotalRow(
+            "Refund Balance",
+            _returnAmount,
+            // _adjustedRefund,
+            color: Colors.green,
+            isBold: true,
+          ),
+
+          const SizedBox(height: 10),
+
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.account_balance_wallet,
+                  size: 18,
+                  color: Colors.orange.shade800,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "Return amount ₹${_returnAmount.toStringAsFixed(2)} to the customer.",
+                    style: TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget paymentSelection() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -833,7 +907,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     if (account != null) {
       setState(() {
         _customerAccount = account;
-        selectedReturnMode = "store_credit";
       });
     }
   }
@@ -1733,6 +1806,10 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                           textFieldHighLight('Payment Information'),
                           sizedBoxH15(),
                           paymentSelection(),
+                          if (_customerAccount != null) ...[
+                            sizedBoxH15(),
+                            paymentRefundInformation(),
+                          ],
                         ],
                       )
                     : selectedReturnMode == "store_credit"
