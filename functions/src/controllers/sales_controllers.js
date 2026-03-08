@@ -1169,51 +1169,60 @@ export const createSaleReturn = async (req, res) => {
   try {
     const { id } = req.params;
     const { items, reason, refundType, refundMethod, customerId } = req.body;
+
     const sale = await Sale.findById(id).session(session);
-    
+
     if (!sale) throw new Error("Original sale not found");
+
     if (sale.createdBy.toString() !== req.user.id) {
       throw new Error("Not authorized");
     }
+
     if (sale.status === "Returned") {
       throw new Error("Sale already fully returned");
     }
+
     if (!items || items.length === 0) {
       throw new Error("At least one return item required");
     }
-   if (!refundType) {
+
+    if (!refundType) {
       throw new Error("Refund type is required");
     }
+
     if (refundType === "refund" && !refundMethod) {
       throw new Error("Refund method required");
     }
+
     if (refundType === "store_credit" && !customerId) {
-      throw new Error("Customer ID required for store credit");
+      throw new Error("Customer required for store credit");
     }
 
+    // --------------------------------------------------
+    // Resolve Customer Info
+    // --------------------------------------------------
+
+    let customer = null;
 
     let customerName = sale.customerName;
     let customerPhone = sale.customerPhone;
 
     if (customerId) {
-      const customer = await Customer.findById(customerId).session(session);
+      customer = await Customer.findById(customerId).session(session);
 
       if (customer) {
         customerName = customer.name;
         customerPhone = customer.phone;
       }
     }
-
-
+    // --------------------------------------------------
+    // Process Return Items
+    // --------------------------------------------------
     let processedReturnItems = [];
     let totalReturnAmount = 0;
-
-    // -----------------------------
-    // PROCESS RETURN ITEMS
-    // -----------------------------
     for (const returnItem of items) {
       const originalItem = sale.items.find(
-        (item) => item.productId.toString() === returnItem.productId
+        item => item.productId.toString() === returnItem.productId
       );
       if (!originalItem) {
         throw new Error("Product not found in original sale");
@@ -1231,7 +1240,9 @@ export const createSaleReturn = async (req, res) => {
         );
       }
       const ratePerUnit = originalItem.amount / originalItem.quantity;
-      const returnAmount = parseFloat((ratePerUnit * returnQty).toFixed(2));
+      const returnAmount = parseFloat(
+        (ratePerUnit * returnQty).toFixed(2)
+      );
       totalReturnAmount += returnAmount;
       processedReturnItems.push({
         productId: originalItem.productId,
@@ -1241,19 +1252,20 @@ export const createSaleReturn = async (req, res) => {
         rate: parseFloat(ratePerUnit.toFixed(2)),
         returnAmount
       });
-      // Update returned qty
       originalItem.returnedQuantity = parseFloat(
         (originalItem.returnedQuantity + returnQty).toFixed(3)
       );
       sale.markModified("items");
-      // Restore stock
       await Product.updateOne(
         { _id: originalItem.productId },
         { $inc: { stock: returnQty } },
         { session }
       );
     }
-    sale.items.forEach((item) => {
+    // --------------------------------------------------
+    // Ensure missing fields
+    // --------------------------------------------------
+    sale.items.forEach(item => {
       if (!item.costAmount) {
         item.costAmount = item.quantity * item.costRate;
       }
@@ -1261,35 +1273,38 @@ export const createSaleReturn = async (req, res) => {
         item.totalGst = item.cgstAmount + item.sgstAmount;
       }
     });
-
     sale.markModified("items");
-    // -----------------------------
-    // HANDLE REFUND / DUE ADJUSTMENT
-    // -----------------------------
+
+    // --------------------------------------------------
+    // Handle Due Adjustment
+    // --------------------------------------------------
 
     let adjustedAgainstDue = 0;
     let refundAmount = 0;
-
     const previousDue = sale.dueAmount || 0;
-
-    // If return amount is less than or equal to due
     if (totalReturnAmount <= previousDue) {
       adjustedAgainstDue = totalReturnAmount;
-      sale.dueAmount = parseFloat((previousDue - totalReturnAmount).toFixed(2));
+      sale.dueAmount = parseFloat(
+        (previousDue - totalReturnAmount).toFixed(2)
+      );
       refundAmount = 0;
     } else {
-      // Return amount greater than due
       adjustedAgainstDue = previousDue;
       refundAmount = parseFloat(
         (totalReturnAmount - previousDue).toFixed(2)
       );
       sale.dueAmount = 0;
     }
+    // --------------------------------------------------
+    // Update Return Totals
+    // --------------------------------------------------
     sale.totalReturnedAmount = parseFloat(
       ((sale.totalReturnedAmount || 0) + totalReturnAmount).toFixed(2)
     );
     const payableAmount =
-      sale.grandTotal - sale.totalReturnedAmount - (sale.storeCreditUsed || 0);
+      sale.grandTotal -
+      sale.totalReturnedAmount -
+      (sale.storeCreditUsed || 0);
 
     if (sale.paidAmount >= payableAmount) {
       sale.paymentStatus = "Paid";
@@ -1303,10 +1318,10 @@ export const createSaleReturn = async (req, res) => {
     sale.markModified("paymentStatus");
     sale.markModified("totalReturnedAmount");
 
-    const storeCreditCreated = refundType === "store_credit";
-    // -----------------------------
-    // CREATE RETURN DOCUMENT
-    // -----------------------------
+    // --------------------------------------------------
+    // Create Sale Return
+    // --------------------------------------------------
+
     const saleReturn = new SaleReturn({
       originalSale: sale._id,
       originalInvoiceNo: sale.invoiceNo,
@@ -1321,20 +1336,17 @@ export const createSaleReturn = async (req, res) => {
       refundStatus: "Processed",
       adjustedAgainstDue,
       refundAmount,
-      storeCreditCreated,
+      storeCreditCreated: refundType === "store_credit",
       createdBy: req.user.id
     });
-
     await saleReturn.save({ session });
-
-    // CHECK IF FULLY RETURNED
-    // -----------------------------
-    const allItemsReturned = sale.items.every(
-      (item) =>
-        parseFloat(item.returnedQuantity.toFixed(3)) >=
-        parseFloat(item.quantity.toFixed(3))
+    // --------------------------------------------------
+    // Check Fully Returned
+    // --------------------------------------------------
+    const allItemsReturned = sale.items.every(item =>
+      parseFloat(item.returnedQuantity.toFixed(3)) >=
+      parseFloat(item.quantity.toFixed(3))
     );
-
     if (allItemsReturned) {
       sale.status = "Returned";
       sale.isPartiallyReturned = false;
@@ -1343,17 +1355,17 @@ export const createSaleReturn = async (req, res) => {
     } else {
       sale.isPartiallyReturned = true;
     }
-
     sale.returnReason = reason || sale.returnReason;
-
     await sale.save({ session });
-
+    // --------------------------------------------------
+    // Create Store Credit
+    // --------------------------------------------------
     let createdStoreCredit = null;
     if (refundType === "store_credit" && refundAmount > 0) {
       createdStoreCredit = new StoreCredit({
         customerId,
-        customerName: sale.customerName,
-        customerPhone: sale.customerPhone,
+        customerName,
+        customerPhone,
         originalSale: sale._id,
         returnId: saleReturn._id,
         creditAmount: refundAmount,
@@ -1363,25 +1375,21 @@ export const createSaleReturn = async (req, res) => {
       await createdStoreCredit.save({ session });
     }
     await session.commitTransaction();
-
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Return processed successfully",
       data: {
         return: saleReturn,
         sale,
-        storeCredit: createdStoreCredit,
+        storeCredit: createdStoreCredit
       }
     });
-
   } catch (error) {
     await session.abortTransaction();
-
-    res.status(400).json({
+    return res.status(400).json({
       success: false,
       message: error.message
     });
-
   } finally {
     session.endSession();
   }
