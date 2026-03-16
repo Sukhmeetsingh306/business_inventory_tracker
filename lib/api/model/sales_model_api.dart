@@ -94,6 +94,7 @@ class SaleModelApi {
   final String? businessDescription;
   final String? gstin;
   final String billedTo;
+  final String? customerId;
   final String? customerName;
   final String? customerPhone;
   final String? customerEmail;
@@ -141,6 +142,7 @@ class SaleModelApi {
     this.businessDescription,
     this.gstin,
     required this.billedTo,
+    this.customerId,
     this.customerName,
     this.customerPhone,
     this.customerEmail,
@@ -195,6 +197,9 @@ class SaleModelApi {
         businessDescription: json['businessDescription'],
         gstin: json['gstin'],
         billedTo: json['billedTo'] ?? '',
+        customerId: json['customerId'] is Map
+            ? json['customerId']['_id'] ?? null
+            : json['customerId'],
         customerName: json['customerName'],
         customerPhone: json['customerPhone'],
         customerEmail: json['customerEmail'],
@@ -263,6 +268,7 @@ class SaleModelApi {
       'businessDescription': businessDescription,
       'gstin': gstin,
       'billedTo': billedTo,
+      'customerId': customerId,
       'customerName': customerName,
       'customerPhone': customerPhone,
       'customerEmail': customerEmail,
@@ -312,6 +318,7 @@ class SaleModelApi {
     String? gstin,
 
     String? billedTo,
+    String? customerId,
     String? customerName,
     String? customerPhone,
     String? customerEmail,
@@ -371,6 +378,7 @@ class SaleModelApi {
       gstin: gstin ?? this.gstin,
 
       billedTo: billedTo ?? this.billedTo,
+      customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       customerEmail: customerEmail ?? this.customerEmail,
