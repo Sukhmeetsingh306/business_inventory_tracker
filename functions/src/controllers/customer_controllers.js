@@ -4,6 +4,7 @@ import { Sale } from "../models/sales_model.js";
 import { Customer } from "../models/customer_models.js";
 import { StoreCredit } from "../models/store_credit_models.js";
 import { Payment } from "../models/payment_model.js";
+import { SaleReturn } from "../models/sale_return_models.js";
 
 export const getOrCreateCustomer = async (req, res) => {
   const { name, phone } = req.body;
@@ -97,21 +98,32 @@ export const getCustomerStoreCredit = async (req, res) => {
 export const receiveCustomerPayment = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
+
   try {
     const { customerId, amount, paymentMethod } = req.body;
-    let remainingAmount = amount;
-    const sales = await Sale.find({
-    customerId,
-    dueAmount: { $gt: 0 },
-    status: "Confirmed"
-    })
-    .sort({ invoiceDate: 1 })
-    .session(session);
+    const amountNum = Number(amount);
 
-    if (!sales.length) {
-    throw new Error("No due invoices found");
+    if (!amountNum || amountNum <= 0) {
+      throw new Error("Invalid payment amount");
     }
 
+    // Validate Customer First
+    const customer = await Customer.findById(customerId).session(session);
+    if (!customer) {
+      throw new Error("Customer not found");
+    }
+    let remainingAmount = amountNum;
+    const sales = await Sale.find({
+      customerId,
+      createdBy: req.user.id,
+      dueAmount: { $gt: 0 },
+      status: "Confirmed"
+    })
+      .sort({ invoiceDate: 1 })
+      .session(session);
+    if (!sales.length) {
+      throw new Error("No due invoices found");
+    }
     const allocations = [];
     for (const sale of sales) {
       if (remainingAmount <= 0) break;
@@ -119,11 +131,7 @@ export const receiveCustomerPayment = async (req, res) => {
       const allocated = Math.min(due, remainingAmount);
       sale.paidAmount += allocated;
       sale.dueAmount -= allocated;
-      if (sale.dueAmount === 0) {
-        sale.paymentStatus = "Paid";
-      } else {
-        sale.paymentStatus = "Partial";
-      }
+      sale.paymentStatus = sale.dueAmount === 0 ? "Paid" : "Partial";
       await sale.save({ session });
       allocations.push({
         saleId: sale._id,
@@ -133,60 +141,101 @@ export const receiveCustomerPayment = async (req, res) => {
       remainingAmount -= allocated;
     }
     const payment = await Payment.create(
-    [{
-      customerName,
-      totalAmount: amount,
-      paymentMethod,
-      allocations,
-      createdBy: req.user.id
-      }],
+      [
+        {
+          customerId: customer._id,
+          customerName: customer.name,
+          customerPhone: customer.phone,
+          totalAmount: amountNum,
+          paymentMethod,
+          allocations,
+          createdBy: req.user.id
+        }
+      ],
       { session }
-      );
-      await session.commitTransaction();
-      res.json({
+    );
+    await session.commitTransaction();
+    res.json({
       success: true,
       payment,
       remainingUnallocated: remainingAmount
-      });
-    } catch (error) {
-      await session.abortTransaction();
-      res.status(400).json({
-        success: false,
-        message: error.message
-      });
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
   } finally {
     session.endSession();
   }
 };
 
 export const getCustomerAccount = async (req, res) => {
-  const { id } = req.params;
+  try {
+    const { id } = req.params;
 
-  const customer = await Customer.findById(id);
+    const customer = await Customer.findOne({
+      _id: id,
+      createdBy: req.user.id
+    });
 
-  if (!customer) {
-    return res.status(404).json({
+    if (!customer) {
+      return res.status(404).json({
+        success: false,
+        message: "Customer not found"
+      });
+    }
+
+    const sales = await Sale.find({
+      customerId: id,
+      createdBy: req.user.id
+    })
+    .populate("items.productId", "name code companyName")
+    .sort({ createdAt: -1 });
+
+    const returns = await SaleReturn.find({
+      customerId: id,
+      createdBy: req.user.id
+    }).sort({ createdAt: -1 });
+
+    const credits = await StoreCredit.find({
+      customerId: id,
+      createdBy: req.user.id
+    }).sort({ createdAt: -1 });
+
+    const payments = await Payment.find({
+      customerId: id,
+      createdBy: req.user.id
+    }).sort({ createdAt: -1 });
+
+    const totalDue = sales.reduce(
+      (sum, sale) => sum + (sale.dueAmount || 0),
+      0
+    );
+
+    const totalCredit = credits.reduce(
+      (sum, credit) => sum + (credit.remainingAmount || 0),
+      0
+    );
+
+    res.json({
+      success: true,
+      customer,
+      totalDue,
+      totalCredit,
+      sales,
+      returns,
+      credits,
+      payments
+    });
+
+  } catch (error) {
+    res.status(500).json({
       success: false,
-      message: "Customer not found"
+      message: error.message
     });
   }
-
-  const sales = await Sale.find({ customerId: id });
-  const credits = await StoreCredit.find({ customerId: id });
-  const payments = await Payment.find({ customerId: id });
-
-  const totalDue = sales.reduce((s, sale) => s + sale.dueAmount, 0);
-  const totalCredit = credits.reduce((s, c) => s + c.remainingAmount, 0);
-
-  res.json({
-    success: true,
-    customer,
-    totalDue,
-    totalCredit,
-    sales,
-    credits,
-    payments
-  });
 };
 
 export const getCustomersList = async (req, res) => {
