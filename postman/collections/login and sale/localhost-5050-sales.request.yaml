@@ -1,0 +1,55 @@
+$kind: http-request
+name: localhost:5050/sales
+url: localhost:5050/sales
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: >
+    {
+      "billedTo": "Wholesale Customer B",
+      "items": [
+        {
+          "productId": "68fe48a31b6f3b2145725863",
+          "quantity": 1,
+          "description": "fish",
+          "sellingPrice": 600
+        },
+        {
+          "productId": "690260ae02c7b92d105788d0",
+          "quantity": 1.5,
+          "description": "testing for edit done",
+          "sellingPrice": 602
+        }
+      ],
+      "customerDetails": {
+        "name": "Wholesale Customer B",
+        "phone": "9876543210",
+        "email": "wholesale@example.com",
+        "address": "Test Address"
+      },
+      "businessDetails": {
+        "name": "DHILLON MECHANICAL WORKS",
+        "address": "540, Gopal Bagh, Opp. S.K Filling Station, G.T. Road, Amritsar",
+        "gstin": "03ACDPS0992C1ZJ"
+      },
+      "bankDetails": {
+        "bankName": "HDFC BANK",
+        "branch": "THE MALL ROAD",
+        "accountNumber": "01152000003933",
+        "ifscCode": "HDFC0000115"
+      },
+      "paymentDetails": {
+        "status": "Partial",
+        "paidAmount": 1000
+      },
+      "placeOfSupply": "Punjab (03)",
+      "reverseCharge": "N",
+      "authorizedSignatory": "Narinder Singh"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4ZjNiNGMzZDRkYzNkMWYyY2U0NjQxNSIsInJvbGVzIjpbImVtcGxveWVyIl0sImVtYWlsIjoidGVzdEBnbWFpbC5jb20iLCJpYXQiOjE3NjE5MzYyMDUsImV4cCI6MTc2MTk0NzAwNX0.rj23dCXx40y9ihs_K0ITrA61MH1RSJyr-tRZUQlXPkU
+order: 4000

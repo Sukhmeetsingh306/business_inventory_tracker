@@ -197,12 +197,17 @@ export const getCustomerAccount = async (req, res) => {
     const returns = await SaleReturn.find({
       customerId: id,
       createdBy: req.user.id
-    }).sort({ createdAt: -1 });
+    })
+    .populate("originalSale", "invoiceNo grandTotal invoiceDate")
+    .sort({ createdAt: -1 });
 
     const credits = await StoreCredit.find({
       customerId: id,
       createdBy: req.user.id
-    }).sort({ createdAt: -1 });
+    })
+    .populate("originalSale", "invoiceNo grandTotal")
+    .populate("returnId", "returnInvoiceNo")
+    .sort({ createdAt: -1 });
 
     const payments = await Payment.find({
       customerId: id,

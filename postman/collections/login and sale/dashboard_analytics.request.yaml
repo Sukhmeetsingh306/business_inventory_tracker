@@ -1,0 +1,8 @@
+$kind: http-request
+url: localhost:5050/analytics/dashboard/analytics
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5OTJkNmQ4MGQxYzIyMDI4MDUzZGRlMyIsImVtYWlsIjoic3VraG1lZXQua29jaGFyQGdtYWlsLmNvbSIsInJvbGVzIjpbImVtcGxveWVyIl0sImlhdCI6MTc3Mjc4NjA3NCwiZXhwIjoxNzcyNzk2ODc0fQ.P5QbS0SUrmf5BjjSqMMwuONoDmX6Ks9x3P-VYf80c-Y
+order: 14000

@@ -1,0 +1,23 @@
+$kind: http-request
+url: localhost:5050/sales/69a4796d57480381dcf8a771/return
+method: POST
+headers:
+  content-type: application/json
+  "": ""
+body:
+  type: json
+  content: |-
+    {
+        "items": [
+            {
+                "productId": "6992d8310d1c22028053ddf2",
+                "quantity": 1
+            }
+        ],
+        "reason": "Customer returned 2 damaged pieces"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5OTJkNmQ4MGQxYzIyMDI4MDUzZGRlMyIsImVtYWlsIjoic3VraG1lZXQua29jaGFyQGdtYWlsLmNvbSIsInJvbGVzIjpbImVtcGxveWVyIl0sImlhdCI6MTc3MjQ2MDYzMCwiZXhwIjoxNzcyNDcxNDMwfQ.t76VUOsXmtY0TanEY9gsy8BcI1ME4wEx_WsW-OCVcCY
+order: 9000
