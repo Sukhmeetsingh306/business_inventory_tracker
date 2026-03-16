@@ -85,7 +85,13 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   @override
   void initState() {
     super.initState();
+
     _currentDue = widget.sale.dueAmount;
+
+    if (widget.sale.customerId != null) {
+      _selectedCustomerId = widget.sale.customerId;
+    }
+
     _loadUserData();
     _loadProducts();
     _loadPreviousReturns();
@@ -652,6 +658,10 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         };
       }).toList();
 
+      final customerId = selectedReturnMode == "store_credit"
+          ? _selectedCustomerId
+          : widget.sale.customerId;
+
       final result = await _salesControllerApi.createSaleReturn(
         context: context,
         saleId: widget.sale.id!,
@@ -659,7 +669,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         totalReturnAmount: _returnTotal,
         refundType: selectedReturnMode!,
         refundMethod: selectedReturnMode == "refund" ? paymentMethod : null,
-        customerId: _selectedCustomerId,
+        customerId: customerId,
         reason: _notesController.text,
         webUri: webUri,
       );
