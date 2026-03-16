@@ -8,6 +8,7 @@ import { Parser } from "json2csv";
 import { getNextInvoiceNumber } from "../utils/invoice_counter.js";
 import { StoreCredit } from "../models/store_credit_models.js";
 import { Customer } from "../models/customer_models.js";
+import { Payment } from "../models/payment_model.js";
 
 // Helper function to convert number to words (Indian format)
 const numberToWords = (num) => {
@@ -1396,7 +1397,29 @@ export const createSaleReturn = async (req, res) => {
 
     let createdStoreCredit = null;
 
-    if (refundType === "store_credit" && refundAmount > 0) {
+    if (customerId && sale.customerId && customerId !== sale.customerId.toString()) {
+      throw new Error("Return customer must match original sale customer");
+    }
+
+    if (refundType === "refund" && refundAmount > 0 && finalCustomerId) {
+      await Payment.create(
+        [{
+          customerId: finalCustomerId,
+          customerName,
+          customerPhone,
+          totalAmount: refundAmount,
+          paymentMethod: refundMethod,
+          transactionType: "refund",
+          referenceId: saleReturn._id,
+          referenceType: "SaleReturn",
+          createdBy: req.user.id
+        }],
+        { session }
+      );
+    }
+
+    if (refundType === "store_credit" && refundAmount > 0 && finalCustomerId) {
+
       createdStoreCredit = new StoreCredit({
         customerId: finalCustomerId,
         customerName,
@@ -1409,6 +1432,21 @@ export const createSaleReturn = async (req, res) => {
       });
 
       await createdStoreCredit.save({ session });
+
+      await Payment.create(
+        [{
+          customerId: finalCustomerId,
+          customerName,
+          customerPhone,
+          totalAmount: refundAmount,
+          paymentMethod: "STORE_CREDIT",
+          transactionType: "store_credit",
+          referenceId: saleReturn._id,
+          referenceType: "SaleReturn",
+          createdBy: req.user.id
+        }],
+        { session }
+      );
     }
 
     await session.commitTransaction();
