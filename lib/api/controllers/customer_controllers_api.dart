@@ -138,7 +138,7 @@ class CustomerControllersApi {
           : "";
 
       final response = await http.get(
-        Uri.parse("$webUri/customers/list/$query"),
+        Uri.parse("$webUri/customers/list$query"),
         headers: {
           "Authorization": "Bearer $token",
           "Content-Type": "application/json",
