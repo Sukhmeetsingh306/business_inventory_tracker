@@ -3,19 +3,28 @@ request:
   url: http://localhost:5050/customers/69abd6cd04e590b0b9e98f3c/account
   method: GET
   headers:
-    content-type: application/json
+    - key: content-type
+      value: application/json
 response:
   statusCode: 200
   statusText: OK
   headers:
-    x-powered-by: Express
-    access-control-allow-origin: "*"
-    content-type: application/json; charset=utf-8
-    content-length: "8977"
-    etag: W/"2311-CO53qL54id31HXgRkmwo4JYwufE"
-    date: Mon, 16 Mar 2026 13:46:20 GMT
-    connection: keep-alive
-    keep-alive: timeout=5
+    - key: x-powered-by
+      value: Express
+    - key: access-control-allow-origin
+      value: "*"
+    - key: content-type
+      value: application/json; charset=utf-8
+    - key: content-length
+      value: "8977"
+    - key: etag
+      value: W/"2311-CO53qL54id31HXgRkmwo4JYwufE"
+    - key: date
+      value: Mon, 16 Mar 2026 13:46:20 GMT
+    - key: connection
+      value: keep-alive
+    - key: keep-alive
+      value: timeout=5
   body:
     type: json
     content: "{\"success\":true,\"customer\":{\"_id\":\"69abd6cd04e590b0b9e98f3c\",\
@@ -166,3 +175,4 @@ response:
       \",\"createdAt\":\"2026-03-07T15:56:12.120Z\",\"updatedAt\":\"2026-03-07T\
       15:56:12.120Z\",\"__v\":0}],\"payments\":[]}"
 order: 1773668807051
+name: fetching of the sale related to the customer
