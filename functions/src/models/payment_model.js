@@ -4,18 +4,12 @@ const paymentAllocationSchema = new mongoose.Schema(
 {
   saleId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "Sale",
-    required: true
+    ref: "Sale"
   },
 
-  invoiceNo: {
-    type: String
-  },
+  invoiceNo: String,
 
-  amountAllocated: {
-    type: Number,
-    required: true
-  }
+  amountAllocated: Number
 
 },
 { _id: false }
@@ -23,35 +17,45 @@ const paymentAllocationSchema = new mongoose.Schema(
 
 const paymentSchema = new mongoose.Schema(
 {
-    customerId: {
+
+  customerId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "Customer",
-    index: true
-    },
-    customerName: {
-    type: String,
+    ref: "Customer"
   },
 
-  customerPhone: {
-    type: String
-  },
+  customerName: String,
+
+  customerPhone: String,
 
   totalAmount: {
     type: Number,
     required: true
   },
 
+  transactionType: {
+    type: String,
+    enum: ["payment", "refund", "store_credit"],
+    default: "payment"
+  },
+
   paymentMethod: {
     type: String,
-    enum: ["Cash", "Card", "UPI", "Bank"],
+    enum: ["Cash", "Card", "UPI", "Bank", "STORE_CREDIT"],
     required: true
+  },
+
+  referenceType: {
+    type: String,
+    enum: ["Sale", "SaleReturn"]
+  },
+
+  referenceId: {
+    type: mongoose.Schema.Types.ObjectId
   },
 
   allocations: [paymentAllocationSchema],
 
-  notes: {
-    type: String
-  },
+  notes: String,
 
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
@@ -63,12 +67,9 @@ const paymentSchema = new mongoose.Schema(
 { timestamps: true }
 );
 
-// useful indexes
+// indexes
 paymentSchema.index({ createdBy: 1 });
-paymentSchema.index({ customerName: 1 });
+paymentSchema.index({ customerId: 1 });
 paymentSchema.index({ createdAt: -1 });
 
-export const Payment = mongoose.model(
-  "Payment",
-  paymentSchema
-);
+export const Payment = mongoose.model("Payment", paymentSchema);
