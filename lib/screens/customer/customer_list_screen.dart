@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../product/product_screen.dart';
 import 'customer_account_screen.dart';
 
 class CustomerListScreen extends StatefulWidget {
@@ -37,6 +38,22 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     super.initState();
     _loadCustomers();
   }
+
+  int get totalCustomers => customers.length;
+
+  int get activeCustomers => customers.where((c) {
+    final balance = (c['balance'] ?? 0).toDouble();
+    return balance > 0;
+  }).length;
+
+  int get zeroBalanceCustomers => customers.where((c) {
+    final balance = (c['balance'] ?? 0).toDouble();
+    return balance == 0;
+  }).length;
+
+  double get totalBalance => customers.fold(0.0, (sum, c) {
+    return sum + (c['balance'] ?? 0).toDouble();
+  });
 
   Future<void> _loadCustomers() async {
     setState(() {
@@ -78,17 +95,93 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     });
   }
 
+  Widget _buildLeftSummaryPanel() {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          googleInterText(
+            'Customer Overview',
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+          const SizedBox(height: 20),
+
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                filteredCustomers = customers;
+              });
+            },
+            child: summaryCard(
+              title: 'Total Customers',
+              value: totalCustomers.toString(),
+              icon: Icons.people_outline,
+              color: Colors.blue,
+            ),
+          ),
+
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                filteredCustomers = customers
+                    .where((c) => (c['balance'] ?? 0) > 0)
+                    .toList();
+              });
+            },
+            child: summaryCard(
+              title: 'Active (With Balance)',
+              value: activeCustomers.toString(),
+              icon: Icons.account_balance_wallet_outlined,
+              color: Colors.green,
+            ),
+          ),
+
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                filteredCustomers = customers
+                    .where((c) => (c['balance'] ?? 0) == 0)
+                    .toList();
+              });
+            },
+            child: summaryCard(
+              title: 'No Balance',
+              value: zeroBalanceCustomers.toString(),
+              icon: Icons.money_off_csred_outlined,
+              color: Colors.orange,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          const Divider(),
+
+          summaryCard(
+            title: 'Total Credit',
+            value: "₹${totalBalance.toStringAsFixed(2)}",
+            icon: Icons.currency_rupee,
+            color: Colors.purple,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCustomerCard(Map<String, dynamic> customer) {
     final name = customer["name"] ?? "";
     final phone = customer["phone"] ?? "";
+    final balance = (customer["balance"] ?? 0).toDouble();
+
+    Color balanceColor = balance > 0 ? Colors.red : Colors.green;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(child: Text(name.isNotEmpty ? name[0] : "?")),
-        title: Text(name),
-        subtitle: Text(phone),
-        trailing: const Icon(Icons.arrow_forward_ios),
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
         onTap: () {
           context.push(
             CustomerAccountScreen.routeName(
@@ -98,6 +191,94 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             extra: widget.user,
           );
         },
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// TOP ROW
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: ColorTheme.color.warehouseBackgroundColor
+                          .withAlpha(30),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Center(
+                      child: googleInterText(
+                        name.isNotEmpty ? name[0].toUpperCase() : "C",
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: ColorTheme.color.warehouseBackgroundColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  /// NAME + PHONE
+                  Expanded(
+                    child: googleInterText(
+                      name,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+
+                  /// BALANCE
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      googleInterText(
+                        "₹${balance.toStringAsFixed(2)}",
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: balanceColor,
+                      ),
+                      Text(
+                        balance > 0 ? "Due" : "Clear",
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 12),
+
+              /// BOTTOM INFO
+              Row(
+                children: [
+                  Expanded(
+                    child: buildInfoChip(
+                      icon: Icons.phone,
+                      label: 'Phone',
+                      value: phone,
+                      color: Colors.blue,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: buildInfoChip(
+                      icon: Icons.account_balance_wallet,
+                      label: 'Balance',
+                      value: "₹${balance.toStringAsFixed(2)}",
+                      color: balanceColor,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -197,14 +378,24 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                 bool isLarge = innerConstraints.maxWidth > 900;
                 bool isLargeWeb = innerConstraints.maxWidth > 450;
 
-                return
+                // return
                 // isLarge
                 //     ? ConstrainedBox(
                 //         constraints: const BoxConstraints(maxWidth: 1600),
                 //         child: _buildBodyWeb(isLarge, isLargeWeb),
                 //       )
                 //     :
-                _buildBody(isLarge, isLargeWeb);
+                return isLarge
+                    ? Row(
+                        children: [
+                          Expanded(flex: 4, child: _buildLeftSummaryPanel()),
+                          Expanded(
+                            flex: 6,
+                            child: _buildBody(isLarge, isLargeWeb),
+                          ),
+                        ],
+                      )
+                    : _buildBody(isLarge, isLargeWeb);
               },
             ),
           ),
@@ -235,7 +426,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
             const SizedBox(height: 16),
             Text(
-              'Error loading products',
+              'Error loading Customers',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -262,22 +453,69 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    if (customers.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.inventory_2_outlined,
+              size: 80,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 16),
+            googleInterText(
+              'No customers yet',
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade700,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Add your first customer to get started',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () {
+                // if (kIsWeb) {
+                //   context.go(AddNewProduct.routeName(_user.companyName));
+                // } else {
+                //   context.push(AddNewProduct.routeName(_user.companyName));
+                // }
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Add Customer'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadCustomers,
       child: Column(
         children: [
-          /// Customer List
+          //    Search Bar (Shown only when toggled)
+
+          //    Product List
           Expanded(
-            child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : filteredCustomers.isEmpty
-                ? const Center(child: Text("No customers found"))
-                : ListView.builder(
-                    itemCount: filteredCustomers.length,
-                    itemBuilder: (context, index) {
-                      return _buildCustomerCard(filteredCustomers[index]);
-                    },
-                  ),
+            child: ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: filteredCustomers.length,
+              itemBuilder: (context, index) {
+                final customer = filteredCustomers[index];
+                return _buildCustomerCard(customer);
+              },
+            ),
           ),
         ],
       ),
