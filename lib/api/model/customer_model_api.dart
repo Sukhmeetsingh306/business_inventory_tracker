@@ -27,7 +27,7 @@ class CustomerModelApi {
       phone: json['phone'] ?? '',
       email: json['email'],
       address: json['address'],
-      gstIn: json['gstIn'],
+      gstIn: json['gstin'],
       notes: json['notes'],
     );
   }
