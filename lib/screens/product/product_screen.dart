@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/product_controllers_api.dart';
 import '../../api/model/product_model_api.dart';
+import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
@@ -287,7 +288,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 _selectedFilter = "All";
               });
             },
-            child: _summaryCard(
+            child: summaryCard(
               title: 'Total Products',
               value: totalProducts.toString(),
               icon: Icons.inventory_2_outlined,
@@ -304,7 +305,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 _selectedFilter = "In Stock";
               });
             },
-            child: _summaryCard(
+            child: summaryCard(
               title: 'In Stock',
               value: inStockCount.toString(),
               icon: Icons.check_circle_outline,
@@ -324,7 +325,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 _selectedFilter = "Low Stock";
               });
             },
-            child: _summaryCard(
+            child: summaryCard(
               title: 'Low Stock',
               value: lowStockCount.toString(),
               icon: Icons.warning_amber_rounded,
@@ -340,7 +341,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 _selectedFilter = "Out of Stock";
               });
             },
-            child: _summaryCard(
+            child: summaryCard(
               title: 'Out of Stock',
               value: outOfStockCount.toString(),
               icon: Icons.error_outline,
@@ -360,7 +361,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 _selectedFilter = "Pieces";
               });
             },
-            child: _summaryCard(
+            child: summaryCard(
               title: 'Pieces Available',
               value: piecesCount.toString(),
               icon: Icons.format_list_numbered,
@@ -377,59 +378,13 @@ class _ProductScreenState extends State<ProductScreen> {
                 _selectedFilter = "Weight";
               });
             },
-            child: _summaryCard(
+            child: summaryCard(
               title: 'Weight Available (kg)',
               value: weightInKg.toStringAsFixed(2),
               icon: Icons.scale_outlined,
               color: Colors.purple,
               textColor: Colors.black,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _summaryCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-    Color? textColor,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: color, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: googleInterText(
-              title,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          googleInterText(
-            value,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: textColor,
           ),
         ],
       ),
@@ -962,7 +917,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 children: [
                   // Stock
                   Expanded(
-                    child: _buildInfoChip(
+                    child: buildInfoChip(
                       icon: Icons.inventory_2_outlined,
                       label: 'Stock',
                       value: formatStock(product),
@@ -973,7 +928,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   const SizedBox(width: 8),
                   // Base Price
                   Expanded(
-                    child: _buildInfoChip(
+                    child: buildInfoChip(
                       icon: Icons.currency_rupee,
                       label: 'Base',
                       value: '₹${product.price.toStringAsFixed(2)}',
@@ -985,7 +940,7 @@ class _ProductScreenState extends State<ProductScreen> {
                     const SizedBox(width: 8),
                     // Shelf code
                     Expanded(
-                      child: _buildInfoChip(
+                      child: buildInfoChip(
                         icon: Icons.location_on_outlined,
                         label: 'Shelf',
                         value: product.shelfCode!,
@@ -998,52 +953,6 @@ class _ProductScreenState extends State<ProductScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInfoChip({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withAlpha(45),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withAlpha(250)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min, // 🔧 important
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                googleInterText(
-                  label,
-                  fontSize: 9,
-                  color: color.withAlpha(250),
-                  fontWeight: FontWeight.w500,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                googleInterText(
-                  value,
-                  fontSize: 11,
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
