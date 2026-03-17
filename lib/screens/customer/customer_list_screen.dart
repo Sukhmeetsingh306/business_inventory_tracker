@@ -62,37 +62,13 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   Widget _buildCustomerCard(Map<String, dynamic> customer) {
     final name = customer["name"] ?? "";
     final phone = customer["phone"] ?? "";
-    final totalSales = customer["totalSales"] ?? 0;
-    final totalDue = customer["totalDue"] ?? 0;
-    final totalCredit = customer["totalCredit"] ?? 0;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
         leading: CircleAvatar(child: Text(name.isNotEmpty ? name[0] : "?")),
         title: Text(name),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(phone),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Text("Sales: ₹$totalSales"),
-                const SizedBox(width: 10),
-                Text(
-                  "Due: ₹$totalDue",
-                  style: const TextStyle(color: Colors.red),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  "Credit: ₹$totalCredit",
-                  style: const TextStyle(color: Colors.green),
-                ),
-              ],
-            ),
-          ],
-        ),
+        subtitle: Text(phone),
         trailing: const Icon(Icons.arrow_forward_ios),
         onTap: () {
           context.push(
