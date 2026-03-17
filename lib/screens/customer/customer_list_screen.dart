@@ -5,9 +5,9 @@ import '../../globals_variables.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
-import '../product/product_screen.dart';
 import 'customer_account_screen.dart';
 
 class CustomerListScreen extends StatefulWidget {
