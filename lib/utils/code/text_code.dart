@@ -42,3 +42,95 @@ void showAppSnackBar(
     ),
   );
 }
+
+Widget buildInfoChip({
+  required IconData icon,
+  required String label,
+  required String value,
+  required Color color,
+}) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+    decoration: BoxDecoration(
+      color: color.withAlpha(45),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: color.withAlpha(250)),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min, // 🔧 important
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              googleInterText(
+                label,
+                fontSize: 9,
+                color: color.withAlpha(250),
+                fontWeight: FontWeight.w500,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              googleInterText(
+                value,
+                fontSize: 11,
+                color: color,
+                fontWeight: FontWeight.w600,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget summaryCard({
+  required String title,
+  required String value,
+  required IconData icon,
+  required Color color,
+  Color? textColor,
+}) {
+  return Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      boxShadow: const [
+        BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4)),
+      ],
+    ),
+    child: Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: color, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: googleInterText(
+            title,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        googleInterText(
+          value,
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: textColor,
+        ),
+      ],
+    ),
+  );
+}
