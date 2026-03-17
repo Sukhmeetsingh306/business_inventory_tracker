@@ -41,7 +41,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       webUri: webUri,
     );
 
-    debugPrint("Customer account response: $account");
+    //debugPrint("Customer account response: $account");
 
     setState(() {
       _customerAccount = account;
