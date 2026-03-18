@@ -418,6 +418,28 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          // if (kIsWeb) {
+          //   context.go(AddNewProduct.routeName(_user.companyName));
+          // } else {
+          //   context
+          //       .push(AddNewProduct.routeName(_user.companyName))
+          //       .then((_) => _loadProducts());
+          // }
+        },
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: googleInterText(
+          'Add Customer',
+          fontSize: 16,
+          color: Colors.white,
+        ),
+      ),
+
+      // floatingActionButtonLocation: isLargeScreen
+      //     ? FloatingActionButtonLocation.startFloat
+      //     : FloatingActionButtonLocation.endFloat,
     );
   }
 
