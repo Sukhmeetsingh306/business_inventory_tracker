@@ -248,11 +248,72 @@ export const getCustomersList = async (req, res) => {
     const customers = await Customer.find({
       createdBy: req.user.id
     }).sort({ createdAt: -1 });
+
+    const customerIds = customers.map(c => c._id);
+
+    // 🔹 Aggregate sales (due)
+    const salesAgg = await Sale.aggregate([
+      {
+        $match: {
+          customerId: { $in: customerIds },
+          createdBy: new mongoose.Types.ObjectId(req.user.id)
+        }
+      },
+      {
+        $group: {
+          _id: "$customerId",
+          totalDue: { $sum: "$dueAmount" }
+        }
+      }
+    ]);
+
+    // 🔹 Aggregate credits
+    const creditAgg = await StoreCredit.aggregate([
+      {
+        $match: {
+          customerId: { $in: customerIds },
+          createdBy: new mongoose.Types.ObjectId(req.user.id)
+        }
+      },
+      {
+        $group: {
+          _id: "$customerId",
+          totalCredit: { $sum: "$remainingAmount" }
+        }
+      }
+    ]);
+
+    // 🔹 Map for fast lookup
+    const salesMap = {};
+    salesAgg.forEach(s => {
+      salesMap[s._id.toString()] = s.totalDue;
+    });
+
+    const creditMap = {};
+    creditAgg.forEach(c => {
+      creditMap[c._id.toString()] = c.totalCredit;
+    });
+
+    // 🔹 Final response
+    const result = customers.map(c => {
+      const totalDue = salesMap[c._id.toString()] || 0;
+      const totalCredit = creditMap[c._id.toString()] || 0;
+
+      return {
+        _id: c._id,
+        name: c.name,
+        phone: c.phone,
+        totalDue,
+        totalCredit,
+        netBalance: totalCredit - totalDue
+      };
+    });
+
     res.json({
       success: true,
-      count: customers.length,
-      customers
+      customers: result
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
