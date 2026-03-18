@@ -173,8 +173,15 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     final name = customer["name"] ?? "";
     final phone = customer["phone"] ?? "";
     final balance = (customer["balance"] ?? 0).toDouble();
+    double parseAmount(dynamic value) {
+      return double.tryParse(value?.toString() ?? "0") ?? 0;
+    }
 
-    Color balanceColor = balance > 0 ? Colors.red : Colors.green;
+    final totalDue = parseAmount(customer["totalDue"]);
+    final totalCredit = parseAmount(customer["totalCredit"]);
+    final netBalance = parseAmount(customer["netBalance"]);
+
+    Color balanceColor = netBalance < 0 ? Colors.red : Colors.green;
 
     return Card(
       color: Colors.white,
@@ -233,7 +240,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       googleInterText(
-                        "₹${balance.toStringAsFixed(2)}",
+                        "₹${netBalance.toStringAsFixed(2)}",
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: balanceColor,
@@ -270,10 +277,20 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                     child: buildInfoChip(
                       icon: Icons.account_balance_wallet,
                       label: 'Balance',
-                      value: "₹${balance.toStringAsFixed(2)}",
-                      color: balanceColor,
+                      value: "₹${totalCredit.toStringAsFixed(2)}",
+                      color: Colors.green,
                     ),
                   ),
+                  if (totalDue > 0) const SizedBox(width: 8),
+                  if (totalDue > 0)
+                    Expanded(
+                      child: buildInfoChip(
+                        icon: Icons.account_balance_wallet,
+                        label: 'Due',
+                        value: "₹${totalDue.toStringAsFixed(2)}",
+                        color: Colors.red,
+                      ),
+                    ),
                 ],
               ),
             ],
