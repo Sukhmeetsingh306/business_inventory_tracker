@@ -1479,20 +1479,15 @@ export const getSaleReturns = async (req, res) => {
     const { id } = req.params;
 
     const returns = await SaleReturn.find({
-      customerId: id,
+      originalSale: id,   
       createdBy: req.user.id
-    });
+    }).sort({ createdAt: -1 }); // optional sorting
 
     res.json({
       success: true,
-      customer,
-      totalDue,
-      totalCredit,
-      sales,
-      credits,
-      payments,
-      returns
+      data: returns
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
