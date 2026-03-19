@@ -30,11 +30,12 @@ class RecentSalesWidget extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            googleInterText(
-              'Recent Sales',
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+            if (viewAll == true)
+              googleInterText(
+                'Recent Sales',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
 
             if (viewAll == true)
               if (recentSales.isNotEmpty)
