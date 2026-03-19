@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../globals_variables.dart';
+import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/theme/color/color_theme.dart';
 
 class CustomerAccountScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -290,11 +293,43 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(customer["name"] ?? "Customer"),
-          bottom: const TabBar(
-            indicatorColor: Colors.white,
-            labelStyle: TextStyle(fontWeight: FontWeight.bold),
-            tabs: [
+          backgroundColor: const Color.fromRGBO(
+            2,
+            70,
+            166,
+            1,
+          ), // Your Warehouse Blue
+          elevation: 6,
+          centerTitle: true,
+          // Ensure the back button and icons stay crisp white
+          iconTheme: const IconThemeData(color: Colors.white),
+          title: googleInterText(
+            customer["name"] ?? "Customer",
+            color: Colors.white, // Pure white for high contrast
+            fontWeight: FontWeight.w700,
+            fontSize: 24,
+          ),
+          bottom: TabBar(
+            indicatorColor: Colors.white, // Keeps the selection line sharp
+            indicatorWeight: 3.0,
+            labelColor: Colors.white, // Selected Tab Text
+            unselectedLabelColor: const Color.fromARGB(
+              255,
+              208,
+              208,
+              211,
+            ), // Professional Neutral Grey
+            labelStyle: GoogleFonts.inter(
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              letterSpacing: 0.1,
+            ),
+            unselectedLabelStyle: GoogleFonts.inter(
+              fontWeight: FontWeight.w500,
+              fontSize: 14,
+              letterSpacing: 0.1,
+            ),
+            tabs: const [
               Tab(text: "Sales"),
               Tab(text: "Returns"),
               Tab(text: "Credit"),
@@ -302,6 +337,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
             ],
           ),
         ),
+
         body: LayoutBuilder(
           builder: (context, constraints) {
             bool isWeb = constraints.maxWidth > 900;
@@ -309,6 +345,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
             Widget content = Column(
               children: [
                 _buildCustomerHeader(customer, totalDue, totalCredit),
+                Divider(height: 1),
                 Expanded(
                   child: TabBarView(
                     children: [
