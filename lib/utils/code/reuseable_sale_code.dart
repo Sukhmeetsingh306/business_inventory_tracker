@@ -12,12 +12,14 @@ class RecentSalesWidget extends StatelessWidget {
   final LoginModelApi user;
   final List<SaleModelApi> recentSales;
   final bool isLargeScreen;
+  final bool? viewAll;
 
   const RecentSalesWidget({
     super.key,
     required this.user,
     required this.recentSales,
     required this.isLargeScreen,
+    this.viewAll = true,
   });
 
   @override
@@ -34,23 +36,24 @@ class RecentSalesWidget extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
 
-            if (recentSales.isNotEmpty)
-              TextButton(
-                onPressed: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/${user.companyName}/sales/list',
-                      extra: {'user': user},
-                    );
-                  } else {
-                    context.push(
-                      '/${user.companyName}/sales/list',
-                      extra: {'user': user},
-                    );
-                  }
-                },
-                child: const Text("View All"),
-              ),
+            if (viewAll == true)
+              if (recentSales.isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    if (kIsWeb) {
+                      context.go(
+                        '/${user.companyName}/sales/list',
+                        extra: {'user': user},
+                      );
+                    } else {
+                      context.push(
+                        '/${user.companyName}/sales/list',
+                        extra: {'user': user},
+                      );
+                    }
+                  },
+                  child: const Text("View All"),
+                ),
           ],
         ),
 
