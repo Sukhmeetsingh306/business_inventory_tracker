@@ -54,40 +54,101 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     num totalDue,
     num totalCredit,
   ) {
-    return Padding(
+    final netBalance = totalCredit - totalDue;
+    final isDue = netBalance < 0;
+
+    return Container(
+      margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
       child: Column(
         children: [
+          /// 🔹 TOP USER INFO
           Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                child: Text(customer["name"]?[0] ?? "?"),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    customer["name"] ?? "",
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.blue.withAlpha(30),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Text(
+                    customer["name"]?[0] ?? "C",
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
+                      color: Colors.blue,
                     ),
                   ),
-                  Text(customer["phone"] ?? ""),
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      customer["name"] ?? "",
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      customer["phone"] ?? "",
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                  ],
+                ),
+              ),
+
+              /// NET BALANCE
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    "₹${netBalance.abs().toStringAsFixed(2)}",
+                    style: TextStyle(
+                      color: isDue ? Colors.red : Colors.green,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                    ),
+                  ),
+                  Text(
+                    isDue ? "Due" : "Advance",
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  ),
                 ],
               ),
             ],
           ),
 
           const SizedBox(height: 16),
+          const Divider(),
+          const SizedBox(height: 12),
 
+          /// 🔹 SUMMARY ROW
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _summaryCard("Total Due", totalDue, Colors.red),
-              _summaryCard("Store Credit", totalCredit, Colors.green),
+              Expanded(child: _summaryCard("Total Due", totalDue, Colors.red)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _summaryCard("Credit", totalCredit, Colors.green),
+              ),
             ],
           ),
         ],
@@ -96,19 +157,26 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
   }
 
   Widget _summaryCard(String title, num value, Color color) {
-    return Column(
-      children: [
-        Text(title),
-        const SizedBox(height: 4),
-        Text(
-          "₹${value.toStringAsFixed(2)}",
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: color.withAlpha(30),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          Text(title, style: TextStyle(fontSize: 12, color: color)),
+          const SizedBox(height: 4),
+          Text(
+            "₹${value.toStringAsFixed(2)}",
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -120,14 +188,25 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     }
 
     return ListView.builder(
+      padding: const EdgeInsets.all(12),
       itemCount: sales.length,
       itemBuilder: (context, index) {
         final sale = sales[index];
 
-        return ListTile(
-          title: Text("Invoice ${sale["invoiceNo"]}"),
-          subtitle: Text("₹${sale["grandTotal"]}"),
-          trailing: Text(sale["paymentStatus"] ?? ""),
+        return Card(
+          margin: const EdgeInsets.only(bottom: 10),
+          child: ListTile(
+            title: Text("Invoice ${sale["invoiceNo"]}"),
+            subtitle: Text("₹${sale["grandTotal"]}"),
+            trailing: Text(
+              sale["paymentStatus"] ?? "",
+              style: TextStyle(
+                color: sale["paymentStatus"] == "Paid"
+                    ? Colors.green
+                    : Colors.red,
+              ),
+            ),
+          ),
         );
       },
     );
@@ -213,31 +292,45 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
         appBar: AppBar(
           title: Text(customer["name"] ?? "Customer"),
           bottom: const TabBar(
+            indicatorColor: Colors.white,
+            labelStyle: TextStyle(fontWeight: FontWeight.bold),
             tabs: [
               Tab(text: "Sales"),
               Tab(text: "Returns"),
-              Tab(text: "Store Credit"),
+              Tab(text: "Credit"),
               Tab(text: "Payments"),
             ],
           ),
         ),
-        body: Column(
-          children: [
-            _buildCustomerHeader(customer, totalDue, totalCredit),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            bool isWeb = constraints.maxWidth > 900;
 
-            const Divider(),
+            Widget content = Column(
+              children: [
+                _buildCustomerHeader(customer, totalDue, totalCredit),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _salesTab(),
+                      _returnsTab(),
+                      _creditTab(),
+                      _paymentsTab(),
+                    ],
+                  ),
+                ),
+              ],
+            );
 
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _salesTab(),
-                  _returnsTab(),
-                  _creditTab(),
-                  _paymentsTab(),
-                ],
-              ),
-            ),
-          ],
+            return isWeb
+                ? Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: content,
+                    ),
+                  )
+                : content;
+          },
         ),
       ),
     );
