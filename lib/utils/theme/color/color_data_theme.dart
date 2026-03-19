@@ -30,6 +30,19 @@ class ColorThemeData {
   final chipUnselectedColor = const Color.fromARGB(255, 238, 238, 238);
   final greenColor = Colors.green;
 
+  final scaffoldBackground = const Color(0xFFF5F7FA); // Light grey for the body
+
+  // Text Colors
+  final textGreyColor = const Color(0xFF8F9298);
+  final textDarkColor = const Color(0xFF1A1A1A);
+
+  // Functional Colors
+  final accentColor = const Color(0xFFFFB300); // Amber
+  final successColor = const Color(0xFF2ECC71);
+
+  // TabBar Specifics
+  final unselectedTab = const Color.fromARGB(255, 143, 146, 152);
+
   final List<Color> cancelButtonColor = [
     const Color(0xFFEF4444),
     const Color(0xFFDC2626),
