@@ -20,113 +20,6 @@ class RecentSalesWidget extends StatelessWidget {
     required this.isLargeScreen,
   });
 
-  Widget _buildRecentSaleCard(BuildContext context, SaleModelApi sale) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: InkWell(
-        onTap: () {
-          if (kIsWeb) {
-            context.go(
-              '/${user.companyName}/sales/${sale.id}',
-              extra: {'user': user, 'sale': sale},
-            );
-          } else {
-            context.push(
-              '/${user.companyName}/sales/${sale.id}',
-              extra: {'user': user, 'sale': sale},
-            );
-          }
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: getPaymentStatusColor(
-                    sale.paymentStatus,
-                  ).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.receipt,
-                  color: getPaymentStatusColor(sale.paymentStatus),
-                ),
-              ),
-
-              const SizedBox(width: 16),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    googleInterText(
-                      'Invoice #${sale.invoiceNo ?? "N/A"}',
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    googleInterText(
-                      sale.billedTo,
-                      fontSize: 14,
-                      color: Colors.grey.shade600,
-                    ),
-                  ],
-                ),
-              ),
-
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  /// AMOUNT
-                  googleInterText(
-                    SalesCalc.money(SalesCalc.finalAmount(sale)),
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: sale.status == "Cancelled"
-                        ? ColorTheme.color.deleteColor
-                        : Colors.green.shade700,
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  /// STATUS BADGE
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: getPaymentStatusColor(
-                        sale.paymentStatus,
-                      ).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: getPaymentStatusColor(sale.paymentStatus),
-                      ),
-                    ),
-                    child: googleInterText(
-                      sale.paymentStatus,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: getPaymentStatusColor(sale.paymentStatus),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -195,7 +88,7 @@ class RecentSalesWidget extends StatelessWidget {
                 : recentSales.length,
 
             itemBuilder: (context, index) {
-              return _buildRecentSaleCard(context, recentSales[index]);
+              return buildRecentSaleCard(context, recentSales[index], user);
             },
           ),
       ],
@@ -325,4 +218,115 @@ Color getPaymentStatusColor(String paymentStatus) {
     default:
       return Colors.grey;
   }
+}
+
+Widget buildRecentSaleCard(
+  BuildContext context,
+  SaleModelApi sale,
+  LoginModelApi user,
+) {
+  return Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    elevation: 2,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    child: InkWell(
+      onTap: () {
+        if (kIsWeb) {
+          context.go(
+            '/${user.companyName}/sales/${sale.id}',
+            extra: {'user': user, 'sale': sale},
+          );
+        } else {
+          context.push(
+            '/${user.companyName}/sales/${sale.id}',
+            extra: {'user': user, 'sale': sale},
+          );
+        }
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: getPaymentStatusColor(
+                  sale.paymentStatus,
+                ).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.receipt,
+                color: getPaymentStatusColor(sale.paymentStatus),
+              ),
+            ),
+
+            const SizedBox(width: 16),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  googleInterText(
+                    'Invoice #${sale.invoiceNo ?? "N/A"}',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+
+                  const SizedBox(height: 4),
+
+                  googleInterText(
+                    sale.billedTo,
+                    fontSize: 14,
+                    color: Colors.grey.shade600,
+                  ),
+                ],
+              ),
+            ),
+
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                /// AMOUNT
+                googleInterText(
+                  SalesCalc.money(SalesCalc.finalAmount(sale)),
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: sale.status == "Cancelled"
+                      ? ColorTheme.color.deleteColor
+                      : Colors.green.shade700,
+                ),
+
+                const SizedBox(height: 4),
+
+                /// STATUS BADGE
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: getPaymentStatusColor(
+                      sale.paymentStatus,
+                    ).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: getPaymentStatusColor(sale.paymentStatus),
+                    ),
+                  ),
+                  child: googleInterText(
+                    sale.paymentStatus,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: getPaymentStatusColor(sale.paymentStatus),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
