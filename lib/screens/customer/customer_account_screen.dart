@@ -1,9 +1,12 @@
+import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
+import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
@@ -183,35 +186,131 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     );
   }
 
-  Widget _salesTab() {
+  Widget _salesTab(bool isLargeScreen) {
     final sales = _customerAccount!["sales"] ?? [];
 
     if (sales.isEmpty) {
-      return const Center(child: Text("No sales found"));
+      return _buildEmptySalesState(isLargeScreen);
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: sales.length,
-      itemBuilder: (context, index) {
-        final sale = sales[index];
+    /// 🔥 Convert full list once
+    final List<SaleModelApi> recentSales = sales
+        .map<SaleModelApi>((sale) => SaleModelApi.fromJson(sale))
+        .toList();
 
-        return Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            title: Text("Invoice ${sale["invoiceNo"]}"),
-            subtitle: Text("₹${sale["grandTotal"]}"),
-            trailing: Text(
-              sale["paymentStatus"] ?? "",
-              style: TextStyle(
-                color: sale["paymentStatus"] == "Paid"
-                    ? Colors.green
-                    : Colors.red,
-              ),
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 12),
+      children: [
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: buildStatCardDetail(
+            'Total Invoices',
+            '${recentSales.length}',
+            Icons.receipt_long,
+            ColorTheme.color.warehouseBackgroundColor,
+            isLarge: true,
+            showBadge: false,
+          ),
+        ),
+
+        /// 🔹 SALES LIST
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: RecentSalesWidget(
+            user: widget.user,
+            recentSales: recentSales,
+            isLargeScreen: isLargeScreen,
+            viewAll: false,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 🔹 NEW: Beautiful empty state
+  Widget _buildEmptySalesState(bool isLargeScreen) {
+    return Container(
+      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          /// Large icon
+          Icon(
+            Icons.receipt_long_outlined,
+            size: isLargeScreen ? 80 : 64,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+          SizedBox(height: 24),
+
+          /// Main title
+          googleInterText(
+            'No Sales Found',
+            fontSize: isLargeScreen ? 24 : 20,
+            fontWeight: FontWeight.w700,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+
+          SizedBox(height: 12),
+
+          /// Subtitle
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
+            child: googleInterText(
+              'This customer has no sales invoices in their account yet.',
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey.shade600,
+              textAlign: TextAlign.center,
             ),
           ),
-        );
-      },
+
+          SizedBox(height: 32),
+
+          /// Call to action (optional)
+          // Container(
+          //   width: double.infinity,
+          //   constraints: BoxConstraints(
+          //     maxWidth: isLargeScreen ? 300 : double.infinity,
+          //   ),
+          //   child: OutlinedButton.icon(
+          //     onPressed: () {
+          //       // Navigate to create new sale or refresh
+          //       // context.push('/new-sale-route');
+          //     },
+          //     icon: Icon(
+          //       Icons.add,
+          //       color: ColorTheme.color.warehouseBackgroundColor,
+          //     ),
+          //     label: googleInterText(
+          //       'Create First Sale',
+          //       fontSize: 16,
+          //       fontWeight: FontWeight.w600,
+          //       color: ColorTheme.color.warehouseBackgroundColor,
+          //     ),
+          //     style: OutlinedButton.styleFrom(
+          //       padding: EdgeInsets.symmetric(vertical: 14),
+          //       side: BorderSide(
+          //         color: ColorTheme.color.warehouseBackgroundColor,
+          //         width: 1.5,
+          //       ),
+          //       shape: RoundedRectangleBorder(
+          //         borderRadius: BorderRadius.circular(12),
+          //       ),
+          //     ),
+          //   ),
+          // ),
+          buttonWithIcon(
+            'Create First Sale',
+            Icon(Icons.add),
+            onPressed: () {
+              // Navigate to create new sale or refresh
+              // context.push('/new-sale-route');
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -340,7 +439,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
         body: LayoutBuilder(
           builder: (context, constraints) {
-            bool isWeb = constraints.maxWidth > 900;
+            bool isLargeScreen = constraints.maxWidth > 900;
 
             Widget content = Column(
               children: [
@@ -349,7 +448,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                 Expanded(
                   child: TabBarView(
                     children: [
-                      _salesTab(),
+                      _salesTab(isLargeScreen),
                       _returnsTab(),
                       _creditTab(),
                       _paymentsTab(),
@@ -359,7 +458,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
               ],
             );
 
-            return isWeb
+            return isLargeScreen
                 ? Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1200),
@@ -372,4 +471,69 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       ),
     );
   }
+}
+
+Widget buildStatCardDetail(
+  String title,
+  String value,
+  IconData icon,
+  Color color, {
+  bool isLarge = false,
+  bool showBadge = true,
+}) {
+  return Card(
+    color: ColorTheme.color.whiteColor,
+    elevation: isLarge ? 6 : 3,
+    shadowColor: color.withOpacity(0.2),
+    clipBehavior: Clip.antiAlias, // ✅ Prevents overflow
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(isLarge ? 16 : 12),
+    ),
+    child: Padding(
+      padding: EdgeInsets.all(isLarge ? 20 : 16),
+      child: Row(
+        // ✅ Row layout prevents vertical overflow
+        children: [
+          /// Left: Icon & Text
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                googleInterText(
+                  title,
+                  fontSize: isLarge ? 14 : 12,
+                  color: Colors.grey.shade600,
+                  fontWeight: FontWeight.w500,
+                ),
+                SizedBox(height: isLarge ? 6 : 4),
+                FittedBox(
+                  // ✅ Scales large numbers perfectly
+                  child: googleInterText(
+                    value,
+                    fontSize: isLarge ? 32 : 20,
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          /// Right: Icon badge
+          if (showBadge)
+            Container(
+              padding: EdgeInsets.all(isLarge ? 12 : 8),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: isLarge ? 24 : 20),
+            )
+          else
+            Icon(icon, color: color, size: isLarge ? 28 : 24),
+        ],
+      ),
+    ),
+  );
 }
