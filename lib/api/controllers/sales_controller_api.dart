@@ -731,4 +731,36 @@ class SalesControllersApi {
       return [];
     }
   }
+
+  Future<List<SaleReturnModelApi>> fetchCustomerReturns({
+    required BuildContext context,
+    required String customerId,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      final response = await http.get(
+        Uri.parse('$webUri/customers/$customerId/returns'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data['success']) {
+        return (data['data'] as List)
+            .map((e) => SaleReturnModelApi.fromJson(e))
+            .toList();
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint("Fetch customer returns error: $e");
+      return [];
+    }
+  }
 }
