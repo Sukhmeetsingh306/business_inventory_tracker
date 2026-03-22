@@ -12,7 +12,7 @@ import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
-import 'report/return_invoice_preview_screen.dart';
+import 'return_invoice/return_invoice_preview_screen.dart';
 
 class CustomerAccountScreen extends StatefulWidget {
   final LoginModelApi user;
