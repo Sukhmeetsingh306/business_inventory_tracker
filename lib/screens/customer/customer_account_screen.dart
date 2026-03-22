@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../api/controllers/customer_controllers_api.dart';
+import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../api/model/sale_return_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'report/return_invoice_preview_screen.dart';
 
 class CustomerAccountScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -31,6 +34,7 @@ class CustomerAccountScreen extends StatefulWidget {
 class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
   final CustomerControllersApi _customerControllerApi =
       CustomerControllersApi();
+  final SalesControllersApi _salesControllersApi = SalesControllersApi();
 
   Map<String, dynamic>? _customerAccount;
   bool _loading = true;
@@ -54,6 +58,28 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       _customerAccount = account;
       _loading = false;
     });
+  }
+
+  String _formatDate(dynamic dateValue) {
+    if (dateValue == null) return "Date not available";
+
+    try {
+      // Handle different date formats
+      DateTime date;
+
+      if (dateValue is String) {
+        date = DateTime.parse(dateValue);
+      } else if (dateValue is int) {
+        date = DateTime.fromMillisecondsSinceEpoch(dateValue);
+      } else {
+        return "Invalid date";
+      }
+
+      // Format as YYYY-MM-DD
+      return "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+    } catch (e) {
+      return "Date not available";
+    }
   }
 
   Widget _buildCustomerHeader(
@@ -376,81 +402,118 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
   Widget _buildReturnTile(Map<String, dynamic> item, bool isLargeScreen) {
     final amount = (item["totalReturnAmount"] ?? 0).toDouble();
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            /// 🔹 ICON BOX (like sales)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(Icons.keyboard_return, color: Colors.orange.shade600),
+    return GestureDetector(
+      onTap: () async {
+        final saleReturn = SaleReturnModelApi.fromJson(item);
+
+        /// 🔥 Fetch original sale
+        final originalSale = await _salesControllersApi.fetchSaleById(
+          context: context,
+          saleId: saleReturn.originalSale,
+          webUri: webUri,
+        );
+
+        /// 🔥 Navigate AFTER fetching
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ReturnInvoicePreviewScreen(
+              returnData: saleReturn,
+              saleData: originalSale, // ✅ NOW VALID
+              user: widget.user,
             ),
+          ),
+        );
+      },
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              /// 🔹 ICON
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.keyboard_return,
+                  color: Colors.orange.shade600,
+                ),
+              ),
 
-            const SizedBox(width: 16),
+              const SizedBox(width: 16),
 
-            /// 🔹 DETAILS
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              /// 🔹 DETAILS
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    googleInterText(
+                      'Return #${item["returnInvoiceNo"] ?? "N/A"}',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Row(
+                      children: [
+                        googleInterText(
+                          "Invoice #${item["originalInvoiceNo"] ?? ""}",
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                        ),
+                        const SizedBox(width: 6),
+                        googleInterText(
+                          _formatDate(item["createdAt"]),
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              /// 🔹 AMOUNT
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   googleInterText(
-                    'Return #${item["returnInvoiceNo"] ?? "N/A"}',
+                    '₹${amount.toStringAsFixed(2)}',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
+                    color: Colors.orange.shade700,
                   ),
 
                   const SizedBox(height: 4),
 
-                  googleInterText(
-                    item["returnDate"] ?? "Date not available",
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.orange.shade600),
+                    ),
+                    child: googleInterText(
+                      "Returned",
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.orange.shade700,
+                    ),
                   ),
                 ],
               ),
-            ),
-
-            /// 🔹 AMOUNT + TAG
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                googleInterText(
-                  '₹${amount.toStringAsFixed(2)}',
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.orange.shade700,
-                ),
-
-                const SizedBox(height: 4),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.orange.shade600),
-                  ),
-                  child: googleInterText(
-                    "Returned",
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.orange.shade700,
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -466,14 +529,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           Icon(
             Icons.keyboard_return_outlined,
             size: isLargeScreen ? 80 : 64,
-            color: Colors.grey.shade400,
+            color: ColorTheme.color.warehouseBackgroundColor,
           ),
           const SizedBox(height: 24),
           googleInterText(
             'No Returns Found',
             fontSize: isLargeScreen ? 24 : 20,
             fontWeight: FontWeight.w700,
-            color: Colors.grey.shade700,
+            color: ColorTheme.color.warehouseBackgroundColor,
           ),
           const SizedBox(height: 12),
           Padding(
