@@ -96,12 +96,9 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.print),
-                    label: googleInterText(
-                      'Print Return',
-                      fontWeight: FontWeight.w600,
-                    ),
+                    label: Text('Print Invoice'),
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding: EdgeInsets.symmetric(vertical: 14),
                       side: BorderSide(
                         color: ColorTheme.color.warehouseBackgroundColor,
                       ),
@@ -113,17 +110,21 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => pop(context),
-                    icon: const Icon(Icons.check, color: Colors.white),
-                    label: googleInterText(
-                      'Done',
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    onPressed: () {
+                      // // Navigate back to sales dashboard or list
+                      // context.go(
+                      //   '/${user.companyName}/sales/list',
+                      //   extra: user,
+                      // );
+                      pop(context);
+                    },
+                    icon: Icon(Icons.check),
+                    label: Text('Done'),
                     style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding: EdgeInsets.symmetric(vertical: 14),
                       backgroundColor:
                           ColorTheme.color.warehouseBackgroundColor,
+                      foregroundColor: Colors.white,
                     ),
                   ),
                 ),
@@ -208,9 +209,7 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                     ),
                     _buildInfoRow(
                       'Return Date',
-                      returnData.createdAt != null
-                          ? '${returnData.createdAt.day.toString().padLeft(2, '0')}-${returnData.createdAt.month.toString().padLeft(2, '0')}-${returnData.createdAt.year}'
-                          : '',
+                      '${returnData.createdAt.day.toString().padLeft(2, '0')}-${returnData.createdAt.month.toString().padLeft(2, '0')}-${returnData.createdAt.year}',
                     ),
                     _buildInfoRow(
                       'Original Invoice',

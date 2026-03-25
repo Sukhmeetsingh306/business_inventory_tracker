@@ -353,12 +353,12 @@ class InvoicePreviewScreen extends StatelessWidget {
           SizedBox(height: 20),
 
           // Bank Details
-          if (sale.bankDetails != null) _buildBankDetails(),
+          if (sale.bankDetails != null) buildBankDetails(sale),
 
           SizedBox(height: 20),
 
           // Terms & Conditions
-          if (sale.termsAndConditions != null) _buildTermsAndConditions(),
+          if (sale.termsAndConditions != null) buildTermsAndConditions(sale),
 
           SizedBox(height: 30),
 
@@ -437,22 +437,6 @@ class InvoicePreviewScreen extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBankInfo(String label, String value) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: [
-          googleInterText(
-            '$label: ',
-            fontSize: 13,
-            color: Colors.grey.shade600,
-          ),
-          googleInterText(value, fontSize: 13, fontWeight: FontWeight.w600),
         ],
       ),
     );
@@ -549,54 +533,66 @@ class InvoicePreviewScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildBankDetails() {
-    final bank = sale.bankDetails!;
-    return Container(
-      padding: EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(6),
+Widget buildTermsAndConditions(SaleModelApi sale) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      googleInterText(
+        'Terms & Conditions:',
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          googleInterText(
-            'Bank Details:',
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
+      SizedBox(height: 6),
+      ...sale.termsAndConditions!.map(
+        (term) => Padding(
+          padding: EdgeInsets.only(bottom: 4),
+          child: googleInterText(
+            term,
+            fontSize: 11,
+            color: Colors.grey.shade700,
           ),
-          SizedBox(height: 6),
-          _buildBankInfo('Bank Name', bank['bankName'] ?? ''),
-          _buildBankInfo('Branch', bank['bankBranch'] ?? ''),
-          _buildBankInfo('Account No', bank['accountNumber'] ?? ''),
-          _buildBankInfo('IFSC Code', bank['ifscCode'] ?? ''),
-        ],
+        ),
       ),
-    );
-  }
+    ],
+  );
+}
 
-  Widget _buildTermsAndConditions() {
-    return Column(
+Widget buildBankDetails(SaleModelApi sale) {
+  final bank = sale.bankDetails!;
+  return Container(
+    padding: EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      border: Border.all(color: Colors.grey.shade300),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         googleInterText(
-          'Terms & Conditions:',
+          'Bank Details:',
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
         SizedBox(height: 6),
-        ...sale.termsAndConditions!.map(
-          (term) => Padding(
-            padding: EdgeInsets.only(bottom: 4),
-            child: googleInterText(
-              term,
-              fontSize: 11,
-              color: Colors.grey.shade700,
-            ),
-          ),
-        ),
+        _buildBankInfo('Bank Name', bank['bankName'] ?? ''),
+        _buildBankInfo('Branch', bank['bankBranch'] ?? ''),
+        _buildBankInfo('Account No', bank['accountNumber'] ?? ''),
+        _buildBankInfo('IFSC Code', bank['ifscCode'] ?? ''),
       ],
-    );
-  }
+    ),
+  );
+}
+
+Widget _buildBankInfo(String label, String value) {
+  return Padding(
+    padding: EdgeInsets.only(bottom: 4),
+    child: Row(
+      children: [
+        googleInterText('$label: ', fontSize: 13, color: Colors.grey.shade600),
+        googleInterText(value, fontSize: 13, fontWeight: FontWeight.w600),
+      ],
+    ),
+  );
 }
