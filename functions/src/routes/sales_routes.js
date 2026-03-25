@@ -16,6 +16,7 @@ import {
   exportSalesPreview,
   createSaleReturn,
   getSaleReturns,
+  getCustomerReturns
 } from "../controllers/sales_controllers.js";
 
 import authMiddleware from "../middleware/auth_middleware.js";
@@ -40,6 +41,7 @@ salesRouter.get("/", getAllSales);
 
 // Nested dynamic routes
 salesRouter.get("/:id/returns", getSaleReturns);
+salesRouter.get('/customers/:customerId/returns', getCustomerReturns);
 
 // Update routes
 salesRouter.put("/:id", updateSale);

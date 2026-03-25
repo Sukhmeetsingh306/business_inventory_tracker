@@ -1350,6 +1350,7 @@ export const createSaleReturn = async (req, res) => {
 
     const saleReturn = new SaleReturn({
       originalSale: sale._id,
+      saleId: sale._id,
       originalInvoiceNo: sale.invoiceNo,
       customerId: finalCustomerId,
       customerName,
@@ -1450,7 +1451,7 @@ export const createSaleReturn = async (req, res) => {
     }
 
     await session.commitTransaction();
-
+console.log("Saving return for sale:", sale._id);
     return res.status(201).json({
       success: true,
       message: "Return processed successfully",
@@ -1478,10 +1479,41 @@ export const getSaleReturns = async (req, res) => {
   try {
     const { id } = req.params;
 
+    const saleObjectId = new mongoose.Types.ObjectId(id);
+
     const returns = await SaleReturn.find({
-      originalSale: id,   
+      originalSale: saleObjectId,
       createdBy: req.user.id
-    }).sort({ createdAt: -1 }); // optional sorting
+    })
+    .sort({ createdAt: -1 });
+
+    
+    console.log("Sale Returns Found:", returns.length);
+
+    res.json({
+      success: true,
+      data: returns
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+export const getCustomerReturns = async (req, res) => {
+  try {
+    const { customerId } = req.params;
+
+    const returns = await SaleReturn.find({
+      customerId: customerId,
+      createdBy: req.user.id
+    })
+    .sort({ createdAt: -1 });
+
+    console.log("Customer Returns:", returns.length);
 
     res.json({
       success: true,
