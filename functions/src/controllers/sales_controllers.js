@@ -265,7 +265,7 @@ export const createSale = async (req, res) => {
         "E & O.E",
         "Goods once sold will not be taken back.",
         "Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.",
-        "Subject to 'Amritsar' Jurisdiction only.",
+        "Subject to 'India' Jurisdiction only.",
       ],
 
       paymentStatus: paymentDetails?.status || "Paid",
