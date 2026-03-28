@@ -413,13 +413,11 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           webUri: webUri,
         );
 
-        /// 🔥 Navigate AFTER fetching
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => ReturnInvoicePreviewScreen(
               returnData: saleReturn,
-              saleData: originalSale, // ✅ NOW VALID
               user: widget.user,
             ),
           ),
