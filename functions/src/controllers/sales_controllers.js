@@ -1352,9 +1352,23 @@ export const createSaleReturn = async (req, res) => {
       originalSale: sale._id,
       saleId: sale._id,
       originalInvoiceNo: sale.invoiceNo,
+
+      businessName: sale.businessName,
+      businessAddress: sale.businessAddress,
+      businessState: sale.businessState,
+      businessDescription: sale.businessDescription,
+      gstin: sale.gstin,
+
       customerId: finalCustomerId,
-      customerName,
-      customerPhone,
+      customerName: sale.customerName,
+      customerPhone: sale.customerPhone,
+      customerEmail: sale.customerEmail,
+      customerAddress: sale.customerAddress,
+      customerGSTIN: sale.customerGSTIN,
+
+      invoiceDate: sale.invoiceDate,
+      paymentMethod: sale.paymentMethod,
+
       items: processedReturnItems,
       totalReturnAmount,
       reason,
@@ -1364,6 +1378,7 @@ export const createSaleReturn = async (req, res) => {
       adjustedAgainstDue,
       refundAmount,
       storeCreditCreated: refundType === "store_credit",
+
       createdBy: req.user.id
     });
 
