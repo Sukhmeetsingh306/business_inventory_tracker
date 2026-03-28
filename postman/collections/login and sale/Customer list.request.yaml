@@ -1,11 +1,4 @@
 $kind: http-request
-name: Customer list
-url: localhost:5050/customers/list
+url: ""
 method: GET
-headers:
-  content-type: application/json
-auth:
-  type: bearer
-  credentials:
-    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5OTJkNmQ4MGQxYzIyMDI4MDUzZGRlMyIsImVtYWlsIjoic3VraG1lZXQua29jaGFyQGdtYWlsLmNvbSIsInJvbGVzIjpbImVtcGxveWVyIl0sImlhdCI6MTc3MzY2ODE0MywiZXhwIjoxNzczNjc4OTQzfQ.EGZ2xlcvfDPmiep6qvWiZju6EmacFxqDNUHXYYM-tTM
 order: 13000
