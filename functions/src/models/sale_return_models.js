@@ -18,54 +18,80 @@ const returnItemSchema = new mongoose.Schema({
 
 const saleReturnSchema = new mongoose.Schema(
   {
-    returnInvoiceNo: {
-      type: String,
-    },
+    returnInvoiceNo: String,
+
     originalSale: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Sale",
       required: true,
     },
+
     originalInvoiceNo: {
       type: String,
       required: true,
     },
+
+    /// 🔥 BUSINESS SNAPSHOT
+    businessName: String,
+    businessAddress: String,
+    businessState: String,
+    businessDescription: String,
+    gstin: String,
+
+    /// 🔥 CUSTOMER SNAPSHOT
     customerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Customer",
-      index: true
+      index: true,
     },
     customerName: String,
+    customerPhone: String,
+    customerEmail: String,
+    customerAddress: String,
+    customerGSTIN: String,
+
+    /// 🔥 META
+    invoiceDate: Date,
+    paymentMethod: String,
+
+    /// 🔥 RETURN DATA
     totalReturnAmount: {
       type: Number,
       required: true,
     },
+
     reason: String,
+
     items: [returnItemSchema],
-    // 🔹 NEW FIELDS
+
     refundType: {
       type: String,
       enum: ["refund", "store_credit"],
       required: true,
     },
+
     refundMethod: {
       type: String,
       enum: ["Cash", "Card", "UPI", "Bank", null],
       default: null,
     },
+
     refundStatus: {
       type: String,
       enum: ["Pending", "Processed"],
       default: "Processed",
     },
+
     adjustedAgainstDue: {
       type: Number,
       default: 0,
     },
+
     refundAmount: {
       type: Number,
-      default: 0
+      default: 0,
     },
+
     storeCreditCreated: {
       type: Boolean,
       default: false,
