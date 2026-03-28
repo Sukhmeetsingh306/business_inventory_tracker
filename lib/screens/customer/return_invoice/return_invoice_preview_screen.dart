@@ -9,7 +9,7 @@ import 'return_invoice_printer.dart';
 
 class ReturnInvoicePreviewScreen extends StatelessWidget {
   final SaleReturnModelApi returnData;
-  final SaleModelApi? saleData; // ✅ ADD
+  final SaleModelApi? saleData;
   final dynamic user;
 
   static String routeName(String companyName) =>
@@ -20,9 +20,76 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
   const ReturnInvoicePreviewScreen({
     super.key,
     required this.returnData,
-    required this.saleData,
+    this.saleData,
     required this.user,
   });
+
+  List<String> _buildReturnTerms() {
+    List<String> terms = [];
+
+    terms.add("Returned items have been verified and accepted.");
+
+    if (returnData.adjustedAgainstDue > 0) {
+      terms.add(
+        "₹${returnData.adjustedAgainstDue.toStringAsFixed(2)} adjusted against previous dues.",
+      );
+    }
+
+    if (returnData.refundAmount > 0 && returnData.refundMethod != null) {
+      terms.add(
+        "₹${returnData.refundAmount.toStringAsFixed(2)} refunded via ${returnData.refundMethod}.",
+      );
+    }
+
+    if (returnData.storeCreditCreated) {
+      terms.add("Return amount added to customer store credit.");
+    }
+
+    if (returnData.reason != null && returnData.reason!.isNotEmpty) {
+      terms.add("Reason: ${returnData.reason}");
+    }
+
+    terms.add("Goods once returned cannot be re-issued.");
+    terms.add("This is a system-generated return invoice.");
+
+    return terms;
+  }
+
+  Widget _buildTermsAndConditions() {
+    final terms = _buildReturnTerms();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        googleInterText(
+          "Terms & Conditions",
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+
+        const SizedBox(height: 8),
+
+        ...terms.map(
+          (term) => Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("• "),
+                Expanded(
+                  child: googleInterText(
+                    term,
+                    fontSize: 12,
+                    color: Colors.grey.shade700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +108,7 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
       ),
       body: Column(
         children: [
-          // Invoice Display Area
+          // Invoice Display Area (Paper Effect)
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -62,16 +129,16 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
             ),
           ),
 
-          // Action Buttons (Matching Sales Invoice)
+          // Action Buttons Bottom Bar
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
                   color: Colors.black12,
                   blurRadius: 4,
-                  offset: const Offset(0, -2),
+                  offset: Offset(0, -2),
                 ),
               ],
             ),
@@ -79,16 +146,14 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
+                    onPressed: () async {
                       try {
-                        ReturnInvoicePrinter.print(returnData, user);
+                        await ReturnInvoicePrinter.print(returnData, user);
                       } catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(
-                                'Error printing return invoice: $e',
-                              ),
+                              content: Text('Error printing return: $e'),
                               backgroundColor: Colors.red,
                             ),
                           );
@@ -96,9 +161,9 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.print),
-                    label: Text('Print Invoice'),
+                    label: const Text('Print Return'),
                     style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: 14),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                       side: BorderSide(
                         color: ColorTheme.color.warehouseBackgroundColor,
                       ),
@@ -110,18 +175,11 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      // // Navigate back to sales dashboard or list
-                      // context.go(
-                      //   '/${user.companyName}/sales/list',
-                      //   extra: user,
-                      // );
-                      pop(context);
-                    },
-                    icon: Icon(Icons.check),
-                    label: Text('Done'),
+                    onPressed: () => pop(context),
+                    icon: const Icon(Icons.check),
+                    label: const Text('Done'),
                     style: ElevatedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: 14),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                       backgroundColor:
                           ColorTheme.color.warehouseBackgroundColor,
                       foregroundColor: Colors.white,
@@ -142,11 +200,10 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with Company Logo/Name
+          // Header Row: Logo Box and Title
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Company Logo/Name
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -154,28 +211,40 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: googleInterText(
-                  saleData?.businessName ??
-                      user.companyName.substring(0, 1).toUpperCase() ??
-                      'R',
+                  (saleData?.businessName ?? user.companyName ?? "R")
+                      .substring(0, 1)
+                      .toUpperCase(),
                   color: Colors.white,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
-              // Return Invoice Title
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   googleInterText(
-                    'RETURN INVOICE',
+                    'CREDIT NOTE',
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                   googleInterText(
-                    'Return Receipt',
+                    'Sales Return Receipt',
                     fontSize: 12,
                     color: Colors.grey.shade600,
+                  ),
+                  googleInterText(
+                    'Original Inv: ${returnData.originalInvoiceNo}',
+                    fontSize: 11,
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  googleInterText(
+                    returnData.refundAmount > 0 ? "REFUNDED" : "CREDIT ISSUED",
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: returnData.refundAmount > 0
+                        ? Colors.green
+                        : Colors.orange,
                   ),
                 ],
               ),
@@ -184,33 +253,35 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          // Company Details
+          // Business Branding Name
           _buildSection(
-            title: saleData?.businessName ?? user.companyName ?? 'Your Company',
-            content: [
-              saleData?.businessAddress ?? '',
-              if (saleData?.gstin != null) 'GSTIN: ${saleData!.gstin}',
-            ],
+            title: saleData?.businessName ?? user.companyName ?? "Your Company",
+            content: [],
             isBold: true,
           ),
 
           const Divider(height: 30, thickness: 1.5),
 
-          // Invoice Details Row
+          // Top Info Row: Return Details
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildInfoRow(
-                      'Return Invoice No',
-                      returnData.returnInvoiceNo,
-                    ),
+                    _buildInfoRow('Return No', returnData.returnInvoiceNo),
                     _buildInfoRow(
                       'Return Date',
                       '${returnData.createdAt.day.toString().padLeft(2, '0')}-${returnData.createdAt.month.toString().padLeft(2, '0')}-${returnData.createdAt.year}',
                     ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildInfoRow('Refund Type', returnData.refundType),
                     _buildInfoRow(
                       'Original Invoice',
                       returnData.originalInvoiceNo,
@@ -218,83 +289,119 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildInfoRow('Customer', returnData.customerName),
-                    _buildInfoRow('Refund Type', returnData.refundType),
-                  ],
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // Responsive "Bill From" and "Bill To" sections
+          LayoutBuilder(
+            builder: (context, constraints) {
+              bool isMobile = constraints.maxWidth < 600;
+
+              List<Widget> sections = [
+                /// 🔥 BILL FROM (BUSINESS SNAPSHOT)
+                Expanded(
+                  flex: isMobile ? 0 : 1,
+                  child: _buildSection(
+                    title: 'Bill From',
+                    content: [
+                      returnData.businessName ?? user.companyName ?? "",
+                      returnData.businessAddress ?? "",
+                      if (returnData.gstin != null &&
+                          returnData.gstin!.isNotEmpty)
+                        'GSTIN: ${returnData.gstin}',
+                    ],
+                  ),
                 ),
-              ),
-            ],
+
+                /// 🔹 SPACING
+                if (isMobile)
+                  const SizedBox(height: 16)
+                else
+                  const SizedBox(width: 16),
+
+                /// 🔥 CUSTOMER (RETURN FROM)
+                Expanded(
+                  flex: isMobile ? 0 : 1,
+                  child: _buildSection(
+                    title: 'Return From (Customer)',
+                    content: [
+                      returnData.customerName,
+
+                      if (returnData.customerAddress != null &&
+                          returnData.customerAddress!.isNotEmpty)
+                        returnData.customerAddress!,
+
+                      if (returnData.customerPhone != null &&
+                          returnData.customerPhone!.isNotEmpty)
+                        'Ph: ${returnData.customerPhone}',
+
+                      if (returnData.customerGSTIN != null &&
+                          returnData.customerGSTIN!.isNotEmpty)
+                        'GSTIN: ${returnData.customerGSTIN}',
+                    ],
+                  ),
+                ),
+              ];
+
+              return isMobile
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: sections,
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: sections,
+                    );
+            },
           ),
 
-          const SizedBox(height: 20),
-
-          // Bill To Section
-          _buildSection(
-            title: 'Customer Details',
-            content: [
-              saleData?.customerName ?? returnData.customerName,
-              saleData?.customerAddress ?? '',
-              if (saleData?.customerPhone != null)
-                'Ph: ${saleData!.customerPhone}',
-              if (saleData?.customerGSTIN != null)
-                'GSTIN: ${saleData!.customerGSTIN}',
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // Items Table Header
-          googleInterText(
-            'Returned Items (${returnData.items.length})',
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: ColorTheme.color.warehouseBackgroundColor,
-          ),
-
-          const SizedBox(height: 12),
+          const SizedBox(height: 25),
 
           // Items Table
           _buildItemsTable(),
 
           const SizedBox(height: 20),
 
-          // Totals Section
+          // Summary and Totals
           _buildTotalsSection(),
 
           const SizedBox(height: 20),
 
-          // Refund Information
+          // Refund / Credit Note info box
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.orange.shade50,
+              color: Colors.blue.shade50,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.orange.shade200),
+              border: Border.all(color: Colors.blue.shade200),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 googleInterText(
-                  'Refund Information',
+                  'Adjustment Details',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.orange.shade800,
+                  color: Colors.blue.shade800,
                 ),
-                const SizedBox(height: 8),
-                _buildInfoRow('Refund Type', returnData.refundType),
-                if (returnData.refundMethod != null)
-                  _buildInfoRow('Refund Method', returnData.refundMethod!),
+                const SizedBox(height: 6),
                 if (returnData.storeCreditCreated)
-                  _buildInfoRow('Store Credit', 'Created', color: Colors.green),
+                  googleInterText(
+                    "• Store Credit has been updated for this customer.",
+                    fontSize: 12,
+                  ),
+                if (returnData.refundMethod != null)
+                  googleInterText(
+                    "• Refund Method: ${returnData.refundMethod}",
+                    fontSize: 12,
+                  ),
                 if (returnData.reason != null)
-                  _buildInfoRow(
-                    'Reason',
-                    returnData.reason!,
-                    color: Colors.orange,
+                  googleInterText(
+                    "• Reason: ${returnData.reason}",
+                    fontSize: 12,
                   ),
               ],
             ),
@@ -302,14 +409,19 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
 
           const SizedBox(height: 30),
 
-          // Signature
+          _buildTermsAndConditions(),
+
+          /// The Dart code is using the `SizedBox` widget with a height of 20 to add some empty space in the user
+          /// interface layout. This can be useful for creating spacing between different elements on the screen.
+          const SizedBox(height: 20),
+          // Authorized Signatory
           Align(
             alignment: Alignment.centerRight,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 googleInterText(
-                  'for ${user.companyName ?? 'Your Company'}',
+                  'for ${saleData?.businessName ?? user.companyName ?? "Your Company"}',
                   fontSize: 12,
                   color: Colors.grey.shade700,
                 ),
@@ -320,6 +432,17 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          /// THANK YOU NOTE
+          Center(
+            child: googleInterText(
+              "Thank you for your business!",
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade700,
             ),
           ),
         ],
@@ -350,8 +473,7 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
                   text,
                   fontSize: 13,
                   color: Colors.grey.shade700,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
                 ),
               ),
             ),
@@ -359,23 +481,14 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow(String label, String value, {Color? color}) {
+  Widget _buildInfoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
         children: [
-          googleInterText(label, fontSize: 12, color: Colors.grey.shade600),
-          const SizedBox(height: 2),
-          googleInterText(
-            value,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: color,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          googleInterText(label, fontSize: 11, color: Colors.grey.shade600),
+          googleInterText(value, fontSize: 13, fontWeight: FontWeight.w600),
         ],
       ),
     );
@@ -384,37 +497,37 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
   Widget _buildItemsTable() {
     return Table(
       border: TableBorder.all(color: Colors.grey.shade300, width: 1),
-      columnWidths: {
-        0: const FixedColumnWidth(40),
-        1: const FlexColumnWidth(3),
-        2: const FixedColumnWidth(60),
-        3: const FixedColumnWidth(70),
-        4: const FixedColumnWidth(80),
+      columnWidths: const {
+        0: FixedColumnWidth(40),
+        1: FlexColumnWidth(3),
+        2: FixedColumnWidth(60),
+        3: FixedColumnWidth(70),
+        4: FixedColumnWidth(85),
       },
       children: [
-        // Header Row
         TableRow(
-          decoration: BoxDecoration(color: Colors.grey.shade200),
+          decoration: BoxDecoration(color: Colors.grey.shade100),
           children: [
-            _buildTableCell('S.N.', isHeader: true),
-            _buildTableCell('Description', isHeader: true),
+            _buildTableCell('S.N', isHeader: true),
+            _buildTableCell(
+              'Item Description',
+              isHeader: true,
+              align: TextAlign.left,
+            ),
             _buildTableCell('Qty', isHeader: true),
             _buildTableCell('Rate', isHeader: true),
-            _buildTableCell('Amount', isHeader: true),
+            _buildTableCell('Return Amt', isHeader: true),
           ],
         ),
-        // Item Rows
         ...returnData.items.asMap().entries.map((entry) {
           final item = entry.value;
           return TableRow(
             children: [
               _buildTableCell('${entry.key + 1}'),
-              _buildTableCell(item.description ?? '', align: TextAlign.left),
+              _buildTableCell(item.description, align: TextAlign.left),
               _buildTableCell('${item.quantity} ${item.unit}'),
-              _buildTableCell('₹${item.rate?.toStringAsFixed(2) ?? '0.00'}'),
-              _buildTableCell(
-                '₹${item.returnAmount?.toStringAsFixed(2) ?? '0.00'}',
-              ),
+              _buildTableCell('₹${item.rate.toStringAsFixed(2)}'),
+              _buildTableCell('₹${item.returnAmount.toStringAsFixed(2)}'),
             ],
           );
         }),
@@ -429,11 +542,13 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
   }) {
     return Padding(
       padding: const EdgeInsets.all(8),
-      child: googleInterText(
+      child: Text(
         text,
-        fontSize: isHeader ? 12 : 11,
-        fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
         textAlign: align,
+        style: TextStyle(
+          fontSize: isHeader ? 12 : 11,
+          fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
+        ),
       ),
     );
   }
@@ -441,25 +556,22 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
   Widget _buildTotalsSection() {
     return Column(
       children: [
-        _buildTotalRow('Total Return Amount', returnData.totalReturnAmount),
-        _buildTotalRow('Adjusted Against Due', returnData.adjustedAgainstDue),
+        _buildTotalRow('Return Value', returnData.refundAmount),
+        _buildTotalRow('CGST', returnData.totalReturnAmount),
+        _buildTotalRow('SGST', returnData.totalReturnAmount),
+        _buildTotalRow('Total Return Value', returnData.totalReturnAmount),
+        _buildTotalRow('Adjusted Against Dues', returnData.adjustedAgainstDue),
         const Divider(thickness: 1.5),
         _buildTotalRow(
-          'Refund Amount',
+          'Net Refund Amount',
           returnData.refundAmount,
           isBold: true,
-          color: Colors.green,
         ),
       ],
     );
   }
 
-  Widget _buildTotalRow(
-    String label,
-    double amount, {
-    bool isBold = false,
-    Color? color,
-  }) {
+  Widget _buildTotalRow(String label, double amount, {bool isBold = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -467,14 +579,13 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
         children: [
           googleInterText(
             label,
-            fontSize: isBold ? 16 : 14,
+            fontSize: isBold ? 15 : 13,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
           ),
           googleInterText(
             '₹ ${amount.toStringAsFixed(2)}',
-            fontSize: isBold ? 16 : 14,
+            fontSize: isBold ? 15 : 13,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            color: color,
           ),
         ],
       ),
