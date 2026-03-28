@@ -644,8 +644,18 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       return;
     }
 
+    final newItems = _returnedItems.where((entry) => !entry.locked).toList();
+
+    if (newItems.isEmpty) {
+      showAppSnackBar(context, "All items already returned");
+      return;
+    }
+
     try {
-      final items = _returnedItems.where((entry) => !entry.locked).map((entry) {
+      setState(() => isUpdatingSale = true);
+
+      /// 🔥 Prepare items
+      final items = newItems.map((entry) {
         final item = entry.saleItem;
 
         return {
@@ -658,10 +668,12 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         };
       }).toList();
 
+      /// 🔥 Customer logic
       final customerId = selectedReturnMode == "store_credit"
           ? _selectedCustomerId
           : widget.sale.customerId;
 
+      /// 🔥 API CALL
       final result = await _salesControllerApi.createSaleReturn(
         context: context,
         saleId: widget.sale.id!,
@@ -670,10 +682,11 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         refundType: selectedReturnMode!,
         refundMethod: selectedReturnMode == "refund" ? paymentMethod : null,
         customerId: customerId,
-        reason: _notesController.text,
+        reason: _notesController.text.trim(),
         webUri: webUri,
       );
 
+      /// ✅ SUCCESS
       if (result != null) {
         showAppSnackBar(
           context,
@@ -681,10 +694,18 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           backgroundColor: Colors.green,
         );
 
-        Navigator.pop(context, true); // go back
+        /// 🔥 IMPORTANT: refresh previous returns (UI sync)
+        await _loadPreviousReturns();
+
+        /// 🔥 Go back with result
+        Navigator.pop(context, true);
       }
     } catch (e) {
       showAppSnackBar(context, "Return failed: $e");
+    } finally {
+      if (mounted) {
+        setState(() => isUpdatingSale = false);
+      }
     }
   }
 
