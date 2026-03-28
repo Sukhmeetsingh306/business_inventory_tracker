@@ -42,10 +42,25 @@ class SaleReturnModelApi {
   final bool storeCreditCreated;
   final String? reason;
   final List<SaleReturnItemModelApi> items;
+  final String? businessName;
+  final String? businessAddress;
+  final String? gstin;
+
+  final String? customerPhone;
+  final String? customerEmail;
+  final String? customerAddress;
+  final String? customerGSTIN;
   final DateTime createdAt;
 
   SaleReturnModelApi({
     required this.id,
+    this.businessName,
+    this.businessAddress,
+    this.gstin,
+    this.customerPhone,
+    this.customerEmail,
+    this.customerAddress,
+    this.customerGSTIN,
     required this.returnInvoiceNo,
     required this.originalSale,
     required this.originalInvoiceNo,
@@ -69,6 +84,13 @@ class SaleReturnModelApi {
       originalSale: json['originalSale']?.toString() ?? '',
       originalInvoiceNo: json['originalInvoiceNo'] ?? '',
       customerName: json['customerName'] ?? '',
+      businessName: json['businessName'],
+      businessAddress: json['businessAddress'],
+      gstin: json['gstin'],
+      customerPhone: json['customerPhone'],
+      customerEmail: json['customerEmail'],
+      customerAddress: json['customerAddress'],
+      customerGSTIN: json['customerGSTIN'],
       totalReturnAmount: (json['totalReturnAmount'] ?? 0).toDouble(),
       refundType: json['refundType'] ?? 'refund',
       refundMethod: json['refundMethod'],
