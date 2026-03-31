@@ -4,6 +4,14 @@ class SaleReturnItemModelApi {
   final double quantity;
   final String unit;
   final double rate;
+
+  final double cgstRate;
+  final double sgstRate;
+
+  final double cgstAmount;
+  final double sgstAmount;
+
+  final double baseAmount;
   final double returnAmount;
 
   SaleReturnItemModelApi({
@@ -12,6 +20,11 @@ class SaleReturnItemModelApi {
     required this.quantity,
     required this.unit,
     required this.rate,
+    required this.cgstRate,
+    required this.sgstRate,
+    required this.cgstAmount,
+    required this.sgstAmount,
+    required this.baseAmount,
     required this.returnAmount,
   });
 
@@ -22,6 +35,14 @@ class SaleReturnItemModelApi {
       quantity: (json['quantity'] ?? 0).toDouble(),
       unit: json['unit'] ?? '',
       rate: (json['rate'] ?? 0).toDouble(),
+
+      cgstRate: (json['cgstRate'] ?? 0).toDouble(),
+      sgstRate: (json['sgstRate'] ?? 0).toDouble(),
+
+      cgstAmount: (json['cgstAmount'] ?? 0).toDouble(),
+      sgstAmount: (json['sgstAmount'] ?? 0).toDouble(),
+
+      baseAmount: (json['baseAmount'] ?? 0).toDouble(),
       returnAmount: (json['returnAmount'] ?? 0).toDouble(),
     );
   }
