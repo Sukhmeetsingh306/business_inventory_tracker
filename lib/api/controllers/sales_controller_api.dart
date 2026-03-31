@@ -763,4 +763,34 @@ class SalesControllersApi {
       return [];
     }
   }
+
+  Future<SaleReturnModelApi?> fetchReturnById({
+    required BuildContext context,
+    required String returnId,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      final response = await http.get(
+        Uri.parse('$webUri/returns/$returnId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data['success']) {
+        return SaleReturnModelApi.fromJson(data['data']);
+      }
+
+      return null;
+    } catch (e) {
+      debugPrint("Fetch return by ID error: $e");
+      return null;
+    }
+  }
 }
