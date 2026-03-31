@@ -1,7 +1,10 @@
+import 'package:business_inventory_app/screens/customer/return_invoice/return_invoice_preview_screen.dart';
 import 'package:business_inventory_app/screens/sales/sale_detail_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/controllers/product_controllers_api.dart';
@@ -655,17 +658,10 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       setState(() => isUpdatingSale = true);
 
       /// 🔥 Prepare items
-      final items = newItems.map((entry) {
+      final items = _returnedItems.where((entry) => !entry.locked).map((entry) {
         final item = entry.saleItem;
 
-        return {
-          "productId": item.productId,
-          "description": item.description,
-          "quantity": entry.quantity,
-          "unit": item.unit,
-          "rate": item.costRate,
-          "returnAmount": entry.quantity * item.costRate,
-        };
+        return {"productId": item.productId, "quantity": entry.quantity};
       }).toList();
 
       /// 🔥 Customer logic
@@ -694,11 +690,34 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           backgroundColor: Colors.green,
         );
 
-        /// 🔥 IMPORTANT: refresh previous returns (UI sync)
         await _loadPreviousReturns();
 
-        /// 🔥 Go back with result
-        Navigator.pop(context, true);
+        /// 🔥 Fetch updated sale (important)
+        final updatedSale = await _salesControllerApi.fetchSaleById(
+          context: context,
+          saleId: widget.sale.id!,
+          webUri: webUri,
+        );
+
+        if (kIsWeb) {
+          context.go(
+            '/${widget.user.companyName}/returns/return-preview/${result.id}',
+            extra: {
+              "returnData": result,
+              "saleData": updatedSale,
+              "user": widget.user,
+            },
+          );
+        } else {
+          context.push(
+            '/${widget.user.companyName}/returns/return-preview/${result.id}',
+            extra: {
+              "returnData": result,
+              "saleData": updatedSale,
+              "user": widget.user,
+            },
+          );
+        }
       }
     } catch (e) {
       showAppSnackBar(context, "Return failed: $e");
@@ -1876,7 +1895,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
             children: [
               Expanded(
                 child: buttonWithIcon(
-                  "Cancel Bill",
+                  "Cancel Return",
                   Icon(Icons.cancel_rounded),
                   gradientColors: ColorTheme.color.cancelButtonColor,
                   onPressed: () {

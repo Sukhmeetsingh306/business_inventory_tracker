@@ -33,6 +33,8 @@ import '../../screens/card/setting/company_detail_setting_screen.dart';
 import '../../screens/card/setting/tax_detail_setting_screen.dart';
 import '../../screens/customer/customer_account_screen.dart';
 import '../../screens/customer/customer_list_screen.dart';
+import '../../screens/customer/return_invoice/return_invoice_preview_screen.dart';
+import '../../screens/customer/return_invoice/return_loader_screen.dart';
 import '../../screens/dashboard_screen.dart';
 import '../../screens/inventory/invnetory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
@@ -1387,6 +1389,25 @@ class AppRoutes {
               );
             },
           );
+        },
+      ),
+      GoRoute(
+        path: '/:companyName/returns/return-preview/:returnId',
+        builder: (context, state) {
+          final returnId = state.pathParameters['returnId']!;
+          final extra = state.extra;
+
+          /// 🔥 CASE 1: Normal navigation (fast)
+          if (extra != null && extra is Map<String, dynamic>) {
+            return ReturnInvoicePreviewScreen(
+              returnData: extra['returnData'],
+              saleData: extra['saleData'],
+              user: extra['user'],
+            );
+          }
+
+          /// 🔥 CASE 2: Page refresh / direct URL
+          return ReturnInvoiceLoaderScreen(returnId: returnId);
         },
       ),
     ],

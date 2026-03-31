@@ -12,10 +12,10 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
   final SaleModelApi? saleData;
   final dynamic user;
 
-  static String routeName(String companyName) =>
-      '/$companyName/returns/return-preview';
-  static String routePath(String companyName) =>
-      '/$companyName/returns/return-preview';
+  static String routeName(String companyName, String returnId) =>
+      '/$companyName/returns/return-preview/$returnId';
+  static String routePath(String companyName, String returnId) =>
+      '/$companyName/returns/return-preview/$returnId';
 
   const ReturnInvoicePreviewScreen({
     super.key,
@@ -554,14 +554,31 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
   }
 
   Widget _buildTotalsSection() {
+    double totalBase = 0;
+    double totalCgst = 0;
+    double totalSgst = 0;
+    double total = 0;
+
+    for (var item in returnData.items) {
+      totalBase += item.baseAmount;
+      totalCgst += item.cgstAmount;
+      totalSgst += item.sgstAmount;
+      total += item.returnAmount;
+    }
+
     return Column(
       children: [
-        _buildTotalRow('Return Value', returnData.refundAmount),
-        _buildTotalRow('CGST', returnData.totalReturnAmount),
-        _buildTotalRow('SGST', returnData.totalReturnAmount),
-        _buildTotalRow('Total Return Value', returnData.totalReturnAmount),
+        _buildTotalRow('Return Value (Excl. GST)', totalBase),
+
+        _buildTotalRow('CGST', totalCgst),
+        _buildTotalRow('SGST', totalSgst),
+
+        _buildTotalRow('Total Return Value', total),
+
         _buildTotalRow('Adjusted Against Dues', returnData.adjustedAgainstDue),
+
         const Divider(thickness: 1.5),
+
         _buildTotalRow(
           'Net Refund Amount',
           returnData.refundAmount,
