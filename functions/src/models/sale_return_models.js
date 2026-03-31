@@ -13,6 +13,11 @@ const returnItemSchema = new mongoose.Schema({
   },
   unit: String,
   rate: Number,
+  cgstRate: Number,
+  sgstRate: Number,
+  cgstAmount: Number,
+  sgstAmount: Number,
+  baseAmount: Number,
   returnAmount: Number,
 });
 
@@ -49,7 +54,6 @@ const saleReturnSchema = new mongoose.Schema(
     customerEmail: String,
     customerAddress: String,
     customerGSTIN: String,
-
     /// 🔥 META
     invoiceDate: Date,
     paymentMethod: String,
