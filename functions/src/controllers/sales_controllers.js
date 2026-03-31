@@ -1273,20 +1273,38 @@ export const createSaleReturn = async (req, res) => {
         );
       }
 
-      const ratePerUnit = originalItem.amount / originalItem.quantity;
+      const basePerUnit = originalItem.costRate;
 
-      const returnAmount = parseFloat((ratePerUnit * returnQty).toFixed(2));
+      const cgstRate = originalItem.cgstRate || 0;
+      const sgstRate = originalItem.sgstRate || 0;
 
-      totalReturnAmount += returnAmount;
+      const baseAmount = parseFloat((basePerUnit * returnQty).toFixed(2));
+
+      const cgstAmount = parseFloat((baseAmount * (cgstRate / 100)).toFixed(2));
+      const sgstAmount = parseFloat((baseAmount * (sgstRate / 100)).toFixed(2));
+
+      const totalAmount = parseFloat(
+        (baseAmount + cgstAmount + sgstAmount).toFixed(2)
+      );
+
+      totalReturnAmount += totalAmount;
 
       processedReturnItems.push({
         productId: originalItem.productId,
         description: originalItem.description,
         quantity: returnQty,
         unit: originalItem.unit,
-        rate: parseFloat(ratePerUnit.toFixed(2)),
-        returnAmount
-      });
+
+        rate: basePerUnit,
+
+        cgstRate,
+        sgstRate,
+        cgstAmount,
+        sgstAmount,
+
+        baseAmount,
+        returnAmount: totalAmount,
+      }); 
 
       originalItem.returnedQuantity = parseFloat(
         (originalItem.returnedQuantity + returnQty).toFixed(3)
@@ -1539,6 +1557,33 @@ export const getCustomerReturns = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message
+    });
+  }
+};
+
+export const getReturnById = async (req, res) => {
+  try {
+    const { returnId } = req.params;
+
+    const saleReturn = await SaleReturn.findById(returnId);
+
+    if (!saleReturn) {
+      return res.status(404).json({
+        success: false,
+        message: "Return not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: saleReturn,
+    });
+  } catch (error) {
+    console.error("Get return by id error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error",
     });
   }
 };
