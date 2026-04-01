@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'create_customer_screen.dart';
 import 'customer_account_screen.dart';
 
 class CustomerListScreen extends StatefulWidget {
@@ -325,6 +326,12 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             icon: const Icon(Icons.add, color: Colors.white),
             tooltip: 'Add Customer',
             onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CreateCustomerScreen(user: widget.user),
+                ),
+              );
               // if (kIsWeb) {
               //   context.go(AddNewCustomer.routeName(_user.companyName));
               // } else {
@@ -420,6 +427,12 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => CreateCustomerScreen(user: widget.user),
+            ),
+          ).then((_) => _loadCustomers());
           // if (kIsWeb) {
           //   context.go(AddNewProduct.routeName(_user.companyName));
           // } else {
@@ -517,6 +530,13 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        CreateCustomerScreen(user: widget.user),
+                  ),
+                ).then((_) => _loadCustomers());
                 // if (kIsWeb) {
                 //   context.go(AddNewProduct.routeName(_user.companyName));
                 // } else {
