@@ -6,6 +6,10 @@ import { StoreCredit } from "../models/store_credit_models.js";
 import { Payment } from "../models/payment_model.js";
 import { SaleReturn } from "../models/sale_return_models.js";
 
+const normalize = (value) => {
+  return value === "" || value === undefined ? null : value;
+};
+
 export const getOrCreateCustomer = async (req, res) => {
   const { name, phone } = req.body;
   let customer = await Customer.findOne({
@@ -27,29 +31,60 @@ export const getOrCreateCustomer = async (req, res) => {
 
 export const createCustomer = async (req, res) => {
   try {
-    const { name, phone, email, address, gstin } = req.body;
+    let {
+      name,
+      phone,
+      email,
+      panNumber,
+      gstNumber,
+      addressComponents,
+      address,
+      notes
+    } = req.body;
+
+    // ✅ Normalize optional fields
+    email = normalize(email);
+    panNumber = normalize(panNumber);
+    gstNumber = normalize(gstNumber);
+    address = normalize(address);
+
+    // If addressComponents is empty object → null
+    if (
+      !addressComponents ||
+      Object.values(addressComponents).every(v => !v)
+    ) {
+      addressComponents = null;
+    }
+
     const existing = await Customer.findOne({
       phone,
       createdBy: req.user.id
     });
+
     if (existing) {
       return res.status(400).json({
         success: false,
         message: "Customer already exists"
       });
     }
+
     const customer = await Customer.create({
       name,
       phone,
       email,
+      panNumber,
+      gstNumber,
+      addressComponents,
       address,
-      gstin,
+      notes,
       createdBy: req.user.id
     });
+
     res.status(201).json({
       success: true,
       customer
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -318,6 +353,120 @@ export const getCustomersList = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message
+    });
+  }
+};
+
+export const updateCustomer = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    let {
+      name,
+      phone,
+      email,
+      panNumber,
+      gstNumber,
+      addressComponents,
+      address,
+      notes
+    } = req.body;
+
+    // ✅ Normalize function
+    const normalize = (value) =>
+      value === "" || value === undefined ? null : value;
+
+    email = normalize(email);
+    panNumber = normalize(panNumber);
+    gstNumber = normalize(gstNumber);
+    address = normalize(address);
+
+    if (
+      !addressComponents ||
+      Object.values(addressComponents).every(v => !v)
+    ) {
+      addressComponents = null;
+    }
+
+    // 🔍 Get existing customer
+    const existingCustomer = await Customer.findOne({
+      _id: id,
+      createdBy: req.user.id
+    });
+
+    if (!existingCustomer) {
+      return res.status(404).json({
+        success: false,
+        message: "Customer not found"
+      });
+    }
+
+    // ⚠️ Check phone uniqueness if changed
+    if (phone && phone !== existingCustomer.phone) {
+      const phoneExists = await Customer.findOne({
+        phone,
+        createdBy: req.user.id,
+        _id: { $ne: id }
+      });
+
+      if (phoneExists) {
+        return res.status(400).json({
+          success: false,
+          message: "Another customer with this phone already exists"
+        });
+      }
+    }
+
+    // ✅ Update fields
+    existingCustomer.name = name ?? existingCustomer.name;
+    existingCustomer.phone = phone ?? existingCustomer.phone;
+    existingCustomer.email = email;
+    existingCustomer.panNumber = panNumber;
+    existingCustomer.gstNumber = gstNumber;
+    existingCustomer.addressComponents = addressComponents;
+    existingCustomer.address = address;
+    existingCustomer.notes = notes;
+
+    await existingCustomer.save();
+
+    res.json({
+      success: true,
+      customer: existingCustomer
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+export const getCustomerById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const customer = await Customer.findOne({
+      _id: id,
+      createdBy: req.user.id,
+    });
+
+    if (!customer) {
+      return res.status(404).json({
+        success: false,
+        message: "Customer not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      customer,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 };

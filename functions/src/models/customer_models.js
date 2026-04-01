@@ -19,12 +19,31 @@ const customerSchema = new mongoose.Schema(
     trim: true,
     lowercase: true
   },
-  address: {
-    type: String
-  },
-  gstin: {
+    panNumber: {
     type: String,
-    uppercase: true
+    default: null,
+    trim: true,
+    set: (value) => value?.toUpperCase(),
+  },
+
+  addressComponents: {
+    street: { type: String, trim: true },
+    city: { type: String, trim: true },
+    state: { type: String, trim: true },
+    postalCode: { type: String, trim: true },
+    country: { type: String, trim: true, default: "India" },
+  },
+
+  gstNumber: {
+    type: String,
+    default: null,
+    trim: true,
+    set: (value) => value?.toUpperCase(),
+  },
+  address: {
+    type: String,
+    required: false,
+    trim: true,
   },
   notes: {
     type: String
