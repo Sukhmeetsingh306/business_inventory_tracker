@@ -1,12 +1,12 @@
-import 'dart:convert';
-
 class CustomerModelApi {
   final String id;
   final String name;
   final String phone;
   final String? email;
   final String? address;
-  final String? gstIn;
+  final String? gstNumber;
+  final String? panNumber;
+  final Map<String, dynamic>? addressComponents;
   final String? notes;
 
   CustomerModelApi({
@@ -15,7 +15,9 @@ class CustomerModelApi {
     required this.phone,
     this.email,
     this.address,
-    this.gstIn,
+    this.gstNumber,
+    this.panNumber,
+    this.addressComponents,
     this.notes,
   });
 
@@ -27,7 +29,9 @@ class CustomerModelApi {
       phone: json['phone'] ?? '',
       email: json['email'],
       address: json['address'],
-      gstIn: json['gstin'],
+      gstNumber: json['gstNumber'],
+      panNumber: json['panNumber'],
+      addressComponents: json['addressComponents'],
       notes: json['notes'],
     );
   }
@@ -35,31 +39,14 @@ class CustomerModelApi {
   /// Model → JSON
   Map<String, dynamic> toJson() {
     return {
-      '_id': id,
       'name': name,
       'phone': phone,
       if (email != null) 'email': email,
       if (address != null) 'address': address,
-      if (gstIn != null) 'gstIn': gstIn,
+      if (gstNumber != null) 'gstNumber': gstNumber,
+      if (panNumber != null) 'panNumber': panNumber,
+      if (addressComponents != null) 'addressComponents': addressComponents,
       if (notes != null) 'notes': notes,
     };
-  }
-
-  /// API String → Model
-  factory CustomerModelApi.fromJsonString(String source) {
-    return CustomerModelApi.fromJson(json.decode(source));
-  }
-
-  /// Customer List API → Model
-  factory CustomerModelApi.fromCustomerListItem(Map<String, dynamic> item) {
-    return CustomerModelApi(
-      id: item['_id'] ?? '',
-      name: item['name'] ?? '',
-      phone: item['phone'] ?? '',
-      email: item['email'],
-      address: item['address'],
-      gstIn: item['gstIn'],
-      notes: item['notes'],
-    );
   }
 }
