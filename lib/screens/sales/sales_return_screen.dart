@@ -1287,12 +1287,12 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                 child: AppTextButton(
                   buttonText: 'Create',
                   onPressed: () async {
-                    await _customerControllerApi.createCustomer(
-                      context: context,
-                      name: name.text,
-                      phone: phone.text,
-                      webUri: webUri,
-                    );
+                    // await _customerControllerApi.createCustomer(
+                    //   context: context,
+                    //   name: name.text,
+                    //   phone: phone.text,
+                    //   webUri: webUri,
+                    // );
 
                     Navigator.pop(context);
                   },
