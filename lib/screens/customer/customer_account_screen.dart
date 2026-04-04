@@ -152,237 +152,241 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
   Widget _buildCustomerHeader(
     Map<String, dynamic> customer,
     num totalDue,
-    num totalCredit,
-  ) {
+    num totalCredit, {
+    Key? key,
+  }) {
     final netBalance = totalCredit - totalDue;
     final isDue = netBalance < 0;
 
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _isExpanded = !_isExpanded;
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 10,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            /// 🔹 TOP USER INFO
-            Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: Colors.blue.withAlpha(30),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Text(
-                      customer["name"]?[0] ?? "C",
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blue,
+    return Container(
+      key: key,
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _isExpanded = !_isExpanded;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black12,
+                blurRadius: 10,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              /// 🔹 TOP USER INFO
+              Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withAlpha(30),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: Text(
+                        customer["name"]?[0] ?? "C",
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
+                  const SizedBox(width: 12),
 
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          customer["name"] ?? "",
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          customer["phone"] ?? "",
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  /// NET BALANCE
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        customer["name"] ?? "",
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                        "₹${netBalance.abs().toStringAsFixed(2)}",
+                        style: TextStyle(
+                          color: isDue ? Colors.red : Colors.green,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
                         ),
                       ),
-                      const SizedBox(height: 4),
                       Text(
-                        customer["phone"] ?? "",
-                        style: TextStyle(color: Colors.grey.shade600),
+                        isDue ? "Due" : "Advance",
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
-                ),
 
-                /// NET BALANCE
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      "₹${netBalance.abs().toStringAsFixed(2)}",
-                      style: TextStyle(
-                        color: isDue ? Colors.red : Colors.green,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
-                      ),
-                    ),
-                    Text(
-                      isDue ? "Due" : "Advance",
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
+                  // /// 🔽 Expand Icon
+                  // Icon(
+                  //   _isExpanded
+                  //       ? Icons.keyboard_arrow_up
+                  //       : Icons.keyboard_arrow_down,
+                  // ),
+                ],
+              ),
 
-                // /// 🔽 Expand Icon
-                // Icon(
-                //   _isExpanded
-                //       ? Icons.keyboard_arrow_up
-                //       : Icons.keyboard_arrow_down,
-                // ),
-              ],
-            ),
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 12),
 
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 12),
-
-            /// 🔹 SUMMARY ROW
-            Row(
-              children: [
-                Expanded(
-                  child: _summaryCard("Total Due", totalDue, Colors.red),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _summaryCard("Credit", totalCredit, Colors.green),
-                ),
-              ],
-            ),
-
-            /// 🔥 EXPANDED SECTION
-            AnimatedCrossFade(
-              duration: const Duration(milliseconds: 300),
-              crossFadeState: _isExpanded
-                  ? CrossFadeState.showSecond
-                  : CrossFadeState.showFirst,
-              firstChild: const SizedBox(),
-              secondChild: Column(
+              /// 🔹 SUMMARY ROW
+              Row(
                 children: [
-                  const SizedBox(height: 16),
-                  const Divider(),
-                  const SizedBox(height: 12),
+                  Expanded(
+                    child: _summaryCard("Total Due", totalDue, Colors.red),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _summaryCard("Credit", totalCredit, Colors.green),
+                  ),
+                ],
+              ),
 
-                  _infoRow("Email", customer["email"]),
-                  _infoRow("PAN", customer["panNumber"]),
-                  _infoRow("GST", customer["gstNumber"]),
-                  _infoRow("Address", _buildAddress(customer)),
-                  _infoRow("Notes", customer["notes"]),
+              /// 🔥 EXPANDED SECTION
+              AnimatedCrossFade(
+                duration: const Duration(milliseconds: 300),
+                crossFadeState: _isExpanded
+                    ? CrossFadeState.showSecond
+                    : CrossFadeState.showFirst,
+                firstChild: const SizedBox(),
+                secondChild: Column(
+                  children: [
+                    const SizedBox(height: 16),
+                    const Divider(),
+                    const SizedBox(height: 12),
 
-                  const SizedBox(height: 12),
+                    _infoRow("Email", customer["email"]),
+                    _infoRow("PAN", customer["panNumber"]),
+                    _infoRow("GST", customer["gstNumber"]),
+                    _infoRow("Address", _buildAddress(customer)),
+                    _infoRow("Notes", customer["notes"]),
 
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Container(
-                      width: 160,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        gradient: LinearGradient(
-                          colors: [
-                            ColorTheme.color.warehouseBackgroundColor,
-                            ColorTheme.color.warehouseBackgroundColor,
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: TextButton.icon(
-                        onPressed: () {},
-                        label: Text(
-                          "Edit Details",
-                          style: GoogleFonts.getFont(
-                            'Inter',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                    const SizedBox(height: 12),
+
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        width: 160,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          gradient: LinearGradient(
+                            colors: [
+                              ColorTheme.color.warehouseBackgroundColor,
+                              ColorTheme.color.warehouseBackgroundColor,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
                         ),
-                        icon: Icon(
-                          Icons.edit_outlined,
-                          size: 20,
-                          color: ColorTheme.color.whiteColor,
-                        ),
-                        style: ButtonStyle(
-                          shape:
-                              WidgetStateProperty.all<RoundedRectangleBorder>(
-                                RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                          padding: WidgetStateProperty.all<EdgeInsets>(
-                            const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 14,
-                            ),
-                          ),
-                          textStyle: WidgetStateProperty.all<TextStyle>(
-                            GoogleFonts.getFont(
+                        child: TextButton.icon(
+                          onPressed: () {},
+                          label: Text(
+                            "Edit Details",
+                            style: GoogleFonts.getFont(
                               'Inter',
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
                           ),
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            size: 20,
+                            color: ColorTheme.color.whiteColor,
+                          ),
+                          style: ButtonStyle(
+                            shape:
+                                WidgetStateProperty.all<RoundedRectangleBorder>(
+                                  RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                            padding: WidgetStateProperty.all<EdgeInsets>(
+                              const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 14,
+                              ),
+                            ),
+                            textStyle: WidgetStateProperty.all<TextStyle>(
+                              GoogleFonts.getFont(
+                                'Inter',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  // Align(
-                  //   alignment: Alignment.centerRight,
-                  //   child: OutlinedButton.icon(
-                  //     onPressed: () => _openEditCustomer(customer),
-                  //     icon: Icon(
-                  //       Icons.edit_outlined,
-                  //       size: 18,
-                  //       color: ColorTheme.color.warehouseBackgroundColor,
-                  //     ),
-                  //     label: googleInterText(
-                  //       "Edit Details",
-                  //       fontSize: 13,
-                  //       fontWeight: FontWeight.w600,
-                  //       color: ColorTheme.color.warehouseBackgroundColor,
-                  //     ),
-                  //     style: OutlinedButton.styleFrom(
-                  //       side: BorderSide(
-                  //         color: ColorTheme.color.warehouseBackgroundColor,
-                  //       ),
-                  //       padding: const EdgeInsets.symmetric(
-                  //         horizontal: 20,
-                  //         vertical: 10,
-                  //       ),
-                  //       shape: RoundedRectangleBorder(
-                  //         borderRadius: BorderRadius.circular(8),
-                  //       ),
-                  //     ),
-                  //   ),
-                  // ),
-                ],
+                    // Align(
+                    //   alignment: Alignment.centerRight,
+                    //   child: OutlinedButton.icon(
+                    //     onPressed: () => _openEditCustomer(customer),
+                    //     icon: Icon(
+                    //       Icons.edit_outlined,
+                    //       size: 18,
+                    //       color: ColorTheme.color.warehouseBackgroundColor,
+                    //     ),
+                    //     label: googleInterText(
+                    //       "Edit Details",
+                    //       fontSize: 13,
+                    //       fontWeight: FontWeight.w600,
+                    //       color: ColorTheme.color.warehouseBackgroundColor,
+                    //     ),
+                    //     style: OutlinedButton.styleFrom(
+                    //       side: BorderSide(
+                    //         color: ColorTheme.color.warehouseBackgroundColor,
+                    //       ),
+                    //       padding: const EdgeInsets.symmetric(
+                    //         horizontal: 20,
+                    //         vertical: 10,
+                    //       ),
+                    //       shape: RoundedRectangleBorder(
+                    //         borderRadius: BorderRadius.circular(8),
+                    //       ),
+                    //     ),
+                    //   ),
+                    // ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -425,8 +429,11 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
         .toList();
 
     return ListView(
-      physics: const BouncingScrollPhysics(),
+      // physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 12),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       children: [
         Container(
           width: double.infinity,
@@ -466,85 +473,90 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   /// 🔹 NEW: Beautiful empty state
   Widget _buildEmptySalesState(bool isLargeScreen) {
-    return Container(
-      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          /// Large icon
-          Icon(
-            Icons.receipt_long_outlined,
-            size: isLargeScreen ? 80 : 64,
-            color: ColorTheme.color.warehouseBackgroundColor,
-          ),
-          SizedBox(height: 24),
-
-          /// Main title
-          googleInterText(
-            'No Sales Found',
-            fontSize: isLargeScreen ? 24 : 20,
-            fontWeight: FontWeight.w700,
-            color: ColorTheme.color.warehouseBackgroundColor,
-          ),
-
-          SizedBox(height: 12),
-
-          /// Subtitle
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
-            child: googleInterText(
-              'This customer has no sales invoices in their account yet.',
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey.shade600,
-              textAlign: TextAlign.center,
+    return SingleChildScrollView(
+      child: Container(
+        padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            /// Large icon
+            SizedBox(height: 75),
+            Icon(
+              Icons.receipt_long_outlined,
+              size: isLargeScreen ? 80 : 64,
+              color: ColorTheme.color.warehouseBackgroundColor,
             ),
-          ),
+            SizedBox(height: 24),
 
-          SizedBox(height: 32),
+            /// Main title
+            googleInterText(
+              'No Sales Found',
+              fontSize: isLargeScreen ? 24 : 20,
+              fontWeight: FontWeight.w700,
+              color: ColorTheme.color.warehouseBackgroundColor,
+            ),
 
-          /// Call to action (optional)
-          // Container(
-          //   width: double.infinity,
-          //   constraints: BoxConstraints(
-          //     maxWidth: isLargeScreen ? 300 : double.infinity,
-          //   ),
-          //   child: OutlinedButton.icon(
-          //     onPressed: () {
-          //       // Navigate to create new sale or refresh
-          //       // context.push('/new-sale-route');
-          //     },
-          //     icon: Icon(
-          //       Icons.add,
-          //       color: ColorTheme.color.warehouseBackgroundColor,
-          //     ),
-          //     label: googleInterText(
-          //       'Create First Sale',
-          //       fontSize: 16,
-          //       fontWeight: FontWeight.w600,
-          //       color: ColorTheme.color.warehouseBackgroundColor,
-          //     ),
-          //     style: OutlinedButton.styleFrom(
-          //       padding: EdgeInsets.symmetric(vertical: 14),
-          //       side: BorderSide(
-          //         color: ColorTheme.color.warehouseBackgroundColor,
-          //         width: 1.5,
-          //       ),
-          //       shape: RoundedRectangleBorder(
-          //         borderRadius: BorderRadius.circular(12),
-          //       ),
-          //     ),
-          //   ),
-          // ),
-          buttonWithIcon(
-            'Create First Sale',
-            Icon(Icons.add),
-            onPressed: () {
-              // Navigate to create new sale or refresh
-              // context.push('/new-sale-route');
-            },
-          ),
-        ],
+            SizedBox(height: 12),
+
+            /// Subtitle
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isLargeScreen ? 40 : 24,
+              ),
+              child: googleInterText(
+                'This customer has no sales invoices in their account yet.',
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade600,
+                textAlign: TextAlign.center,
+              ),
+            ),
+
+            SizedBox(height: 32),
+
+            /// Call to action (optional)
+            // Container(
+            //   width: double.infinity,
+            //   constraints: BoxConstraints(
+            //     maxWidth: isLargeScreen ? 300 : double.infinity,
+            //   ),
+            //   child: OutlinedButton.icon(
+            //     onPressed: () {
+            //       // Navigate to create new sale or refresh
+            //       // context.push('/new-sale-route');
+            //     },
+            //     icon: Icon(
+            //       Icons.add,
+            //       color: ColorTheme.color.warehouseBackgroundColor,
+            //     ),
+            //     label: googleInterText(
+            //       'Create First Sale',
+            //       fontSize: 16,
+            //       fontWeight: FontWeight.w600,
+            //       color: ColorTheme.color.warehouseBackgroundColor,
+            //     ),
+            //     style: OutlinedButton.styleFrom(
+            //       padding: EdgeInsets.symmetric(vertical: 14),
+            //       side: BorderSide(
+            //         color: ColorTheme.color.warehouseBackgroundColor,
+            //         width: 1.5,
+            //       ),
+            //       shape: RoundedRectangleBorder(
+            //         borderRadius: BorderRadius.circular(12),
+            //       ),
+            //     ),
+            //   ),
+            // ),
+            buttonWithIcon(
+              'Create First Sale',
+              Icon(Icons.add),
+              onPressed: () {
+                // Navigate to create new sale or refresh
+                // context.push('/new-sale-route');
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -718,35 +730,40 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   /// 🔹 EMPTY STATE (Matching Sales)
   Widget _buildEmptyReturnsState(bool isLargeScreen) {
-    return Container(
-      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.keyboard_return_outlined,
-            size: isLargeScreen ? 80 : 64,
-            color: ColorTheme.color.warehouseBackgroundColor,
-          ),
-          const SizedBox(height: 24),
-          googleInterText(
-            'No Returns Found',
-            fontSize: isLargeScreen ? 24 : 20,
-            fontWeight: FontWeight.w700,
-            color: ColorTheme.color.warehouseBackgroundColor,
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
-            child: googleInterText(
-              'This customer has no return invoices in their account.',
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey.shade600,
-              textAlign: TextAlign.center,
+    return SingleChildScrollView(
+      child: Container(
+        padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(height: 75),
+            Icon(
+              Icons.keyboard_return_outlined,
+              size: isLargeScreen ? 80 : 64,
+              color: ColorTheme.color.warehouseBackgroundColor,
             ),
-          ),
-        ],
+            const SizedBox(height: 24),
+            googleInterText(
+              'No Returns Found',
+              fontSize: isLargeScreen ? 24 : 20,
+              fontWeight: FontWeight.w700,
+              color: ColorTheme.color.warehouseBackgroundColor,
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isLargeScreen ? 40 : 24,
+              ),
+              child: googleInterText(
+                'This customer has no return invoices in their account.',
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade600,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -860,16 +877,27 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
             Widget content = Column(
               children: [
-                _buildCustomerHeader(customer, totalDue, totalCredit),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                  child: _buildCustomerHeader(
+                    customer,
+                    totalDue,
+                    totalCredit,
+                    key: ValueKey(_isExpanded),
+                  ),
+                ),
                 Divider(height: 1),
                 Expanded(
-                  child: TabBarView(
-                    children: [
-                      _salesTab(isLargeScreen),
-                      _returnsTab(isLargeScreen),
-                      _creditTab(),
-                      _paymentsTab(),
-                    ],
+                  child: SizedBox.expand(
+                    child: TabBarView(
+                      children: [
+                        _salesTab(isLargeScreen),
+                        _returnsTab(isLargeScreen),
+                        _creditTab(),
+                        _paymentsTab(),
+                      ],
+                    ),
                   ),
                 ),
               ],
