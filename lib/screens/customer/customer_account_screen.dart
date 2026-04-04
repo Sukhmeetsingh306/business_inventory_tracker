@@ -1,6 +1,7 @@
 import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../api/controllers/customer_controllers_api.dart';
@@ -424,135 +425,107 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
         .map<SaleModelApi>((sale) => SaleModelApi.fromJson(sale))
         .toList();
 
-    return ListView(
-      // physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 12),
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
+      },
+      child: ListView(
+        // physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 12),
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        children: [
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: buildStatCardDetail(
+              'Total Invoices',
+              '${recentSales.length}',
+              Icons.receipt_long,
+              ColorTheme.color.warehouseBackgroundColor,
+              isLarge: true,
+              showBadge: false,
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: googleInterText(
+              'Sales',
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          /// 🔹 SALES LIST
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: RecentSalesWidget(
+              user: widget.user,
+              recentSales: recentSales,
+              isLargeScreen: isLargeScreen,
+              viewAll: false,
+            ),
+          ),
+        ],
       ),
-      children: [
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: buildStatCardDetail(
-            'Total Invoices',
-            '${recentSales.length}',
-            Icons.receipt_long,
-            ColorTheme.color.warehouseBackgroundColor,
-            isLarge: true,
-            showBadge: false,
-          ),
-        ),
-
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: googleInterText(
-            'Sales',
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-
-        /// 🔹 SALES LIST
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: RecentSalesWidget(
-            user: widget.user,
-            recentSales: recentSales,
-            isLargeScreen: isLargeScreen,
-            viewAll: false,
-          ),
-        ),
-      ],
     );
   }
 
-  /// 🔹 NEW: Beautiful empty state
   Widget _buildEmptySalesState(bool isLargeScreen) {
-    return SingleChildScrollView(
-      child: Container(
-        padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            /// Large icon
-            SizedBox(height: 75),
-            Icon(
-              Icons.receipt_long_outlined,
-              size: isLargeScreen ? 80 : 64,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-            SizedBox(height: 24),
-
-            /// Main title
-            googleInterText(
-              'No Sales Found',
-              fontSize: isLargeScreen ? 24 : 20,
-              fontWeight: FontWeight.w700,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-
-            SizedBox(height: 12),
-
-            /// Subtitle
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: isLargeScreen ? 40 : 24,
-              ),
-              child: googleInterText(
-                'This customer has no sales invoices in their account yet.',
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey.shade600,
-                textAlign: TextAlign.center,
-              ),
-            ),
-
-            SizedBox(height: 32),
-
-            /// Call to action (optional)
-            // Container(
-            //   width: double.infinity,
-            //   constraints: BoxConstraints(
-            //     maxWidth: isLargeScreen ? 300 : double.infinity,
-            //   ),
-            //   child: OutlinedButton.icon(
-            //     onPressed: () {
-            //       // Navigate to create new sale or refresh
-            //       // context.push('/new-sale-route');
-            //     },
-            //     icon: Icon(
-            //       Icons.add,
-            //       color: ColorTheme.color.warehouseBackgroundColor,
-            //     ),
-            //     label: googleInterText(
-            //       'Create First Sale',
-            //       fontSize: 16,
-            //       fontWeight: FontWeight.w600,
-            //       color: ColorTheme.color.warehouseBackgroundColor,
-            //     ),
-            //     style: OutlinedButton.styleFrom(
-            //       padding: EdgeInsets.symmetric(vertical: 14),
-            //       side: BorderSide(
-            //         color: ColorTheme.color.warehouseBackgroundColor,
-            //         width: 1.5,
-            //       ),
-            //       shape: RoundedRectangleBorder(
-            //         borderRadius: BorderRadius.circular(12),
-            //       ),
-            //     ),
-            //   ),
-            // ),
-            buttonWithIcon(
-              'Create First Sale',
-              Icon(Icons.add),
-              onPressed: () {
-                // Navigate to create new sale or refresh
-                // context.push('/new-sale-route');
-              },
-            ),
-          ],
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
+      },
+      child: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
+        padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+        children: [
+          SizedBox(height: 75),
+
+          Icon(
+            Icons.receipt_long_outlined,
+            size: isLargeScreen ? 80 : 64,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+
+          SizedBox(height: 24),
+
+          googleInterText(
+            'No Sales Found',
+            fontSize: isLargeScreen ? 24 : 20,
+            fontWeight: FontWeight.w700,
+            color: ColorTheme.color.warehouseBackgroundColor,
+            textAlign: TextAlign.center,
+          ),
+
+          SizedBox(height: 12),
+
+          googleInterText(
+            'This customer has no sales invoices in their account yet.',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+            textAlign: TextAlign.center,
+          ),
+
+          SizedBox(height: 32),
+
+          buttonWithIcon(
+            'Create First Sale',
+            Icon(Icons.add),
+            onPressed: () {},
+          ),
+        ],
       ),
     );
   }
@@ -564,45 +537,53 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       return _buildEmptyReturnsState(isLargeScreen);
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 12),
-      physics: const BouncingScrollPhysics(),
-      itemCount: returns.length + 1, // 🔥 +1 for header
-      itemBuilder: (context, index) {
-        /// 🔹 HEADER (scrolls with list ✅)
-        if (index == 0) {
-          return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                buildStatCardDetail(
-                  'Total Returns',
-                  '${returns.length}',
-                  Icons.keyboard_return,
-                  Colors.orange.shade600,
-                  isLarge: true,
-                  showBadge: false,
-                ),
-                sizedBoxH5(),
-                googleInterText(
-                  'Returns',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ],
-            ),
-          );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
         }
-
-        /// 🔹 RETURN ITEMS
-        final item = returns[index - 1];
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _buildReturnTile(item, isLargeScreen),
-        );
+        return false;
       },
+      child: ListView.builder(
+        padding: const EdgeInsets.only(bottom: 12),
+        physics: const BouncingScrollPhysics(),
+        itemCount: returns.length + 1, // 🔥 +1 for header
+        itemBuilder: (context, index) {
+          /// 🔹 HEADER (scrolls with list ✅)
+          if (index == 0) {
+            return Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  buildStatCardDetail(
+                    'Total Returns',
+                    '${returns.length}',
+                    Icons.keyboard_return,
+                    Colors.orange.shade600,
+                    isLarge: true,
+                    showBadge: false,
+                  ),
+                  sizedBoxH5(),
+                  googleInterText(
+                    'Returns',
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ],
+              ),
+            );
+          }
+
+          /// 🔹 RETURN ITEMS
+          final item = returns[index - 1];
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _buildReturnTile(item, isLargeScreen),
+          );
+        },
+      ),
     );
   }
 
@@ -726,40 +707,46 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   /// 🔹 EMPTY STATE (Matching Sales)
   Widget _buildEmptyReturnsState(bool isLargeScreen) {
-    return SingleChildScrollView(
-      child: Container(
-        padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(height: 75),
-            Icon(
-              Icons.keyboard_return_outlined,
-              size: isLargeScreen ? 80 : 64,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-            const SizedBox(height: 24),
-            googleInterText(
-              'No Returns Found',
-              fontSize: isLargeScreen ? 24 : 20,
-              fontWeight: FontWeight.w700,
-              color: ColorTheme.color.warehouseBackgroundColor,
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: isLargeScreen ? 40 : 24,
-              ),
-              child: googleInterText(
-                'This customer has no return invoices in their account.',
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey.shade600,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
+      },
+
+      child: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
+        padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+        children: [
+          SizedBox(height: 75),
+          Icon(
+            Icons.keyboard_return_outlined,
+            size: isLargeScreen ? 80 : 64,
+            color: ColorTheme.color.warehouseBackgroundColor,
+          ),
+          const SizedBox(height: 24),
+          googleInterText(
+            'No Returns Found',
+            fontSize: isLargeScreen ? 24 : 20,
+            fontWeight: FontWeight.w700,
+            color: ColorTheme.color.warehouseBackgroundColor,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
+            child: googleInterText(
+              'This customer has no return invoices in their account.',
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey.shade600,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -771,16 +758,24 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       return const Center(child: Text("No store credit"));
     }
 
-    return ListView.builder(
-      itemCount: credits.length,
-      itemBuilder: (context, index) {
-        final credit = credits[index];
-
-        return ListTile(
-          title: Text("Credit ₹${credit["creditAmount"]}"),
-          subtitle: Text("Remaining ₹${credit["remainingAmount"]}"),
-        );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
       },
+      child: ListView.builder(
+        itemCount: credits.length,
+        itemBuilder: (context, index) {
+          final credit = credits[index];
+
+          return ListTile(
+            title: Text("Credit ₹${credit["creditAmount"]}"),
+            subtitle: Text("Remaining ₹${credit["remainingAmount"]}"),
+          );
+        },
+      ),
     );
   }
 
@@ -791,16 +786,24 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       return const Center(child: Text("No payments"));
     }
 
-    return ListView.builder(
-      itemCount: payments.length,
-      itemBuilder: (context, index) {
-        final payment = payments[index];
-
-        return ListTile(
-          title: Text("₹${payment["totalAmount"]}"),
-          subtitle: Text(payment["paymentMethod"] ?? ""),
-        );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
       },
+      child: ListView.builder(
+        itemCount: payments.length,
+        itemBuilder: (context, index) {
+          final payment = payments[index];
+
+          return ListTile(
+            title: Text("₹${payment["totalAmount"]}"),
+            subtitle: Text(payment["paymentMethod"] ?? ""),
+          );
+        },
+      ),
     );
   }
 
