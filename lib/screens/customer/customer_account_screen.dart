@@ -120,6 +120,35 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     // Add your navigation or modal logic here
   }
 
+  String? _buildAddress(Map<String, dynamic> customer) {
+    // If formatted address exists → use it
+    if (customer["address"] != null &&
+        customer["address"].toString().trim().isNotEmpty) {
+      return customer["address"];
+    }
+
+    final comp = customer["addressComponents"];
+
+    if (comp == null) return null;
+
+    final parts = [
+      comp["street"],
+      comp["city"],
+      comp["state"],
+      comp["postalCode"],
+      comp["country"],
+    ];
+
+    // Remove null/empty values
+    final filtered = parts
+        .where((e) => e != null && e.toString().trim().isNotEmpty)
+        .toList();
+
+    if (filtered.isEmpty) return null;
+
+    return filtered.join(", ");
+  }
+
   Widget _buildCustomerHeader(
     Map<String, dynamic> customer,
     num totalDue,
@@ -259,7 +288,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                   _infoRow("Email", customer["email"]),
                   _infoRow("PAN", customer["panNumber"]),
                   _infoRow("GST", customer["gstNumber"]),
-                  _infoRow("Address", customer["address"]),
+                  _infoRow("Address", _buildAddress(customer)),
                   _infoRow("Notes", customer["notes"]),
 
                   const SizedBox(height: 12),
