@@ -9,6 +9,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/smart_email_field.dart';
 import '../../utils/form/textForm_form.dart';
+import '../../utils/routes/app_route_utils.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
@@ -468,5 +469,53 @@ class _EditCustomerScreenState extends State<EditCustomerScreen> {
 
   Widget _buildMobile() {
     return Column(children: [left(), right()]);
+  }
+}
+
+class EditCustomerLoaderScreen extends StatefulWidget {
+  final String customerId;
+
+  const EditCustomerLoaderScreen({super.key, required this.customerId});
+
+  @override
+  State<EditCustomerLoaderScreen> createState() =>
+      _EditCustomerLoaderScreenState();
+}
+
+class _EditCustomerLoaderScreenState extends State<EditCustomerLoaderScreen> {
+  final CustomerControllersApi _api = CustomerControllersApi();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    try {
+      final customer = await _api.getCustomerById(
+        context: context,
+        customerId: widget.customerId,
+        webUri: webUri,
+      );
+
+      final user = await loadUserFromPref();
+
+      if (customer != null && user != null && mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => EditCustomerScreen(user: user, customer: customer),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint("Loader error: $e");
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }
