@@ -313,7 +313,16 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                         ),
                       ),
                       child: TextButton.icon(
-                        onPressed: () {},
+                        onPressed: () async {
+                          final result = await context.push(
+                            "/${widget.user.companyName}/customers/edit/${widget.customerId}",
+                            extra: {"user": widget.user, "customer": customer},
+                          );
+
+                          if (result == true) {
+                            _loadCustomerAccount();
+                          }
+                        },
                         label: Text(
                           "Edit Details",
                           style: GoogleFonts.getFont(
