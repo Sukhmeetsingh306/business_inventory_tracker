@@ -509,7 +509,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       ),
       padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
       children: [
-        SizedBox(height: 75),
+        SizedBox(height: isLargeScreen ? 140 : 75),
 
         Icon(
           Icons.receipt_long_outlined,
@@ -755,7 +755,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       ),
       padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
       children: [
-        SizedBox(height: 75),
+        SizedBox(height: isLargeScreen ? 150 : 75),
         Icon(
           Icons.keyboard_return_outlined,
           size: isLargeScreen ? 80 : 64,
@@ -848,6 +848,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           flex: 6,
           child: SizedBox.expand(
             child: TabBarView(
+              physics: NeverScrollableScrollPhysics(),
               children: [
                 _salesTab(isLargeScreen),
                 _returnsTab(isLargeScreen),
@@ -874,6 +875,11 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
         Expanded(
           child: SizedBox.expand(
             child: TabBarView(
+              physics: kIsWeb
+                  ? NeverScrollableScrollPhysics()
+                  : BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
               children: [
                 _salesTab(isLargeScreen),
                 _returnsTab(isLargeScreen),
