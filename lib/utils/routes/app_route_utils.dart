@@ -34,6 +34,7 @@ import '../../screens/card/setting/tax_detail_setting_screen.dart';
 import '../../screens/customer/create_customer_screen.dart';
 import '../../screens/customer/customer_account_screen.dart';
 import '../../screens/customer/customer_list_screen.dart';
+import '../../screens/customer/edit_customer_screen.dart';
 import '../../screens/customer/return_invoice/return_invoice_preview_screen.dart';
 import '../../screens/customer/return_invoice/return_loader_screen.dart';
 import '../../screens/dashboard_screen.dart';
@@ -1413,6 +1414,23 @@ class AppRoutes {
 
           /// 🔁 CASE 2: Web refresh / deep link
           return ReturnInvoiceLoaderScreen(returnId: returnId);
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/edit/:customerId",
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+
+          if (extra != null) {
+            return EditCustomerScreen(
+              user: extra["user"],
+              customer: extra["customer"],
+            );
+          }
+
+          return const Scaffold(
+            body: Center(child: Text("Invalid navigation")),
+          );
         },
       ),
     ],
