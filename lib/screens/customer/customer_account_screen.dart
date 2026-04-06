@@ -1,8 +1,10 @@
 import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
@@ -601,15 +603,51 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           webUri: webUri,
         );
 
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ReturnInvoicePreviewScreen(
-              returnData: saleReturn,
-              user: widget.user,
+        if (!context.mounted) return;
+        if (kIsWeb) {
+          context.go(
+            ReturnInvoicePreviewScreen.routeName(
+              widget.user.companyName,
+              saleReturn.id,
             ),
-          ),
-        );
+            extra: {
+              "returnData": saleReturn,
+              "saleData": originalSale,
+              "user": widget.user,
+            },
+          );
+        } else {
+          context.push(
+            ReturnInvoicePreviewScreen.routeName(
+              widget.user.companyName,
+              saleReturn.id,
+            ),
+            extra: {
+              "returnData": saleReturn,
+              "saleData": originalSale,
+              "user": widget.user,
+            },
+          );
+        }
+
+        // final saleReturn = SaleReturnModelApi.fromJson(item);
+
+        // /// 🔥 Fetch original sale
+        // final originalSale = await _salesControllersApi.fetchSaleById(
+        //   context: context,
+        //   saleId: saleReturn.originalSale,
+        //   webUri: webUri,
+        // );
+
+        // Navigator.push(
+        //   context,
+        //   MaterialPageRoute(
+        //     builder: (_) => ReturnInvoicePreviewScreen(
+        //       returnData: saleReturn,
+        //       user: widget.user,
+        //     ),
+        //   ),
+        // );
       },
       child: Card(
         margin: const EdgeInsets.only(bottom: 12),
