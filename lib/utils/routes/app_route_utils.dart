@@ -1419,18 +1419,31 @@ class AppRoutes {
       GoRoute(
         path: "/:companyName/customers/edit/:customerId",
         builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
           final extra = state.extra as Map<String, dynamic>?;
 
+          /// ✅ CASE 1: Mobile (push → has extra)
           if (extra != null) {
-            return EditCustomerScreen(
-              user: extra["user"],
-              customer: extra["customer"],
-            );
+            dynamic rawUser = extra["user"];
+            final customer = extra["customer"];
+
+            LoginModelApi? user;
+
+            if (rawUser is LoginModelApi) {
+              user = rawUser;
+            } else if (rawUser is String) {
+              user = LoginModelApi.fromJson(rawUser);
+            } else if (rawUser is Map<String, dynamic>) {
+              user = LoginModelApi.fromLogin(rawUser);
+            }
+
+            if (user != null) {
+              return EditCustomerScreen(user: user, customer: customer);
+            }
           }
 
-          return const Scaffold(
-            body: Center(child: Text("Invalid navigation")),
-          );
+          /// 🔥 CASE 2: Web (go → no extra)
+          return EditCustomerLoaderScreen(customerId: customerId);
         },
       ),
     ],
