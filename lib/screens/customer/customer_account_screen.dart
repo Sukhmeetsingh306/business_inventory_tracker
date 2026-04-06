@@ -40,8 +40,10 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
   final SalesControllersApi _salesControllersApi = SalesControllersApi();
 
   Map<String, dynamic>? _customerAccount;
+
   bool _loading = true;
   bool _isExpanded = false;
+  bool _isClosingHeader = false;
 
   @override
   void initState() {
@@ -314,13 +316,26 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                       ),
                       child: TextButton.icon(
                         onPressed: () async {
-                          final result = await context.push(
-                            "/${widget.user.companyName}/customers/edit/${widget.customerId}",
-                            extra: {"user": widget.user, "customer": customer},
-                          );
+                          if (kIsWeb) {
+                            context.go(
+                              "/${widget.user.companyName}/customers/edit/${widget.customerId}",
+                              extra: {
+                                "user": widget.user,
+                                "customer": customer,
+                              },
+                            );
+                          } else {
+                            final result = await context.push(
+                              "/${widget.user.companyName}/customers/edit/${widget.customerId}",
+                              extra: {
+                                "user": widget.user,
+                                "customer": customer,
+                              },
+                            );
 
-                          if (result == true) {
-                            _loadCustomerAccount();
+                            if (result == true) {
+                              _loadCustomerAccount();
+                            }
                           }
                         },
                         label: Text(
@@ -439,7 +454,18 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification is ScrollStartNotification && _isExpanded) {
-          setState(() => _isExpanded = false);
+          if (!_isClosingHeader) {
+            _isClosingHeader = true;
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() {
+                  _isExpanded = false;
+                  _isClosingHeader = false;
+                });
+              }
+            });
+          }
         }
         return false;
       },
@@ -491,7 +517,18 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification is ScrollStartNotification && _isExpanded) {
-          setState(() => _isExpanded = false);
+          if (!_isClosingHeader) {
+            _isClosingHeader = true;
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() {
+                  _isExpanded = false;
+                  _isClosingHeader = false;
+                });
+              }
+            });
+          }
         }
         return false;
       },
@@ -551,7 +588,18 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification is ScrollStartNotification && _isExpanded) {
-          setState(() => _isExpanded = false);
+          if (!_isClosingHeader) {
+            _isClosingHeader = true;
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() {
+                  _isExpanded = false;
+                  _isClosingHeader = false;
+                });
+              }
+            });
+          }
         }
         return false;
       },
@@ -757,7 +805,18 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification is ScrollStartNotification && _isExpanded) {
-          setState(() => _isExpanded = false);
+          if (!_isClosingHeader) {
+            _isClosingHeader = true;
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() {
+                  _isExpanded = false;
+                  _isClosingHeader = false;
+                });
+              }
+            });
+          }
         }
         return false;
       },
@@ -808,7 +867,18 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification is ScrollStartNotification && _isExpanded) {
-          setState(() => _isExpanded = false);
+          if (!_isClosingHeader) {
+            _isClosingHeader = true;
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() {
+                  _isExpanded = false;
+                  _isClosingHeader = false;
+                });
+              }
+            });
+          }
         }
         return false;
       },
@@ -836,7 +906,18 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification is ScrollStartNotification && _isExpanded) {
-          setState(() => _isExpanded = false);
+          if (!_isClosingHeader) {
+            _isClosingHeader = true;
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() {
+                  _isExpanded = false;
+                  _isClosingHeader = false;
+                });
+              }
+            });
+          }
         }
         return false;
       },
