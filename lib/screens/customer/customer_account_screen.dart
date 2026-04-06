@@ -887,38 +887,54 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           ),
         ),
 
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            bool isLargeScreen = constraints.maxWidth > 900;
+        body: NotificationListener<UserScrollNotification>(
+          onNotification: (notification) {
+            if (notification.direction == ScrollDirection.reverse) {
+              if (_isExpanded) {
+                Future.microtask(() {
+                  if (mounted) {
+                    setState(() {
+                      _isExpanded = false;
+                    });
+                  }
+                });
+              }
+            }
+            return false;
+          },
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              bool isLargeScreen = constraints.maxWidth > 900;
 
-            Widget content = Column(
-              children: [
-                _buildCustomerHeader(customer, totalDue, totalCredit),
-                Divider(height: 1),
-                Expanded(
-                  child: SizedBox.expand(
-                    child: TabBarView(
-                      children: [
-                        _salesTab(isLargeScreen),
-                        _returnsTab(isLargeScreen),
-                        _creditTab(),
-                        _paymentsTab(),
-                      ],
+              Widget content = Column(
+                children: [
+                  _buildCustomerHeader(customer, totalDue, totalCredit),
+                  Divider(height: 1),
+                  Expanded(
+                    child: SizedBox.expand(
+                      child: TabBarView(
+                        children: [
+                          _salesTab(isLargeScreen),
+                          _returnsTab(isLargeScreen),
+                          _creditTab(),
+                          _paymentsTab(),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            );
+                ],
+              );
 
-            return isLargeScreen
-                ? Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1200),
-                      child: content,
-                    ),
-                  )
-                : content;
-          },
+              return isLargeScreen
+                  ? Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: content,
+                      ),
+                    )
+                  : content;
+            },
+          ),
         ),
       ),
     );
