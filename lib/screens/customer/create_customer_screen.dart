@@ -49,6 +49,7 @@ class _CreateCustomerScreenState extends State<CreateCustomerScreen> {
   final TextEditingController _countryController = TextEditingController();
 
   bool _isCreatingSale = false;
+  bool _isLoading = false;
 
   Future<void> _createCustomer() async {
     if (_isCreatingSale) return;
@@ -136,99 +137,116 @@ class _CreateCustomerScreenState extends State<CreateCustomerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          "Create Customer",
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 24,
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                colors: [
-                  ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
-                  ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
-                  ColorTheme.color.warehouseBackgroundColor,
-                  Color(0xFF2575FC),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+    return _isLoading
+        ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+        : Scaffold(
+            backgroundColor: const Color(0xFFF3F4F6),
+            appBar: AppBar(
+              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+              title: googleInterText(
+                "Create Customer",
+                color: ColorTheme.color.textWhiteColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 24,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 10,
-                  offset: Offset(0, 6),
-                ),
-              ],
+              iconTheme: const IconThemeData(color: Colors.white),
+              elevation: 6,
+              centerTitle: true,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 20),
-                Center(
-                  child: googleInterText(
-                    widget.user.companyName,
-                    fontSize: 24,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
+            body: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: LinearGradient(
+                      colors: [
+                        ColorTheme.color.warehouseBackgroundColor.withAlpha(
+                          700,
+                        ),
+                        ColorTheme.color.warehouseBackgroundColor.withAlpha(
+                          200,
+                        ),
+                        ColorTheme.color.warehouseBackgroundColor,
+                        Color(0xFF2575FC),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 10,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 20),
+                      Center(
+                        child: googleInterText(
+                          widget.user.companyName,
+                          fontSize: 24,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                          child: googleInterText(
+                            'Create New Customer',
+                            fontSize: 14,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Card(
+                          color: const Color.fromARGB(231, 255, 255, 255),
+                          elevation: 5,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Form(
+                              key: _formKey,
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final bool isLargeScreen =
+                                      constraints.maxWidth > 970;
+
+                                  return isLargeScreen
+                                      ? _buildDesktop()
+                                      : _buildMobile();
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: googleInterText(
-                      'Create New Customer',
-                      fontSize: 14,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Card(
-                    color: const Color.fromARGB(231, 255, 255, 255),
-                    elevation: 5,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Form(key: _formKey, child: _buildMobile()),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
-    );
+          );
   }
 
-  Widget _buildMobile() {
+  Column left() {
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        sizedBoxH15(),
         textFieldHighLight('Customer Name'),
         textFormField(
           _customerNameController,
@@ -320,6 +338,15 @@ class _CreateCustomerScreenState extends State<CreateCustomerScreen> {
           },
         ),
         sizedBoxH15(),
+      ],
+    );
+  }
+
+  Column right() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
         textFieldHighLight('Postal Code'),
         textFormField(
           _postalCodeController,
@@ -428,5 +455,24 @@ class _CreateCustomerScreenState extends State<CreateCustomerScreen> {
         ),
       ],
     );
+  }
+
+  Widget _buildDesktop() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 5, child: left()),
+        Container(
+          width: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          color: Colors.transparent,
+        ),
+        Expanded(flex: 5, child: right()),
+      ],
+    );
+  }
+
+  Widget _buildMobile() {
+    return Column(children: [left(), right()]);
   }
 }
