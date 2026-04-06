@@ -192,34 +192,34 @@ class CustomerControllersApi {
       return null;
     }
   }
-}
 
-Future<Map<String, dynamic>?> getCustomerById({
-  required BuildContext context,
-  required String customerId,
-  required String webUri,
-}) async {
-  try {
-    final pref = await SharedPreferences.getInstance();
-    final token = pref.getString("auth_token");
+  Future<Map<String, dynamic>?> getCustomerById({
+    required BuildContext context,
+    required String customerId,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString("auth_token");
 
-    final response = await http.get(
-      Uri.parse("$webUri/customers/get/$customerId"),
-      headers: {
-        "Authorization": "Bearer $token",
-        "Content-Type": "application/json",
-      },
-    );
+      final response = await http.get(
+        Uri.parse("$webUri/customers/get/$customerId"),
+        headers: {
+          "Authorization": "Bearer $token",
+          "Content-Type": "application/json",
+        },
+      );
 
-    final data = jsonDecode(response.body);
+      final data = jsonDecode(response.body);
 
-    if (response.statusCode == 200 && data["success"] == true) {
-      return data["customer"];
+      if (response.statusCode == 200 && data["success"] == true) {
+        return data["customer"];
+      }
+
+      return null;
+    } catch (e) {
+      debugPrint("Get customer error: $e");
+      return null;
     }
-
-    return null;
-  } catch (e) {
-    debugPrint("Get customer error: $e");
-    return null;
   }
 }

@@ -20,7 +20,7 @@ customerRouter.post("/get-or-create", getOrCreateCustomer);
 customerRouter.post("/", createCustomer);
 
 customerRouter.get("/list", getCustomersList);
-customerRouter.get("/:id", getCustomerById); 
+customerRouter.get("/get/:id", getCustomerById); 
 
 customerRouter.put("/edit/:id", updateCustomer); 
 
