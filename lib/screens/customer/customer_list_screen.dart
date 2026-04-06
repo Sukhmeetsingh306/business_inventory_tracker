@@ -1,13 +1,14 @@
-import 'package:business_inventory_app/api/model/login_model_api.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../../api/controllers/customer_controllers_api.dart';
-import '../../globals_variables.dart';
-
 import 'package:go_router/go_router.dart';
 
+import '../../api/model/login_model_api.dart';
+import '../../api/controllers/customer_controllers_api.dart';
+import '../../globals_variables.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'create_customer_screen.dart';
 import 'customer_account_screen.dart';
 
 class CustomerListScreen extends StatefulWidget {
@@ -28,7 +29,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
   bool isLoading = true;
   bool _showSearchBar = false;
-
   String? _errorMessage;
 
   final TextEditingController searchController = TextEditingController();
@@ -39,6 +39,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     _loadCustomers();
   }
 
+  // --- GETTERS FOR LEFT PANEL STATS ---
   int get totalCustomers => customers.length;
 
   int get activeCustomers => customers.where((c) {
@@ -95,6 +96,42 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     });
   }
 
+  /// 🔝 TOP BAR (Search Toggle & Count)
+  Widget _buildTopBar() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      color: Colors.white,
+      child: Row(
+        children: [
+          Expanded(
+            child: googleInterText(
+              '${filteredCustomers.length} Customers Found',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.filter_list, color: Colors.black87),
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: Icon(
+              _showSearchBar ? Icons.search_off : Icons.search,
+              color: _showSearchBar
+                  ? ColorTheme.color.warehouseBackgroundColor
+                  : Colors.black87,
+            ),
+            onPressed: () {
+              setState(() => _showSearchBar = !_showSearchBar);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 📊 LEFT SUMMARY PANEL (Web/Large Screen)
   Widget _buildLeftSummaryPanel() {
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -108,7 +145,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             color: ColorTheme.color.warehouseBackgroundColor,
           ),
           const SizedBox(height: 20),
-
           GestureDetector(
             onTap: () {
               setState(() {
@@ -122,7 +158,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               color: Colors.blue,
             ),
           ),
-
           GestureDetector(
             onTap: () {
               setState(() {
@@ -138,7 +173,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               color: Colors.green,
             ),
           ),
-
           GestureDetector(
             onTap: () {
               setState(() {
@@ -154,10 +188,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               color: Colors.orange,
             ),
           ),
-
           const SizedBox(height: 12),
           const Divider(),
-
           summaryCard(
             title: 'Total Credit',
             value: "₹${totalBalance.toStringAsFixed(2)}",
@@ -169,6 +201,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     );
   }
 
+  /// 🧱 CUSTOMER CARD
   Widget _buildCustomerCard(Map<String, dynamic> customer) {
     final name = customer["name"] ?? "";
     final phone = customer["phone"] ?? "";
@@ -190,13 +223,23 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          context.push(
-            CustomerAccountScreen.routeName(
-              widget.user.companyName,
-              customer["_id"],
-            ),
-            extra: widget.user,
-          );
+          if (kIsWeb) {
+            context.go(
+              CustomerAccountScreen.routeName(
+                widget.user.companyName,
+                customer["_id"],
+              ),
+              extra: widget.user,
+            );
+          } else {
+            context.push(
+              CustomerAccountScreen.routeName(
+                widget.user.companyName,
+                customer["_id"],
+              ),
+              extra: widget.user,
+            );
+          }
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(
@@ -240,7 +283,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       googleInterText(
-                        "₹${netBalance.toStringAsFixed(2)}",
+                        "₹${netBalance.abs().toStringAsFixed(2)}",
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: balanceColor,
@@ -256,7 +299,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 12),
               const Divider(),
               const SizedBox(height: 12),
@@ -300,157 +342,15 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          "Customers",
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 24,
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            tooltip: 'Refresh',
-            onPressed: _loadCustomers,
-          ),
-          IconButton(
-            icon: const Icon(Icons.add, color: Colors.white),
-            tooltip: 'Add Customer',
-            onPressed: () {
-              // if (kIsWeb) {
-              //   context.go(AddNewCustomer.routeName(_user.companyName));
-              // } else {
-              //   context
-              //       .push(AddNewProduct.routeName(_user.companyName))
-              //       .then((_) => _loadProducts());
-              // }
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_showSearchBar)
-            Container(
-              padding: const EdgeInsets.all(12),
-              color: Colors.white,
-              child: TextField(
-                controller: searchController,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: 'Search product by name, code, or type...',
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      searchController.clear();
-                      _filterCustomers('');
-                      setState(() => _showSearchBar = false);
-                    },
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onChanged: _filterCustomers,
-              ),
-            ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            color: Colors.white,
-            child: Row(
-              children: [
-                Expanded(
-                  child: googleInterText(
-                    '${filteredCustomers.length} Customers Found',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.filter_list, color: Colors.black87),
-                  onPressed: () {},
-                ),
-                IconButton(
-                  icon: const Icon(Icons.search, color: Colors.black87),
-                  onPressed: () {
-                    setState(() => _showSearchBar = true);
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, innerConstraints) {
-                bool isLarge = innerConstraints.maxWidth > 900;
-                bool isLargeWeb = innerConstraints.maxWidth > 450;
-
-                // return
-                // isLarge
-                //     ? ConstrainedBox(
-                //         constraints: const BoxConstraints(maxWidth: 1600),
-                //         child: _buildBodyWeb(isLarge, isLargeWeb),
-                //       )
-                //     :
-                return isLarge
-                    ? Row(
-                        children: [
-                          Expanded(flex: 4, child: _buildLeftSummaryPanel()),
-                          Expanded(
-                            flex: 6,
-                            child: _buildBody(isLarge, isLargeWeb),
-                          ),
-                        ],
-                      )
-                    : _buildBody(isLarge, isLargeWeb);
-              },
-            ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // if (kIsWeb) {
-          //   context.go(AddNewProduct.routeName(_user.companyName));
-          // } else {
-          //   context
-          //       .push(AddNewProduct.routeName(_user.companyName))
-          //       .then((_) => _loadProducts());
-          // }
-        },
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: googleInterText(
-          'Add Customer',
-          fontSize: 16,
-          color: Colors.white,
-        ),
-      ),
-
-      // floatingActionButtonLocation: isLargeScreen
-      //     ? FloatingActionButtonLocation.startFloat
-      //     : FloatingActionButtonLocation.endFloat,
-    );
-  }
-
-  Widget _buildBody(bool isLarge, bool isLargeWeb) {
+  /// 🧠 MAIN BODY (Animated Search + List)
+  Widget _buildBody() {
     if (isLoading) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
             googleInterTextLato('Loading Customers...', fontSize: 18),
           ],
         ),
@@ -516,12 +416,19 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: () {
-                // if (kIsWeb) {
-                //   context.go(AddNewProduct.routeName(_user.companyName));
-                // } else {
-                //   context.push(AddNewProduct.routeName(_user.companyName));
-                // }
+              onPressed: () async {
+                if (kIsWeb) {
+                  context.go(
+                    CreateCustomerScreen.routeName(widget.user.companyName),
+                    extra: widget.user,
+                  );
+                } else {
+                  context.push(
+                    CreateCustomerScreen.routeName(widget.user.companyName),
+                    extra: widget.user,
+                  );
+                }
+                _loadCustomers();
               },
               icon: const Icon(Icons.add),
               label: const Text('Add Customer'),
@@ -539,24 +446,149 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _loadCustomers,
-      child: Column(
-        children: [
-          //    Search Bar (Shown only when toggled)
+    return Column(
+      children: [
+        /// 🔥 UNIVERSAL ANIMATED SEARCH BAR
+        AnimatedCrossFade(
+          duration: const Duration(milliseconds: 300),
+          crossFadeState: _showSearchBar
+              ? CrossFadeState.showFirst
+              : CrossFadeState.showSecond,
+          firstChild: Container(
+            padding: const EdgeInsets.all(12),
+            color: Colors.white,
+            child: TextField(
+              controller: searchController,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search customers...',
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    searchController.clear();
+                    _filterCustomers('');
+                    setState(() => _showSearchBar = false);
+                  },
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onChanged: _filterCustomers,
+            ),
+          ),
+          secondChild: const SizedBox(
+            width: double.infinity,
+          ), // Maintains width during animation
+        ),
 
-          //    Product List
-          Expanded(
+        /// 🔥 LIST
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadCustomers,
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
               itemCount: filteredCustomers.length,
               itemBuilder: (context, index) {
-                final customer = filteredCustomers[index];
-                return _buildCustomerCard(customer);
+                return _buildCustomerCard(filteredCustomers[index]);
               },
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Determine screen size for responsiveness
+    final isLargeScreen = MediaQuery.of(context).size.width > 900;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F4F6),
+      appBar: AppBar(
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        title: googleInterText(
+          "Customers",
+          color: ColorTheme.color.textWhiteColor,
+          fontWeight: FontWeight.w700,
+          fontSize: 24,
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 6,
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: 'Refresh',
+            onPressed: _loadCustomers,
+          ),
+          IconButton(
+            icon: const Icon(Icons.add, color: Colors.white),
+            tooltip: 'Add Customer',
+            onPressed: () async {
+              if (kIsWeb) {
+                context.go(
+                  CreateCustomerScreen.routeName(widget.user.companyName),
+                  extra: widget.user,
+                );
+              } else {
+                context.push(
+                  CreateCustomerScreen.routeName(widget.user.companyName),
+                  extra: widget.user,
+                );
+              }
+              _loadCustomers();
+            },
+          ),
         ],
+      ),
+      body: Column(
+        children: [
+          _buildTopBar(),
+          Expanded(
+            child: isLargeScreen
+                ? Row(
+                    children: [
+                      Expanded(flex: 3, child: _buildLeftSummaryPanel()),
+                      Expanded(
+                        flex: 7,
+                        child: _buildBody(), // Call universal body
+                      ),
+                    ],
+                  )
+                : _buildBody(), // Call universal body
+          ),
+        ],
+      ),
+
+      /// 🔥 RESPONSIVE FLOATING ACTION BUTTON POSITION
+      floatingActionButtonLocation: isLargeScreen
+          ? FloatingActionButtonLocation.startFloat
+          : FloatingActionButtonLocation.endFloat,
+
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          if (kIsWeb) {
+            context.go(
+              CreateCustomerScreen.routeName(widget.user.companyName),
+              extra: widget.user,
+            );
+          } else {
+            context.push(
+              CreateCustomerScreen.routeName(widget.user.companyName),
+              extra: widget.user,
+            );
+          }
+          _loadCustomers();
+        },
+        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: googleInterText(
+          'Add Customer',
+          fontSize: 16,
+          color: Colors.white,
+        ),
       ),
     );
   }

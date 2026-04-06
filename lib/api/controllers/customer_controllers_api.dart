@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../utils/code/text_code.dart';
+import '../model/customer_model_api.dart';
 
 class CustomerControllersApi {
   Future<Map<String, dynamic>?> getOrCreateCustomer({
@@ -43,15 +44,12 @@ class CustomerControllersApi {
 
   Future<Map<String, dynamic>?> createCustomer({
     required BuildContext context,
-    required String name,
-    required String phone,
+    required CustomerModelApi customer,
     required String webUri,
   }) async {
     try {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
-
-      if (token == null) throw Exception("User not authenticated");
 
       final response = await http.post(
         Uri.parse("$webUri/customers"),
@@ -59,7 +57,7 @@ class CustomerControllersApi {
           "Content-Type": "application/json",
           "Authorization": "Bearer $token",
         },
-        body: jsonEncode({"name": name, "phone": phone}),
+        body: jsonEncode(customer.toJson()),
       );
 
       final data = jsonDecode(response.body);
@@ -72,7 +70,6 @@ class CustomerControllersApi {
             backgroundColor: Colors.green,
           );
         }
-
         return data["customer"];
       }
 
@@ -83,11 +80,6 @@ class CustomerControllersApi {
       return null;
     } catch (e) {
       debugPrint("Create customer error: $e");
-
-      if (context.mounted) {
-        showAppSnackBar(context, "Error creating customer");
-      }
-
       return null;
     }
   }
@@ -156,5 +148,78 @@ class CustomerControllersApi {
       debugPrint("Fetch customers error: $e");
       return [];
     }
+  }
+
+  Future<Map<String, dynamic>?> updateCustomer({
+    required BuildContext context,
+    required String customerId,
+    required CustomerModelApi customer,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString("auth_token");
+
+      final response = await http.put(
+        Uri.parse("$webUri/customers/edit/$customerId"),
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+        body: jsonEncode(customer.toJson()),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data["success"] == true) {
+        if (context.mounted) {
+          showAppSnackBar(
+            context,
+            "Customer updated successfully",
+            backgroundColor: Colors.green,
+          );
+        }
+        return data["customer"];
+      }
+
+      if (context.mounted) {
+        showAppSnackBar(context, data["message"] ?? "Update failed");
+      }
+
+      return null;
+    } catch (e) {
+      debugPrint("Update customer error: $e");
+      return null;
+    }
+  }
+}
+
+Future<Map<String, dynamic>?> getCustomerById({
+  required BuildContext context,
+  required String customerId,
+  required String webUri,
+}) async {
+  try {
+    final pref = await SharedPreferences.getInstance();
+    final token = pref.getString("auth_token");
+
+    final response = await http.get(
+      Uri.parse("$webUri/customers/get/$customerId"),
+      headers: {
+        "Authorization": "Bearer $token",
+        "Content-Type": "application/json",
+      },
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200 && data["success"] == true) {
+      return data["customer"];
+    }
+
+    return null;
+  } catch (e) {
+    debugPrint("Get customer error: $e");
+    return null;
   }
 }

@@ -1,4 +1,3 @@
-import 'package:business_inventory_app/screens/customer/return_invoice/return_invoice_preview_screen.dart';
 import 'package:business_inventory_app/screens/sales/sale_detail_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1287,12 +1286,12 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                 child: AppTextButton(
                   buttonText: 'Create',
                   onPressed: () async {
-                    await _customerControllerApi.createCustomer(
-                      context: context,
-                      name: name.text,
-                      phone: phone.text,
-                      webUri: webUri,
-                    );
+                    // await _customerControllerApi.createCustomer(
+                    //   context: context,
+                    //   name: name.text,
+                    //   phone: phone.text,
+                    //   webUri: webUri,
+                    // );
 
                     Navigator.pop(context);
                   },

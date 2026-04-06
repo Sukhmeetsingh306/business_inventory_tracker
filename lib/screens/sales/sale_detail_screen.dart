@@ -203,16 +203,28 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                   onPressed: () async {
                     Navigator.pop(context);
 
-                    final result = await context.push(
-                      SalesReturnScreen.routeName(
-                        widget.user.companyName,
-                        _currentSale.id!,
-                      ),
-                      extra: {'user': widget.user, 'sale': _currentSale},
-                    );
+                    if (kIsWeb) {
+                      context.go(
+                        SalesReturnScreen.routeName(
+                          widget.user.companyName,
+                          _currentSale.id!,
+                        ),
+                        extra: {'user': widget.user, 'sale': _currentSale},
+                      );
 
-                    if (result == true) {
                       await _refreshSale();
+                    } else {
+                      final result = await context.push(
+                        SalesReturnScreen.routeName(
+                          widget.user.companyName,
+                          _currentSale.id!,
+                        ),
+                        extra: {'user': widget.user, 'sale': _currentSale},
+                      );
+
+                      if (result == true) {
+                        await _refreshSale();
+                      }
                     }
                   },
                 ),

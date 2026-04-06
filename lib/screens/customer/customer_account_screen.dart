@@ -1,7 +1,10 @@
 import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
@@ -38,6 +41,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   Map<String, dynamic>? _customerAccount;
   bool _loading = true;
+  bool _isExpanded = false;
 
   @override
   void initState() {
@@ -82,6 +86,72 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     }
   }
 
+  Widget _infoRow(String title, dynamic value) {
+    if (value == null || value.toString().trim().isEmpty)
+      return const SizedBox();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 70, // Fixed width so all values align nicely
+            child: googleInterText(
+              "$title:",
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade600,
+            ),
+          ),
+          Expanded(
+            child: googleInterText(
+              value.toString(),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.black87,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 🔹 OPEN EDIT CUSTOMER
+  void _openEditCustomer(Map<String, dynamic> customer) async {
+    debugPrint("Edit customer: ${customer["_id"]}");
+    // Add your navigation or modal logic here
+  }
+
+  String? _buildAddress(Map<String, dynamic> customer) {
+    // If formatted address exists → use it
+    if (customer["address"] != null &&
+        customer["address"].toString().trim().isNotEmpty) {
+      return customer["address"];
+    }
+
+    final comp = customer["addressComponents"];
+
+    if (comp == null) return null;
+
+    final parts = [
+      comp["street"],
+      comp["city"],
+      comp["state"],
+      comp["postalCode"],
+      comp["country"],
+    ];
+
+    // Remove null/empty values
+    final filtered = parts
+        .where((e) => e != null && e.toString().trim().isNotEmpty)
+        .toList();
+
+    if (filtered.isEmpty) return null;
+
+    return filtered.join(", ");
+  }
+
   Widget _buildCustomerHeader(
     Map<String, dynamic> customer,
     num totalDue,
@@ -90,101 +160,233 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     final netBalance = totalCredit - totalDue;
     final isDue = netBalance < 0;
 
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          /// 🔹 TOP USER INFO
-          Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Colors.blue.withAlpha(30),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Center(
-                  child: Text(
-                    customer["name"]?[0] ?? "C",
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _isExpanded = !_isExpanded;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            /// 🔹 TOP USER INFO
+            Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withAlpha(30),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      customer["name"]?[0] ?? "C",
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
 
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        customer["name"] ?? "",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        customer["phone"] ?? "",
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                ),
+
+                /// NET BALANCE
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      customer["name"] ?? "",
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                      "₹${netBalance.abs().toStringAsFixed(2)}",
+                      style: TextStyle(
+                        color: isDue ? Colors.red : Colors.green,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
                       ),
                     ),
-                    const SizedBox(height: 4),
                     Text(
-                      customer["phone"] ?? "",
-                      style: TextStyle(color: Colors.grey.shade600),
+                      isDue ? "Due" : "Advance",
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
-              ),
 
-              /// NET BALANCE
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                // /// 🔽 Expand Icon
+                // Icon(
+                //   _isExpanded
+                //       ? Icons.keyboard_arrow_up
+                //       : Icons.keyboard_arrow_down,
+                // ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+            const Divider(),
+            const SizedBox(height: 12),
+
+            /// 🔹 SUMMARY ROW
+            Row(
+              children: [
+                Expanded(
+                  child: _summaryCard("Total Due", totalDue, Colors.red),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _summaryCard("Credit", totalCredit, Colors.green),
+                ),
+              ],
+            ),
+
+            /// 🔥 EXPANDED SECTION
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 300),
+              crossFadeState: _isExpanded
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              firstChild: const SizedBox(),
+              secondChild: Column(
                 children: [
-                  Text(
-                    "₹${netBalance.abs().toStringAsFixed(2)}",
-                    style: TextStyle(
-                      color: isDue ? Colors.red : Colors.green,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 12),
+
+                  _infoRow("Email", customer["email"]),
+                  _infoRow("PAN", customer["panNumber"]),
+                  _infoRow("GST", customer["gstNumber"]),
+                  _infoRow("Address", _buildAddress(customer)),
+                  _infoRow("Notes", customer["notes"]),
+
+                  const SizedBox(height: 12),
+
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      width: 160,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          colors: [
+                            ColorTheme.color.warehouseBackgroundColor,
+                            ColorTheme.color.warehouseBackgroundColor,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                      child: TextButton.icon(
+                        onPressed: () {},
+                        label: Text(
+                          "Edit Details",
+                          style: GoogleFonts.getFont(
+                            'Inter',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        icon: Icon(
+                          Icons.edit_outlined,
+                          size: 20,
+                          color: ColorTheme.color.whiteColor,
+                        ),
+                        style: ButtonStyle(
+                          shape:
+                              WidgetStateProperty.all<RoundedRectangleBorder>(
+                                RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                          padding: WidgetStateProperty.all<EdgeInsets>(
+                            const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 14,
+                            ),
+                          ),
+                          textStyle: WidgetStateProperty.all<TextStyle>(
+                            GoogleFonts.getFont(
+                              'Inter',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  Text(
-                    isDue ? "Due" : "Advance",
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                  ),
+                  // Align(
+                  //   alignment: Alignment.centerRight,
+                  //   child: OutlinedButton.icon(
+                  //     onPressed: () => _openEditCustomer(customer),
+                  //     icon: Icon(
+                  //       Icons.edit_outlined,
+                  //       size: 18,
+                  //       color: ColorTheme.color.warehouseBackgroundColor,
+                  //     ),
+                  //     label: googleInterText(
+                  //       "Edit Details",
+                  //       fontSize: 13,
+                  //       fontWeight: FontWeight.w600,
+                  //       color: ColorTheme.color.warehouseBackgroundColor,
+                  //     ),
+                  //     style: OutlinedButton.styleFrom(
+                  //       side: BorderSide(
+                  //         color: ColorTheme.color.warehouseBackgroundColor,
+                  //       ),
+                  //       padding: const EdgeInsets.symmetric(
+                  //         horizontal: 20,
+                  //         vertical: 10,
+                  //       ),
+                  //       shape: RoundedRectangleBorder(
+                  //         borderRadius: BorderRadius.circular(8),
+                  //       ),
+                  //     ),
+                  //   ),
+                  // ),
                 ],
               ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-          const Divider(),
-          const SizedBox(height: 12),
-
-          /// 🔹 SUMMARY ROW
-          Row(
-            children: [
-              Expanded(child: _summaryCard("Total Due", totalDue, Colors.red)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _summaryCard("Credit", totalCredit, Colors.green),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -225,125 +427,105 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
         .map<SaleModelApi>((sale) => SaleModelApi.fromJson(sale))
         .toList();
 
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 12),
-      children: [
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: buildStatCardDetail(
-            'Total Invoices',
-            '${recentSales.length}',
-            Icons.receipt_long,
-            ColorTheme.color.warehouseBackgroundColor,
-            isLarge: true,
-            showBadge: false,
-          ),
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
+      },
+      child: ListView(
+        // physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 12),
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
+        children: [
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: buildStatCardDetail(
+              'Total Invoices',
+              '${recentSales.length}',
+              Icons.receipt_long,
+              ColorTheme.color.warehouseBackgroundColor,
+              isLarge: true,
+              showBadge: false,
+            ),
+          ),
 
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: googleInterText(
-            'Sales',
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: googleInterText(
+              'Sales',
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
 
-        /// 🔹 SALES LIST
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: RecentSalesWidget(
-            user: widget.user,
-            recentSales: recentSales,
-            isLargeScreen: isLargeScreen,
-            viewAll: false,
+          /// 🔹 SALES LIST
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: RecentSalesWidget(
+              user: widget.user,
+              recentSales: recentSales,
+              isLargeScreen: isLargeScreen,
+              viewAll: false,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  /// 🔹 NEW: Beautiful empty state
   Widget _buildEmptySalesState(bool isLargeScreen) {
-    return Container(
-      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
+      },
+      child: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
         children: [
-          /// Large icon
+          SizedBox(height: 75),
+
           Icon(
             Icons.receipt_long_outlined,
             size: isLargeScreen ? 80 : 64,
             color: ColorTheme.color.warehouseBackgroundColor,
           ),
+
           SizedBox(height: 24),
 
-          /// Main title
           googleInterText(
             'No Sales Found',
             fontSize: isLargeScreen ? 24 : 20,
             fontWeight: FontWeight.w700,
             color: ColorTheme.color.warehouseBackgroundColor,
+            textAlign: TextAlign.center,
           ),
 
           SizedBox(height: 12),
 
-          /// Subtitle
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
-            child: googleInterText(
-              'This customer has no sales invoices in their account yet.',
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey.shade600,
-              textAlign: TextAlign.center,
-            ),
+          googleInterText(
+            'This customer has no sales invoices in their account yet.',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+            textAlign: TextAlign.center,
           ),
 
           SizedBox(height: 32),
 
-          /// Call to action (optional)
-          // Container(
-          //   width: double.infinity,
-          //   constraints: BoxConstraints(
-          //     maxWidth: isLargeScreen ? 300 : double.infinity,
-          //   ),
-          //   child: OutlinedButton.icon(
-          //     onPressed: () {
-          //       // Navigate to create new sale or refresh
-          //       // context.push('/new-sale-route');
-          //     },
-          //     icon: Icon(
-          //       Icons.add,
-          //       color: ColorTheme.color.warehouseBackgroundColor,
-          //     ),
-          //     label: googleInterText(
-          //       'Create First Sale',
-          //       fontSize: 16,
-          //       fontWeight: FontWeight.w600,
-          //       color: ColorTheme.color.warehouseBackgroundColor,
-          //     ),
-          //     style: OutlinedButton.styleFrom(
-          //       padding: EdgeInsets.symmetric(vertical: 14),
-          //       side: BorderSide(
-          //         color: ColorTheme.color.warehouseBackgroundColor,
-          //         width: 1.5,
-          //       ),
-          //       shape: RoundedRectangleBorder(
-          //         borderRadius: BorderRadius.circular(12),
-          //       ),
-          //     ),
-          //   ),
-          // ),
           buttonWithIcon(
             'Create First Sale',
             Icon(Icons.add),
-            onPressed: () {
-              // Navigate to create new sale or refresh
-              // context.push('/new-sale-route');
-            },
+            onPressed: () {},
           ),
         ],
       ),
@@ -357,45 +539,53 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       return _buildEmptyReturnsState(isLargeScreen);
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 12),
-      physics: const BouncingScrollPhysics(),
-      itemCount: returns.length + 1, // 🔥 +1 for header
-      itemBuilder: (context, index) {
-        /// 🔹 HEADER (scrolls with list ✅)
-        if (index == 0) {
-          return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                buildStatCardDetail(
-                  'Total Returns',
-                  '${returns.length}',
-                  Icons.keyboard_return,
-                  Colors.orange.shade600,
-                  isLarge: true,
-                  showBadge: false,
-                ),
-                sizedBoxH5(),
-                googleInterText(
-                  'Returns',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ],
-            ),
-          );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
         }
-
-        /// 🔹 RETURN ITEMS
-        final item = returns[index - 1];
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _buildReturnTile(item, isLargeScreen),
-        );
+        return false;
       },
+      child: ListView.builder(
+        padding: const EdgeInsets.only(bottom: 12),
+        physics: const BouncingScrollPhysics(),
+        itemCount: returns.length + 1, // 🔥 +1 for header
+        itemBuilder: (context, index) {
+          /// 🔹 HEADER (scrolls with list ✅)
+          if (index == 0) {
+            return Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  buildStatCardDetail(
+                    'Total Returns',
+                    '${returns.length}',
+                    Icons.keyboard_return,
+                    Colors.orange.shade600,
+                    isLarge: true,
+                    showBadge: false,
+                  ),
+                  sizedBoxH5(),
+                  googleInterText(
+                    'Returns',
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ],
+              ),
+            );
+          }
+
+          /// 🔹 RETURN ITEMS
+          final item = returns[index - 1];
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _buildReturnTile(item, isLargeScreen),
+          );
+        },
+      ),
     );
   }
 
@@ -413,15 +603,51 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           webUri: webUri,
         );
 
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ReturnInvoicePreviewScreen(
-              returnData: saleReturn,
-              user: widget.user,
+        if (!context.mounted) return;
+        if (kIsWeb) {
+          context.go(
+            ReturnInvoicePreviewScreen.routeName(
+              widget.user.companyName,
+              saleReturn.id,
             ),
-          ),
-        );
+            extra: {
+              "returnData": saleReturn,
+              "saleData": originalSale,
+              "user": widget.user,
+            },
+          );
+        } else {
+          context.push(
+            ReturnInvoicePreviewScreen.routeName(
+              widget.user.companyName,
+              saleReturn.id,
+            ),
+            extra: {
+              "returnData": saleReturn,
+              "saleData": originalSale,
+              "user": widget.user,
+            },
+          );
+        }
+
+        // final saleReturn = SaleReturnModelApi.fromJson(item);
+
+        // /// 🔥 Fetch original sale
+        // final originalSale = await _salesControllersApi.fetchSaleById(
+        //   context: context,
+        //   saleId: saleReturn.originalSale,
+        //   webUri: webUri,
+        // );
+
+        // Navigator.push(
+        //   context,
+        //   MaterialPageRoute(
+        //     builder: (_) => ReturnInvoicePreviewScreen(
+        //       returnData: saleReturn,
+        //       user: widget.user,
+        //     ),
+        //   ),
+        // );
       },
       child: Card(
         margin: const EdgeInsets.only(bottom: 12),
@@ -519,11 +745,21 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   /// 🔹 EMPTY STATE (Matching Sales)
   Widget _buildEmptyReturnsState(bool isLargeScreen) {
-    return Container(
-      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
+      },
+
+      child: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
         children: [
+          SizedBox(height: 75),
           Icon(
             Icons.keyboard_return_outlined,
             size: isLargeScreen ? 80 : 64,
@@ -535,6 +771,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
             fontSize: isLargeScreen ? 24 : 20,
             fontWeight: FontWeight.w700,
             color: ColorTheme.color.warehouseBackgroundColor,
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
           Padding(
@@ -559,16 +796,24 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       return const Center(child: Text("No store credit"));
     }
 
-    return ListView.builder(
-      itemCount: credits.length,
-      itemBuilder: (context, index) {
-        final credit = credits[index];
-
-        return ListTile(
-          title: Text("Credit ₹${credit["creditAmount"]}"),
-          subtitle: Text("Remaining ₹${credit["remainingAmount"]}"),
-        );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
       },
+      child: ListView.builder(
+        itemCount: credits.length,
+        itemBuilder: (context, index) {
+          final credit = credits[index];
+
+          return ListTile(
+            title: Text("Credit ₹${credit["creditAmount"]}"),
+            subtitle: Text("Remaining ₹${credit["remainingAmount"]}"),
+          );
+        },
+      ),
     );
   }
 
@@ -579,16 +824,24 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       return const Center(child: Text("No payments"));
     }
 
-    return ListView.builder(
-      itemCount: payments.length,
-      itemBuilder: (context, index) {
-        final payment = payments[index];
-
-        return ListTile(
-          title: Text("₹${payment["totalAmount"]}"),
-          subtitle: Text(payment["paymentMethod"] ?? ""),
-        );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollStartNotification && _isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+        return false;
       },
+      child: ListView.builder(
+        itemCount: payments.length,
+        itemBuilder: (context, index) {
+          final payment = payments[index];
+
+          return ListTile(
+            title: Text("₹${payment["totalAmount"]}"),
+            subtitle: Text(payment["paymentMethod"] ?? ""),
+          );
+        },
+      ),
     );
   }
 
@@ -664,13 +917,15 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                 _buildCustomerHeader(customer, totalDue, totalCredit),
                 Divider(height: 1),
                 Expanded(
-                  child: TabBarView(
-                    children: [
-                      _salesTab(isLargeScreen),
-                      _returnsTab(isLargeScreen),
-                      _creditTab(),
-                      _paymentsTab(),
-                    ],
+                  child: SizedBox.expand(
+                    child: TabBarView(
+                      children: [
+                        _salesTab(isLargeScreen),
+                        _returnsTab(isLargeScreen),
+                        _creditTab(),
+                        _paymentsTab(),
+                      ],
+                    ),
                   ),
                 ),
               ],

@@ -304,10 +304,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 color: Colors.orangeAccent,
               ),
               onTap: () {
-                context.push(
-                  CustomerListScreen.routeName(_user!.companyName),
-                  extra: _user,
-                );
+                if (kIsWeb) {
+                  context.go(
+                    CustomerListScreen.routeName(_user!.companyName),
+                    extra: _user,
+                  );
+                } else {
+                  context.push(
+                    CustomerListScreen.routeName(_user!.companyName),
+                    extra: _user,
+                  );
+                }
               },
             ),
             const Divider(thickness: 1.2),
