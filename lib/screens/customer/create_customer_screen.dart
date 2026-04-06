@@ -17,9 +17,9 @@ class CreateCustomerScreen extends StatefulWidget {
   const CreateCustomerScreen({super.key, required this.user});
 
   static String routeName(String companyName) =>
-      '/$companyName/customer/add-customer';
+      '/$companyName/customers/add-customer';
   static String routePath(String companyName) =>
-      '/$companyName/customer/add-customer';
+      '/$companyName/customers/add-customer';
 
   @override
   State<CreateCustomerScreen> createState() => _CreateCustomerScreenState();

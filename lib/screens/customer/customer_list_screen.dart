@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -222,13 +223,23 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          context.push(
-            CustomerAccountScreen.routeName(
-              widget.user.companyName,
-              customer["_id"],
-            ),
-            extra: widget.user,
-          );
+          if (kIsWeb) {
+            context.go(
+              CustomerAccountScreen.routeName(
+                widget.user.companyName,
+                customer["_id"],
+              ),
+              extra: widget.user,
+            );
+          } else {
+            context.push(
+              CustomerAccountScreen.routeName(
+                widget.user.companyName,
+                customer["_id"],
+              ),
+              extra: widget.user,
+            );
+          }
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(
@@ -405,14 +416,19 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        CreateCustomerScreen(user: widget.user),
-                  ),
-                ).then((_) => _loadCustomers());
+              onPressed: () async {
+                if (kIsWeb) {
+                  context.go(
+                    CreateCustomerScreen.routeName(widget.user.companyName),
+                    extra: widget.user,
+                  );
+                } else {
+                  context.push(
+                    CreateCustomerScreen.routeName(widget.user.companyName),
+                    extra: widget.user,
+                  );
+                }
+                _loadCustomers();
               },
               icon: const Icon(Icons.add),
               label: const Text('Add Customer'),
@@ -510,13 +526,19 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           IconButton(
             icon: const Icon(Icons.add, color: Colors.white),
             tooltip: 'Add Customer',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CreateCustomerScreen(user: widget.user),
-                ),
-              ).then((_) => _loadCustomers());
+            onPressed: () async {
+              if (kIsWeb) {
+                context.go(
+                  CreateCustomerScreen.routeName(widget.user.companyName),
+                  extra: widget.user,
+                );
+              } else {
+                context.push(
+                  CreateCustomerScreen.routeName(widget.user.companyName),
+                  extra: widget.user,
+                );
+              }
+              _loadCustomers();
             },
           ),
         ],
@@ -546,13 +568,19 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           : FloatingActionButtonLocation.endFloat,
 
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CreateCustomerScreen(user: widget.user),
-            ),
-          ).then((_) => _loadCustomers());
+        onPressed: () async {
+          if (kIsWeb) {
+            context.go(
+              CreateCustomerScreen.routeName(widget.user.companyName),
+              extra: widget.user,
+            );
+          } else {
+            context.push(
+              CreateCustomerScreen.routeName(widget.user.companyName),
+              extra: widget.user,
+            );
+          }
+          _loadCustomers();
         },
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
         icon: const Icon(Icons.add, color: Colors.white),
