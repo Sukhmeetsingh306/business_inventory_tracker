@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/model/customer_model_api.dart';
@@ -113,7 +114,9 @@ class _EditCustomerScreenState extends State<EditCustomerScreen> {
       );
 
       if (result != null && mounted) {
-        Navigator.pop(context, true);
+        if (Navigator.canPop(context)) {
+          context.pop(true); // mobile case
+        }
         showAppSnackBar(
           context,
           "Customer updated successfully",
