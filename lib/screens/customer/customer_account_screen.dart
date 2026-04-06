@@ -824,6 +824,69 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     );
   }
 
+  Widget _buildWeb(
+    dynamic customer,
+    num totalDue,
+    num totalCredit,
+    bool isLargeScreen,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 4,
+          child: SingleChildScrollView(
+            child: _buildCustomerHeader(customer, totalDue, totalCredit),
+          ),
+        ),
+        Container(
+          width: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          color: Colors.transparent,
+        ),
+        Expanded(
+          flex: 6,
+          child: SizedBox.expand(
+            child: TabBarView(
+              children: [
+                _salesTab(isLargeScreen),
+                _returnsTab(isLargeScreen),
+                _creditTab(),
+                _paymentsTab(),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobile(
+    dynamic customer,
+    num totalDue,
+    num totalCredit,
+    bool isLargeScreen,
+  ) {
+    return Column(
+      children: [
+        _buildCustomerHeader(customer, totalDue, totalCredit),
+        Divider(height: 1),
+        Expanded(
+          child: SizedBox.expand(
+            child: TabBarView(
+              children: [
+                _salesTab(isLargeScreen),
+                _returnsTab(isLargeScreen),
+                _creditTab(),
+                _paymentsTab(),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -887,54 +950,50 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           ),
         ),
 
-        body: NotificationListener<UserScrollNotification>(
-          onNotification: (notification) {
-            if (notification.direction == ScrollDirection.reverse) {
-              if (_isExpanded) {
-                Future.microtask(() {
-                  if (mounted) {
-                    setState(() {
-                      _isExpanded = false;
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            bool isLargeScreen = constraints.maxWidth > 900;
+
+            if (isLargeScreen) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 4,
+                  ),
+                  child: _buildWeb(
+                    customer,
+                    totalDue,
+                    totalCredit,
+                    isLargeScreen,
+                  ),
+                ),
+              );
+            }
+
+            return NotificationListener<UserScrollNotification>(
+              onNotification: (notification) {
+                if (notification.direction == ScrollDirection.reverse) {
+                  if (_isExpanded) {
+                    Future.microtask(() {
+                      if (mounted) {
+                        setState(() {
+                          _isExpanded = false;
+                        });
+                      }
                     });
                   }
-                });
-              }
-            }
-            return false;
+                }
+                return false;
+              },
+              child: _buildMobile(
+                customer,
+                totalDue,
+                totalCredit,
+                isLargeScreen,
+              ),
+            );
           },
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              bool isLargeScreen = constraints.maxWidth > 900;
-
-              Widget content = Column(
-                children: [
-                  _buildCustomerHeader(customer, totalDue, totalCredit),
-                  Divider(height: 1),
-                  Expanded(
-                    child: SizedBox.expand(
-                      child: TabBarView(
-                        children: [
-                          _salesTab(isLargeScreen),
-                          _returnsTab(isLargeScreen),
-                          _creditTab(),
-                          _paymentsTab(),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-
-              return isLargeScreen
-                  ? Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1200),
-                        child: content,
-                      ),
-                    )
-                  : content;
-            },
-          ),
         ),
       ),
     );
