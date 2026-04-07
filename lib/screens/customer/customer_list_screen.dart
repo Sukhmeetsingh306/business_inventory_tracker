@@ -504,7 +504,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
     return Column(
       children: [
-        /// 🔥 UNIVERSAL ANIMATED SEARCH BAR
         AnimatedCrossFade(
           duration: const Duration(milliseconds: 300),
           crossFadeState: _showSearchBar
