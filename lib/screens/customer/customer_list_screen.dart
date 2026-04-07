@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -39,22 +40,51 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     _loadCustomers();
   }
 
-  // --- GETTERS FOR LEFT PANEL STATS ---
   int get totalCustomers => customers.length;
 
+  double getCustomerBalance(Map<String, dynamic> customer) {
+    final credit = (customer['totalCredit'] ?? 0).toDouble();
+    final due = (customer['totalDue'] ?? 0).toDouble();
+
+    final balance = credit - due;
+
+    if (balance.abs() < 0.01) return 0.0;
+
+    return balance;
+  }
+
+  List<Map<String, dynamic>> get positiveBalanceCustomers =>
+      customers.where((c) => getCustomerBalance(c) > 0).toList();
+
+  List<Map<String, dynamic>> get negativeBalanceCustomers =>
+      customers.where((c) => getCustomerBalance(c) < 0).toList();
+
+  List<Map<String, dynamic>> get zeroBalanceCustomersList =>
+      customers.where((c) => getCustomerBalance(c) == 0).toList();
+
+  int get activePositiveCount => positiveBalanceCustomers.length;
+  int get activeNegativeCount => negativeBalanceCustomers.length;
+  int get zeroBalanceCustomers => zeroBalanceCustomersList.length;
+
   int get activeCustomers => customers.where((c) {
-    final balance = (c['balance'] ?? 0).toDouble();
+    final balance = getCustomerBalance(c);
     return balance > 0;
   }).length;
 
-  int get zeroBalanceCustomers => customers.where((c) {
-    final balance = (c['balance'] ?? 0).toDouble();
-    return balance == 0;
-  }).length;
+  // int get zeroBalanceCustomers => customers.where((c) {
+  //   final balance = (c['balance'] ?? 0).toDouble();
+  //   return balance == 0;
+  // }).length;
 
-  double get totalBalance => customers.fold(0.0, (sum, c) {
-    return sum + (c['balance'] ?? 0).toDouble();
-  });
+  double get totalCredit => customers
+      .where((c) => getCustomerBalance(c) > 0)
+      .fold(0.0, (sum, c) => sum + getCustomerBalance(c));
+
+  double get totalDue => customers
+      .where((c) => getCustomerBalance(c) < 0)
+      .fold(0.0, (sum, c) => sum + getCustomerBalance(c));
+
+  double get totalBalance => totalCredit + totalDue;
 
   Future<void> _loadCustomers() async {
     setState(() {
@@ -133,70 +163,96 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
   /// 📊 LEFT SUMMARY PANEL (Web/Large Screen)
   Widget _buildLeftSummaryPanel() {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          googleInterText(
-            'Customer Overview',
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: ColorTheme.color.warehouseBackgroundColor,
-          ),
-          const SizedBox(height: 20),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                filteredCustomers = customers;
-              });
-            },
-            child: summaryCard(
-              title: 'Total Customers',
-              value: totalCustomers.toString(),
-              icon: Icons.people_outline,
-              color: Colors.blue,
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            googleInterText(
+              'Customer Overview',
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: ColorTheme.color.warehouseBackgroundColor,
             ),
-          ),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                filteredCustomers = customers
-                    .where((c) => (c['balance'] ?? 0) > 0)
-                    .toList();
-              });
-            },
-            child: summaryCard(
-              title: 'Active (With Balance)',
-              value: activeCustomers.toString(),
-              icon: Icons.account_balance_wallet_outlined,
-              color: Colors.green,
+            const SizedBox(height: 20),
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  filteredCustomers = customers;
+                });
+              },
+              child: summaryCard(
+                title: 'Total Customers',
+                value: totalCustomers.toString(),
+                icon: Icons.people_outline,
+                color: Colors.blue,
+              ),
             ),
-          ),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                filteredCustomers = customers
-                    .where((c) => (c['balance'] ?? 0) == 0)
-                    .toList();
-              });
-            },
-            child: summaryCard(
-              title: 'No Balance',
-              value: zeroBalanceCustomers.toString(),
-              icon: Icons.money_off_csred_outlined,
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  filteredCustomers = positiveBalanceCustomers;
+                });
+              },
+              child: summaryCard(
+                title: 'Active (With Balance)',
+                value: activePositiveCount.toString(),
+                icon: Icons.account_balance_wallet_outlined,
+                color: Colors.green,
+              ),
+            ),
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  filteredCustomers = negativeBalanceCustomers;
+                });
+              },
+              child: summaryCard(
+                title: 'Active (With Negative Balance)',
+                value: activeNegativeCount.toString(),
+                icon: Icons.account_balance_wallet_outlined,
+                color: Colors.redAccent,
+              ),
+            ),
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  filteredCustomers = zeroBalanceCustomersList;
+                });
+              },
+              child: summaryCard(
+                title: 'No Balance',
+                value: zeroBalanceCustomers.toString(),
+                icon: Icons.money_off_csred_outlined,
+                color: Colors.orange,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Divider(),
+            summaryCard(
+              title: 'Total Credit',
+              value: "₹${totalCredit.toStringAsFixed(2)}",
+              icon: Icons.currency_rupee,
+              color: Colors.purple,
+            ),
+            summaryCard(
+              title: 'Total Due',
+              value: "₹${totalDue.abs().toStringAsFixed(2)}",
+              icon: Icons.currency_rupee,
+              color: Colors.red,
+            ),
+            const SizedBox(height: 12),
+            const Divider(),
+            summaryCard(
+              title: 'Total Balance',
+              value: "₹${totalBalance.toStringAsFixed(2)}",
+              icon: Icons.currency_rupee,
               color: Colors.orange,
             ),
-          ),
-          const SizedBox(height: 12),
-          const Divider(),
-          summaryCard(
-            title: 'Total Credit',
-            value: "₹${totalBalance.toStringAsFixed(2)}",
-            icon: Icons.currency_rupee,
-            color: Colors.purple,
-          ),
-        ],
+            const SizedBox(height: 60),
+          ],
+        ),
       ),
     );
   }
@@ -205,7 +261,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   Widget _buildCustomerCard(Map<String, dynamic> customer) {
     final name = customer["name"] ?? "";
     final phone = customer["phone"] ?? "";
-    final balance = (customer["balance"] ?? 0).toDouble();
+    final balance = getCustomerBalance(customer);
     double parseAmount(dynamic value) {
       return double.tryParse(value?.toString() ?? "0") ?? 0;
     }
@@ -319,7 +375,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                     child: buildInfoChip(
                       icon: Icons.account_balance_wallet,
                       label: 'Balance',
-                      value: "₹${totalCredit.toStringAsFixed(2)}",
+                      value: "₹${balance.toStringAsFixed(2)}",
                       color: Colors.green,
                     ),
                   ),
