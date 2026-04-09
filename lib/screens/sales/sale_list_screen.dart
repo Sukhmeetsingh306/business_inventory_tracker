@@ -561,41 +561,48 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
     return Column(
       children: [
-        // Header row
+        /// 🔝 HEADER ROW
         Container(
-          color: Colors.white30,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
               Expanded(
                 child: googleInterText(
-                  isFiltering
-                      ? '${_filteredSales.length} Sales Found'
-                      : '$_totalSalesCount Sales Found',
+                  'Sales',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-
               IconButton(
                 icon: const Icon(Icons.filter_list, color: Colors.black87),
-                onPressed: _showSalesFilterSheet,
+                onPressed: _showSalesFilterSheet, // Assuming this is defined
               ),
               IconButton(
-                icon: const Icon(Icons.search),
+                icon: Icon(
+                  _showSearchBar ? Icons.search_off : Icons.search,
+                  color: _showSearchBar
+                      ? ColorTheme.color.warehouseBackgroundColor
+                      : Colors.black87,
+                ),
                 onPressed: () {
-                  setState(() => _showSearchBar = true);
+                  setState(() => _showSearchBar = !_showSearchBar);
                 },
               ),
             ],
           ),
         ),
 
-        // Search bar
-        if (_showSearchBar)
-          Container(
+        /// 🔥 UNIVERSAL ANIMATED SEARCH BAR
+        // Removed the `if (_showSearchBar)` wrapper so the animation actually works
+        AnimatedCrossFade(
+          duration: const Duration(milliseconds: 300),
+          crossFadeState: _showSearchBar
+              ? CrossFadeState.showFirst
+              : CrossFadeState.showSecond,
+          firstChild: Container(
             padding: const EdgeInsets.all(12),
-            color: Colors.white30,
+            color: Colors.white,
             child: TextField(
               controller: _searchController,
               autofocus: true,
@@ -617,20 +624,41 @@ class _SalesListScreenState extends State<SalesListScreen> {
               onChanged: _filterSales,
             ),
           ),
+          secondChild: const SizedBox(width: double.infinity),
+        ),
 
-        // List area
+        /// 🔥 LIST AREA
         Expanded(
           child: _filteredSales.isEmpty
               ? Center(
-                  child: googleInterText(
-                    'No sales found',
-                    fontSize: 16,
-                    color: Colors.grey.shade600,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 80,
+                        color: Colors.grey.shade400,
+                      ),
+                      const SizedBox(height: 16),
+                      googleInterText(
+                        'No sales found',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade700,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        isFiltering
+                            ? 'Try adjusting your search or filters'
+                            : 'Record your first sale to see it here',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    ],
                   ),
                 )
               : ListView.builder(
                   controller: _scrollController,
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   itemCount: _filteredSales.length + (_hasMore ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index == _filteredSales.length) {
