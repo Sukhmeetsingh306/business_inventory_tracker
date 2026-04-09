@@ -8,6 +8,7 @@ import '../../api/controllers/customer_controllers_api.dart';
 import '../../globals_variables.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'create_customer_screen.dart';
 import 'customer_account_screen.dart';
@@ -399,7 +400,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   }
 
   /// 🧠 MAIN BODY (Animated Search + List)
-  Widget _buildBody() {
+  Widget _buildBody(bool isLargeScreen) {
     if (isLoading) {
       return Center(
         child: Column(
@@ -455,46 +456,46 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           children: [
             Icon(
               Icons.inventory_2_outlined,
-              size: 80,
-              color: Colors.grey.shade400,
+              size: isLargeScreen ? 80 : 64,
+              color: ColorTheme.color.warehouseBackgroundColor,
             ),
             const SizedBox(height: 16),
             googleInterText(
-              'No customers yet',
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade700,
+              'No Customers yet',
+              fontSize: isLargeScreen ? 24 : 20,
+              fontWeight: FontWeight.w700,
+              color: ColorTheme.color.warehouseBackgroundColor,
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
-            Text(
+            const SizedBox(height: 12),
+            googleInterText(
               'Add your first customer to get started',
-              style: TextStyle(color: Colors.grey.shade600),
+              fontSize: isLargeScreen ? 16 : 14,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey.shade600,
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () async {
-                if (kIsWeb) {
-                  context.go(
-                    CreateCustomerScreen.routeName(widget.user.companyName),
-                    extra: widget.user,
-                  );
-                } else {
-                  context.push(
-                    CreateCustomerScreen.routeName(widget.user.companyName),
-                    extra: widget.user,
-                  );
-                }
-                _loadCustomers();
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Add Customer'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
+            Padding(
+              padding: const EdgeInsets.all(10.0),
+              child: buttonWithIcon(
+                'Add Customer',
+                Icon(Icons.add),
+                onPressed: () async {
+                  if (kIsWeb) {
+                    context.go(
+                      CreateCustomerScreen.routeName(widget.user.companyName),
+                      extra: widget.user,
+                    );
+                  } else {
+                    context.push(
+                      CreateCustomerScreen.routeName(widget.user.companyName),
+                      extra: widget.user,
+                    );
+                  }
+                  _loadCustomers();
+                },
+                buttonWidth: isLargeScreen ? 300 : double.infinity,
               ),
             ),
           ],
@@ -608,11 +609,11 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                       Expanded(flex: 3, child: _buildLeftSummaryPanel()),
                       Expanded(
                         flex: 7,
-                        child: _buildBody(), // Call universal body
+                        child: _buildBody(isLargeScreen), // Call universal body
                       ),
                     ],
                   )
-                : _buildBody(), // Call universal body
+                : _buildBody(isLargeScreen), // Call universal body
           ),
         ],
       ),
@@ -622,29 +623,31 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ? FloatingActionButtonLocation.startFloat
           : FloatingActionButtonLocation.endFloat,
 
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          if (kIsWeb) {
-            context.go(
-              CreateCustomerScreen.routeName(widget.user.companyName),
-              extra: widget.user,
-            );
-          } else {
-            context.push(
-              CreateCustomerScreen.routeName(widget.user.companyName),
-              extra: widget.user,
-            );
-          }
-          _loadCustomers();
-        },
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: googleInterText(
-          'Add Customer',
-          fontSize: 16,
-          color: Colors.white,
-        ),
-      ),
+      floatingActionButton: (customers.isEmpty)
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () async {
+                if (kIsWeb) {
+                  context.go(
+                    CreateCustomerScreen.routeName(widget.user.companyName),
+                    extra: widget.user,
+                  );
+                } else {
+                  context.push(
+                    CreateCustomerScreen.routeName(widget.user.companyName),
+                    extra: widget.user,
+                  );
+                }
+                _loadCustomers();
+              },
+              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+              icon: const Icon(Icons.add, color: Colors.white),
+              label: googleInterText(
+                'Add Customer',
+                fontSize: 16,
+                color: Colors.white,
+              ),
+            ),
     );
   }
 }
