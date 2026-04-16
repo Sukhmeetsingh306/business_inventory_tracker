@@ -784,43 +784,423 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     );
   }
 
-  Widget _creditTab() {
+  Widget _creditTab(bool isLargeScreen) {
     final credits = _customerAccount!["credits"] ?? [];
 
     if (credits.isEmpty) {
-      return const Center(child: Text("No store credit"));
+      return _buildEmptyCreditsState(isLargeScreen);
     }
 
     return ListView.builder(
-      itemCount: credits.length,
+      padding: const EdgeInsets.only(bottom: 12),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      itemCount: credits.length + 1, // +1 for header
       itemBuilder: (context, index) {
-        final credit = credits[index];
+        if (index == 0) {
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                buildStatCardDetail(
+                  'Store Credit Logs',
+                  '${credits.length}',
+                  Icons.account_balance_wallet,
+                  Colors.purple.shade600,
+                  isLarge: true,
+                  showBadge: false,
+                ),
+                sizedBoxH5(),
+                googleInterText(
+                  'Credit History',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ],
+            ),
+          );
+        }
 
-        return ListTile(
-          title: Text("Credit ₹${credit["creditAmount"]}"),
-          subtitle: Text("Remaining ₹${credit["remainingAmount"]}"),
+        final credit = credits[index - 1];
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _buildCreditTile(credit, isLargeScreen),
         );
       },
     );
   }
 
-  Widget _paymentsTab() {
+  Widget _buildCreditTile(Map<String, dynamic> credit, bool isLargeScreen) {
+    final creditAmount = (credit["creditAmount"] ?? 0).toDouble();
+    final remainingAmount = (credit["remainingAmount"] ?? 0).toDouble();
+    final usedAmount = creditAmount - remainingAmount;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            /// 🔹 ICON
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.purple.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.account_balance_wallet,
+                color: Colors.purple.shade600,
+              ),
+            ),
+            const SizedBox(width: 16),
+
+            /// 🔹 DETAILS
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  googleInterText(
+                    'Credit Added (Return)',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  const SizedBox(height: 4),
+                  googleInterText(
+                    credit["createdAt"] != null
+                        ? _formatDate(credit["createdAt"])
+                        : "System Adjustment",
+                    fontSize: 13,
+                    color: Colors.grey.shade600,
+                  ),
+
+                  /// 🔥 USED INFO
+                  if (usedAmount > 0)
+                    googleInterText(
+                      'Used: ₹${usedAmount.toStringAsFixed(2)}',
+                      fontSize: 12,
+                      color: Colors.orange,
+                    ),
+                ],
+              ),
+            ),
+
+            /// 🔹 AMOUNT
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                googleInterText(
+                  '₹${creditAmount.toStringAsFixed(2)}',
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.purple.shade700,
+                ),
+                const SizedBox(height: 4),
+
+                // /// 🔥 REMAINING BADGE
+                // Container(
+                //   padding: const EdgeInsets.symmetric(
+                //     horizontal: 8,
+                //     vertical: 4,
+                //   ),
+                //   decoration: BoxDecoration(
+                //     color: remainingAmount > 0
+                //         ? Colors.green.withOpacity(0.1)
+                //         : Colors.grey.withOpacity(0.1),
+                //     borderRadius: BorderRadius.circular(12),
+                //     border: Border.all(
+                //       color: remainingAmount > 0
+                //           ? Colors.green.shade600
+                //           : Colors.grey.shade500,
+                //     ),
+                //   ),
+                //   child: googleInterText(
+                //     "Remaining: ₹${remainingAmount.toStringAsFixed(2)}",
+                //     fontSize: 11,
+                //     fontWeight: FontWeight.w600,
+                //     color: remainingAmount > 0
+                //         ? Colors.green.shade700
+                //         : Colors.grey.shade700,
+                //   ),
+                // ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyCreditsState(bool isLargeScreen) {
+    return ListView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+      children: [
+        SizedBox(height: isLargeScreen ? 150 : 75),
+        Icon(
+          Icons.account_balance_wallet_outlined,
+          size: isLargeScreen ? 80 : 64,
+          color: ColorTheme.color.warehouseBackgroundColor,
+        ),
+        const SizedBox(height: 24),
+        googleInterText(
+          'No Store Credit',
+          fontSize: isLargeScreen ? 24 : 20,
+          fontWeight: FontWeight.w700,
+          color: ColorTheme.color.warehouseBackgroundColor,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
+          child: googleInterText(
+            'This customer does not have any active store credit or credit history.',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
+  // 🔹 PAYMENTS TAB & WIDGETS
+  // ==========================================
+
+  Widget _paymentsTab(bool isLargeScreen) {
     final payments = _customerAccount!["payments"] ?? [];
 
     if (payments.isEmpty) {
-      return const Center(child: Text("No payments"));
+      return _buildEmptyPaymentsState(isLargeScreen);
     }
 
     return ListView.builder(
-      itemCount: payments.length,
+      padding: const EdgeInsets.only(bottom: 12),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      itemCount: payments.length + 1, // +1 for header
       itemBuilder: (context, index) {
-        final payment = payments[index];
+        if (index == 0) {
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                buildStatCardDetail(
+                  'Total Payments Received',
+                  '${payments.length}',
+                  Icons.payments,
+                  Colors.teal.shade600,
+                  isLarge: true,
+                  showBadge: false,
+                ),
+                sizedBoxH5(),
+                googleInterText(
+                  'Payment History',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ],
+            ),
+          );
+        }
 
-        return ListTile(
-          title: Text("₹${payment["totalAmount"]}"),
-          subtitle: Text(payment["paymentMethod"] ?? ""),
+        final payment = payments[index - 1];
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _buildPaymentTile(payment, isLargeScreen),
         );
       },
+    );
+  }
+
+  Widget _buildPaymentTile(Map<String, dynamic> payment, bool isLargeScreen) {
+    final amount = (payment["totalAmount"] ?? 0).toDouble();
+    final method =
+        payment["paymentMethod"]?.toString().toUpperCase() ?? "UNKNOWN";
+
+    /// 🔥 Correct detection using referenceType
+    final referenceType = payment["referenceType"]?.toString().toLowerCase();
+
+    final isRefund = referenceType == "salesreturn";
+    final isSale = referenceType == "sale";
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            /// 🔹 ICON
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: (!isRefund ? Colors.red : Colors.teal).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                !isRefund ? Icons.undo : Icons.payments_outlined,
+                color: !isRefund ? Colors.red.shade600 : Colors.teal.shade600,
+              ),
+            ),
+            const SizedBox(width: 16),
+
+            /// 🔹 DETAILS
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  googleInterText(
+                    !isRefund ? 'Refund Refunded' : 'Payment Received',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.tag,
+                            size: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                          const SizedBox(width: 4),
+                          googleInterText(
+                            method,
+                            fontSize: 13,
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ],
+                      ),
+
+                      /// 🔥 TYPE BADGE
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: (isRefund ? Colors.red : Colors.teal)
+                              .withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: googleInterText(
+                          !isRefund ? "RETURN" : "SALE",
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: !isRefund
+                              ? Colors.red.shade700
+                              : Colors.teal.shade700,
+                        ),
+                      ),
+
+                      if (payment["createdAt"] != null)
+                        googleInterText(
+                          _formatDate(payment["createdAt"]),
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            /// 🔹 AMOUNT
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                googleInterText(
+                  '₹${amount.toStringAsFixed(2)}',
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: !isRefund ? Colors.red.shade700 : Colors.teal.shade700,
+                ),
+                const SizedBox(height: 4),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (!isRefund ? Colors.red : Colors.teal).withOpacity(
+                      0.1,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: !isRefund
+                          ? Colors.red.shade600
+                          : Colors.teal.shade600,
+                    ),
+                  ),
+                  child: googleInterText(
+                    !isRefund ? "Refunded" : "Received",
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: !isRefund
+                        ? Colors.red.shade700
+                        : Colors.teal.shade700,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyPaymentsState(bool isLargeScreen) {
+    return ListView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+      children: [
+        SizedBox(height: isLargeScreen ? 150 : 75),
+        Icon(
+          Icons.payments_outlined,
+          size: isLargeScreen ? 80 : 64,
+          color: ColorTheme.color.warehouseBackgroundColor,
+        ),
+        const SizedBox(height: 24),
+        googleInterText(
+          'No Payments Found',
+          fontSize: isLargeScreen ? 24 : 20,
+          fontWeight: FontWeight.w700,
+          color: ColorTheme.color.warehouseBackgroundColor,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
+          child: googleInterText(
+            'This customer has not made any direct payments yet.',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
     );
   }
 
@@ -852,8 +1232,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
               children: [
                 _salesTab(isLargeScreen),
                 _returnsTab(isLargeScreen),
-                _creditTab(),
-                _paymentsTab(),
+                _creditTab(isLargeScreen),
+                _paymentsTab(isLargeScreen),
               ],
             ),
           ),
@@ -883,8 +1263,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
               children: [
                 _salesTab(isLargeScreen),
                 _returnsTab(isLargeScreen),
-                _creditTab(),
-                _paymentsTab(),
+                _creditTab(isLargeScreen),
+                _paymentsTab(isLargeScreen),
               ],
             ),
           ),
