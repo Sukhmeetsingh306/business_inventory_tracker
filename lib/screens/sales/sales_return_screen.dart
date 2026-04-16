@@ -19,6 +19,7 @@ import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/textForm_form.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../customer/create_customer_screen.dart';
 import '../product/weight/weight_input_field.dart';
 
 class SalesReturnScreen extends StatefulWidget {
@@ -56,7 +57,9 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   List<Map<String, dynamic>> _selectedItems = [];
   List<ProductModelApi> _availableProducts = [];
   List<ReturnItemUiModel> _returnedItems = [];
-  List<Map<String, dynamic>> _customers = [];
+  List<Map<String, dynamic>> customers = [];
+  List<Map<String, dynamic>> filteredCustomers = [];
+
   Map<String, dynamic>? _customerAccount;
 
   ProductModelApi? selectedProduct;
@@ -158,6 +161,34 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     if (userJson != null) {
       // final decodedUser = jsonDecode(userJson);
       setState(() {});
+    }
+  }
+
+  bool isLoading = true;
+  String? _errorMessage;
+
+  Future<void> _loadCustomers() async {
+    setState(() {
+      isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final data = await _customerControllerApi.fetchCustomerList(
+        context: context,
+        webUri: webUri,
+      );
+
+      setState(() {
+        customers = data;
+        filteredCustomers = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = "Failed to load customers. Please try again.";
+        isLoading = false;
+      });
     }
   }
 
@@ -966,102 +997,32 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       webUri: webUri,
     );
 
-    showDialog(
-      context: context,
-      builder: (context) {
-        List filtered = customers;
-
-        TextEditingController searchController = TextEditingController();
-
-        return StatefulBuilder(
-          builder: (context, dialogSetState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              title: googleInterText("Select Customer"),
-              content: SizedBox(
-                width: 400,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    /// Search
-                    textFormField(
-                      searchController,
-                      (value) => value!.isEmpty ? 'Enter Customer Name' : null,
-                      hintText: "Search by name or phone",
-                      prefixIcon: Icon(Icons.search),
-                      onChanged: (value) {
-                        dialogSetState(() {
-                          filtered = customers.where((c) {
-                            final name = (c["name"] ?? "")
-                                .toString()
-                                .toLowerCase();
-                            final phone = (c["phone"] ?? "")
-                                .toString()
-                                .toLowerCase();
-
-                            return name.contains(value.toLowerCase()) ||
-                                phone.contains(value.toLowerCase());
-                          }).toList();
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 12),
-
-                    /// Customer List
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: filtered.length,
-                        itemBuilder: (_, index) {
-                          final customer = filtered[index];
-                          return ListTile(
-                            title: googleInterText(
-                              customer["name"] ?? "",
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            subtitle: googleInterText(
-                              customer["phone"] ?? "",
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                            ),
-                            onTap: () async {
-                              Navigator.pop(context);
-                              setState(() {
-                                _selectedCustomerId = customer["_id"];
-                                _customerNameController.text =
-                                    customer["name"] ?? "";
-                                _customerPhoneController.text =
-                                    customer["phone"] ?? "";
-                              });
-                              await _checkCustomerAccount();
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    /// Create Button
-                    buttonWithIcon(
-                      'Create Customer',
-                      Icon(Icons.person_add),
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _showCreateCustomerDialog();
-                      },
-                      gradientColors: [
-                        ColorTheme.color.warehouseBackgroundColor,
-                        ColorTheme.color.warehouseBackgroundColor,
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
+    if (!mounted) return;
+    showCustomerDialog(
+      customers,
+      context,
+      (id, name, phone) async {
+        setState(() {
+          _selectedCustomerId = id;
+          _customerNameController.text = name;
+          _customerPhoneController.text = phone;
+        });
+        await _checkCustomerAccount();
+      },
+      () async {
+        Navigator.pop(context);
+        if (kIsWeb) {
+          context.go(
+            CreateCustomerScreen.routeName(widget.user.companyName),
+            extra: widget.user,
+          );
+        } else {
+          context.push(
+            CreateCustomerScreen.routeName(widget.user.companyName),
+            extra: widget.user,
+          );
+        }
+        _loadCustomers();
       },
     );
   }
@@ -1214,95 +1175,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  void _showCreateCustomerDialog() {
-    TextEditingController name = TextEditingController();
-    TextEditingController phone = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: googleInterText("Create Customer"),
-        content: SizedBox(
-          width: MediaQuery.of(context).size.width > 970
-              ? MediaQuery.of(context).size.width * 0.35
-              : MediaQuery.of(context).size.width * 0.9,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              textFieldHighLight('Customer Name'),
-              textFormField(name, prefixIcon: Icon(Icons.person), (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Customer name is required';
-                }
-                return null;
-              }, hintText: "Customer Name"),
-              textFieldHighLight('Phone Number'),
-              const SizedBox(height: 12),
-              textFormField(
-                phone,
-                prefixIcon: Icon(Icons.phone),
-                hintText: '9876543210',
-                keyboardType: TextInputType.phone,
-                maxLength: 10,
-                (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Phone number is required';
-                  }
-                  if (value.length != 10) {
-                    return 'Phone number must be exactly 10 digits';
-                  }
-                  if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
-                    return 'Phone number must contain only digits';
-                  }
-                  if (!value.startsWith(RegExp(r'[6-9]'))) {
-                    return 'Phone number must start with 6, 7, 8, or 9';
-                  }
-                  return null;
-                },
-                //   Add prefix text
-                prefixText: '+91 ',
-              ),
-              const SizedBox(height: 25),
-            ],
-          ),
-        ),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: AppTextButton(
-                  buttonText: 'Cancel',
-                  onPressed: () => Navigator.pop(context),
-                  gradientColors: ColorTheme.color.cancelButtonColor,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: AppTextButton(
-                  buttonText: 'Create',
-                  onPressed: () async {
-                    // await _customerControllerApi.createCustomer(
-                    //   context: context,
-                    //   name: name.text,
-                    //   phone: phone.text,
-                    //   webUri: webUri,
-                    // );
-
-                    Navigator.pop(context);
-                  },
-                  gradientColors: [
-                    ColorTheme.color.warehouseBackgroundColor,
-                    ColorTheme.color.warehouseBackgroundColor,
-                  ],
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -1822,7 +1694,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                     onPressed: _returnedItems.isEmpty
                         ? null
                         : () async {
-                            final customers = await _customerControllerApi
+                            var customers = await _customerControllerApi
                                 .fetchCustomerList(
                                   context: context,
                                   webUri: webUri,
@@ -1830,7 +1702,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
 
                             setState(() {
                               selectedReturnMode = "store_credit";
-                              _customers = customers;
+                              customers = customers;
                             });
                           },
                     buttonText: 'Keep as Store Credit',
@@ -1986,6 +1858,106 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       },
     );
   }
+}
+
+Future<dynamic> showCustomerDialog(
+  List<Map<String, dynamic>> customers,
+  BuildContext context,
+  Function(String, String, String) onCustomerSelected,
+  void Function()? onPressed,
+) {
+  return showDialog(
+    context: context,
+    builder: (context) {
+      List filtered = customers;
+
+      TextEditingController searchController = TextEditingController();
+
+      return StatefulBuilder(
+        builder: (context, dialogSetState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: googleInterText("Select Customer"),
+            content: SizedBox(
+              width: 400,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  /// Search
+                  textFormField(
+                    searchController,
+                    (value) => value!.isEmpty ? 'Enter Customer Name' : null,
+                    hintText: "Search by name or phone",
+                    prefixIcon: Icon(Icons.search),
+                    onChanged: (value) {
+                      dialogSetState(() {
+                        filtered = customers.where((c) {
+                          final name = (c["name"] ?? "")
+                              .toString()
+                              .toLowerCase();
+                          final phone = (c["phone"] ?? "")
+                              .toString()
+                              .toLowerCase();
+
+                          return name.contains(value.toLowerCase()) ||
+                              phone.contains(value.toLowerCase());
+                        }).toList();
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  /// Customer List
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (_, index) {
+                        final customer = filtered[index];
+                        return ListTile(
+                          title: googleInterText(
+                            customer["name"] ?? "",
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          subtitle: googleInterText(
+                            customer["phone"] ?? "",
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                          ),
+                          onTap: () async {
+                            Navigator.pop(context);
+                            onCustomerSelected(
+                              customer["_id"],
+                              customer["name"] ?? "",
+                              customer["phone"] ?? "",
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  /// Create Button
+                  buttonWithIcon(
+                    'Create Customer',
+                    Icon(Icons.person_add),
+                    onPressed: onPressed,
+                    gradientColors: [
+                      ColorTheme.color.warehouseBackgroundColor,
+                      ColorTheme.color.warehouseBackgroundColor,
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
 }
 
 class ReturnItemUiModel {
