@@ -803,6 +803,20 @@ class _AddNewSaleState extends State<AddNewSale> {
   }
 
   Future<void> _createSale() async {
+    if (_selectedCustomerId == null) {
+      if (_customerNameController.text.trim().isEmpty ||
+          _customerPhoneController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Please enter customer name and phone for walk-in customer',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
     if (_formKey.currentState!.validate()) {
       if (_selectedItems.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -819,7 +833,6 @@ class _AddNewSaleState extends State<AddNewSale> {
       });
 
       try {
-        // Prepare items for API
         final items = _selectedItems.map((item) {
           return {
             'productId': item['productId'],
@@ -841,20 +854,17 @@ class _AddNewSaleState extends State<AddNewSale> {
           'gstin': _customerGSTINController.text.trim(),
         };
 
-        // Add email only if user entered it
         final email = _mailController.text.trim();
         if (email.isNotEmpty) {
           customerDetails['email'] = email;
         }
 
-        // Business details
         final Map<String, dynamic> businessDetails = {
           'name': _user!.companyName,
           'address': _user!.address ?? '',
           'gstin': _user!.gstNumber ?? '',
           'panNumber': _user!.panNumber,
           'companyNumber': _user!.companyNumber,
-          //  'placeOfSupply': _user!.getPlaceOfSupply,
         };
 
         final Map<String, String>? bankDetails =
@@ -867,7 +877,6 @@ class _AddNewSaleState extends State<AddNewSale> {
               }
             : null;
 
-        // Payment details
         double paidAmount = 0.0;
         if (_paymentStatus == 'Paid') {
           paidAmount = _grandTotal;
@@ -882,14 +891,6 @@ class _AddNewSaleState extends State<AddNewSale> {
           'paidAmount': paidAmount,
           'method': _paymentMethod,
         };
-
-        // debugPrint('📤 Bank Details being sent:');
-        // debugPrint('bankName: ${bankDetails?['bankName']}');
-        // debugPrint(
-        //   'bankBranch: ${bankDetails?['bankBranch']}',
-        // ); // Should show value
-        // debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
-        // debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
 
         final sale = await _salesControllerApi.createSale(
           context: context,
@@ -907,16 +908,16 @@ class _AddNewSaleState extends State<AddNewSale> {
         );
 
         if (sale != null && mounted) {
-          // 🔔 Notify dashboard & other listeners
           SalesNotifier.notify();
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
               backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
+              duration: const Duration(seconds: 2),
             ),
           );
+
           if (kIsWeb) {
             context.go(
               InvoicePreviewScreen.routeName(_user!.companyName),
@@ -928,22 +929,6 @@ class _AddNewSaleState extends State<AddNewSale> {
               extra: {'user': _user!, 'sale': sale},
             );
           }
-
-          // Navigator.push(
-          //   context,
-          //   MaterialPageRoute(
-          //     builder: (context) =>
-          //         InvoicePreviewScreen(user: _user!, sale: sale),
-          //   ),
-          // ).then((_) {
-          //   _clearForm();
-          //   if (mounted) {
-          //     SalesNotifier.notifyChange();
-
-          //     // Pop AddNewSale and return to SalesList
-          //     Navigator.pop(context, true);
-          //   }
-          // });
         }
       } catch (e) {
         debugPrint('Create sale error: $e');
