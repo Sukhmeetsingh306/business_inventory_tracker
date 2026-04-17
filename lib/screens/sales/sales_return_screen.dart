@@ -165,12 +165,12 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   }
 
   bool isLoading = true;
-  String? _errorMessage;
+  String? errorMessage;
 
   Future<void> _loadCustomers() async {
     setState(() {
       isLoading = true;
-      _errorMessage = null;
+      errorMessage = null;
     });
 
     try {
@@ -186,7 +186,7 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
       });
     } catch (e) {
       setState(() {
-        _errorMessage = "Failed to load customers. Please try again.";
+        errorMessage = "Failed to load customers. Please try again.";
         isLoading = false;
       });
     }
@@ -923,7 +923,20 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           if (_adjustedRefund > 0) ...[
             textFieldHighLight('Refund Payment Information'),
             sizedBoxH15(),
-            customerDropdown(),
+            customerDropdown(
+              _showCustomerSelectionDialog,
+              _customerNameController,
+              _customerPhoneController,
+              () {
+                setState(() {
+                  _selectedCustomerId = null;
+                  _customerAccount = null;
+                  _customerNameController.clear();
+                  _customerPhoneController.clear();
+                });
+              },
+              selectedCustomerId: _selectedCustomerId,
+            ),
             sizedBoxH15(),
 
             Row(
@@ -1001,12 +1014,18 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     showCustomerDialog(
       customers,
       context,
-      (id, name, phone) async {
+      (customer) async {
         setState(() {
-          _selectedCustomerId = id;
-          _customerNameController.text = name;
-          _customerPhoneController.text = phone;
+          _selectedCustomerId = customer["_id"];
+
+          _customerNameController.text = customer["name"] ?? "";
+          _customerPhoneController.text = customer["phone"] ?? "";
+          _customerEmailController.text = customer["email"] ?? "";
+          _customerAddressController.text = customer["address"] ?? "";
+          _customerGSTINController.text =
+              customer["gstNumber"] ?? customer["gstin"] ?? "";
         });
+
         await _checkCustomerAccount();
       },
       () async {
@@ -1147,7 +1166,20 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
             textFieldHighLight('Credit Information'),
             sizedBoxH15(),
 
-            customerDropdown(),
+            customerDropdown(
+              _showCustomerSelectionDialog,
+              _customerNameController,
+              _customerPhoneController,
+              () {
+                setState(() {
+                  _selectedCustomerId = null;
+                  _customerAccount = null;
+                  _customerNameController.clear();
+                  _customerPhoneController.clear();
+                });
+              },
+              selectedCustomerId: _selectedCustomerId,
+            ),
 
             sizedBoxH15(),
 
@@ -1177,63 +1209,6 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           ],
         ],
       ),
-    );
-  }
-
-  Widget customerDropdown() {
-    return Column(
-      children: [
-        textFieldHighLight("Select Customer"),
-
-        GestureDetector(
-          onTap: () {
-            _showCustomerSelectionDialog();
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.person, color: Colors.grey.shade700),
-                const SizedBox(width: 10),
-
-                Expanded(
-                  child: Text(
-                    _selectedCustomerId == null
-                        ? "Select Customer"
-                        : "${_customerNameController.text} (${_customerPhoneController.text})",
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: _customerNameController.text.isEmpty
-                          ? Colors.grey
-                          : Colors.black,
-                    ),
-                  ),
-                ),
-
-                /// Clear button
-                if (_selectedCustomerId != null)
-                  IconButton(
-                    icon: const Icon(Icons.clear, size: 20),
-                    onPressed: () {
-                      setState(() {
-                        _selectedCustomerId = null;
-                        _customerAccount = null;
-                        _customerNameController.clear();
-                        _customerPhoneController.clear();
-                      });
-                    },
-                  )
-                else
-                  const Icon(Icons.arrow_drop_down),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -1860,10 +1835,64 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
   }
 }
 
+Widget customerDropdown(
+  void Function()? onTap,
+  TextEditingController customerNameController,
+  TextEditingController customerPhoneController,
+  void Function()? onPressed, {
+  String? selectedCustomerId,
+}) {
+  return Column(
+    children: [
+      textFieldHighLight("Select Customer"),
+
+      GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.person, color: Colors.grey.shade700),
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: Text(
+                  selectedCustomerId == null
+                      ? "Select Customer"
+                      : "${customerNameController.text} (${customerPhoneController.text})",
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: customerNameController.text.isEmpty
+                        ? Colors.grey
+                        : Colors.black,
+                  ),
+                ),
+              ),
+
+              /// Clear button
+              if (selectedCustomerId != null)
+                IconButton(
+                  icon: const Icon(Icons.clear, size: 20),
+                  onPressed: onPressed,
+                )
+              else
+                const Icon(Icons.arrow_drop_down),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 Future<dynamic> showCustomerDialog(
   List<Map<String, dynamic>> customers,
   BuildContext context,
-  Function(String, String, String) onCustomerSelected,
+  Function(Map<String, dynamic>) onCustomerSelected,
   void Function()? onPressed,
 ) {
   return showDialog(
@@ -1928,11 +1957,7 @@ Future<dynamic> showCustomerDialog(
                           ),
                           onTap: () async {
                             Navigator.pop(context);
-                            onCustomerSelected(
-                              customer["_id"],
-                              customer["name"] ?? "",
-                              customer["phone"] ?? "",
-                            );
+                            onCustomerSelected(customer);
                           },
                         );
                       },
