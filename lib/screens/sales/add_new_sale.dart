@@ -1145,6 +1145,9 @@ class _AddNewSaleState extends State<AddNewSale> {
               _customerAccount = null;
               _customerNameController.clear();
               _customerPhoneController.clear();
+              _mailController.clear();
+              _customerAddressController.clear();
+              _customerGSTINController.clear();
             });
           },
           selectedCustomerId: _selectedCustomerId,
