@@ -271,6 +271,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     final totalCredit = parseAmount(customer["totalCredit"]);
     final netBalance = parseAmount(customer["netBalance"]);
 
+    final bool showDue = totalDue > 0;
+    final bool showBalance = !(totalDue > totalCredit);
+
     Color balanceColor = netBalance < 0 ? Colors.red : Colors.green;
 
     return Card(
@@ -371,17 +374,20 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                       color: Colors.blue,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: buildInfoChip(
-                      icon: Icons.account_balance_wallet,
-                      label: 'Balance',
-                      value: "₹${balance.toStringAsFixed(2)}",
-                      color: Colors.green,
+                  if (showBalance) const SizedBox(width: 8),
+                  if (showBalance)
+                    Expanded(
+                      child: buildInfoChip(
+                        icon: Icons.account_balance_wallet,
+                        label: 'Balance',
+                        value: "₹${balance.toStringAsFixed(2)}",
+                        color: Colors.green,
+                      ),
                     ),
-                  ),
-                  if (totalDue > 0) const SizedBox(width: 8),
-                  if (totalDue > 0)
+
+                  if (showDue) const SizedBox(width: 8),
+
+                  if (showDue)
                     Expanded(
                       child: buildInfoChip(
                         icon: Icons.account_balance_wallet,
