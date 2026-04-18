@@ -1029,10 +1029,10 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
         payment["paymentMethod"]?.toString().toUpperCase() ?? "UNKNOWN";
 
     /// 🔥 Correct detection using referenceType
-    final referenceType = payment["referenceType"]?.toString().toLowerCase();
+    final referenceType = payment["referenceType"];
 
-    final isRefund = referenceType == "salesreturn";
-    final isSale = referenceType == "sale";
+    final isSale = referenceType == "Sale";
+    final isReturn = referenceType == "SaleReturn";
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1046,12 +1046,12 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: (!isRefund ? Colors.red : Colors.teal).withOpacity(0.1),
+                color: (isSale ? Colors.teal : Colors.red).withOpacity(0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
-                !isRefund ? Icons.undo : Icons.payments_outlined,
-                color: !isRefund ? Colors.red.shade600 : Colors.teal.shade600,
+                isSale ? Icons.payments_outlined : Icons.undo,
+                color: isSale ? Colors.teal.shade600 : Colors.red.shade600,
               ),
             ),
             const SizedBox(width: 16),
@@ -1062,7 +1062,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   googleInterText(
-                    !isRefund ? 'Refund Refunded' : 'Payment Received',
+                    isSale ? 'Payment Received' : 'Refund Refunded',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1097,17 +1097,17 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: (isRefund ? Colors.red : Colors.teal)
+                          color: (isSale ? Colors.teal : Colors.red)
                               .withOpacity(0.1),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: googleInterText(
-                          !isRefund ? "RETURN" : "SALE",
+                          isSale ? "SALE" : "RETURN",
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: !isRefund
-                              ? Colors.red.shade700
-                              : Colors.teal.shade700,
+                          color: isSale
+                              ? Colors.teal.shade700
+                              : Colors.red.shade700,
                         ),
                       ),
 
@@ -1131,7 +1131,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                   '₹${amount.toStringAsFixed(2)}',
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: !isRefund ? Colors.red.shade700 : Colors.teal.shade700,
+                  color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
                 ),
                 const SizedBox(height: 4),
 
@@ -1141,23 +1141,21 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: (!isRefund ? Colors.red : Colors.teal).withOpacity(
+                    color: (!isSale ? Colors.red : Colors.teal).withOpacity(
                       0.1,
                     ),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: !isRefund
+                      color: !isSale
                           ? Colors.red.shade600
                           : Colors.teal.shade600,
                     ),
                   ),
                   child: googleInterText(
-                    !isRefund ? "Refunded" : "Received",
+                    !isSale ? "Refunded" : "Received",
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: !isRefund
-                        ? Colors.red.shade700
-                        : Colors.teal.shade700,
+                    color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
                   ),
                 ),
               ],
