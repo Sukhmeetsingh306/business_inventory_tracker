@@ -35,6 +35,8 @@ import '../../screens/customer/create_customer_screen.dart';
 import '../../screens/customer/customer_account_screen.dart';
 import '../../screens/customer/customer_list_screen.dart';
 import '../../screens/customer/edit_customer_screen.dart';
+import '../../screens/customer/payment/settlement_loader_screen.dart';
+import '../../screens/customer/payment/settlement_screen.dart';
 import '../../screens/customer/return_invoice/return_invoice_preview_screen.dart';
 import '../../screens/customer/return_invoice/return_loader_screen.dart';
 import '../../screens/dashboard_screen.dart';
@@ -1444,6 +1446,31 @@ class AppRoutes {
 
           /// 🔥 CASE 2: Web (go → no extra)
           return EditCustomerLoaderScreen(customerId: customerId);
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/settlement-and-payment",
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+          final extra = state.extra as Map<String, dynamic>?;
+
+          /// ✅ CASE 1: Mobile (push → has extra)
+          if (extra != null) {
+            final customer = extra["customer"];
+            final totalDue = (extra["totalDue"] ?? 0).toDouble();
+            final totalCredit = (extra["totalCredit"] ?? 0).toDouble();
+            final webUri = extra["webUri"];
+
+            return SettlementScreen(
+              customer: customer,
+              totalDue: totalDue,
+              totalCredit: totalCredit,
+              webUri: webUri,
+            );
+          }
+
+          /// 🔥 CASE 2: Web (go → no extra)
+          return SettlementLoaderScreen(customerId: customerId);
         },
       ),
     ],
