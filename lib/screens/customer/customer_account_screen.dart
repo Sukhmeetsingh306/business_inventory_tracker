@@ -34,7 +34,8 @@ class CustomerAccountScreen extends StatefulWidget {
   State<CustomerAccountScreen> createState() => _CustomerAccountScreenState();
 }
 
-class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
+class _CustomerAccountScreenState extends State<CustomerAccountScreen>
+    with SingleTickerProviderStateMixin {
   final CustomerControllersApi _customerControllerApi =
       CustomerControllersApi();
   final SalesControllersApi _salesControllersApi = SalesControllersApi();
@@ -43,10 +44,22 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   bool _loading = true;
   bool _isExpanded = false;
+  bool _isTabInitialized = false;
+
+  late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
+
+    _tabController = TabController(length: 4, vsync: this);
+
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
+
+    _isTabInitialized = true;
+
     _loadCustomerAccount();
   }
 
@@ -1226,6 +1239,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           flex: 6,
           child: SizedBox.expand(
             child: TabBarView(
+              controller: _tabController,
               physics: NeverScrollableScrollPhysics(),
               children: [
                 _salesTab(isLargeScreen),
@@ -1253,6 +1267,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
         Expanded(
           child: SizedBox.expand(
             child: TabBarView(
+              controller: _tabController,
               physics: kIsWeb
                   ? NeverScrollableScrollPhysics()
                   : BouncingScrollPhysics(
@@ -1273,6 +1288,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isLargeScreen = MediaQuery.of(context).size.width > 900;
+
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -1285,101 +1302,112 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     final totalDue = _customerAccount!["totalDue"] ?? 0;
     final totalCredit = _customerAccount!["totalCredit"] ?? 0;
 
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: const Color.fromRGBO(
-            2,
-            70,
-            166,
-            1,
-          ), // Your Warehouse Blue
-          elevation: 6,
-          centerTitle: true,
-          // Ensure the back button and icons stay crisp white
-          iconTheme: const IconThemeData(color: Colors.white),
-          title: googleInterText(
-            customer["name"] ?? "Customer",
-            color: Colors.white, // Pure white for high contrast
-            fontWeight: FontWeight.w700,
-            fontSize: 24,
-          ),
-          bottom: TabBar(
-            indicatorColor: Colors.white, // Keeps the selection line sharp
-            indicatorWeight: 3.0,
-            labelColor: Colors.white, // Selected Tab Text
-            unselectedLabelColor: const Color.fromARGB(
-              255,
-              208,
-              208,
-              211,
-            ), // Professional Neutral Grey
-            labelStyle: GoogleFonts.inter(
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-              letterSpacing: 0.1,
-            ),
-            unselectedLabelStyle: GoogleFonts.inter(
-              fontWeight: FontWeight.w500,
-              fontSize: 14,
-              letterSpacing: 0.1,
-            ),
-            tabs: const [
-              Tab(text: "Sales"),
-              Tab(text: "Returns"),
-              Tab(text: "Credit"),
-              Tab(text: "Payments"),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color.fromRGBO(
+          2,
+          70,
+          166,
+          1,
+        ), // Your Warehouse Blue
+        elevation: 6,
+        centerTitle: true,
+        // Ensure the back button and icons stay crisp white
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: googleInterText(
+          customer["name"] ?? "Customer",
+          color: Colors.white, // Pure white for high contrast
+          fontWeight: FontWeight.w700,
+          fontSize: 24,
         ),
-
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            bool isLargeScreen = constraints.maxWidth > 900;
-
-            if (isLargeScreen) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 4,
-                  ),
-                  child: _buildWeb(
-                    customer,
-                    totalDue,
-                    totalCredit,
-                    isLargeScreen,
-                  ),
-                ),
-              );
-            }
-
-            return NotificationListener<UserScrollNotification>(
-              onNotification: (notification) {
-                if (notification.direction == ScrollDirection.reverse) {
-                  if (_isExpanded) {
-                    Future.microtask(() {
-                      if (mounted) {
-                        setState(() {
-                          _isExpanded = false;
-                        });
-                      }
-                    });
-                  }
-                }
-                return false;
-              },
-              child: _buildMobile(
-                customer,
-                totalDue,
-                totalCredit,
-                isLargeScreen,
-              ),
-            );
-          },
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.white, // Keeps the selection line sharp
+          indicatorWeight: 3.0,
+          labelColor: Colors.white, // Selected Tab Text
+          unselectedLabelColor: const Color.fromARGB(
+            255,
+            208,
+            208,
+            211,
+          ), // Professional Neutral Grey
+          labelStyle: GoogleFonts.inter(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            letterSpacing: 0.1,
+          ),
+          unselectedLabelStyle: GoogleFonts.inter(
+            fontWeight: FontWeight.w500,
+            fontSize: 14,
+            letterSpacing: 0.1,
+          ),
+          tabs: const [
+            Tab(text: "Sales"),
+            Tab(text: "Returns"),
+            Tab(text: "Credit"),
+            Tab(text: "Payments"),
+          ],
         ),
       ),
+
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          bool isLargeScreen = constraints.maxWidth > 900;
+
+          if (isLargeScreen) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 4,
+                ),
+                child: _buildWeb(
+                  customer,
+                  totalDue,
+                  totalCredit,
+                  isLargeScreen,
+                ),
+              ),
+            );
+          }
+
+          return NotificationListener<UserScrollNotification>(
+            onNotification: (notification) {
+              if (notification.direction == ScrollDirection.reverse) {
+                if (_isExpanded) {
+                  Future.microtask(() {
+                    if (mounted) {
+                      setState(() {
+                        _isExpanded = false;
+                      });
+                    }
+                  });
+                }
+              }
+              return false;
+            },
+            child: _buildMobile(customer, totalDue, totalCredit, isLargeScreen),
+          );
+        },
+      ),
+      floatingActionButtonLocation: isLargeScreen
+          ? FloatingActionButtonLocation.startFloat
+          : FloatingActionButtonLocation.endFloat,
+      floatingActionButton: _isTabInitialized && _tabController.index == 3
+          ? FloatingActionButton.extended(
+              onPressed: () {},
+              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+              icon: const Icon(
+                Icons.account_balance_wallet,
+                color: Colors.white,
+              ),
+              label: googleInterText(
+                'Settle',
+                fontSize: 16,
+                color: Colors.white,
+              ),
+            )
+          : null,
     );
   }
 }
