@@ -470,3 +470,55 @@ export const getCustomerById = async (req, res) => {
     });
   }
 };
+
+export const payCustomerCredit = async (req, res) => {
+  try {
+    const { customerId, amount, paymentMethod } = req.body;
+
+    const amountNum = Number(amount);
+
+    if (!amountNum || amountNum <= 0) {
+      throw new Error("Invalid amount");
+    }
+
+    const customer = await Customer.findById(customerId);
+    if (!customer) throw new Error("Customer not found");
+
+    const credits = await StoreCredit.find({
+      customerId,
+      remainingAmount: { $gt: 0 }
+    }).sort({ createdAt: 1 });
+
+    let remaining = amountNum;
+
+    for (const credit of credits) {
+      if (remaining <= 0) break;
+
+      const usable = Math.min(credit.remainingAmount, remaining);
+
+      credit.remainingAmount -= usable;
+      await credit.save();
+
+      remaining -= usable;
+    }
+
+    const payment = await Payment.create({
+      customerId,
+      customerName: customer.name,
+      customerPhone: customer.phone,
+      totalAmount: amountNum,
+      paymentMethod,
+
+      transactionType: "refund", // 🔥 IMPORTANT
+      referenceType: "SaleReturn"
+    });
+
+    res.json({ success: true, payment });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
