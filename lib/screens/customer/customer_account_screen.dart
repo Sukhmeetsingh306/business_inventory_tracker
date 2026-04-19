@@ -15,6 +15,7 @@ import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'payment/settlement_screen.dart';
 import 'return_invoice/return_invoice_preview_screen.dart';
 
 class CustomerAccountScreen extends StatefulWidget {
@@ -1393,16 +1394,39 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       floatingActionButtonLocation: isLargeScreen
           ? FloatingActionButtonLocation.startFloat
           : FloatingActionButtonLocation.endFloat,
-      floatingActionButton: _isTabInitialized && _tabController.index == 3
+      floatingActionButton: (_tabController.index == 3)
           ? FloatingActionButton.extended(
-              onPressed: () {},
+              onPressed: () async {
+                final route = SettlementScreen.routeName(
+                  widget.user.companyName,
+                  widget.customerId,
+                );
+
+                final extraData = {
+                  "customer": _customerAccount!["customer"],
+                  "totalDue": (_customerAccount!["totalDue"] ?? 0).toDouble(),
+                  "totalCredit": (_customerAccount!["totalCredit"] ?? 0)
+                      .toDouble(),
+                  "webUri": webUri,
+                };
+
+                if (kIsWeb) {
+                  context.go(route, extra: extraData);
+                } else {
+                  final result = await context.push(route, extra: extraData);
+
+                  if (result == true) {
+                    _loadCustomerAccount();
+                  }
+                }
+              },
               backgroundColor: ColorTheme.color.warehouseBackgroundColor,
               icon: const Icon(
                 Icons.account_balance_wallet,
                 color: Colors.white,
               ),
               label: googleInterText(
-                'Settle',
+                "Settle",
                 fontSize: 16,
                 color: Colors.white,
               ),
