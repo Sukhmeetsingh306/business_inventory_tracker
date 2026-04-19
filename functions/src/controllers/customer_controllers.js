@@ -184,6 +184,10 @@ export const receiveCustomerPayment = async (req, res) => {
           totalAmount: amountNum,
           paymentMethod,
           allocations,
+
+          transactionType: "payment",   
+          referenceType: "Sale",        
+          
           createdBy: req.user.id
         }
       ],
