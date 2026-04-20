@@ -175,24 +175,44 @@ export const receiveCustomerPayment = async (req, res) => {
       });
       remainingAmount -= allocated;
     }
-    const payment = await Payment.create(
-      [
-        {
-          customerId: customer._id,
-          customerName: customer.name,
-          customerPhone: customer.phone,
-          totalAmount: amountNum,
-          paymentMethod,
-          allocations,
 
-          transactionType: "payment",   
-          referenceType: "Sale",        
-          
-          createdBy: req.user.id
+    const totalDueAfter = await Sale.aggregate([
+      {
+        $match: {
+          customerId: customer._id,
+          createdBy: new mongoose.Types.ObjectId(req.user.id)
         }
-      ],
-      { session }
-    );
+      },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: "$dueAmount" }
+        }
+      }
+    ]).session(session);  
+
+    const remainingDueAfter = totalDueAfter[0]?.total || 0;
+
+    const payment = await Payment.create([
+      {
+        customerId: customer._id,
+        customerName: customer.name,
+        customerPhone: customer.phone,
+
+        totalAmount: amountNum,
+        paymentMethod,
+        allocations,
+
+        transactionType: "payment",
+        referenceType: "Sale",
+
+        /// 🔥 ADD THESE
+        remainingDueAfter,
+        remainingCreditAfter: 0,
+
+        createdBy: req.user.id
+      }
+    ], { session });
     await session.commitTransaction();
     res.json({
       success: true,
@@ -506,16 +526,38 @@ export const payCustomerCredit = async (req, res) => {
       remaining -= usable;
     }
 
+    const totalCreditAfter = await StoreCredit.aggregate([
+      {
+        $match: {
+          customerId: new mongoose.Types.ObjectId(customerId),
+          createdBy: new mongoose.Types.ObjectId(req.user.id)
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: "$remainingAmount" }
+        }
+      }
+    ]);
+
+    const remainingCreditAfter = totalCreditAfter[0]?.total || 0;
+
     const payment = await Payment.create({
       customerId,
       customerName: customer.name,
       customerPhone: customer.phone,
+
       totalAmount: amountNum,
       paymentMethod,
 
-      transactionType: "refund", 
+      transactionType: "refund",
       referenceType: "SaleReturn",
-      createdBy: req.user.id,
+
+      remainingDueAfter: 0,
+      remainingCreditAfter,
+
+      createdBy: req.user.id
     });
 
     res.json({ success: true, payment });
