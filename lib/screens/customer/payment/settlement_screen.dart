@@ -286,6 +286,46 @@ class _SettlementScreenState extends State<SettlementScreen> {
     return filtered.join(", ");
   }
 
+  Widget _mailSettlement() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _label("Settlement Type"),
+        const SizedBox(height: 6),
+        TextFormField(
+          initialValue: _selectedType,
+          readOnly: true,
+          decoration: _inputDecoration(
+            hintText: "Settlement Type",
+            prefixIcon: const Icon(Icons.lock_outline),
+          ),
+        ),
+        const SizedBox(height: 15),
+
+        _label("Payment Method"),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          value: _paymentMethod,
+          decoration: _inputDecoration(
+            hintText: "Payment Method",
+            prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
+          ),
+          items: [
+            "Cash",
+            "UPI",
+            "Card",
+            "Bank",
+          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (value) {
+            setState(() {
+              _paymentMethod = value!;
+            });
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _leftPart() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,38 +401,11 @@ class _SettlementScreenState extends State<SettlementScreen> {
         ],
         const SizedBox(height: 15),
 
-        _label("Settlement Type"),
-        const SizedBox(height: 6),
-        TextFormField(
-          initialValue: _selectedType,
-          readOnly: true,
-          decoration: _inputDecoration(
-            hintText: "Settlement Type",
-            prefixIcon: const Icon(Icons.lock_outline),
-          ),
-        ),
-        const SizedBox(height: 15),
-
-        _label("Payment Method"),
-        const SizedBox(height: 6),
-        DropdownButtonFormField<String>(
-          value: _paymentMethod,
-          decoration: _inputDecoration(
-            hintText: "Payment Method",
-            prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
-          ),
-          items: [
-            "Cash",
-            "UPI",
-            "Card",
-            "Bank",
-          ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-          onChanged: (value) {
-            setState(() {
-              _paymentMethod = value!;
-            });
-          },
-        ),
+        if ((widget.customer["email"] == null ||
+                widget.customer["email"].toString().trim().isEmpty) &&
+            (widget.customer["gstNumber"] == null ||
+                widget.customer["gstNumber"].toString().trim().isEmpty))
+          _mailSettlement(),
       ],
     );
   }
@@ -403,6 +416,11 @@ class _SettlementScreenState extends State<SettlementScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if ((widget.customer["email"] != null &&
+                widget.customer["email"].toString().trim().isNotEmpty) ||
+            (widget.customer["gstNumber"] != null &&
+                widget.customer["gstNumber"].toString().trim().isNotEmpty))
+          _mailSettlement(),
         _label("Account Summary"),
         const SizedBox(height: 8),
 
