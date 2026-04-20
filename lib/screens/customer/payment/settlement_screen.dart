@@ -1,13 +1,15 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
-import '../../../utils/form/smart_email_field.dart';
+import 'package:go_router/go_router.dart';
 import '../../../utils/routes/navigation_routes.dart';
 import '../../../utils/theme/color/color_theme.dart';
+import 'invoice/settlement_invoice_preview_screen.dart';
 
 class SettlementScreen extends StatefulWidget {
   final Map<String, dynamic> customer;
@@ -154,9 +156,24 @@ class _SettlementScreenState extends State<SettlementScreen> {
         return;
       }
       if (data["success"]) {
-        if (mounted) {
-          Navigator.pop(context, true);
-        }
+        final settlementData = {
+          "customer": widget.customer,
+          "amount": amount,
+          "remaining": remaining,
+          "paymentMethod": _paymentMethod,
+          "type": _selectedType,
+          "date": DateTime.now().toString(),
+        };
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SettlementInvoicePreviewScreen(
+              settlement: settlementData,
+              user: {"companyName": "Your Business"},
+            ),
+          ),
+        );
       } else {
         _showError(data["message"] ?? "Something went wrong");
       }
