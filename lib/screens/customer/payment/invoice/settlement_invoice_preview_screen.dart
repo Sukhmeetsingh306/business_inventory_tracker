@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
+
 import 'settlement_invoice_pdf.dart';
 
 class SettlementInvoicePreviewScreen extends StatelessWidget {
@@ -104,7 +106,7 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => Navigator.pop(context, true),
+                    onPressed: () => context.pop(true),
                     icon: const Icon(Icons.check),
                     label: const Text('Done'),
                     style: ElevatedButton.styleFrom(
@@ -224,6 +226,7 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
 
           // Transaction Details Row
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Column(
