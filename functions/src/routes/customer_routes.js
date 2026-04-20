@@ -8,6 +8,7 @@ import {
     receiveCustomerPayment,
     getCustomerAccount,
     getCustomersList,
+    payCustomerCredit
 } from "../controllers/customer_controllers.js";
 
 import authMiddleware from "../middleware/auth_middleware.js";
@@ -18,6 +19,7 @@ customerRouter.use(authMiddleware);
 
 customerRouter.post("/get-or-create", getOrCreateCustomer);
 customerRouter.post("/", createCustomer);
+customerRouter.post("/:id/pay-credit", payCustomerCredit);
 
 customerRouter.get("/list", getCustomersList);
 customerRouter.get("/get/:id", getCustomerById); 
