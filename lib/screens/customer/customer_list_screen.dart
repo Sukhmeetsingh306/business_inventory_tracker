@@ -282,7 +282,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
-        onTap: () {
+        onTap: () async {
           if (kIsWeb) {
             context.go(
               CustomerAccountScreen.routeName(
@@ -292,13 +292,17 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               extra: widget.user,
             );
           } else {
-            context.push(
+            final result = await context.push(
               CustomerAccountScreen.routeName(
                 widget.user.companyName,
                 customer["_id"],
               ),
               extra: widget.user,
             );
+
+            if (result == true) {
+              _loadCustomers(); // 🔥 refresh list
+            }
           }
         },
         borderRadius: BorderRadius.circular(12),
