@@ -120,9 +120,13 @@ class _SettlementScreenState extends State<SettlementScreen> {
 
       FocusScope.of(context).unfocus();
 
+      final customerId = widget.customer["_id"] is Map
+          ? widget.customer["_id"]["\$oid"]
+          : widget.customer["_id"];
+
       final url = _selectedType == "Receive Payment"
-          ? "${widget.webUri}/customers/receive-payment"
-          : "${widget.webUri}/customers/pay-credit";
+          ? "${widget.webUri}/customers/$customerId/payments"
+          : "${widget.webUri}/customers/$customerId/pay-credit";
 
       final response = await http.post(
         Uri.parse(url),
@@ -131,14 +135,21 @@ class _SettlementScreenState extends State<SettlementScreen> {
           "Authorization": "Bearer $token",
         },
         body: jsonEncode({
-          "customerId": widget.customer["_id"],
+          "customerId": customerId,
           "amount": amount,
           "paymentMethod": _paymentMethod,
         }),
       );
 
-      final data = jsonDecode(response.body);
+      Map<String, dynamic> data = {};
 
+      try {
+        data = jsonDecode(response.body);
+      } catch (e) {
+        _showError("Invalid server response");
+        print("RAW RESPONSE: ${response.body}");
+        return;
+      }
       if (data["success"]) {
         if (mounted) {
           Navigator.pop(context, true);
