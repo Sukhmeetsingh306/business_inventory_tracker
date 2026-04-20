@@ -130,6 +130,22 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
         ? companyName.substring(0, 1).toUpperCase()
         : "C";
 
+    final isReceive = settlement["type"] == "Receive Payment";
+
+    final amount = (settlement["amount"] ?? 0).toDouble();
+
+    final remainingDue = (settlement["remainingDue"] ?? 0).toDouble();
+    final remainingCredit = (settlement["remainingCredit"] ?? 0).toDouble();
+
+    double previousDue = remainingDue;
+    double previousCredit = remainingCredit;
+
+    if (isReceive) {
+      previousDue = remainingDue + amount;
+    } else {
+      previousCredit = remainingCredit + amount;
+    }
+
     String formattedDate = 'N/A';
     if (settlement["date"] != null &&
         settlement["date"].toString().isNotEmpty) {
@@ -301,11 +317,48 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _buildAmountRow('Settled Amount', settlement["amount"]),
-                const Divider(thickness: 1.5),
+                /// 🔥 PREVIOUS BALANCE
                 _buildAmountRow(
-                  'Remaining Balance',
-                  settlement["remaining"],
+                  'Previous Due',
+                  previousDue,
+                  color: Colors.red.shade400,
+                ),
+
+                _buildAmountRow(
+                  'Previous Credit',
+                  previousCredit,
+                  color: Colors.green.shade400,
+                ),
+
+                const Divider(thickness: 1.5),
+
+                /// 🔥 SETTLED
+                _buildAmountRow(
+                  isReceive ? 'Settled Against Due' : 'Settled Against Credit',
+                  amount,
+                ),
+
+                const Divider(thickness: 1.5),
+
+                /// 🔥 AFTER
+                _buildAmountRow(
+                  'Remaining Due',
+                  remainingDue,
+                  color: Colors.red.shade700,
+                ),
+
+                _buildAmountRow(
+                  'Remaining Credit',
+                  remainingCredit,
+                  color: Colors.green.shade700,
+                ),
+
+                const Divider(thickness: 1.5),
+
+                /// 🔥 NET BALANCE (FIXED)
+                _buildAmountRow(
+                  'Net Balance',
+                  remainingDue - remainingCredit,
                   isBold: true,
                 ),
               ],
@@ -332,6 +385,20 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ],
+            ),
+          ),
+
+          const SizedBox(height: 40),
+
+          // Inventory Manager Footer
+          const Divider(thickness: 1, color: Colors.black12),
+          const SizedBox(height: 12),
+          Center(
+            child: googleInterText(
+              'billed from Inventory Manager',
+              fontSize: 12,
+              color: Colors.grey.shade500,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -392,9 +459,14 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAmountRow(String label, dynamic value, {bool isBold = false}) {
+  Widget _buildAmountRow(
+    String label,
+    dynamic value, {
+    bool isBold = false,
+    Color? color,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -404,9 +476,10 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
           ),
           googleInterText(
-            '₹ ${double.tryParse(value?.toString() ?? '0')?.toStringAsFixed(2) ?? value.toString()}',
-            fontSize: isBold ? 16 : 14,
+            "₹${(value ?? 0).toString()}",
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+            fontSize: isBold ? 16 : 14,
+            color: color ?? Colors.black,
           ),
         ],
       ),
