@@ -15,6 +15,7 @@ import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'payment/invoice/settlement_invoice_preview_screen.dart';
 import 'payment/settlement_screen.dart';
 import 'return_invoice/return_invoice_preview_screen.dart';
 
@@ -1037,6 +1038,30 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     );
   }
 
+  void _openSettlementReceipt(Map<String, dynamic> payment) {
+    final settlementData = {
+      "customer": _customerAccount!["customer"],
+      "amount": (payment["totalAmount"] ?? 0).toDouble(),
+      "remaining": _customerAccount!["totalDue"] ?? 0,
+      "paymentMethod": payment["paymentMethod"] ?? "N/A",
+      "type": payment["transactionType"] == "refund"
+          ? "Pay Customer"
+          : "Receive Payment",
+      "date": payment["createdAt"] ?? DateTime.now().toString(),
+    };
+
+    context.push(
+      SettlementInvoicePreviewScreen.routeName(
+        widget.user.companyName,
+        _customerAccount!["customer"]["_id"],
+      ),
+      extra: {
+        "settlement": settlementData,
+        "user": {"companyName": widget.user.companyName},
+      },
+    );
+  }
+
   Widget _buildPaymentTile(Map<String, dynamic> payment, bool isLargeScreen) {
     final amount = (payment["totalAmount"] ?? 0).toDouble();
     final method =
@@ -1048,133 +1073,141 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     final isSale = referenceType == "Sale";
     final isReturn = referenceType == "SaleReturn";
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            /// 🔹 ICON
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: (isSale ? Colors.teal : Colors.red).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        _openSettlementReceipt(payment);
+      },
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              /// 🔹 ICON
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: (isSale ? Colors.teal : Colors.red).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isSale ? Icons.payments_outlined : Icons.undo,
+                  color: isSale ? Colors.teal.shade600 : Colors.red.shade600,
+                ),
               ),
-              child: Icon(
-                isSale ? Icons.payments_outlined : Icons.undo,
-                color: isSale ? Colors.teal.shade600 : Colors.red.shade600,
-              ),
-            ),
-            const SizedBox(width: 16),
+              const SizedBox(width: 16),
 
-            /// 🔹 DETAILS
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  googleInterText(
-                    isSale ? 'Payment Received' : 'Refund Refunded',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.tag,
-                            size: 12,
-                            color: Colors.grey.shade600,
+              /// 🔹 DETAILS
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    googleInterText(
+                      isSale ? 'Payment Received' : 'Refund Refunded',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.tag,
+                              size: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                            const SizedBox(width: 4),
+                            googleInterText(
+                              method,
+                              fontSize: 13,
+                              color: Colors.grey.shade600,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ],
+                        ),
+
+                        /// 🔥 TYPE BADGE
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
                           ),
-                          const SizedBox(width: 4),
+                          decoration: BoxDecoration(
+                            color: (isSale ? Colors.teal : Colors.red)
+                                .withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: googleInterText(
+                            isSale ? "SALE" : "RETURN",
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: isSale
+                                ? Colors.teal.shade700
+                                : Colors.red.shade700,
+                          ),
+                        ),
+
+                        if (payment["createdAt"] != null)
                           googleInterText(
-                            method,
+                            _formatDate(payment["createdAt"]),
                             fontSize: 13,
                             color: Colors.grey.shade600,
-                            fontWeight: FontWeight.w600,
                           ),
-                        ],
-                      ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
 
-                      /// 🔥 TYPE BADGE
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: (isSale ? Colors.teal : Colors.red)
-                              .withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: googleInterText(
-                          isSale ? "SALE" : "RETURN",
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: isSale
-                              ? Colors.teal.shade700
-                              : Colors.red.shade700,
-                        ),
-                      ),
+              /// 🔹 AMOUNT
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  googleInterText(
+                    '₹${amount.toStringAsFixed(2)}',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
+                  ),
+                  const SizedBox(height: 4),
 
-                      if (payment["createdAt"] != null)
-                        googleInterText(
-                          _formatDate(payment["createdAt"]),
-                          fontSize: 13,
-                          color: Colors.grey.shade600,
-                        ),
-                    ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: (!isSale ? Colors.red : Colors.teal).withOpacity(
+                        0.1,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: !isSale
+                            ? Colors.red.shade600
+                            : Colors.teal.shade600,
+                      ),
+                    ),
+                    child: googleInterText(
+                      !isSale ? "Refunded" : "Received",
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: !isSale
+                          ? Colors.red.shade700
+                          : Colors.teal.shade700,
+                    ),
                   ),
                 ],
               ),
-            ),
-
-            /// 🔹 AMOUNT
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                googleInterText(
-                  '₹${amount.toStringAsFixed(2)}',
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
-                ),
-                const SizedBox(height: 4),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (!isSale ? Colors.red : Colors.teal).withOpacity(
-                      0.1,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: !isSale
-                          ? Colors.red.shade600
-                          : Colors.teal.shade600,
-                    ),
-                  ),
-                  child: googleInterText(
-                    !isSale ? "Refunded" : "Received",
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
