@@ -30,9 +30,11 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
           fontSize: 20,
         ),
         iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 0,
       ),
       body: Column(
         children: [
+          // Receipt Display Area
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -41,37 +43,76 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
                   boxShadow: const [
-                    BoxShadow(color: Colors.black12, blurRadius: 6),
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
                   ],
                 ),
-                child: _buildContent(),
+                child: _buildReceiptContent(context),
               ),
             ),
           ),
 
-          /// ACTIONS
+          // Action Buttons
           Container(
             padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black12,
+                  blurRadius: 4,
+                  offset: Offset(0, -2),
+                ),
+              ],
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () async {
-                      await SettlementPdfGenerator.generateAndPrint(
-                        settlement: settlement,
-                        user: user,
-                      );
+                      try {
+                        await SettlementPdfGenerator.generateAndPrint(
+                          settlement: settlement,
+                          user: user,
+                        );
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Error printing receipt: $e'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
                     },
                     icon: const Icon(Icons.print),
-                    label: const Text("Print"),
+                    label: const Text('Print Receipt'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: BorderSide(
+                        color: ColorTheme.color.warehouseBackgroundColor,
+                      ),
+                      foregroundColor:
+                          ColorTheme.color.warehouseBackgroundColor,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.check),
-                    label: const Text("Done"),
+                    label: const Text('Done'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      backgroundColor:
+                          ColorTheme.color.warehouseBackgroundColor,
+                      foregroundColor: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -82,35 +123,72 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContent() {
-    final customer = settlement["customer"];
+  Widget _buildReceiptContent(BuildContext context) {
+    final customer = settlement["customer"] ?? {};
+    final companyName = user["companyName"] ?? "Company Name";
+    final initial = companyName.toString().trim().isNotEmpty
+        ? companyName.substring(0, 1).toUpperCase()
+        : "C";
+
+    String formattedDate = 'N/A';
+    if (settlement["date"] != null &&
+        settlement["date"].toString().isNotEmpty) {
+      try {
+        DateTime d = settlement["date"] is DateTime
+            ? settlement["date"]
+            : DateTime.parse(settlement["date"].toString());
+
+        formattedDate =
+            '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
+      } catch (e) {
+        formattedDate = settlement["date"]
+            .toString(); // Fallback if parsing fails
+      }
+    }
 
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// HEADER
+          // Header with Company Logo/Name
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              googleInterText(
-                user["companyName"] ?? "",
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+              // Company Logo Block
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: googleInterText(
+                  initial,
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
+
+              // Receipt Title & Status
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   googleInterText(
-                    "PAYMENT RECEIPT",
-                    fontSize: 16,
+                    'PAYMENT RECEIPT',
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                   googleInterText(
-                    settlement["type"],
-                    color: Colors.green,
+                    'Customer Copy',
                     fontSize: 12,
+                    color: Colors.grey.shade600,
+                  ),
+                  const SizedBox(height: 4),
+                  googleInterText(
+                    settlement["type"]?.toString() ?? "Settlement",
+                    fontSize: 12,
+                    color: ColorTheme.color.greenColor,
                   ),
                 ],
               ),
@@ -119,49 +197,140 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          /// CUSTOMER
-          _section("Bill To", [
-            customer["name"],
-            "Ph: ${customer["phone"]}",
-            if (customer["email"] != null &&
-                customer["email"].toString().trim().isNotEmpty)
-              "Email: ${customer["email"]}",
-          ]),
+          // Business Name standalone heading
+          googleInterText(
+            companyName,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
 
-          const Divider(height: 30),
+          const Divider(height: 30, thickness: 1.5),
 
-          /// DETAILS
-          _infoRow("Date", settlement["date"]),
-          _infoRow("Payment Method", settlement["paymentMethod"]),
-          _infoRow("Transaction Type", settlement["type"]),
+          // Transaction Details Row
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildInfoRow('Date', formattedDate),
+                    _buildInfoRow(
+                      'Transaction Type',
+                      settlement["type"]?.toString() ?? 'N/A',
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildInfoRow(
+                      'Payment Method',
+                      settlement["paymentMethod"]?.toString() ?? 'N/A',
+                    ),
+                    _buildInfoRow(
+                      'Reference',
+                      settlement["reference"]?.toString() ?? 'N/A',
+                    ), // Add if applicable
+                  ],
+                ),
+              ),
+            ],
+          ),
 
           const SizedBox(height: 20),
 
-          /// AMOUNT BOX
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              children: [
-                _amountRow("Amount", settlement["amount"]),
-                const SizedBox(height: 6),
-                _amountRow("Remaining Balance", settlement["remaining"]),
-              ],
-            ),
+          // Responsive Billing Info
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isSmallScreen = constraints.maxWidth < 600;
+
+              final billFromContent = _buildSection(
+                title: 'Received By',
+                content: [
+                  companyName,
+                  if (user["phone"] != null) 'Ph: ${user["phone"]}',
+                  if (user["email"] != null) 'Email: ${user["email"]}',
+                ],
+              );
+
+              final billToContent = _buildSection(
+                title: 'Received From',
+                content: [
+                  customer["name"]?.toString() ?? "N/A",
+                  if (customer["phone"] != null) 'Ph: ${customer["phone"]}',
+                  if (customer["email"] != null &&
+                      customer["email"].toString().trim().isNotEmpty)
+                    'Email: ${customer["email"]}',
+                ],
+              );
+
+              if (isSmallScreen) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    billFromContent,
+                    const SizedBox(height: 16),
+                    billToContent,
+                  ],
+                );
+              }
+
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 1, child: billFromContent),
+                  const SizedBox(width: 16),
+                  Expanded(flex: 1, child: billToContent),
+                ],
+              );
+            },
           ),
 
           const SizedBox(height: 30),
 
+          // Financial Summary
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Column(
+              children: [
+                _buildAmountRow('Settled Amount', settlement["amount"]),
+                const Divider(thickness: 1.5),
+                _buildAmountRow(
+                  'Remaining Balance',
+                  settlement["remaining"],
+                  isBold: true,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 40),
+
+          // Signature
           Align(
             alignment: Alignment.centerRight,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                googleInterText("Authorized Signatory"),
+                googleInterText(
+                  'for $companyName',
+                  fontSize: 12,
+                  color: Colors.grey.shade700,
+                ),
                 const SizedBox(height: 40),
-                googleInterText(user["companyName"]),
+                googleInterText(
+                  'Authorized Signatory',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ],
             ),
           ),
@@ -170,37 +339,77 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _section(String title, List<dynamic> items) {
+  Widget _buildSection({
+    required String title,
+    required List<String> content,
+    bool isBold = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        googleInterText(title, fontWeight: FontWeight.bold),
-        const SizedBox(height: 6),
-        ...items.map((e) => googleInterText(e.toString())),
+        googleInterText(
+          title,
+          fontSize: isBold ? 16 : 14,
+          fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
+        ),
+        const SizedBox(height: 4),
+        ...content
+            .where((text) => text.isNotEmpty)
+            .map(
+              (text) => Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: googleInterText(
+                  text,
+                  fontSize: 13,
+                  color: Colors.grey.shade700,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
       ],
     );
   }
 
-  Widget _infoRow(String label, dynamic value) {
+  Widget _buildInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          googleInterText(label, fontSize: 12, color: Colors.grey.shade600),
+          const SizedBox(height: 2),
+          googleInterText(
+            value,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAmountRow(String label, dynamic value, {bool isBold = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          googleInterText(label),
-          googleInterText(value.toString(), fontWeight: FontWeight.w600),
+          googleInterText(
+            label,
+            fontSize: isBold ? 16 : 14,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+          ),
+          googleInterText(
+            '₹ ${double.tryParse(value?.toString() ?? '0')?.toStringAsFixed(2) ?? value.toString()}',
+            fontSize: isBold ? 16 : 14,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _amountRow(String label, dynamic value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        googleInterText(label),
-        googleInterText("₹${value.toString()}", fontWeight: FontWeight.bold),
-      ],
     );
   }
 }
