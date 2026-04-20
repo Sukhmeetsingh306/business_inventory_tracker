@@ -92,6 +92,24 @@ class _SettlementScreenState extends State<SettlementScreen> {
 
   Future<void> _submit() async {
     final amount = double.tryParse(_amountController.text) ?? 0;
+    double updatedDue = widget.totalDue;
+    double updatedCredit = widget.totalCredit;
+
+    if (_selectedType == "Receive Payment") {
+      final discount = double.tryParse(_discountController.text) ?? 0;
+      final totalSettled = amount - discount;
+
+      updatedDue = widget.totalDue - totalSettled;
+      if (updatedDue < 0) updatedDue = 0;
+
+      updatedCredit = 0; // payment doesn't increase credit
+    } else {
+      // Pay Customer (refund)
+      updatedCredit = widget.totalCredit - amount;
+      if (updatedCredit < 0) updatedCredit = 0;
+
+      updatedDue = 0;
+    }
 
     if (remaining < 0) {
       _showError("Remaining amount cannot be negative");
@@ -159,10 +177,12 @@ class _SettlementScreenState extends State<SettlementScreen> {
         final settlementData = {
           "customer": widget.customer,
           "amount": amount,
-          "remaining": remaining,
           "paymentMethod": _paymentMethod,
           "type": _selectedType,
           "date": DateTime.now().toString(),
+
+          "remainingDue": updatedDue,
+          "remainingCredit": updatedCredit,
         };
 
         Navigator.push(
@@ -274,35 +294,6 @@ class _SettlementScreenState extends State<SettlementScreen> {
     );
   }
 
-  String? _buildAddress(Map<String, dynamic> customer) {
-    // If formatted address exists → use it
-    if (customer["address"] != null &&
-        customer["address"].toString().trim().isNotEmpty) {
-      return customer["address"];
-    }
-
-    final comp = customer["addressComponents"];
-
-    if (comp == null) return null;
-
-    final parts = [
-      comp["street"],
-      comp["city"],
-      comp["state"],
-      comp["postalCode"],
-      comp["country"],
-    ];
-
-    // Remove null/empty values
-    final filtered = parts
-        .where((e) => e != null && e.toString().trim().isNotEmpty)
-        .toList();
-
-    if (filtered.isEmpty) return null;
-
-    return filtered.join(", ");
-  }
-
   Widget _mailSettlement() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +383,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
           _label("Customer Address"),
           const SizedBox(height: 6),
           TextFormField(
-            initialValue: _buildAddress(widget.customer) ?? "",
+            initialValue: buildAddress(widget.customer) ?? "",
             readOnly: true,
             maxLines: 3,
             decoration: _inputDecoration(
@@ -681,4 +672,33 @@ class _SettlementScreenState extends State<SettlementScreen> {
       },
     );
   }
+}
+
+String? buildAddress(Map<String, dynamic> customer) {
+  // If formatted address exists → use it
+  if (customer["address"] != null &&
+      customer["address"].toString().trim().isNotEmpty) {
+    return customer["address"];
+  }
+
+  final comp = customer["addressComponents"];
+
+  if (comp == null) return null;
+
+  final parts = [
+    comp["street"],
+    comp["city"],
+    comp["state"],
+    comp["postalCode"],
+    comp["country"],
+  ];
+
+  // Remove null/empty values
+  final filtered = parts
+      .where((e) => e != null && e.toString().trim().isNotEmpty)
+      .toList();
+
+  if (filtered.isEmpty) return null;
+
+  return filtered.join(", ");
 }
