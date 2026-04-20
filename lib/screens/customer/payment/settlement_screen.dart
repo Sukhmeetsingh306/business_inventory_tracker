@@ -185,7 +185,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
           "remainingCredit": updatedCredit,
         };
 
-        Navigator.push(
+        final result = await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => SettlementInvoicePreviewScreen(
@@ -194,6 +194,10 @@ class _SettlementScreenState extends State<SettlementScreen> {
             ),
           ),
         );
+
+        if (result == true) {
+          Navigator.pop(context, true);
+        }
       } else {
         _showError(data["message"] ?? "Something went wrong");
       }
@@ -465,21 +469,20 @@ class _SettlementScreenState extends State<SettlementScreen> {
           onChanged: (_) => _calculateRemaining(),
         ),
 
-        if (isReceive) ...[
-          const SizedBox(height: 15),
-          _label("Discount"),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _discountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: _inputDecoration(
-              hintText: "Enter Discount",
-              prefixIcon: const Icon(Icons.discount_outlined),
-            ),
-            onChanged: (_) => _calculateRemaining(),
-          ),
-        ],
-
+        // if (isReceive) ...[
+        //   const SizedBox(height: 15),
+        //   _label("Discount"),
+        //   const SizedBox(height: 6),
+        //   TextField(
+        //     controller: _discountController,
+        //     keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        //     decoration: _inputDecoration(
+        //       hintText: "Enter Discount",
+        //       prefixIcon: const Icon(Icons.discount_outlined),
+        //     ),
+        //     onChanged: (_) => _calculateRemaining(),
+        //   ),
+        // ],
         const SizedBox(height: 20),
 
         Container(
