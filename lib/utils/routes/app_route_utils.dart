@@ -35,6 +35,7 @@ import '../../screens/customer/create_customer_screen.dart';
 import '../../screens/customer/customer_account_screen.dart';
 import '../../screens/customer/customer_list_screen.dart';
 import '../../screens/customer/edit_customer_screen.dart';
+import '../../screens/customer/payment/invoice/settlement_invoice_preview_screen.dart';
 import '../../screens/customer/payment/settlement_loader_screen.dart';
 import '../../screens/customer/payment/settlement_screen.dart';
 import '../../screens/customer/return_invoice/return_invoice_preview_screen.dart';
@@ -1471,6 +1472,17 @@ class AppRoutes {
 
           /// 🔥 CASE 2: Web (go → no extra)
           return SettlementLoaderScreen(customerId: customerId);
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/settlement-receipt",
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+
+          return SettlementInvoicePreviewScreen(
+            settlement: extra["settlement"],
+            user: extra["user"],
+          );
         },
       ),
     ],
