@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
+import '../../../utils/form/smart_email_field.dart';
 import '../../../utils/routes/navigation_routes.dart';
 import '../../../utils/theme/color/color_theme.dart';
 
@@ -30,6 +31,8 @@ class SettlementScreen extends StatefulWidget {
 }
 
 class _SettlementScreenState extends State<SettlementScreen> {
+  final TextEditingController _mailController = TextEditingController();
+
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _discountController = TextEditingController();
 
@@ -254,6 +257,35 @@ class _SettlementScreenState extends State<SettlementScreen> {
     );
   }
 
+  String? _buildAddress(Map<String, dynamic> customer) {
+    // If formatted address exists → use it
+    if (customer["address"] != null &&
+        customer["address"].toString().trim().isNotEmpty) {
+      return customer["address"];
+    }
+
+    final comp = customer["addressComponents"];
+
+    if (comp == null) return null;
+
+    final parts = [
+      comp["street"],
+      comp["city"],
+      comp["state"],
+      comp["postalCode"],
+      comp["country"],
+    ];
+
+    // Remove null/empty values
+    final filtered = parts
+        .where((e) => e != null && e.toString().trim().isNotEmpty)
+        .toList();
+
+    if (filtered.isEmpty) return null;
+
+    return filtered.join(", ");
+  }
+
   Widget _leftPart() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,6 +312,53 @@ class _SettlementScreenState extends State<SettlementScreen> {
             prefixIcon: const Icon(Icons.phone_outlined),
           ),
         ),
+        const SizedBox(height: 15),
+        if (widget.customer["email"] != null &&
+            widget.customer["email"].toString().trim().isNotEmpty) ...[
+          _label("Customer Email"),
+          const SizedBox(height: 6),
+          TextFormField(
+            initialValue: widget.customer["email"],
+            readOnly: true,
+            decoration: _inputDecoration(
+              hintText: "Customer Email",
+              prefixIcon: const Icon(Icons.email_outlined),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.customer['addressComponents'] != null &&
+            widget.customer['addressComponents']
+                .toString()
+                .trim()
+                .isNotEmpty) ...[
+          _label("Customer Address"),
+          const SizedBox(height: 6),
+          TextFormField(
+            initialValue: _buildAddress(widget.customer) ?? "",
+            readOnly: true,
+            maxLines: 3,
+            decoration: _inputDecoration(
+              hintText: "Customer Address",
+              prefixIcon: const Icon(Icons.location_on_outlined),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.customer['gstNumber'] != null &&
+            widget.customer['gstNumber'].toString().trim().isNotEmpty) ...[
+          _label("Customer GSTIN"),
+          const SizedBox(height: 6),
+          TextFormField(
+            initialValue: widget.customer["gstNumber"],
+            readOnly: true,
+            decoration: _inputDecoration(
+              hintText: "Customer GSTIN",
+              prefixIcon: const Icon(Icons.confirmation_num_outlined),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         const SizedBox(height: 15),
 
         _label("Settlement Type"),
