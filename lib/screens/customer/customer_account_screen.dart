@@ -1042,12 +1042,16 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     final settlementData = {
       "customer": _customerAccount!["customer"],
       "amount": (payment["totalAmount"] ?? 0).toDouble(),
-      "remaining": _customerAccount!["totalDue"] ?? 0,
       "paymentMethod": payment["paymentMethod"] ?? "N/A",
+
       "type": payment["transactionType"] == "refund"
           ? "Pay Customer"
           : "Receive Payment",
+
       "date": payment["createdAt"] ?? DateTime.now().toString(),
+
+      "remainingDue": payment["remainingDueAfter"] ?? 0,
+      "remainingCredit": payment["remainingCreditAfter"] ?? 0,
     };
 
     context.push(
