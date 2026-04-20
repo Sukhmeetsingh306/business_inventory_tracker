@@ -104,7 +104,7 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => Navigator.pop(context, true),
                     icon: const Icon(Icons.check),
                     label: const Text('Done'),
                     style: ElevatedButton.styleFrom(
