@@ -52,6 +52,15 @@ const paymentSchema = new mongoose.Schema(
   referenceId: {
     type: mongoose.Schema.Types.ObjectId
   },
+  
+  remainingDueAfter: {
+    type: Number,
+    default: 0
+  },
+  remainingCreditAfter: {
+    type: Number,
+    default: 0
+  },
 
   allocations: [paymentAllocationSchema],
 
