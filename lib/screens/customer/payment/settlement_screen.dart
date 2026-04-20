@@ -81,13 +81,13 @@ class _SettlementScreenState extends State<SettlementScreen> {
   }
 
   void _showError(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    // ScaffoldMessenger.of(context).showSnackBar(
+    //   SnackBar(
+    //     content: Text(msg),
+    //     backgroundColor: Colors.red,
+    //     behavior: SnackBarBehavior.floating,
+    //   ),
+    // );
   }
 
   Future<void> _submit() async {
@@ -185,18 +185,19 @@ class _SettlementScreenState extends State<SettlementScreen> {
           "remainingCredit": updatedCredit,
         };
 
-        final result = await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => SettlementInvoicePreviewScreen(
-              settlement: settlementData,
-              user: {"companyName": "Your Business"},
-            ),
+        final result = await context.push(
+          SettlementInvoicePreviewScreen.routeName(
+            widget.customer["_id"],
+            widget.customer["_id"],
           ),
+          extra: {
+            "settlement": settlementData,
+            "user": {"companyName": "Your Business"},
+          },
         );
 
-        if (result == true) {
-          Navigator.pop(context, true);
+        if (result == true && mounted) {
+          context.pop(true);
         }
       } else {
         _showError(data["message"] ?? "Something went wrong");
