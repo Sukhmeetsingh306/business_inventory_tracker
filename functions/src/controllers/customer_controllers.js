@@ -513,8 +513,9 @@ export const payCustomerCredit = async (req, res) => {
       totalAmount: amountNum,
       paymentMethod,
 
-      transactionType: "refund", // 🔥 IMPORTANT
-      referenceType: "SaleReturn"
+      transactionType: "refund", 
+      referenceType: "SaleReturn",
+      createdBy: req.user.id,
     });
 
     res.json({ success: true, payment });
