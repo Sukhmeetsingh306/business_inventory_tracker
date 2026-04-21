@@ -81,13 +81,26 @@ class _SettlementScreenState extends State<SettlementScreen> {
   }
 
   void _showError(String msg) {
-    // ScaffoldMessenger.of(context).showSnackBar(
-    //   SnackBar(
-    //     content: Text(msg),
-    //     backgroundColor: Colors.red,
-    //     behavior: SnackBarBehavior.floating,
-    //   ),
-    // );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _resetForm() {
+    _amountController.clear();
+    _discountController.clear();
+
+    setState(() {
+      _paymentMethod = "Cash";
+      remaining = 0;
+
+      // optional: reset type based on logic
+      _selectedType = widget.totalDue > 0 ? "Receive Payment" : "Pay Customer";
+    });
   }
 
   Future<void> _submit() async {
@@ -197,10 +210,11 @@ class _SettlementScreenState extends State<SettlementScreen> {
         );
 
         if (result == true && mounted) {
+          _resetForm();
           context.pop(true);
         }
       } else {
-        _showError(data["message"] ?? "Something went wrong");
+        _showError("Something went wrong");
       }
     } catch (e) {
       _showError(e.toString());
@@ -540,7 +554,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
                 buttonText: _isSubmitting
                     ? "Processing..."
                     : isReceive
-                    ? "Receive Payment"
+                    ? "Pay Receive"
                     : "Pay Customer",
                 onPressed: _isSubmitting ? null : _submit,
               ),
