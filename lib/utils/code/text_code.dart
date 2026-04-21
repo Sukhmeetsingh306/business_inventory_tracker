@@ -6,7 +6,14 @@ import '../fonts/google_fonts_utils.dart';
 Row textFieldHighLight(String highLightText) {
   return Row(
     children: [
-      googleInterText(highLightText, fontSize: 15, fontWeight: FontWeight.w500),
+      Expanded(
+        child: googleInterText(
+          highLightText,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
     ],
   );
 }
