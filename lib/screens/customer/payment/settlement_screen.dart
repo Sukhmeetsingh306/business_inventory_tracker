@@ -45,14 +45,12 @@ class _SettlementScreenState extends State<SettlementScreen> {
   bool _isSubmitting = false;
 
   @override
+  @override
   void initState() {
     super.initState();
 
-    if (widget.totalDue > 0) {
-      _selectedType = "Receive Payment";
-    } else {
-      _selectedType = "Pay Customer";
-    }
+    final options = _getSettlementOptions();
+    _selectedType = options.first;
 
     _calculateRemaining();
   }
@@ -64,18 +62,38 @@ class _SettlementScreenState extends State<SettlementScreen> {
     super.dispose();
   }
 
+  List<String> _getSettlementOptions() {
+    final due = widget.totalDue;
+    final credit = widget.totalCredit;
+
+    // Case 1: Only due exists
+    if (due > 0 && credit == 0) {
+      return ["Receive Payment", "Add Due"];
+    }
+
+    // Case 2: Only credit exists
+    if (credit > 0 && due == 0) {
+      return ["Pay Customer", "Add Credit"];
+    }
+
+    // Case 3: Both zero OR both exist → show all
+    return ["Receive Payment", "Pay Customer", "Add Due", "Add Credit"];
+  }
+
   void _calculateRemaining() {
     final amount = double.tryParse(_amountController.text) ?? 0;
-    final discount = double.tryParse(_discountController.text) ?? 0;
 
     if (_selectedType == "Receive Payment") {
-      final total = amount - discount;
-      remaining = widget.totalDue - total;
-      if (remaining < 0) remaining = 0;
-    } else {
+      remaining = widget.totalDue - amount;
+    } else if (_selectedType == "Pay Customer") {
       remaining = widget.totalCredit - amount;
-      if (remaining < 0) remaining = 0;
+    } else if (_selectedType == "Add Due") {
+      remaining = widget.totalDue + amount;
+    } else if (_selectedType == "Add Credit") {
+      remaining = widget.totalCredit + amount;
     }
+
+    if (remaining < 0) remaining = 0;
 
     setState(() {});
   }
@@ -109,20 +127,17 @@ class _SettlementScreenState extends State<SettlementScreen> {
     double updatedCredit = widget.totalCredit;
 
     if (_selectedType == "Receive Payment") {
-      final discount = double.tryParse(_discountController.text) ?? 0;
-      final totalSettled = amount - discount;
-
-      updatedDue = widget.totalDue - totalSettled;
-      if (updatedDue < 0) updatedDue = 0;
-
-      updatedCredit = 0; // payment doesn't increase credit
-    } else {
-      // Pay Customer (refund)
-      updatedCredit = widget.totalCredit - amount;
-      if (updatedCredit < 0) updatedCredit = 0;
-
-      updatedDue = 0;
+      updatedDue -= amount;
+    } else if (_selectedType == "Pay Customer") {
+      updatedCredit -= amount;
+    } else if (_selectedType == "Add Due") {
+      updatedDue += amount;
+    } else if (_selectedType == "Add Credit") {
+      updatedCredit += amount;
     }
+
+    if (updatedDue < 0) updatedDue = 0;
+    if (updatedCredit < 0) updatedCredit = 0;
 
     if (remaining < 0) {
       _showError("Remaining amount cannot be negative");
@@ -162,7 +177,11 @@ class _SettlementScreenState extends State<SettlementScreen> {
 
       final url = _selectedType == "Receive Payment"
           ? "${widget.webUri}/customers/$customerId/payments"
-          : "${widget.webUri}/customers/$customerId/pay-credit";
+          : _selectedType == "Pay Customer"
+          ? "${widget.webUri}/customers/$customerId/pay-credit"
+          : _selectedType == "Add Due"
+          ? "${widget.webUri}/customers/$customerId/add-due"
+          : "${widget.webUri}/customers/$customerId/add-credit";
 
       final response = await http.post(
         Uri.parse(url),
@@ -314,18 +333,30 @@ class _SettlementScreenState extends State<SettlementScreen> {
   }
 
   Widget _mailSettlement() {
+    final options = _getSettlementOptions();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _label("Settlement Type"),
         const SizedBox(height: 6),
-        TextFormField(
-          initialValue: _selectedType,
-          readOnly: true,
+
+        DropdownButtonFormField<String>(
+          value: options.contains(_selectedType)
+              ? _selectedType
+              : options.first,
           decoration: _inputDecoration(
             hintText: "Settlement Type",
-            prefixIcon: const Icon(Icons.lock_outline),
+            prefixIcon: const Icon(Icons.swap_horiz),
           ),
+          items: options.map((type) {
+            return DropdownMenuItem(value: type, child: Text(type));
+          }).toList(),
+          onChanged: (value) {
+            setState(() {
+              _selectedType = value!;
+              _calculateRemaining();
+            });
+          },
         ),
         const SizedBox(height: 15),
 
@@ -553,9 +584,13 @@ class _SettlementScreenState extends State<SettlementScreen> {
               child: AppTextButton(
                 buttonText: _isSubmitting
                     ? "Processing..."
-                    : isReceive
-                    ? "Pay Receive"
-                    : "Pay Customer",
+                    : _selectedType == "Receive Pay"
+                    ? "Receive Payment"
+                    : _selectedType == "Pay Customer"
+                    ? "Pay Customer"
+                    : _selectedType == "Add Due"
+                    ? "Add Due"
+                    : "Add Credit",
                 onPressed: _isSubmitting ? null : _submit,
               ),
             ),
