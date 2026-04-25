@@ -622,32 +622,17 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
           webUri: webUri,
         );
 
-        if (!context.mounted) return;
-        if (kIsWeb) {
-          context.go(
-            ReturnInvoicePreviewScreen.routeName(
-              widget.user.companyName,
-              saleReturn.id,
-            ),
-            extra: {
-              "returnData": saleReturn,
-              "saleData": originalSale,
-              "user": widget.user,
-            },
-          );
-        } else {
-          context.push(
-            ReturnInvoicePreviewScreen.routeName(
-              widget.user.companyName,
-              saleReturn.id,
-            ),
-            extra: {
-              "returnData": saleReturn,
-              "saleData": originalSale,
-              "user": widget.user,
-            },
-          );
-        }
+        context.push(
+          ReturnInvoicePreviewScreen.routeName(
+            widget.user.companyName,
+            saleReturn.id,
+          ),
+          extra: {
+            "returnData": saleReturn,
+            "saleData": originalSale,
+            "user": widget.user,
+          },
+        );
 
         // final saleReturn = SaleReturnModelApi.fromJson(item);
 

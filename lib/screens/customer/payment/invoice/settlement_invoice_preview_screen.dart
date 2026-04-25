@@ -31,7 +31,7 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
           fontWeight: FontWeight.w700,
           fontSize: 20,
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Colors.transparent),
         elevation: 0,
       ),
       body: Column(
