@@ -132,8 +132,12 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
         ? companyName.substring(0, 1).toUpperCase()
         : "C";
 
-    final isReceive = settlement["type"] == "Receive Payment";
+    final type = settlement["type"];
 
+    final isReceive = type == "Receive Payment";
+    final isRefund = type == "Pay Customer";
+    final isAddDue = type == "Add Due";
+    final isAddCredit = type == "Add Credit";
     final amount = (settlement["amount"] ?? 0).toDouble();
 
     final remainingDue = (settlement["remainingDue"] ?? 0).toDouble();
@@ -144,8 +148,12 @@ class SettlementInvoicePreviewScreen extends StatelessWidget {
 
     if (isReceive) {
       previousDue = remainingDue + amount;
-    } else {
+    } else if (isRefund) {
       previousCredit = remainingCredit + amount;
+    } else if (isAddDue) {
+      previousDue = remainingDue - amount;
+    } else if (isAddCredit) {
+      previousCredit = remainingCredit - amount;
     }
 
     String formattedDate = 'N/A';
