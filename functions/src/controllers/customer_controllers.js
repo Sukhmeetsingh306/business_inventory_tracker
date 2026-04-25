@@ -569,3 +569,20 @@ export const payCustomerCredit = async (req, res) => {
     });
   }
 };
+
+export const fetchCustomerReturnsById = async (req, res) => { 
+  try {
+    const returnData = await SaleReturn.findById(req.params.id);
+
+    if (!returnData) {
+      return res.status(404).json({ success: false });
+    }
+
+    res.json({
+      success: true,
+      data: returnData,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
