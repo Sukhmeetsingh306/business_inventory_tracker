@@ -789,6 +789,9 @@ class SalesControllersApi {
         return SaleReturnModelApi.fromJson(data['data']);
       }
 
+      if (response.body.startsWith("<!DOCTYPE")) {
+        throw Exception("Invalid API response (HTML instead of JSON)");
+      }
       return null;
     } catch (e) {
       debugPrint("Fetch return by ID error: $e");

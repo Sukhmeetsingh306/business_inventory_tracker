@@ -210,8 +210,11 @@ class CustomerControllersApi {
         },
       );
 
-      final data = jsonDecode(response.body);
+      if (response.body.startsWith("<!DOCTYPE")) {
+        throw Exception("Server returned HTML (wrong API route)");
+      }
 
+      final data = jsonDecode(response.body);
       if (response.statusCode == 200 && data["success"] == true) {
         return data["customer"];
       }
