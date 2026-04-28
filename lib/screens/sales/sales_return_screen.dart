@@ -1121,6 +1121,18 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     );
   }
 
+  void _clearReturnItem() {
+    setState(() {
+      _returnedItems.clear();
+      _returnSubtotal = 0;
+      _returnCGST = 0;
+      _returnSGST = 0;
+      _returnGST = 0;
+      _returnTotal = 0;
+      _returnQuantity = 0;
+    });
+  }
+
   Widget creditSummary() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1741,12 +1753,10 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           children: [
             Expanded(
               child: buttonWithIcon(
-                "Cancel Return",
+                "Clear",
                 Icon(Icons.cancel_rounded),
                 gradientColors: ColorTheme.color.cancelButtonColor,
-                onPressed: () {
-                  Navigator.pop(context);
-                },
+                onPressed: _clearReturnItem,
               ),
             ),
             const SizedBox(width: 12),
