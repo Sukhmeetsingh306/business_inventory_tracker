@@ -28,23 +28,28 @@ class PasswordValidations extends StatelessWidget {
           radius: 2.5,
           backgroundColor: Color.fromRGBO(117, 117, 117, 1),
         ),
-        SizedBox(
-          width: 6,
-        ),
-        Text(
-          text,
-          style: GoogleFonts.getFont('Inter',
+        SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style:
+                GoogleFonts.getFont(
+                  'Inter',
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: const Color(0xFF757575))
-              .copyWith(
+                  color: const Color(0xFF757575),
+                ).copyWith(
                   decoration: hasValidated ? TextDecoration.lineThrough : null,
                   decorationColor: Colors.green,
                   decorationThickness: 2,
+                  overflow: TextOverflow.ellipsis,
+
                   color: hasValidated
                       ? const Color(0xFF757575)
-                      : const Color(0xFF242424)),
-        )
+                      : const Color(0xFF242424),
+                ),
+          ),
+        ),
       ],
     );
   }

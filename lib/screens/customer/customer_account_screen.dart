@@ -15,6 +15,8 @@ import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import 'payment/invoice/settlement_invoice_preview_screen.dart';
+import 'payment/settlement_screen.dart';
 import 'return_invoice/return_invoice_preview_screen.dart';
 
 class CustomerAccountScreen extends StatefulWidget {
@@ -34,7 +36,8 @@ class CustomerAccountScreen extends StatefulWidget {
   State<CustomerAccountScreen> createState() => _CustomerAccountScreenState();
 }
 
-class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
+class _CustomerAccountScreenState extends State<CustomerAccountScreen>
+    with SingleTickerProviderStateMixin {
   final CustomerControllersApi _customerControllerApi =
       CustomerControllersApi();
   final SalesControllersApi _salesControllersApi = SalesControllersApi();
@@ -43,10 +46,22 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   bool _loading = true;
   bool _isExpanded = false;
+  bool _isTabInitialized = false;
+
+  late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
+
+    _tabController = TabController(length: 4, vsync: this);
+
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
+
+    _isTabInitialized = true;
+
     _loadCustomerAccount();
   }
 
@@ -607,32 +622,17 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           webUri: webUri,
         );
 
-        if (!context.mounted) return;
-        if (kIsWeb) {
-          context.go(
-            ReturnInvoicePreviewScreen.routeName(
-              widget.user.companyName,
-              saleReturn.id,
-            ),
-            extra: {
-              "returnData": saleReturn,
-              "saleData": originalSale,
-              "user": widget.user,
-            },
-          );
-        } else {
-          context.push(
-            ReturnInvoicePreviewScreen.routeName(
-              widget.user.companyName,
-              saleReturn.id,
-            ),
-            extra: {
-              "returnData": saleReturn,
-              "saleData": originalSale,
-              "user": widget.user,
-            },
-          );
-        }
+        context.push(
+          ReturnInvoicePreviewScreen.routeName(
+            widget.user.companyName,
+            saleReturn.id,
+          ),
+          extra: {
+            "returnData": saleReturn,
+            "saleData": originalSale,
+            "user": widget.user,
+          },
+        );
 
         // final saleReturn = SaleReturnModelApi.fromJson(item);
 
@@ -784,43 +784,457 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     );
   }
 
-  Widget _creditTab() {
+  Widget _creditTab(bool isLargeScreen) {
     final credits = _customerAccount!["credits"] ?? [];
 
     if (credits.isEmpty) {
-      return const Center(child: Text("No store credit"));
+      return _buildEmptyCreditsState(isLargeScreen);
     }
 
     return ListView.builder(
-      itemCount: credits.length,
+      padding: const EdgeInsets.only(bottom: 12),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      itemCount: credits.length + 1, // +1 for header
       itemBuilder: (context, index) {
-        final credit = credits[index];
+        if (index == 0) {
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                buildStatCardDetail(
+                  'Store Credit Logs',
+                  '${credits.length}',
+                  Icons.account_balance_wallet,
+                  Colors.purple.shade600,
+                  isLarge: true,
+                  showBadge: false,
+                ),
+                sizedBoxH5(),
+                googleInterText(
+                  'Credit History',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ],
+            ),
+          );
+        }
 
-        return ListTile(
-          title: Text("Credit ₹${credit["creditAmount"]}"),
-          subtitle: Text("Remaining ₹${credit["remainingAmount"]}"),
+        final credit = credits[index - 1];
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _buildCreditTile(credit, isLargeScreen),
         );
       },
     );
   }
 
-  Widget _paymentsTab() {
+  Widget _buildCreditTile(Map<String, dynamic> credit, bool isLargeScreen) {
+    final creditAmount = (credit["creditAmount"] ?? 0).toDouble();
+    final remainingAmount = (credit["remainingAmount"] ?? 0).toDouble();
+    final usedAmount = creditAmount - remainingAmount;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            /// 🔹 ICON
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.purple.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.account_balance_wallet,
+                color: Colors.purple.shade600,
+              ),
+            ),
+            const SizedBox(width: 16),
+
+            /// 🔹 DETAILS
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  googleInterText(
+                    'Credit Added (Return)',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  const SizedBox(height: 4),
+                  googleInterText(
+                    credit["createdAt"] != null
+                        ? _formatDate(credit["createdAt"])
+                        : "System Adjustment",
+                    fontSize: 13,
+                    color: Colors.grey.shade600,
+                  ),
+
+                  /// 🔥 USED INFO
+                  if (usedAmount > 0)
+                    googleInterText(
+                      'Used: ₹${usedAmount.toStringAsFixed(2)}',
+                      fontSize: 12,
+                      color: Colors.orange,
+                    ),
+                ],
+              ),
+            ),
+
+            /// 🔹 AMOUNT
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                googleInterText(
+                  '₹${creditAmount.toStringAsFixed(2)}',
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.purple.shade700,
+                ),
+                const SizedBox(height: 4),
+
+                // /// 🔥 REMAINING BADGE
+                // Container(
+                //   padding: const EdgeInsets.symmetric(
+                //     horizontal: 8,
+                //     vertical: 4,
+                //   ),
+                //   decoration: BoxDecoration(
+                //     color: remainingAmount > 0
+                //         ? Colors.green.withOpacity(0.1)
+                //         : Colors.grey.withOpacity(0.1),
+                //     borderRadius: BorderRadius.circular(12),
+                //     border: Border.all(
+                //       color: remainingAmount > 0
+                //           ? Colors.green.shade600
+                //           : Colors.grey.shade500,
+                //     ),
+                //   ),
+                //   child: googleInterText(
+                //     "Remaining: ₹${remainingAmount.toStringAsFixed(2)}",
+                //     fontSize: 11,
+                //     fontWeight: FontWeight.w600,
+                //     color: remainingAmount > 0
+                //         ? Colors.green.shade700
+                //         : Colors.grey.shade700,
+                //   ),
+                // ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyCreditsState(bool isLargeScreen) {
+    return ListView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+      children: [
+        SizedBox(height: isLargeScreen ? 150 : 75),
+        Icon(
+          Icons.account_balance_wallet_outlined,
+          size: isLargeScreen ? 80 : 64,
+          color: ColorTheme.color.warehouseBackgroundColor,
+        ),
+        const SizedBox(height: 24),
+        googleInterText(
+          'No Store Credit',
+          fontSize: isLargeScreen ? 24 : 20,
+          fontWeight: FontWeight.w700,
+          color: ColorTheme.color.warehouseBackgroundColor,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
+          child: googleInterText(
+            'This customer does not have any active store credit or credit history.',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
+  // 🔹 PAYMENTS TAB & WIDGETS
+  // ==========================================
+
+  Widget _paymentsTab(bool isLargeScreen) {
     final payments = _customerAccount!["payments"] ?? [];
 
     if (payments.isEmpty) {
-      return const Center(child: Text("No payments"));
+      return _buildEmptyPaymentsState(isLargeScreen);
     }
 
     return ListView.builder(
-      itemCount: payments.length,
+      padding: const EdgeInsets.only(bottom: 12),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      itemCount: payments.length + 1, // +1 for header
       itemBuilder: (context, index) {
-        final payment = payments[index];
+        if (index == 0) {
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                buildStatCardDetail(
+                  'Total Payments Received',
+                  '${payments.length}',
+                  Icons.payments,
+                  Colors.teal.shade600,
+                  isLarge: true,
+                  showBadge: false,
+                ),
+                sizedBoxH5(),
+                googleInterText(
+                  'Payment History',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ],
+            ),
+          );
+        }
 
-        return ListTile(
-          title: Text("₹${payment["totalAmount"]}"),
-          subtitle: Text(payment["paymentMethod"] ?? ""),
+        final payment = payments[index - 1];
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _buildPaymentTile(payment, isLargeScreen),
         );
       },
+    );
+  }
+
+  void _openSettlementReceipt(Map<String, dynamic> payment) {
+    final settlementData = {
+      "customer": _customerAccount!["customer"],
+      "amount": (payment["totalAmount"] ?? 0).toDouble(),
+      "paymentMethod": payment["paymentMethod"] ?? "N/A",
+
+      "type": payment["transactionType"] == "refund"
+          ? "Pay Customer"
+          : "Receive Payment",
+
+      "date": payment["createdAt"] ?? DateTime.now().toString(),
+
+      "remainingDue": payment["remainingDueAfter"] ?? 0,
+      "remainingCredit": payment["remainingCreditAfter"] ?? 0,
+    };
+
+    context.push(
+      SettlementInvoicePreviewScreen.routeName(
+        widget.user.companyName,
+        _customerAccount!["customer"]["_id"],
+      ),
+      extra: {
+        "settlement": settlementData,
+        "user": {"companyName": widget.user.companyName},
+      },
+    );
+  }
+
+  Widget _buildPaymentTile(Map<String, dynamic> payment, bool isLargeScreen) {
+    final amount = (payment["totalAmount"] ?? 0).toDouble();
+    final method =
+        payment["paymentMethod"]?.toString().toUpperCase() ?? "UNKNOWN";
+
+    /// 🔥 Correct detection using referenceType
+    final referenceType = payment["referenceType"];
+
+    final isSale = referenceType == "Sale";
+    final isReturn = referenceType == "SaleReturn";
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        _openSettlementReceipt(payment);
+      },
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              /// 🔹 ICON
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: (isSale ? Colors.teal : Colors.red).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isSale ? Icons.payments_outlined : Icons.undo,
+                  color: isSale ? Colors.teal.shade600 : Colors.red.shade600,
+                ),
+              ),
+              const SizedBox(width: 16),
+
+              /// 🔹 DETAILS
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    googleInterText(
+                      isSale ? 'Payment Received' : 'Refund Refunded',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.tag,
+                              size: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                            const SizedBox(width: 4),
+                            googleInterText(
+                              method,
+                              fontSize: 13,
+                              color: Colors.grey.shade600,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ],
+                        ),
+
+                        /// 🔥 TYPE BADGE
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (isSale ? Colors.teal : Colors.red)
+                                .withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: googleInterText(
+                            isSale ? "SALE" : "RETURN",
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: isSale
+                                ? Colors.teal.shade700
+                                : Colors.red.shade700,
+                          ),
+                        ),
+
+                        if (payment["createdAt"] != null)
+                          googleInterText(
+                            _formatDate(payment["createdAt"]),
+                            fontSize: 13,
+                            color: Colors.grey.shade600,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              /// 🔹 AMOUNT
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  googleInterText(
+                    '₹${amount.toStringAsFixed(2)}',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
+                  ),
+                  const SizedBox(height: 4),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: (!isSale ? Colors.red : Colors.teal).withOpacity(
+                        0.1,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: !isSale
+                            ? Colors.red.shade600
+                            : Colors.teal.shade600,
+                      ),
+                    ),
+                    child: googleInterText(
+                      !isSale ? "Refunded" : "Received",
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: !isSale
+                          ? Colors.red.shade700
+                          : Colors.teal.shade700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyPaymentsState(bool isLargeScreen) {
+    return ListView(
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
+      padding: EdgeInsets.all(isLargeScreen ? 40 : 24),
+      children: [
+        SizedBox(height: isLargeScreen ? 150 : 75),
+        Icon(
+          Icons.payments_outlined,
+          size: isLargeScreen ? 80 : 64,
+          color: ColorTheme.color.warehouseBackgroundColor,
+        ),
+        const SizedBox(height: 24),
+        googleInterText(
+          'No Payments Found',
+          fontSize: isLargeScreen ? 24 : 20,
+          fontWeight: FontWeight.w700,
+          color: ColorTheme.color.warehouseBackgroundColor,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 40 : 24),
+          child: googleInterText(
+            'This customer has not made any direct payments yet.',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
     );
   }
 
@@ -848,12 +1262,13 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
           flex: 6,
           child: SizedBox.expand(
             child: TabBarView(
+              controller: _tabController,
               physics: NeverScrollableScrollPhysics(),
               children: [
                 _salesTab(isLargeScreen),
                 _returnsTab(isLargeScreen),
-                _creditTab(),
-                _paymentsTab(),
+                _creditTab(isLargeScreen),
+                _paymentsTab(isLargeScreen),
               ],
             ),
           ),
@@ -875,6 +1290,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
         Expanded(
           child: SizedBox.expand(
             child: TabBarView(
+              controller: _tabController,
               physics: kIsWeb
                   ? NeverScrollableScrollPhysics()
                   : BouncingScrollPhysics(
@@ -883,8 +1299,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
               children: [
                 _salesTab(isLargeScreen),
                 _returnsTab(isLargeScreen),
-                _creditTab(),
-                _paymentsTab(),
+                _creditTab(isLargeScreen),
+                _paymentsTab(isLargeScreen),
               ],
             ),
           ),
@@ -895,6 +1311,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isLargeScreen = MediaQuery.of(context).size.width > 900;
+
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -907,101 +1325,153 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     final totalDue = _customerAccount!["totalDue"] ?? 0;
     final totalCredit = _customerAccount!["totalCredit"] ?? 0;
 
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: const Color.fromRGBO(
-            2,
-            70,
-            166,
-            1,
-          ), // Your Warehouse Blue
-          elevation: 6,
-          centerTitle: true,
-          // Ensure the back button and icons stay crisp white
-          iconTheme: const IconThemeData(color: Colors.white),
-          title: googleInterText(
-            customer["name"] ?? "Customer",
-            color: Colors.white, // Pure white for high contrast
-            fontWeight: FontWeight.w700,
-            fontSize: 24,
-          ),
-          bottom: TabBar(
-            indicatorColor: Colors.white, // Keeps the selection line sharp
-            indicatorWeight: 3.0,
-            labelColor: Colors.white, // Selected Tab Text
-            unselectedLabelColor: const Color.fromARGB(
-              255,
-              208,
-              208,
-              211,
-            ), // Professional Neutral Grey
-            labelStyle: GoogleFonts.inter(
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-              letterSpacing: 0.1,
-            ),
-            unselectedLabelStyle: GoogleFonts.inter(
-              fontWeight: FontWeight.w500,
-              fontSize: 14,
-              letterSpacing: 0.1,
-            ),
-            tabs: const [
-              Tab(text: "Sales"),
-              Tab(text: "Returns"),
-              Tab(text: "Credit"),
-              Tab(text: "Payments"),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color.fromRGBO(
+          2,
+          70,
+          166,
+          1,
+        ), // Your Warehouse Blue
+        elevation: 6,
+        centerTitle: true,
+        // Ensure the back button and icons stay crisp white
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: googleInterText(
+          customer["name"] ?? "Customer",
+          color: Colors.white, // Pure white for high contrast
+          fontWeight: FontWeight.w700,
+          fontSize: 24,
         ),
-
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            bool isLargeScreen = constraints.maxWidth > 900;
-
-            if (isLargeScreen) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 4,
-                  ),
-                  child: _buildWeb(
-                    customer,
-                    totalDue,
-                    totalCredit,
-                    isLargeScreen,
-                  ),
-                ),
-              );
-            }
-
-            return NotificationListener<UserScrollNotification>(
-              onNotification: (notification) {
-                if (notification.direction == ScrollDirection.reverse) {
-                  if (_isExpanded) {
-                    Future.microtask(() {
-                      if (mounted) {
-                        setState(() {
-                          _isExpanded = false;
-                        });
-                      }
-                    });
-                  }
-                }
-                return false;
-              },
-              child: _buildMobile(
-                customer,
-                totalDue,
-                totalCredit,
-                isLargeScreen,
-              ),
-            );
-          },
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.white, // Keeps the selection line sharp
+          indicatorWeight: 3.0,
+          labelColor: Colors.white, // Selected Tab Text
+          unselectedLabelColor: const Color.fromARGB(
+            255,
+            208,
+            208,
+            211,
+          ), // Professional Neutral Grey
+          labelStyle: GoogleFonts.inter(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            letterSpacing: 0.1,
+          ),
+          unselectedLabelStyle: GoogleFonts.inter(
+            fontWeight: FontWeight.w500,
+            fontSize: 14,
+            letterSpacing: 0.1,
+          ),
+          tabs: const [
+            Tab(text: "Sales"),
+            Tab(text: "Returns"),
+            Tab(text: "Credit"),
+            Tab(text: "Payments"),
+          ],
         ),
       ),
+
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          bool isLargeScreen = constraints.maxWidth > 900;
+
+          if (isLargeScreen) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 4,
+                ),
+                child: _buildWeb(
+                  customer,
+                  totalDue,
+                  totalCredit,
+                  isLargeScreen,
+                ),
+              ),
+            );
+          }
+
+          return NotificationListener<UserScrollNotification>(
+            onNotification: (notification) {
+              if (notification.direction == ScrollDirection.reverse) {
+                if (_isExpanded) {
+                  Future.microtask(() {
+                    if (mounted) {
+                      setState(() {
+                        _isExpanded = false;
+                      });
+                    }
+                  });
+                }
+              }
+              return false;
+            },
+            child: _buildMobile(customer, totalDue, totalCredit, isLargeScreen),
+          );
+        },
+      ),
+      floatingActionButtonLocation: isLargeScreen
+          ? FloatingActionButtonLocation.startFloat
+          : FloatingActionButtonLocation.endFloat,
+      floatingActionButton: () {
+        switch (_tabController.index) {
+          case 0:
+            return FloatingActionButton.extended(
+              onPressed: () {},
+              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+              icon: const Icon(Icons.add, color: Colors.white),
+              label: googleInterText(
+                "Create Sale",
+                fontSize: 16,
+                color: Colors.white,
+              ),
+            );
+
+          case 3:
+            return FloatingActionButton.extended(
+              onPressed: () async {
+                final route = SettlementScreen.routeName(
+                  widget.user.companyName,
+                  widget.customerId,
+                );
+
+                final extraData = {
+                  "customer": _customerAccount!["customer"],
+                  "totalDue": (_customerAccount!["totalDue"] ?? 0).toDouble(),
+                  "totalCredit": (_customerAccount!["totalCredit"] ?? 0)
+                      .toDouble(),
+                  "webUri": webUri,
+                };
+
+                if (kIsWeb) {
+                  context.go(route, extra: extraData);
+                } else {
+                  final result = await context.push(route, extra: extraData);
+
+                  if (result == true) {
+                    _loadCustomerAccount();
+                  }
+                }
+              },
+              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+              icon: const Icon(
+                Icons.account_balance_wallet,
+                color: Colors.white,
+              ),
+              label: googleInterText(
+                "Settle",
+                fontSize: 16,
+                color: Colors.white,
+              ),
+            );
+
+          default:
+            return null;
+        }
+      }(),
     );
   }
 }
