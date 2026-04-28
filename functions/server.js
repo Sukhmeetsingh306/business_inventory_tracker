@@ -24,8 +24,7 @@ const app = express();
 const port = process.env.PORT || 3000;
 const uri = process.env.MONGODB_URI;
 
-app.use(express.json());
-app.use(cors({
+const corsOptions = {
   origin: [
     "https://inventorymanager.in",
     "https://www.inventorymanager.in"
@@ -33,8 +32,11 @@ app.use(cors({
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true
-}));
-app.options("*", cors()); 
+};
+
+app.use(express.json());
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions)); 
 app.use(routerRegister);
 app.use("/product/codes", codesRouter);
 app.use("/product", productRouter);
