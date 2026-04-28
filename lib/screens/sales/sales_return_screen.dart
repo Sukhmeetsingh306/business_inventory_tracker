@@ -1212,112 +1212,249 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
     );
   }
 
-  Widget _buildBody() {
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.blue.shade50,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.blue.shade200),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.receipt, color: Colors.blue.shade700),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      googleInterText(
-                        'Invoice: ${widget.sale.invoiceNo}',
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blue.shade700,
+  Widget _leftBody(bool isLargeScreen) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      children: [
+        Container(
+          padding: EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.blue.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.blue.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.receipt, color: Colors.blue.shade700),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    googleInterText(
+                      'Invoice: ${widget.sale.invoiceNo}',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue.shade700,
+                    ),
+                    SizedBox(height: 4),
+                    googleInterText(
+                      'Date: ${widget.sale.invoiceDate!.day.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.month.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.year}',
+                      fontSize: 12,
+                      color: Colors.grey.shade700,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Customer Information'),
+        sizedBoxH15(),
+        textFieldHighLight('Customer Name'),
+        textFieldHighLightView(
+          _customerNameController.text.isEmpty
+              ? widget.sale.customerName ?? 'N/A'
+              : _customerNameController.text,
+          Icons.person,
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Phone Number'),
+        textFieldHighLightView(
+          _customerPhoneController.text.isEmpty
+              ? widget.sale.customerPhone ?? 'N/A'
+              : _customerPhoneController.text,
+          Icons.phone,
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Email Address'),
+        textFieldHighLightView(
+          _customerEmailController.text.isEmpty
+              ? (widget.sale.customerEmail == null ||
+                        widget.sale.customerEmail!.isEmpty
+                    ? 'email not available'
+                    : widget.sale.customerEmail!)
+              : _customerEmailController.text,
+          Icons.email,
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Address'),
+        textFieldHighLightView(
+          _customerAddressController.text.isEmpty
+              ? (widget.sale.customerAddress == null ||
+                        widget.sale.customerAddress!.isEmpty
+                    ? 'address not available'
+                    : widget.sale.customerAddress!)
+              : _customerAddressController.text,
+          Icons.home,
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('GST IN'),
+        textFieldHighLightView(
+          _customerGSTINController.text.isEmpty
+              ? (widget.sale.customerGSTIN == null ||
+                        widget.sale.customerGSTIN!.isEmpty
+                    ? 'gst not available'
+                    : widget.sale.customerGSTIN!)
+              : _customerGSTINController.text,
+          Icons.confirmation_num,
+        ),
+        sizedBoxH15(),
+        Divider(thickness: 2),
+        sizedBoxH15(),
+
+        textFieldHighLight('Sale Items'),
+        sizedBoxH15(),
+        ListView.builder(
+          shrinkWrap: true,
+          physics: NeverScrollableScrollPhysics(),
+          itemCount: _selectedItems.length,
+          itemBuilder: (context, index) {
+            final item = _selectedItems[index];
+            final product = item['product'] as ProductModelApi;
+            final double itemTotal = item['quantity'] * item['sellingPrice'];
+
+            return Card(
+              margin: EdgeInsets.only(bottom: 12),
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor:
+                          ColorTheme.color.warehouseBackgroundColor,
+                      foregroundColor: Colors.white,
+                      child: Text('${index + 1}'),
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item['description'],
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Qty: ${item['quantity']} × ₹${item['sellingPrice'].toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                          Text(
+                            'GST: ${product.cgst + product.sgst}%',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 4),
-                      googleInterText(
-                        'Date: ${widget.sale.invoiceDate!.day.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.month.toString().padLeft(2, '0')}-${widget.sale.invoiceDate!.year}',
-                        fontSize: 12,
-                        color: Colors.grey.shade700,
-                      ),
-                    ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '₹${itemTotal.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: Colors.green.shade700,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        const Divider(thickness: 2),
+        sizedBoxH15(),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            textFieldHighLight('Return Items'),
+            ElevatedButton.icon(
+              onPressed: _showReturnItemDialog,
+              icon: Icon(Icons.add),
+              label: Text('Return Item'),
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.all(
+                  ColorTheme.color.warehouseBackgroundColor,
+                ),
+                foregroundColor: WidgetStateProperty.all(Colors.white),
+                shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-              ],
+                padding: WidgetStateProperty.all<EdgeInsets>(
+                  EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                ),
+                textStyle: WidgetStateProperty.all<TextStyle>(
+                  GoogleFonts.getFont(
+                    'Inter',
+                    color: ColorTheme.color.blackColor,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
             ),
-          ),
-          sizedBoxH15(),
-          textFieldHighLight('Customer Information'),
-          sizedBoxH15(),
-          textFieldHighLight('Customer Name'),
-          textFieldHighLightView(
-            _customerNameController.text.isEmpty
-                ? widget.sale.customerName ?? 'N/A'
-                : _customerNameController.text,
-            Icons.person,
-          ),
-          sizedBoxH15(),
-          textFieldHighLight('Phone Number'),
-          textFieldHighLightView(
-            _customerPhoneController.text.isEmpty
-                ? widget.sale.customerPhone ?? 'N/A'
-                : _customerPhoneController.text,
-            Icons.phone,
-          ),
-          sizedBoxH15(),
-          textFieldHighLight('Email Address'),
-          textFieldHighLightView(
-            _customerEmailController.text.isEmpty
-                ? (widget.sale.customerEmail == null ||
-                          widget.sale.customerEmail!.isEmpty
-                      ? 'email not available'
-                      : widget.sale.customerEmail!)
-                : _customerEmailController.text,
-            Icons.email,
-          ),
-          sizedBoxH15(),
-          textFieldHighLight('Address'),
-          textFieldHighLightView(
-            _customerAddressController.text.isEmpty
-                ? (widget.sale.customerAddress == null ||
-                          widget.sale.customerAddress!.isEmpty
-                      ? 'address not available'
-                      : widget.sale.customerAddress!)
-                : _customerAddressController.text,
-            Icons.home,
-          ),
-          sizedBoxH15(),
-          textFieldHighLight('GST IN'),
-          textFieldHighLightView(
-            _customerGSTINController.text.isEmpty
-                ? (widget.sale.customerGSTIN == null ||
-                          widget.sale.customerGSTIN!.isEmpty
-                      ? 'gst not available'
-                      : widget.sale.customerGSTIN!)
-                : _customerGSTINController.text,
-            Icons.confirmation_num,
-          ),
-          sizedBoxH15(),
-          Divider(thickness: 2),
-          sizedBoxH15(),
-
-          textFieldHighLight('Sale Items'),
-          sizedBoxH15(),
+          ],
+        ),
+        sizedBoxH15(),
+        sizedBoxH15(),
+        if (_returnedItems.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.shopping_cart_outlined,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'No Return added yet',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
           ListView.builder(
             shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            itemCount: _selectedItems.length,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _returnedItems.length,
             itemBuilder: (context, index) {
-              final item = _selectedItems[index];
-              final product = item['product'] as ProductModelApi;
-              final double itemTotal = item['quantity'] * item['sellingPrice'];
+              final entry = _returnedItems[index];
+              final item = entry.saleItem;
+              final qty = entry.quantity;
+              final isLocked = entry.locked;
+              final double gstPercent = item.cgstRate + item.sgstRate;
+              final double itemTotal =
+                  qty * item.costRate * gstPercent / 100 + qty * item.costRate;
 
               return Card(
-                margin: EdgeInsets.only(bottom: 12),
+                margin: const EdgeInsets.only(bottom: 12),
                 elevation: 2,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -1327,41 +1464,70 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                   child: Row(
                     children: [
                       CircleAvatar(
-                        backgroundColor:
-                            ColorTheme.color.warehouseBackgroundColor,
+                        backgroundColor: isLocked
+                            ? Colors.grey
+                            : ColorTheme.color.warehouseBackgroundColor,
                         foregroundColor: Colors.white,
                         child: Text('${index + 1}'),
                       ),
-                      SizedBox(width: 12),
+                      const SizedBox(width: 12),
+
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              item['description'],
-                              style: TextStyle(
+                              item.description,
+                              style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
+
                             Text(
-                              'Qty: ${item['quantity']} × ₹${item['sellingPrice'].toStringAsFixed(2)}',
+                              'Qty: $qty × ₹${item.costRate.toStringAsFixed(2)}',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: Colors.grey.shade700,
                               ),
                             ),
+
                             Text(
-                              'GST: ${product.cgst + product.sgst}%',
+                              'GST: $gstPercent%',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey.shade600,
                               ),
                             ),
+
+                            if (entry.returnDate != null)
+                              Text(
+                                'Date: ${entry.returnDate!.day.toString().padLeft(2, '0')}-'
+                                '${entry.returnDate!.month.toString().padLeft(2, '0')}-'
+                                '${entry.returnDate!.year}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+
+                            if (isLocked)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  "Already Returned",
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.orange.shade700,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
+
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -1373,7 +1539,23 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
                               color: Colors.green.shade700,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
+
+                          /// 🔒 Hide delete if already returned
+                          if (!isLocked)
+                            IconButton(
+                              icon: const Icon(
+                                Icons.delete,
+                                color: Colors.red,
+                                size: 20,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _returnedItems.removeAt(index);
+                                  _calculateReturnTotals();
+                                });
+                              },
+                            ),
                         ],
                       ),
                     ],
@@ -1382,401 +1564,240 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               );
             },
           ),
-          const Divider(thickness: 2),
-          sizedBoxH15(),
+        const Divider(thickness: 2),
+        sizedBoxH15(),
+      ],
+    );
+  }
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _rightBody(bool isLargeScreen) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      children: [
+        Container(
+          padding: EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
             children: [
-              textFieldHighLight('Return Items'),
-              ElevatedButton.icon(
-                onPressed: _showReturnItemDialog,
-                icon: Icon(Icons.add),
-                label: Text('Return Item'),
-                style: ButtonStyle(
-                  backgroundColor: WidgetStateProperty.all(
-                    ColorTheme.color.warehouseBackgroundColor,
-                  ),
-                  foregroundColor: WidgetStateProperty.all(Colors.white),
-                  shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                    RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  padding: WidgetStateProperty.all<EdgeInsets>(
-                    EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                  ),
-                  textStyle: WidgetStateProperty.all<TextStyle>(
-                    GoogleFonts.getFont(
-                      'Inter',
-                      color: ColorTheme.color.blackColor,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.1,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
+              _buildTotalRow('Return Subtotal', _returnSubtotal),
+              _buildTotalRow('CGST', _returnCGST),
+              _buildTotalRow('SGST', _returnSGST),
+              Divider(thickness: 2),
+              _buildTotalRow(
+                'Grand Total\nReturn Amount',
+                _returnTotal,
+                isBold: true,
+              ),
+              SizedBox(height: 8),
+              _buildTotalRow('Total Items', _returnQuantity, isQuantity: true),
+            ],
+          ),
+        ),
+
+        sizedBoxH15(),
+        const Divider(thickness: 2),
+        sizedBoxH15(),
+        Container(
+          padding: EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              googleInterText("Payment Summary", fontSize: 16),
+              const SizedBox(height: 8),
+              _buildTotalRow('Invoice Total', widget.sale.grandTotal),
+              _buildTotalRow(
+                'Paid',
+                widget.sale.paidAmount,
+                color: Colors.green,
+              ),
+              _buildTotalRow(
+                'Due After Return',
+                _newDueAfterReturn,
+                color: Colors.red,
+              ),
+              _buildTotalRow(
+                'Payment Method',
+                widget.sale.paymentMethod ?? "N/A",
+              ),
+              _buildTotalRow('Payment Status', widget.sale.paymentStatus),
+              _buildTotalRow(
+                'Sale Date',
+                '${widget.sale.createdAt!.day.toString().padLeft(2, '0')}-${widget.sale.createdAt!.month.toString().padLeft(2, '0')}-${widget.sale.createdAt!.year}',
               ),
             ],
           ),
-          sizedBoxH15(),
-          sizedBoxH15(),
-          if (_returnedItems.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.shopping_cart_outlined,
-                      size: 64,
-                      color: Colors.grey.shade400,
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'No Return added yet',
-                      style: TextStyle(color: Colors.grey.shade600),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _returnedItems.length,
-              itemBuilder: (context, index) {
-                final entry = _returnedItems[index];
-                final item = entry.saleItem;
-                final qty = entry.quantity;
-                final isLocked = entry.locked;
-                final double gstPercent = item.cgstRate + item.sgstRate;
-                final double itemTotal =
-                    qty * item.costRate * gstPercent / 100 +
-                    qty * item.costRate;
-
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: isLocked
-                              ? Colors.grey
-                              : ColorTheme.color.warehouseBackgroundColor,
-                          foregroundColor: Colors.white,
-                          child: Text('${index + 1}'),
-                        ),
-                        const SizedBox(width: 12),
-
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.description,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-
-                              Text(
-                                'Qty: $qty × ₹${item.costRate.toStringAsFixed(2)}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.grey.shade700,
-                                ),
-                              ),
-
-                              Text(
-                                'GST: $gstPercent%',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-
-                              if (entry.returnDate != null)
-                                Text(
-                                  'Date: ${entry.returnDate!.day.toString().padLeft(2, '0')}-'
-                                  '${entry.returnDate!.month.toString().padLeft(2, '0')}-'
-                                  '${entry.returnDate!.year}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600,
-                                  ),
-                                ),
-
-                              if (isLocked)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    "Already Returned",
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.orange.shade700,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              '₹${itemTotal.toStringAsFixed(2)}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                color: Colors.green.shade700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-
-                            /// 🔒 Hide delete if already returned
-                            if (!isLocked)
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.delete,
-                                  color: Colors.red,
-                                  size: 20,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _returnedItems.removeAt(index);
-                                    _calculateReturnTotals();
-                                  });
-                                },
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+        ),
+        sizedBoxH15(),
+        const Divider(thickness: 2),
+        sizedBoxH15(),
+        buildSectionCard(
+          title: 'Payment Return',
+          children: [
+            googleInterText(
+              "After processing the return, you can choose to refund the return amount to the customer or keep it as store credit for future purchases.",
+              fontSize: 14,
+              color: Colors.grey.shade700,
             ),
-          const Divider(thickness: 2),
-          sizedBoxH15(),
-          Container(
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: Column(
+            const SizedBox(height: 12),
+            Column(
               children: [
-                _buildTotalRow('Return Subtotal', _returnSubtotal),
-                _buildTotalRow('CGST', _returnCGST),
-                _buildTotalRow('SGST', _returnSGST),
-                Divider(thickness: 2),
-                _buildTotalRow(
-                  'Grand Total\nReturn Amount',
-                  _returnTotal,
-                  isBold: true,
-                ),
-                SizedBox(height: 8),
-                _buildTotalRow(
-                  'Total Items',
-                  _returnQuantity,
-                  isQuantity: true,
-                ),
-              ],
-            ),
-          ),
-
-          sizedBoxH15(),
-          const Divider(thickness: 2),
-          sizedBoxH15(),
-          Container(
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                googleInterText("Payment Summary", fontSize: 16),
-                const SizedBox(height: 8),
-                _buildTotalRow('Invoice Total', widget.sale.grandTotal),
-                _buildTotalRow(
-                  'Paid',
-                  widget.sale.paidAmount,
-                  color: Colors.green,
-                ),
-                _buildTotalRow(
-                  'Due After Return',
-                  _newDueAfterReturn,
-                  color: Colors.red,
-                ),
-                _buildTotalRow(
-                  'Payment Method',
-                  widget.sale.paymentMethod ?? "N/A",
-                ),
-                _buildTotalRow('Payment Status', widget.sale.paymentStatus),
-                _buildTotalRow(
-                  'Sale Date',
-                  '${widget.sale.createdAt!.day.toString().padLeft(2, '0')}-${widget.sale.createdAt!.month.toString().padLeft(2, '0')}-${widget.sale.createdAt!.year}',
-                ),
-              ],
-            ),
-          ),
-          sizedBoxH15(),
-          const Divider(thickness: 2),
-          sizedBoxH15(),
-          buildSectionCard(
-            title: 'Payment Return',
-            children: [
-              googleInterText(
-                "After processing the return, you can choose to refund the return amount to the customer or keep it as store credit for future purchases.",
-                fontSize: 14,
-                color: Colors.grey.shade700,
-              ),
-              const SizedBox(height: 12),
-              Column(
-                children: [
-                  AppTextButton(
-                    onPressed: _returnedItems.isEmpty
-                        ? null
-                        : () {
-                            setState(() {
-                              selectedReturnMode = "refund";
-                              showRefundPaymentSection = true;
-                            });
-                          },
-                    buttonText: 'Refund to Customer',
-                    gradientColors: [
-                      ColorTheme.color.warehouseBackgroundColor,
-                      ColorTheme.color.warehouseBackgroundColor,
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextButton(
-                    onPressed: _returnedItems.isEmpty
-                        ? null
-                        : () async {
-                            var customers = await _customerControllerApi
-                                .fetchCustomerList(
-                                  context: context,
-                                  webUri: webUri,
-                                );
-
-                            setState(() {
-                              selectedReturnMode = "store_credit";
-                              customers = customers;
-                            });
-                          },
-                    buttonText: 'Keep as Store Credit',
-                    gradientColors: ColorTheme.color.cancelButtonColor,
-                  ),
-                ],
-              ),
-
-              // if (showRefundPaymentSection) ...[
-              //   sizedBoxH15(),
-              //   textFieldHighLight('Payment Information'),
-              //   sizedBoxH15(),
-
-              //   paymentSelection(),
-              // ],
-              AnimatedSwitcher(
-                duration: Duration(milliseconds: 300),
-                child: selectedReturnMode == "refund"
-                    ? Column(
-                        children: [
-                          sizedBoxH15(),
-                          textFieldHighLight('Payment Information'),
-                          sizedBoxH15(),
-                          paymentSelection(),
-                          if (_customerAccount != null) ...[
-                            sizedBoxH15(),
-                            paymentRefundInformation(),
-                          ],
-                        ],
-                      )
-                    : selectedReturnMode == "store_credit"
-                    ? Column(
-                        children: [
-                          sizedBoxH15(),
-                          textFieldHighLight('Store Credit Information'),
-                          sizedBoxH15(),
-                          creditSummary(),
-                          sizedBoxH15(),
-                          if (_customerAccount != null)
-                            storeCreditInformation(),
-                        ],
-                      )
-                    : SizedBox(),
-              ),
-            ],
-          ),
-          sizedBoxH15(),
-          const Divider(thickness: 2),
-          sizedBoxH15(),
-          textFieldHighLight('Reason For Return (Optional)'),
-          textFormField(
-            _notesController,
-            prefixIcon: Icon(Icons.note),
-            hintText: 'Reason (Optional)',
-            minLines: 2,
-            maxLines: 4,
-            (value) => null,
-          ),
-          sizedBoxH15(),
-          Row(
-            children: [
-              Expanded(
-                child: buttonWithIcon(
-                  "Cancel Return",
-                  Icon(Icons.cancel_rounded),
-                  gradientColors: ColorTheme.color.cancelButtonColor,
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: AppTextButton(
-                  buttonText: isUpdatingSale ? 'Returning...' : 'Return Sale',
-                  onPressed: isUpdatingSale
+                AppTextButton(
+                  onPressed: _returnedItems.isEmpty
                       ? null
                       : () {
-                          if (selectedReturnMode == null) {
-                            showAppSnackBar(
-                              context,
-                              "Please select Refund or Store Credit before confirming",
-                            );
-                            return;
-                          }
-                          if (selectedReturnMode == "store_credit" &&
-                              _selectedCustomerId == null) {
-                            showAppSnackBar(
-                              context,
-                              "Please select a customer for store credit",
-                            );
-                            return;
-                          }
-                          _confirmReturnDialog();
+                          setState(() {
+                            selectedReturnMode = "refund";
+                            showRefundPaymentSection = true;
+                          });
                         },
+                  buttonText: 'Refund to Customer',
+                  gradientColors: [
+                    ColorTheme.color.warehouseBackgroundColor,
+                    ColorTheme.color.warehouseBackgroundColor,
+                  ],
                 ),
+                const SizedBox(height: 12),
+                AppTextButton(
+                  onPressed: _returnedItems.isEmpty
+                      ? null
+                      : () async {
+                          var customers = await _customerControllerApi
+                              .fetchCustomerList(
+                                context: context,
+                                webUri: webUri,
+                              );
+
+                          setState(() {
+                            selectedReturnMode = "store_credit";
+                            customers = customers;
+                          });
+                        },
+                  buttonText: 'Keep as Store Credit',
+                  gradientColors: ColorTheme.color.cancelButtonColor,
+                ),
+              ],
+            ),
+
+            // if (showRefundPaymentSection) ...[
+            //   sizedBoxH15(),
+            //   textFieldHighLight('Payment Information'),
+            //   sizedBoxH15(),
+
+            //   paymentSelection(),
+            // ],
+            AnimatedSwitcher(
+              duration: Duration(milliseconds: 300),
+              child: selectedReturnMode == "refund"
+                  ? Column(
+                      children: [
+                        sizedBoxH15(),
+                        textFieldHighLight('Payment Information'),
+                        sizedBoxH15(),
+                        paymentSelection(),
+                        if (_customerAccount != null) ...[
+                          sizedBoxH15(),
+                          paymentRefundInformation(),
+                        ],
+                      ],
+                    )
+                  : selectedReturnMode == "store_credit"
+                  ? Column(
+                      children: [
+                        sizedBoxH15(),
+                        textFieldHighLight('Store Credit Information'),
+                        sizedBoxH15(),
+                        creditSummary(),
+                        sizedBoxH15(),
+                        if (_customerAccount != null) storeCreditInformation(),
+                      ],
+                    )
+                  : SizedBox(),
+            ),
+          ],
+        ),
+        sizedBoxH15(),
+        const Divider(thickness: 2),
+        sizedBoxH15(),
+        textFieldHighLight('Reason For Return (Optional)'),
+        textFormField(
+          _notesController,
+          prefixIcon: Icon(Icons.note),
+          hintText: 'Reason (Optional)',
+          minLines: 2,
+          maxLines: 4,
+          (value) => null,
+        ),
+        sizedBoxH15(),
+        Row(
+          children: [
+            Expanded(
+              child: buttonWithIcon(
+                "Cancel Return",
+                Icon(Icons.cancel_rounded),
+                gradientColors: ColorTheme.color.cancelButtonColor,
+                onPressed: () {
+                  Navigator.pop(context);
+                },
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: AppTextButton(
+                buttonText: isUpdatingSale ? 'Returning...' : 'Return Sale',
+                onPressed: isUpdatingSale
+                    ? null
+                    : () {
+                        if (selectedReturnMode == null) {
+                          showAppSnackBar(
+                            context,
+                            "Please select Refund or Store Credit before confirming",
+                          );
+                          return;
+                        }
+                        if (selectedReturnMode == "store_credit" &&
+                            _selectedCustomerId == null) {
+                          showAppSnackBar(
+                            context,
+                            "Please select a customer for store credit",
+                          );
+                          return;
+                        }
+                        _confirmReturnDialog();
+                      },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBody(bool isLargeScreen) {
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [_leftBody(isLargeScreen), _rightBody(isLargeScreen)],
+      ),
+    );
+  }
+
+  Widget _buildDesktopBody() {
+    return SingleChildScrollView(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 5, child: _leftBody(true)),
+          const SizedBox(width: 20),
+          Expanded(flex: 5, child: _rightBody(true)),
         ],
       ),
     );
@@ -1825,7 +1846,12 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(20),
-                child: Form(key: _formKey, child: _buildBody()),
+                child: Form(
+                  key: _formKey,
+                  child: isLargeScreen
+                      ? _buildDesktopBody()
+                      : _buildBody(isLargeScreen),
+                ),
               ),
             ),
           ),
