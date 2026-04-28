@@ -196,13 +196,16 @@ class _SettlementScreenState extends State<SettlementScreen> {
         }),
       );
 
+      debugPrint("STATUS: ${response.statusCode}");
+      debugPrint("RESPONSE: ${response.body}");
+
       Map<String, dynamic> data = {};
 
       try {
         data = jsonDecode(response.body);
       } catch (e) {
         _showError("Invalid server response");
-        print("RAW RESPONSE: ${response.body}");
+        debugPrint("RAW RESPONSE: ${response.body}");
         return;
       }
       if (data["success"]) {
