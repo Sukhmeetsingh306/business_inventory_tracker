@@ -30,9 +30,10 @@ app.use(cors({
     "https://www.inventorymanager.in"
   ],
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true
 }));
-app.options("*", cors());
+app.options("*", cors()); 
 app.use(routerRegister);
 app.use("/product/codes", codesRouter);
 app.use("/product", productRouter);
@@ -63,6 +64,8 @@ app.get("/", (req, res) => {
 app.get("/ping", (req, res) => {
   res.json({ message: "Server is up!" });
 });
+
+app.get("/secure-data", authMiddleware, handler);
 
 const main = async () => {
   await connectDB();
