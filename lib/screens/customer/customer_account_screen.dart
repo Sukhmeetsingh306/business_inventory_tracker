@@ -1416,8 +1416,22 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       floatingActionButtonLocation: isLargeScreen
           ? FloatingActionButtonLocation.startFloat
           : FloatingActionButtonLocation.endFloat,
-      floatingActionButton: (_tabController.index == 3)
-          ? FloatingActionButton.extended(
+      floatingActionButton: () {
+        switch (_tabController.index) {
+          case 0:
+            return FloatingActionButton.extended(
+              onPressed: () {},
+              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+              icon: const Icon(Icons.add, color: Colors.white),
+              label: googleInterText(
+                "Create Sale",
+                fontSize: 16,
+                color: Colors.white,
+              ),
+            );
+
+          case 3:
+            return FloatingActionButton.extended(
               onPressed: () async {
                 final route = SettlementScreen.routeName(
                   widget.user.companyName,
@@ -1452,8 +1466,12 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                 fontSize: 16,
                 color: Colors.white,
               ),
-            )
-          : null,
+            );
+
+          default:
+            return null;
+        }
+      }(),
     );
   }
 }
