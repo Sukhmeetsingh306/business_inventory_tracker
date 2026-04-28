@@ -13,6 +13,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/code/sales_fun_code.dart';
@@ -21,8 +22,10 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../customer/create_customer_screen.dart';
 import '../product/weight/weight_input_field.dart';
 import 'invoice/invoice_preview_screen.dart';
+import 'sales_return_screen.dart';
 
 class AddNewSale extends StatefulWidget {
   final LoginModelApi user;
@@ -55,17 +58,27 @@ class _AddNewSaleState extends State<AddNewSale> {
   // API Controllers
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   final SalesControllersApi _salesControllerApi = SalesControllersApi();
+  final CustomerControllersApi _customerControllerApi =
+      CustomerControllersApi();
 
   // State variables
   bool _isCreatingSale = false;
   bool _webCameraAvailable = true;
+  bool isLoading = true;
 
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
-  Map<String, ProductModelApi> _productByName = {};
+  List<Map<String, dynamic>> customers = [];
+  List<Map<String, dynamic>> filteredCustomers = [];
 
+  Map<String, ProductModelApi> _productByName = {};
+  Map<String, dynamic>? _customerAccount;
+
+  String? errorMessage;
   String _paymentStatus = 'Paid';
   String _paymentMethod = 'Cash';
+  String selectedUnit = 'pieces';
+  String? _selectedCustomerId;
 
   // Calculated totals
   double _subtotal = 0.0;
@@ -76,7 +89,6 @@ class _AddNewSaleState extends State<AddNewSale> {
   double _totalQuantity = 0.0;
 
   double quantity = 1.0;
-  String selectedUnit = 'pieces';
 
   @override
   void initState() {
@@ -114,6 +126,48 @@ class _AddNewSaleState extends State<AddNewSale> {
       // debugPrint('Barcode map size: ${_productByCode.length}');
     } catch (e) {
       debugPrint('Error loading products: $e');
+    }
+  }
+
+  Future<void> _checkCustomerAccount() async {
+    if (_selectedCustomerId == null || _customerNameController.text.isEmpty)
+      return;
+
+    final account = await _customerControllerApi.getCustomerAccount(
+      context: context,
+      customerId: _selectedCustomerId!,
+      webUri: webUri,
+    );
+
+    if (account != null) {
+      setState(() {
+        _customerAccount = account;
+      });
+    }
+  }
+
+  Future<void> _loadCustomers() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final data = await _customerControllerApi.fetchCustomerList(
+        context: context,
+        webUri: webUri,
+      );
+
+      setState(() {
+        customers = data;
+        filteredCustomers = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        errorMessage = "Failed to load customers. Please try again.";
+        isLoading = false;
+      });
     }
   }
 
@@ -749,6 +803,20 @@ class _AddNewSaleState extends State<AddNewSale> {
   }
 
   Future<void> _createSale() async {
+    if (_selectedCustomerId == null) {
+      if (_customerNameController.text.trim().isEmpty ||
+          _customerPhoneController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Please enter customer name and phone for walk-in customer',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
     if (_formKey.currentState!.validate()) {
       if (_selectedItems.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -765,7 +833,6 @@ class _AddNewSaleState extends State<AddNewSale> {
       });
 
       try {
-        // Prepare items for API
         final items = _selectedItems.map((item) {
           return {
             'productId': item['productId'],
@@ -775,27 +842,29 @@ class _AddNewSaleState extends State<AddNewSale> {
           };
         }).toList();
 
+        final name =
+            _selectedCustomerId == null || _customerNameController.text.isEmpty
+            ? "Walk-in Customer"
+            : _customerNameController.text.trim();
+
         final Map<String, String> customerDetails = {
-          'name': _customerNameController.text.trim(),
+          'name': name,
           'phone': '+91${_customerPhoneController.text.trim()}',
           'address': _customerAddressController.text.trim(),
           'gstin': _customerGSTINController.text.trim(),
         };
 
-        // Add email only if user entered it
         final email = _mailController.text.trim();
         if (email.isNotEmpty) {
           customerDetails['email'] = email;
         }
 
-        // Business details
         final Map<String, dynamic> businessDetails = {
           'name': _user!.companyName,
           'address': _user!.address ?? '',
           'gstin': _user!.gstNumber ?? '',
           'panNumber': _user!.panNumber,
           'companyNumber': _user!.companyNumber,
-          //  'placeOfSupply': _user!.getPlaceOfSupply,
         };
 
         final Map<String, String>? bankDetails =
@@ -808,7 +877,6 @@ class _AddNewSaleState extends State<AddNewSale> {
               }
             : null;
 
-        // Payment details
         double paidAmount = 0.0;
         if (_paymentStatus == 'Paid') {
           paidAmount = _grandTotal;
@@ -824,19 +892,12 @@ class _AddNewSaleState extends State<AddNewSale> {
           'method': _paymentMethod,
         };
 
-        // debugPrint('📤 Bank Details being sent:');
-        // debugPrint('bankName: ${bankDetails?['bankName']}');
-        // debugPrint(
-        //   'bankBranch: ${bankDetails?['bankBranch']}',
-        // ); // Should show value
-        // debugPrint('accountNumber: ${bankDetails?['accountNumber']}');
-        // debugPrint('ifscCode: ${bankDetails?['ifscCode']}');
-
         final sale = await _salesControllerApi.createSale(
           context: context,
-          billedTo: _customerNameController.text.trim(),
+          billedTo: name,
           items: items,
           customerDetails: customerDetails,
+          customerId: _selectedCustomerId,
           businessDetails: businessDetails,
           bankDetails: bankDetails,
           paymentDetails: paymentDetails,
@@ -847,16 +908,16 @@ class _AddNewSaleState extends State<AddNewSale> {
         );
 
         if (sale != null && mounted) {
-          // 🔔 Notify dashboard & other listeners
           SalesNotifier.notify();
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Sale created! Invoice: ${sale.invoiceNo}'),
               backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
+              duration: const Duration(seconds: 2),
             ),
           );
+
           if (kIsWeb) {
             context.go(
               InvoicePreviewScreen.routeName(_user!.companyName),
@@ -868,22 +929,6 @@ class _AddNewSaleState extends State<AddNewSale> {
               extra: {'user': _user!, 'sale': sale},
             );
           }
-
-          // Navigator.push(
-          //   context,
-          //   MaterialPageRoute(
-          //     builder: (context) =>
-          //         InvoicePreviewScreen(user: _user!, sale: sale),
-          //   ),
-          // ).then((_) {
-          //   _clearForm();
-          //   if (mounted) {
-          //     SalesNotifier.notifyChange();
-
-          //     // Pop AddNewSale and return to SalesList
-          //     Navigator.pop(context, true);
-          //   }
-          // });
         }
       } catch (e) {
         debugPrint('Create sale error: $e');
@@ -1016,11 +1061,82 @@ class _AddNewSaleState extends State<AddNewSale> {
     );
   }
 
+  void _showCustomerSelectionDialog() async {
+    final customers = await _customerControllerApi.fetchCustomerList(
+      context: context,
+      webUri: webUri,
+    );
+
+    if (!mounted) return;
+    showCustomerDialog(
+      customers,
+      context,
+      (customerBasic) async {
+        final fullCustomer = await _customerControllerApi.getCustomerById(
+          context: context,
+          customerId: customerBasic["_id"],
+          webUri: webUri,
+        );
+
+        setState(() {
+          _selectedCustomerId = fullCustomer!["_id"];
+
+          _customerNameController.text = fullCustomer["name"] ?? "";
+          _customerPhoneController.text = fullCustomer["phone"] ?? "";
+          _mailController.text = fullCustomer["email"] ?? "";
+
+          final comp = fullCustomer["addressComponents"];
+          final fullAddress = comp != null
+              ? "${comp["street"] ?? ""}, ${comp["city"] ?? ""}, ${comp["state"] ?? ""}, ${comp["postalCode"] ?? ""}"
+              : "";
+
+          _customerAddressController.text =
+              fullCustomer["address"] ?? fullAddress;
+
+          _customerGSTINController.text = fullCustomer["gstNumber"] ?? "";
+        });
+      },
+      () async {
+        Navigator.pop(context);
+        if (kIsWeb) {
+          context.go(
+            CreateCustomerScreen.routeName(widget.user.companyName),
+            extra: widget.user,
+          );
+        } else {
+          context.push(
+            CreateCustomerScreen.routeName(widget.user.companyName),
+            extra: widget.user,
+          );
+        }
+        _loadCustomers();
+      },
+    );
+  }
+
   Widget _buildLeft() {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        sizedBoxH15(),
+        customerDropdown(
+          _showCustomerSelectionDialog,
+          _customerNameController,
+          _customerPhoneController,
+          () {
+            setState(() {
+              _selectedCustomerId = null;
+              _customerAccount = null;
+              _customerNameController.clear();
+              _customerPhoneController.clear();
+              _mailController.clear();
+              _customerAddressController.clear();
+              _customerGSTINController.clear();
+            });
+          },
+          selectedCustomerId: _selectedCustomerId,
+        ),
         sizedBoxH15(),
         textFieldHighLight('Customer Name'),
         textFormField(
@@ -1033,6 +1149,9 @@ class _AddNewSaleState extends State<AddNewSale> {
             }
             return null;
           },
+          enabled:
+              _selectedCustomerId == null ||
+              _customerNameController.text.isEmpty,
         ),
         sizedBoxH15(),
         textFieldHighLight('Phone Number'),
@@ -1057,7 +1176,9 @@ class _AddNewSaleState extends State<AddNewSale> {
             }
             return null;
           },
-          //   Add prefix text
+          enabled:
+              _selectedCustomerId == null ||
+              _customerPhoneController.text.isEmpty,
           prefixText: '+91 ',
         ),
 
@@ -1072,6 +1193,8 @@ class _AddNewSaleState extends State<AddNewSale> {
             'icloud.com',
             'outlook.com',
           ],
+          selectedCustomerId:
+              _selectedCustomerId == null || _mailController.text.isEmpty,
         ),
         sizedBoxH15(),
         textFieldHighLight('Address'),
@@ -1082,6 +1205,9 @@ class _AddNewSaleState extends State<AddNewSale> {
           minLines: 2,
           maxLines: 3,
           (value) => null,
+          enabled:
+              _selectedCustomerId == null ||
+              _customerAddressController.text.isEmpty,
         ),
         sizedBoxH15(),
         textFieldHighLight('GST IN (Optional)'),
@@ -1099,6 +1225,9 @@ class _AddNewSaleState extends State<AddNewSale> {
             }
             return null;
           },
+          enabled:
+              _selectedCustomerId == null ||
+              _customerGSTINController.text.isEmpty,
         ),
         sizedBoxH15(),
 

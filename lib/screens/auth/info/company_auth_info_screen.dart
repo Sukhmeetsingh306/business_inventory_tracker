@@ -1,6 +1,7 @@
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl_phone_field/phone_number.dart';
 import 'package:go_router/go_router.dart';
 
@@ -94,6 +95,8 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
       key: _formKey,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
           sizedBoxH10(),
           textFieldHighLight('Company Name'),
@@ -110,7 +113,17 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
             },
           ),
           sizedBoxH15(),
-          textFieldHighLight('Company Description (Deals in...)'),
+          Text(
+            'Company Description (Deals in...)',
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.getFont(
+              'Inter',
+              color: ColorTheme.color.blackColor,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.1,
+              fontSize: 15,
+            ),
+          ),
           textFormField(
             _descriptionController,
             prefixIcon: Icon(Icons.description_rounded),
@@ -214,7 +227,17 @@ class _CompanyAuthInfoScreenState extends State<CompanyAuthInfoScreen> {
           //     ),
           //   ),
           sizedBoxH15(),
-          textFieldHighLight('Secondary Company Number (Optional)'),
+          Text(
+            'Secondary Company Number (Optional)',
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.getFont(
+              'Inter',
+              color: ColorTheme.color.blackColor,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.1,
+              fontSize: 15,
+            ),
+          ),
           FormField<PhoneNumber>(
             autovalidateMode: AutovalidateMode.disabled,
             validator: (phone) {

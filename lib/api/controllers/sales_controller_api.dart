@@ -21,6 +21,7 @@ class SalesControllersApi {
     Map<String, String>? shippingDetails,
     Map<String, String>? bankDetails,
     Map<String, dynamic>? paymentDetails,
+    String? customerId,
     String? placeOfSupply,
     String? reverseCharge,
     String? authorizedSignatory,
@@ -38,6 +39,7 @@ class SalesControllersApi {
         'items': items,
         'customerDetails': customerDetails,
         'businessDetails': businessDetails,
+        if (customerId != null) 'customerId': customerId,
         if (shippingDetails != null) 'shippingDetails': shippingDetails,
         if (bankDetails != null) 'bankDetails': bankDetails,
         if (paymentDetails != null) 'paymentDetails': paymentDetails,
@@ -787,6 +789,9 @@ class SalesControllersApi {
         return SaleReturnModelApi.fromJson(data['data']);
       }
 
+      if (response.body.startsWith("<!DOCTYPE")) {
+        throw Exception("Invalid API response (HTML instead of JSON)");
+      }
       return null;
     } catch (e) {
       debugPrint("Fetch return by ID error: $e");

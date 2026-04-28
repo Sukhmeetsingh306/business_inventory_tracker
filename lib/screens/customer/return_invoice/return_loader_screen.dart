@@ -22,6 +22,8 @@ class _ReturnInvoiceLoaderScreenState extends State<ReturnInvoiceLoaderScreen> {
   SaleModelApi? saleData;
   LoginModelApi? user;
 
+  bool error = false;
+
   @override
   void initState() {
     super.initState();
@@ -31,13 +33,18 @@ class _ReturnInvoiceLoaderScreenState extends State<ReturnInvoiceLoaderScreen> {
   Future<void> _load() async {
     final salesApi = SalesControllersApi();
 
-    final returnRes = await salesApi.fetchReturnById(
-      context: context,
-      returnId: widget.returnId,
-      webUri: webUri,
-    );
+    try {
+      final returnRes = await salesApi.fetchReturnById(
+        context: context,
+        returnId: widget.returnId,
+        webUri: webUri,
+      );
 
-    if (returnRes != null) {
+      if (returnRes == null) {
+        setState(() => error = true);
+        return;
+      }
+
       final saleRes = await salesApi.fetchSaleById(
         context: context,
         saleId: returnRes.originalSale,
@@ -48,11 +55,19 @@ class _ReturnInvoiceLoaderScreenState extends State<ReturnInvoiceLoaderScreen> {
         returnData = returnRes;
         saleData = saleRes;
       });
+    } catch (e) {
+      setState(() => error = true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (error) {
+      return Scaffold(
+        body: Center(child: Text("Failed to load return invoice")),
+      );
+    }
+
     if (returnData == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -60,7 +75,7 @@ class _ReturnInvoiceLoaderScreenState extends State<ReturnInvoiceLoaderScreen> {
     return ReturnInvoicePreviewScreen(
       returnData: returnData!,
       saleData: saleData,
-      user: user, // load from prefs if needed
+      user: user,
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -435,14 +436,16 @@ class _EditCustomerScreenState extends State<EditCustomerScreen> {
         /// Action Buttons
         Row(
           children: [
-            Expanded(
-              child: AppTextButton(
-                buttonText: 'Cancel',
-                onPressed: () => Navigator.pop(context),
-                gradientColors: ColorTheme.color.cancelButtonColor,
+            if (!kIsWeb)
+              Expanded(
+                child: AppTextButton(
+                  buttonText: 'Cancel',
+                  onPressed: () => Navigator.pop(context),
+                  gradientColors: ColorTheme.color.cancelButtonColor,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
+            const SizedBox(width: (kIsWeb) ? 0 : 8),
+
             Expanded(
               child: AppTextButton(
                 buttonText: _isLoading ? 'Updating...' : 'Update',

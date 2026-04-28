@@ -275,6 +275,21 @@ class _AddNewProductState extends State<AddNewProduct> {
   }
 
   void _saveProduct() async {
+    if (_priceController.text.trim().isEmpty ||
+        _nameController.text.trim().isEmpty ||
+        _descriptionController.text.trim().isEmpty ||
+        _selectedType == null ||
+        _selectedCode == null ||
+        _selectedCompany == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter Complete details to add product'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     if (_formKey.currentState!.validate()) {
       try {
         await _productControllerApi.addProduct(

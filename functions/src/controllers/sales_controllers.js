@@ -218,7 +218,7 @@ export const createSale = async (req, res) => {
       customerName: customer?.name || customerDetails?.name || "",
       customerPhone: customer?.phone || customerDetails?.phone || "",
       customerEmail: customer?.email || customerDetails?.email || "",
-      customerGSTIN: customer?.gstin || customerDetails?.gstin || "",
+      customerGSTIN: customer?.gstNumber || customerDetails?.gstin || "",
       customerAddress: customer?.address || customerDetails?.address || "",
 
       shippedTo: shippingDetails?.shippedTo || "",
@@ -282,6 +282,34 @@ export const createSale = async (req, res) => {
     });
 
     await sale.save({ session });
+    if (customer && paid > 0) {
+      await Payment.create(
+        [
+          {
+            customerId: customer._id,
+            customerName: customer.name,
+            customerPhone: customer.phone,
+            totalAmount: paid,
+            paymentMethod: paymentDetails?.method || "Cash",
+
+            // 🔥 VERY IMPORTANT
+            referenceType: "Sale",
+            referenceId: sale._id,
+
+            allocations: [
+              {
+                saleId: sale._id,
+                invoiceNo: sale.invoiceNo,
+                amountAllocated: paid,
+              },
+            ],
+
+            createdBy: userId,
+          },
+        ],
+        { session }
+      );
+    }
     await session.commitTransaction();
     session.endSession();
 

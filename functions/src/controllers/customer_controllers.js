@@ -175,20 +175,44 @@ export const receiveCustomerPayment = async (req, res) => {
       });
       remainingAmount -= allocated;
     }
-    const payment = await Payment.create(
-      [
-        {
+
+    const totalDueAfter = await Sale.aggregate([
+      {
+        $match: {
           customerId: customer._id,
-          customerName: customer.name,
-          customerPhone: customer.phone,
-          totalAmount: amountNum,
-          paymentMethod,
-          allocations,
-          createdBy: req.user.id
+          createdBy: new mongoose.Types.ObjectId(req.user.id)
         }
-      ],
-      { session }
-    );
+      },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: "$dueAmount" }
+        }
+      }
+    ]).session(session);  
+
+    const remainingDueAfter = totalDueAfter[0]?.total || 0;
+
+    const payment = await Payment.create([
+      {
+        customerId: customer._id,
+        customerName: customer.name,
+        customerPhone: customer.phone,
+
+        totalAmount: amountNum,
+        paymentMethod,
+        allocations,
+
+        transactionType: "payment",
+        referenceType: "Sale",
+
+        /// 🔥 ADD THESE
+        remainingDueAfter,
+        remainingCreditAfter: 0,
+
+        createdBy: req.user.id
+      }
+    ], { session });
     await session.commitTransaction();
     res.json({
       success: true,
@@ -468,5 +492,223 @@ export const getCustomerById = async (req, res) => {
       success: false,
       message: error.message,
     });
+  }
+};
+
+export const payCustomerCredit = async (req, res) => {
+  try {
+    const { customerId, amount, paymentMethod } = req.body;
+
+    const amountNum = Number(amount);
+
+    if (!amountNum || amountNum <= 0) {
+      throw new Error("Invalid amount");
+    }
+
+    const customer = await Customer.findById(customerId);
+    if (!customer) throw new Error("Customer not found");
+
+    const credits = await StoreCredit.find({
+      customerId,
+      remainingAmount: { $gt: 0 }
+    }).sort({ createdAt: 1 });
+
+    let remaining = amountNum;
+
+    for (const credit of credits) {
+      if (remaining <= 0) break;
+
+      const usable = Math.min(credit.remainingAmount, remaining);
+
+      credit.remainingAmount -= usable;
+      await credit.save();
+
+      remaining -= usable;
+    }
+
+    const totalCreditAfter = await StoreCredit.aggregate([
+      {
+        $match: {
+          customerId: new mongoose.Types.ObjectId(customerId),
+          createdBy: new mongoose.Types.ObjectId(req.user.id)
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: "$remainingAmount" }
+        }
+      }
+    ]);
+
+    const remainingCreditAfter = totalCreditAfter[0]?.total || 0;
+
+    const payment = await Payment.create({
+      customerId,
+      customerName: customer.name,
+      customerPhone: customer.phone,
+
+      totalAmount: amountNum,
+      paymentMethod,
+
+      transactionType: "refund",
+      referenceType: "SaleReturn",
+
+      remainingDueAfter: 0,
+      remainingCreditAfter,
+
+      createdBy: req.user.id
+    });
+
+    res.json({ success: true, payment });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+export const fetchCustomerReturnsById = async (req, res) => { 
+  try {
+    const returnData = await SaleReturn.findById(req.params.id);
+
+    if (!returnData) {
+      return res.status(404).json({ success: false });
+    }
+
+    res.json({
+      success: true,
+      data: returnData,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+export const addCustomerDue = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { id } = req.params; // ✅ use param, not body
+    const { amount } = req.body;
+
+    const amountNum = Number(amount);
+    if (!amountNum || amountNum <= 0) throw new Error("Invalid amount");
+
+    const customer = await Customer.findById(id).session(session);
+    if (!customer) throw new Error("Customer not found");
+
+    // create due via sale
+    await Sale.create([{
+      customerId: customer._id,
+      billedTo: customer.name,
+      totalAmount: amountNum,
+      paidAmount: 0,
+      dueAmount: amountNum,
+      paymentStatus: "Unpaid",
+      status: "Confirmed",
+      createdBy: req.user.id,
+    }], { session });
+
+    const totalDue = await Sale.aggregate([
+      {
+        $match: {
+          customerId: customer._id,
+          createdBy: new mongoose.Types.ObjectId(req.user.id),
+          status: "Confirmed"
+        }
+      },
+      { $group: { _id: null, total: { $sum: "$dueAmount" } } }
+    ]).session(session);
+
+    const remainingDueAfter = totalDue[0]?.total || 0;
+
+    const payment = await Payment.create([{
+      customerId: customer._id,
+      customerName: customer.name,        // ✅ FIX
+      customerPhone: customer.phone,      // ✅ FIX
+
+      totalAmount: amountNum,
+      transactionType: "due_added",
+      referenceType: "Manual",
+
+      remainingDueAfter,
+      remainingCreditAfter: 0,
+
+      createdBy: req.user.id
+    }], { session });
+
+    await session.commitTransaction();
+
+    res.json({ success: true, payment, remainingDueAfter });
+
+  } catch (error) {
+    await session.abortTransaction();
+    res.status(400).json({ success: false, message: error.message });
+  } finally {
+    session.endSession();
+  }
+};
+
+export const addCustomerCredit = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { id } = req.params;
+    const { amount } = req.body;
+
+    const amountNum = Number(amount);
+    if (!amountNum || amountNum <= 0) throw new Error("Invalid amount");
+
+    const customer = await Customer.findById(id).session(session);
+    if (!customer) throw new Error("Customer not found");
+
+    await StoreCredit.create([{
+      customerId: customer._id,
+      amount: amountNum,
+      remainingAmount: amountNum,
+      createdBy: req.user.id
+    }], { session });
+
+    const totalCredit = await StoreCredit.aggregate([
+      {
+        $match: {
+          customerId: customer._id,
+          createdBy: new mongoose.Types.ObjectId(req.user.id)
+        }
+      },
+      { $group: { _id: null, total: { $sum: "$remainingAmount" } } }
+    ]).session(session);
+
+    const remainingCreditAfter = totalCredit[0]?.total || 0;
+
+    const payment = await Payment.create([{
+      customerId: customer._id,
+      customerName: customer.name,
+      customerPhone: customer.phone,
+
+      totalAmount: amountNum,
+      transactionType: "credit_added",
+      referenceType: "Manual",
+
+      remainingDueAfter: 0,
+      remainingCreditAfter,
+
+      createdBy: req.user.id
+    }], { session });
+
+    await session.commitTransaction();
+
+    res.json({ success: true, payment, remainingCreditAfter });
+
+  } catch (error) {
+    await session.abortTransaction();
+    res.status(400).json({ success: false, message: error.message });
+  } finally {
+    session.endSession();
   }
 };
