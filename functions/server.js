@@ -24,7 +24,9 @@ const port = process.env.PORT || 3000;
 const uri = process.env.MONGODB_URI;
 
 app.use(express.json());
-app.use(cors());
+app.use(cors({
+  origin: ["https://inventorymanager.in"]
+}));
 app.use(routerRegister);
 app.use("/product/codes", codesRouter);
 app.use("/product", productRouter);
@@ -58,8 +60,8 @@ app.get("/ping", (req, res) => {
 
 const main = async () => {
   await connectDB();
-  app.listen(port, () => {
-    console.log(`Server is running on port ${port}`); // Silenced in production
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Server is running on port ${port}`);
   });
 };
 
