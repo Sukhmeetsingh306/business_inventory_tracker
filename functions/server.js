@@ -2,6 +2,7 @@ import express from "express";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import cors from "cors";
+import authMiddleware from "./src/middleware/auth_middleware.js";
 import { routerRegister } from "./src/routes/user_registration_routes.js";
 import { productRouter } from "./src/routes/product_routes.js";
 import { codesRouter } from "./src/routes/user_code_routes.js";
@@ -65,7 +66,9 @@ app.get("/ping", (req, res) => {
   res.json({ message: "Server is up!" });
 });
 
-app.get("/secure-data", authMiddleware, handler);
+app.get("/secure-data", authMiddleware, (req, res) => {
+  res.json({ message: "This is secure data!", user: req.user });
+});
 
 const main = async () => {
   await connectDB();
