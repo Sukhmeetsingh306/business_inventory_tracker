@@ -111,3 +111,4 @@ functions/.env
 # Ignore the globals_variable.dart file
 lib/globals_variables.dart
 lib/helper
+

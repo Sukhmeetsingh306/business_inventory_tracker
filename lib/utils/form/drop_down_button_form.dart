@@ -32,6 +32,7 @@ class _DropDownButtonFormState extends State<DropDownButtonForm> {
     List<String> filteredList = widget.productCodes.toSet().toList();
 
     final screen = MediaQuery.of(context).size;
+    final bool isLargeScreen = screen.width > 900;
     final double maxHeight = screen.height * 0.55; // Safe height
 
     await showDialog(
@@ -40,9 +41,10 @@ class _DropDownButtonFormState extends State<DropDownButtonForm> {
         builder: (context, setStateDialog) {
           return AlertDialog(
             title: Text("Select ${widget.name}"),
-            content: SizedBox(
-              width: double.maxFinite,
-
+            content: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isLargeScreen ? 420 : screen.width * 0.9,
+              ),
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

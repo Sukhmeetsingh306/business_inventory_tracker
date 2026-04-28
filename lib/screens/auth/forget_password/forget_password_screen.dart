@@ -200,9 +200,276 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     }
   }
 
-  Widget _forgotCard(bool isLargeScreen, bool isLargeScreenWeb) {
+  Widget info() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        shieldIcon(),
+        googleInterText(
+          'Forgot Password',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+        const SizedBox(height: 4),
+        googleInterText(
+          'Reset your account password',
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        sizedBoxH15(),
+      ],
+    );
+  }
+
+  Form form(bool isLargeScreen, bool isLargeScreenWeb) {
     bool isOtpInactive = loading || otpRemainingSeconds > 0;
 
+    return Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          sizedBoxH10(),
+          textFieldHighLight('Registered Email'),
+          const SizedBox(height: 4),
+          textFormField(
+            emailController,
+            prefixIcon: Icon(Icons.email_rounded),
+            autovalidateMode: AutovalidateMode.disabled,
+            hintText: 'companyMail@$selectedDomain',
+            (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter your mail';
+              } else if (!RegExp(
+                r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
+              ).hasMatch(value)) {
+                return 'Please enter a valid mail';
+              }
+              return null;
+            },
+            suffixIcon: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: selectedDomain,
+                alignment: Alignment.centerRight,
+                onChanged: (String? newValue) {
+                  if (newValue != null) {
+                    setState(() {
+                      selectedDomain = newValue;
+                      _updateMail();
+                    });
+                  }
+                },
+                items: mailDomains.map((domain) {
+                  return DropdownMenuItem<String>(
+                    value: domain,
+                    child: Text(
+                      "@$domain",
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            onChanged: (_) => _updateMail(),
+          ),
+
+          sizedBoxH15(),
+
+          // OTP LABEL
+          Row(
+            children: [
+              googleInterText(
+                'Email OTP',
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+
+          // Animated OTP field row
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) {
+              return FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, -0.1),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              );
+            },
+            child: otpSent
+                ? Row(
+                    key: const ValueKey('otp-row'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: textFormField(
+                          otpController,
+                          prefixIcon: const Icon(Icons.lock),
+                          hintText: 'Eg: 865227',
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          autovalidateMode: AutovalidateMode.disabled,
+                          (value) {
+                            if (otpErrorText != null) {
+                              return otpErrorText;
+                            }
+                            if (value == null || value.isEmpty) {
+                              return 'Enter OTP';
+                            }
+                            if (value.length != 6) {
+                              return 'OTP must be 6 digits';
+                            }
+                            return null;
+                          },
+                          onChanged: (_) {
+                            if (otpErrorText != null) {
+                              setState(() => otpErrorText = null);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        children: [
+                          SizedBox(
+                            height: isLargeScreen
+                                ? 2
+                                : 8, // align with text field error height
+                          ),
+                          AnimatedOpacity(
+                            duration: const Duration(milliseconds: 180),
+                            opacity: isOtpInactive ? 0.55 : 1,
+                            child: AbsorbPointer(
+                              absorbing: isOtpInactive,
+                              child: AppTextButton(
+                                onPressed: sendOtp,
+                                buttonText: loading
+                                    ? 'Sending...'
+                                    : otpRemainingSeconds > 0
+                                    ? 'Sent'
+                                    : 'OTP',
+                                buttonWidth: 90,
+                                buttonHeight: 45,
+                                horizontalPadding: 0,
+                                verticalPadding: 0,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(key: ValueKey('empty-otp-row')),
+          ),
+
+          const SizedBox(height: 6),
+
+          // Status text
+          if (otpVerified)
+            googleInterText(
+              'Email verified successfully',
+              fontSize: 10,
+              color: Colors.green,
+            )
+          else if (otpSent)
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: isOtpInactive ? 0.75 : 1,
+              child: googleInterText(
+                otpRemainingSeconds > 0
+                    ? 'OTP sent. Expires in ${otpRemainingSeconds}s'
+                    : 'OTP expired. Tap Resend.',
+                fontSize: 10,
+              ),
+            ),
+
+          sizedBoxH20(),
+
+          AppTextButton(
+            buttonText: loading
+                ? 'Please wait...'
+                : otpSent
+                ? 'Verify OTP'
+                : 'Send OTP',
+            onPressed: loading
+                ? null
+                : () {
+                    if (!_formKey.currentState!.validate()) return;
+
+                    otpSent ? verifyOtp() : sendOtp();
+                  },
+          ),
+
+          sizedBoxH15(),
+          Center(
+            child: GestureDetector(
+              onTap: () {
+                context.go('/login-user');
+              },
+              child: RichText(
+                textAlign: TextAlign.center,
+                text: TextSpan(
+                  children: [
+                    textSpan('Remember password?', fontSize: 14),
+                    textSpan(
+                      ' Login',
+                      fontSize: 14,
+                      color: ColorTheme.color.warehouseBackgroundColor,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          sizedBoxH5(),
+          const Divider(),
+        ],
+      ),
+    );
+  }
+
+  Widget _forgotCardWeb(bool isLargeScreen, bool isLargeScreenWeb) {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(flex: 4, child: info()),
+            Container(
+              width: 1,
+              color: Colors.grey[300],
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+            ),
+            Expanded(
+              flex: 6,
+              child: SingleChildScrollView(
+                child: form(isLargeScreen, isLargeScreenWeb),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _forgotCard(bool isLargeScreen, bool isLargeScreenWeb) {
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
@@ -211,237 +478,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          // Top icon / logo if you have something like shieldIcon(), else remove
-          shieldIcon(),
-          googleInterText(
-            'Forgot Password',
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
-          const SizedBox(height: 4),
-          googleInterText(
-            'Reset your account password',
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
-          sizedBoxH15(),
-          Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                sizedBoxH10(),
-                textFieldHighLight('Registered Email'),
-                const SizedBox(height: 4),
-                textFormField(
-                  emailController,
-                  prefixIcon: Icon(Icons.email_rounded),
-                  autovalidateMode: AutovalidateMode.disabled,
-                  hintText: 'companyMail@$selectedDomain',
-                  (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your mail';
-                    } else if (!RegExp(
-                      r"^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$",
-                    ).hasMatch(value)) {
-                      return 'Please enter a valid mail';
-                    }
-                    return null;
-                  },
-                  suffixIcon: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: selectedDomain,
-                      alignment: Alignment.centerRight,
-                      onChanged: (String? newValue) {
-                        if (newValue != null) {
-                          setState(() {
-                            selectedDomain = newValue;
-                            _updateMail();
-                          });
-                        }
-                      },
-                      items: mailDomains.map((domain) {
-                        return DropdownMenuItem<String>(
-                          value: domain,
-                          child: Text(
-                            "@$domain",
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  onChanged: (_) => _updateMail(),
-                ),
-
-                sizedBoxH15(),
-
-                // OTP LABEL
-                Row(
-                  children: [
-                    googleInterText(
-                      'Email OTP',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-
-                // Animated OTP field row
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  switchInCurve: Curves.easeOut,
-                  switchOutCurve: Curves.easeIn,
-                  transitionBuilder: (child, animation) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0, -0.1),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: otpSent
-                      ? Row(
-                          key: const ValueKey('otp-row'),
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: textFormField(
-                                otpController,
-                                prefixIcon: const Icon(Icons.lock),
-                                hintText: 'Eg: 865227',
-                                keyboardType: TextInputType.number,
-                                maxLength: 6,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                ],
-                                autovalidateMode: AutovalidateMode.disabled,
-                                (value) {
-                                  if (otpErrorText != null) {
-                                    return otpErrorText;
-                                  }
-                                  if (value == null || value.isEmpty) {
-                                    return 'Enter OTP';
-                                  }
-                                  if (value.length != 6) {
-                                    return 'OTP must be 6 digits';
-                                  }
-                                  return null;
-                                },
-                                onChanged: (_) {
-                                  if (otpErrorText != null) {
-                                    setState(() => otpErrorText = null);
-                                  }
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Column(
-                              children: [
-                                SizedBox(
-                                  height: isLargeScreen
-                                      ? 2
-                                      : 8, // align with text field error height
-                                ),
-                                AnimatedOpacity(
-                                  duration: const Duration(milliseconds: 180),
-                                  opacity: isOtpInactive ? 0.55 : 1,
-                                  child: AbsorbPointer(
-                                    absorbing: isOtpInactive,
-                                    child: AppTextButton(
-                                      onPressed: sendOtp,
-                                      buttonText: loading
-                                          ? 'Sending...'
-                                          : otpRemainingSeconds > 0
-                                          ? 'Sent'
-                                          : 'OTP',
-                                      buttonWidth: 90,
-                                      buttonHeight: 45,
-                                      horizontalPadding: 0,
-                                      verticalPadding: 0,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        )
-                      : const SizedBox.shrink(key: ValueKey('empty-otp-row')),
-                ),
-
-                const SizedBox(height: 6),
-
-                // Status text
-                if (otpVerified)
-                  googleInterText(
-                    'Email verified successfully',
-                    fontSize: 10,
-                    color: Colors.green,
-                  )
-                else if (otpSent)
-                  AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
-                    opacity: isOtpInactive ? 0.75 : 1,
-                    child: googleInterText(
-                      otpRemainingSeconds > 0
-                          ? 'OTP sent. Expires in ${otpRemainingSeconds}s'
-                          : 'OTP expired. Tap Resend.',
-                      fontSize: 10,
-                    ),
-                  ),
-
-                sizedBoxH20(),
-
-                AppTextButton(
-                  buttonText: loading
-                      ? 'Please wait...'
-                      : otpSent
-                      ? 'Verify OTP'
-                      : 'Send OTP',
-                  onPressed: loading
-                      ? null
-                      : () {
-                          if (!_formKey.currentState!.validate()) return;
-
-                          otpSent ? verifyOtp() : sendOtp();
-                        },
-                ),
-
-                sizedBoxH15(),
-                Center(
-                  child: GestureDetector(
-                    onTap: () {
-                      context.go('/login-user');
-                    },
-                    child: RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        children: [
-                          textSpan('Remember password?', fontSize: 14),
-                          textSpan(
-                            ' Login',
-                            fontSize: 14,
-                            color: ColorTheme.color.warehouseBackgroundColor,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                sizedBoxH5(),
-                const Divider(),
-              ],
-            ),
-          ),
-        ],
+        children: [info(), form(isLargeScreen, isLargeScreenWeb)],
       ),
     );
   }
@@ -468,10 +505,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                         padding: EdgeInsets.only(
                           bottom: MediaQuery.of(context).viewInsets.bottom,
                         ),
-                        child: pageCode(
-                          isLargeScreen,
-                          isLargeScreenWeb,
-                          _forgotCard(isLargeScreen, isLargeScreenWeb),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: MediaQuery.of(context).size.height,
+                            maxWidth:
+                                1100, // optional: keeps web UI centered & clean
+                          ),
+                          child: pageCode(
+                            isLargeScreen,
+                            isLargeScreenWeb,
+                            _forgotCardWeb(isLargeScreen, isLargeScreenWeb),
+                          ),
                         ),
                       ),
                     )

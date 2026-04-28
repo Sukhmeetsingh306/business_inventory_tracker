@@ -1,4 +1,5 @@
 import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:barcode_widget/barcode_widget.dart';
@@ -47,6 +48,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final TextEditingController _gController = TextEditingController(text: '0');
   final TextEditingController _mgController = TextEditingController(text: '0');
 
+  bool _loading = false;
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +78,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       _kgController.text = kgPart.toString();
       _gController.text = gPart.toString();
       _mgController.text = mgPart.toString();
+
+      if (widget.product.id.isNotEmpty) {
+        _product = widget.product;
+      } else {
+        _fetchProduct();
+      }
+    }
+  }
+
+  Future<void> _fetchProduct() async {
+    setState(() => _loading = true);
+    final p = await _productControllersApi.fetchProductById(
+      context,
+      widget.product.id,
+    );
+    if (mounted && p != null) {
+      setState(() {
+        _product = p;
+        _loading = false;
+      });
     }
   }
 
@@ -182,9 +205,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    bool isLowStock = _product.stock < 10;
+    bool isLowStock;
+    if (_product.unit == 'pieces') {
+      isLowStock = _product.stock < 10;
+    } else {
+      isLowStock = _product.stock < 2.0; // below 2 kg
+    }
 
-    // Helper formatting for weight display in stock card
+    // Weight formatting
     String formattedWeight = '';
     if (currentUnit == 'kg' || currentUnit == 'g' || currentUnit == 'mg') {
       double stockInKg = currentStock;
@@ -193,7 +221,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       int gPart = (decimalPart * 1000).floor();
       int mgPart = ((stockInKg - kgPart - gPart / 1000) * 1000000).round();
 
-      List<String> parts = [];
+      final parts = <String>[];
       if (kgPart > 0) parts.add('$kgPart kg');
       if (gPart > 0) parts.add('$gPart g');
       if (mgPart > 0) parts.add('$mgPart mg');
@@ -206,63 +234,133 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     double totalSgstAmount = totalStockPrice * (sgst / 100);
     double purchaseCost = _product.purchaseCost;
 
-    if (_product.unit == 'pieces') {
-      isLowStock = _product.stock < 10;
-    } else {
-      // weight is stored in kg
-      isLowStock = _product.stock < 2.0; // below 2 kg
-    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLargeScreen = constraints.maxWidth > 900;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          _product.name,
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 20,
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
-            tooltip: 'Edit Product',
-            onPressed: () async {
-              final result = await context.push(
-                EditProductScreen.routeName(
-                  widget.user.companyName,
-                  _product.id,
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F4F6),
+          appBar: AppBar(
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            title: googleInterText(
+              _product.name,
+              color: ColorTheme.color.textWhiteColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 20,
+            ),
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 6,
+            centerTitle: true,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.edit, color: Colors.white),
+                tooltip: 'Edit Product',
+                // in ProductDetailScreen
+                onPressed: () {
+                  final path = EditProductScreen.routeName(
+                    widget.user.companyName,
+                    _product.id,
+                  );
+
+                  if (kIsWeb) {
+                    context.replace(path);
+                  } else {
+                    context.push(
+                      path,
+                      extra: {'user': widget.user, 'product': _product},
+                    );
+                  }
+                },
+              ),
+
+              IconButton(
+                icon: const Icon(Icons.delete, color: Colors.white),
+                tooltip: 'Delete Product',
+                onPressed: _showDeleteConfirmation,
+              ),
+            ],
+          ),
+
+          body: isLargeScreen
+              ? _buildViewWeb(
+                  isLowStock,
+                  formattedWeight,
+                  purchaseCost,
+                  isLargeScreen,
+                )
+              : _buildMobileView(
+                  isLowStock,
+                  formattedWeight,
+                  purchaseCost,
+                  isLargeScreen,
                 ),
-                extra: {'user': widget.user, 'product': _product},
-              );
-              if (result == true && mounted) {
-                Navigator.pop(context, true);
-              }
-            },
+        );
+      },
+    );
+  }
+
+  Widget _buildViewWeb(
+    bool isLowStock,
+    String formattedWeight,
+    double purchaseCost,
+    bool isLargeScreen,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // LEFT – main info
+        Expanded(
+          flex: 5,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeroSection(height: 350, isLargeScreen),
+                _buildDetailsCard(),
+              ],
+            ),
           ),
-          IconButton(
-            icon: const Icon(Icons.delete, color: Colors.white),
-            tooltip: 'Delete Product',
-            onPressed: _showDeleteConfirmation,
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeroSection(),
-            _buildDetailsCard(),
-            _buildPricingCard(),
-            _buildStockCard(isLowStock, formattedWeight),
-            _buildStockTotalAmountCard(),
-            _purchasePrice(purchaseCost),
-            _buildAdditionalInfoCard(),
-          ],
         ),
+
+        const SizedBox(width: 24),
+
+        // RIGHT – stock & totals
+        Expanded(
+          flex: 5,
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                _buildPricingCard(),
+                _buildStockCard(isLowStock, formattedWeight),
+                _buildStockTotalAmountCard(),
+                _purchasePrice(purchaseCost),
+                _buildAdditionalInfoCard(),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileView(
+    bool isLowStock,
+    String formattedWeight,
+    double purchaseCost,
+    bool isLargeScreen,
+  ) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeroSection(isLargeScreen),
+          _buildDetailsCard(),
+          _buildPricingCard(),
+          _buildStockCard(isLowStock, formattedWeight),
+          _buildStockTotalAmountCard(),
+          _purchasePrice(purchaseCost),
+          _buildAdditionalInfoCard(),
+        ],
       ),
     );
   }
@@ -291,9 +389,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildHeroSection() {
+  Widget _buildHeroSection(bool isLargeScreen, {double? height}) {
     return Container(
       width: double.infinity,
+      height: height,
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -308,8 +407,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Column(
         children: [
           Container(
-            width: 100,
-            height: 100,
+            width: isLargeScreen ? 150 : 100,
+            height: isLargeScreen ? 150 : 100,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
@@ -324,13 +423,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: Center(
               child: googleInterText(
                 _product.name.isNotEmpty ? _product.name[0].toUpperCase() : 'P',
-                fontSize: 48,
+                fontSize: isLargeScreen ? 76 : 48,
                 fontWeight: FontWeight.bold,
                 color: ColorTheme.color.warehouseBackgroundColor,
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: isLargeScreen ? 26 : 16),
           googleInterText(
             _product.name,
             fontSize: 24,

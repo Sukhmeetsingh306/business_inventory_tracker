@@ -7,25 +7,32 @@ const saleItemSchema = new mongoose.Schema({
   hsnSacCode: { type: String },
   size: { type: String },
   quantity: { type: Number, required: true },
+
+  returnedQuantity: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+
   unit: {
-  type: String,
-  required: true,
-  enum: [
-    "pieces",
-    "kg",
-    "g",
-    "mg",
-    "gram",
-    "kilogram",
-    "litre",
-    "liter",
-    "l",
-    "ml",
-    "millilitre",
-    "milliliter",
-  ],
-  default: "pieces",
-},
+    type: String,
+    required: true,
+    enum: [
+      "pieces",
+      "kg",
+      "g",
+      "mg",
+      "gram",
+      "kilogram",
+      "litre",
+      "liter",
+      "l",
+      "ml",
+      "millilitre",
+      "milliliter",
+    ],
+    default: "pieces",
+  },
 
   costRate: { type: Number, required: true },
   costAmount: { type: Number, required: true },
@@ -58,6 +65,11 @@ const saleSchema = new mongoose.Schema(
     businessDescription: { type: String },
     gstin: { type: String, set: (value) => value?.toUpperCase() },
     billedTo: { type: String, required: true },
+    customerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Customer",
+      index: true
+    },
     customerName: { type: String },
     customerPhone: { type: String },
     customerEmail: { type: String },
@@ -108,6 +120,54 @@ const saleSchema = new mongoose.Schema(
       enum: ["Draft", "Confirmed", "Cancelled", "Returned"],
       default: "Confirmed",
     },
+    cancelledAt: {
+      type: Date,
+    },
+    cancelledBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserRegistration",
+    },
+    cancelReason: {
+      type: String,
+    },
+    isPartiallyReturned: {
+      type: Boolean,
+      default: false
+    },
+
+    totalReturnedAmount: {
+      type: Number,
+      default: 0
+    },
+
+    returnedAt: {
+      type: Date
+    },
+
+    returnedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserRegistration"
+    },
+
+    returnReason: {
+      type: String
+    },
+    storeCreditUsed: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    storeCreditReferences: [
+      {
+        creditId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "StoreCredit"
+        },
+        amountUsed: {
+          type: Number
+        }
+      }
+    ],
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserRegistration",
@@ -137,9 +197,12 @@ saleSchema.pre("save", async function (next) {
 });
 
 
-// Calculate due amount before saving
 saleSchema.pre("save", function (next) {
-  this.dueAmount = this.grandTotal - this.paidAmount;
+  const returned = this.totalReturnedAmount || 0;
+  const creditUsed = this.storeCreditUsed || 0;
+  const netSale = this.grandTotal - returned;
+  const payable = netSale - creditUsed;
+  this.dueAmount = Math.max(payable - this.paidAmount, 0);
   next();
 });
 

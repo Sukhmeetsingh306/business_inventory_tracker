@@ -15,6 +15,8 @@ import '../../../utils/theme/color/color_theme.dart';
 import '../../../utils/validation/termsAndConditions_core.dart';
 import 'bank_tax_info_screen.dart';
 
+enum AddressField { street, city, state, postalCode, country }
+
 class CompanyAddressScreen extends StatefulWidget {
   const CompanyAddressScreen({
     super.key,
@@ -78,23 +80,274 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
   String _buildFullAddress() {
     List<String> addressParts = [];
 
-    if (_streetController.text.trim().isNotEmpty) {
-      addressParts.add(_streetController.text.trim());
-    }
-    if (_cityController.text.trim().isNotEmpty) {
-      addressParts.add(_cityController.text.trim());
-    }
-    if (_stateController.text.trim().isNotEmpty) {
-      addressParts.add(_stateController.text.trim());
-    }
-    if (_postalCodeController.text.trim().isNotEmpty) {
-      addressParts.add(_postalCodeController.text.trim());
-    }
-    if (_countryController.text.trim().isNotEmpty) {
-      addressParts.add(_countryController.text.trim());
+    Map<AddressField, TextEditingController> controllerMap = {
+      AddressField.street: _streetController,
+      AddressField.city: _cityController,
+      AddressField.state: _stateController,
+      AddressField.postalCode: _postalCodeController,
+      AddressField.country: _countryController,
+    };
+
+    for (var field in AddressField.values) {
+      switch (field) {
+        case AddressField.street:
+        case AddressField.city:
+        case AddressField.state:
+        case AddressField.postalCode:
+        case AddressField.country:
+          final text = controllerMap[field]!.text.trim();
+          if (text.isNotEmpty) {
+            addressParts.add(text);
+          }
+          break;
+      }
     }
 
     return addressParts.join(', ');
+  }
+
+  Widget info() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        shieldIcon(),
+        googleInterText(
+          'Create Company Account',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+        const SizedBox(height: 4),
+        googleInterText(
+          'Company Address',
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        sizedBoxH15(),
+      ],
+    );
+  }
+
+  Form form(bool isLargeScreen, bool isLargeScreenWeb) {
+    return Form(
+      key: _formKey,
+      child: Column(
+        children: [
+          textFieldHighLight('Street Address'),
+          textFormField(
+            _streetController,
+            hintText: 'Enter street address',
+            prefixIcon: const Icon(Icons.home_outlined),
+            (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter street address';
+              }
+              return null;
+            },
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('City'),
+          textFormField(
+            _cityController,
+            hintText: 'Enter city',
+            prefixIcon: const Icon(Icons.location_city),
+            (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter city';
+              }
+              return null;
+            },
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('State/Province'),
+          textFormField(
+            _stateController,
+            hintText: 'Enter state or province',
+            prefixIcon: const Icon(Icons.map_outlined),
+            (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter state/province';
+              }
+              return null;
+            },
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('Postal Code'),
+          textFormField(
+            _postalCodeController,
+            hintText: 'Enter postal code',
+            keyboardType: TextInputType.number,
+            prefixIcon: const Icon(Icons.markunread_mailbox_outlined),
+            (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter postal code';
+              }
+              if (value.length < 5) {
+                return 'Postal code must be at least 5 digits';
+              }
+              return null;
+            },
+          ),
+          sizedBoxH15(),
+          textFieldHighLight('Country'),
+          textFormField(
+            _countryController,
+            hintText: 'Enter country',
+            prefixIcon: const Icon(Icons.public),
+            (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter country';
+              }
+              return null;
+            },
+          ),
+          sizedBoxH20(),
+          Column(
+            children: [
+              Center(child: TermsAndConditionsText()),
+              sizedBoxH15(),
+              AppTextButton(
+                buttonText: _isLoading ? 'Creating...' : 'Create Account',
+                onPressed: _isLoading
+                    ? null
+                    : () async {
+                        if (_formKey.currentState!.validate()) {
+                          setState(() {
+                            _isLoading = true;
+                          });
+
+                          // Build complete address
+                          String fullAddress = _buildFullAddress();
+                          final addressComponents = {
+                            'street': _streetController.text.trim(),
+                            'city': _cityController.text.trim(),
+                            'state': _stateController.text.trim(),
+                            'postalCode': _postalCodeController.text.trim(),
+                            'country': _countryController.text.trim().isEmpty
+                                ? 'India'
+                                : _countryController.text.trim(),
+                          };
+
+                          // print('=== Registration Data ===');
+                          // print('Email: ${widget.email}');
+                          // print('Password: ${widget.password}');
+                          // print('Company Name: ${widget.companyName}');
+                          // print(
+                          //   'Description: ${widget.companyDescription}',
+                          // );
+                          // print('Phone: ${widget.companyPhone}');
+                          // print('Bank Name: ${widget.bankName}');
+                          // print('Account: ${widget.bankAccountNumber}');
+                          // print('IFS Code: ${widget.ifsCode}');
+                          // print('Company Type: ${widget.companyType}');
+                          // print('GST: ${widget.gstNumber}');
+                          // print('Full Address: $fullAddress');
+                          // print('========================');
+
+                          try {
+                            // Call registerUser with all collected data
+                            await _loginController.registerUser(
+                              context: context,
+                              email: widget.email,
+                              password: widget.password,
+                              companyName: widget.companyName,
+                              companyDescription: widget.companyDescription,
+                              companyNumber: widget.companyNumber,
+                              bankName: widget.bankName,
+                              bankAccountNumber: widget.bankAccountNumber,
+                              ifsCode: widget.ifsCode,
+                              companyType: widget.companyType,
+                              gstNumber: widget.gstNumber ?? '',
+                              address: fullAddress,
+                              panNumber: widget.panNumber ?? '',
+                              bankBranch: widget.bankBranch,
+                              addressComponents: addressComponents,
+                            );
+
+                            if (mounted) {
+                              setState(() {
+                                _isLoading = false;
+                              });
+
+                              // Navigate to login after successful registration
+                              context.go('/login-user');
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              setState(() {
+                                _isLoading = false;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Registration failed: ${e.toString()}',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        }
+                      },
+              ),
+            ],
+          ),
+          sizedBoxH10(),
+          Column(
+            children: [
+              InkWell(
+                onTap: () {
+                  if (Navigator.of(context).canPop()) {
+                    pop(context);
+                  } else {
+                    context.go(BankTaxInfoScreen.routePath);
+                  }
+                },
+                child: Center(
+                  child: RichText(
+                    textAlign: TextAlign.center,
+                    text: TextSpan(
+                      children: [
+                        textSpan('Preview Details?', fontSize: 14),
+                        textSpan(
+                          ' Previous',
+                          fontSize: 14,
+                          color: ColorTheme.color.warehouseBackgroundColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              sizedBoxH5(),
+              const Divider(),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget addressDetailFormWeb(bool isLargeScreen, bool isLargeScreenWeb) {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(flex: 4, child: info()),
+            dividerVertical(),
+            Expanded(
+              flex: 6,
+              child: SingleChildScrollView(
+                child: form(isLargeScreen, isLargeScreenWeb),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget addressDetailForm(bool isLargeScreen, bool isLargeScreenWeb) {
@@ -104,223 +357,7 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(30),
       ),
-      child: Column(
-        children: [
-          shieldIcon(),
-          googleInterText(
-            'Create Company Account',
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
-          const SizedBox(height: 4),
-          googleInterText(
-            'Company Address',
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
-          sizedBoxH15(),
-          Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                textFieldHighLight('Street Address'),
-                textFormField(
-                  _streetController,
-                  hintText: 'Enter street address',
-                  prefixIcon: const Icon(Icons.home_outlined),
-                  (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter street address';
-                    }
-                    return null;
-                  },
-                ),
-                sizedBoxH15(),
-                textFieldHighLight('City'),
-                textFormField(
-                  _cityController,
-                  hintText: 'Enter city',
-                  prefixIcon: const Icon(Icons.location_city),
-                  (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter city';
-                    }
-                    return null;
-                  },
-                ),
-                sizedBoxH15(),
-                textFieldHighLight('State/Province'),
-                textFormField(
-                  _stateController,
-                  hintText: 'Enter state or province',
-                  prefixIcon: const Icon(Icons.map_outlined),
-                  (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter state/province';
-                    }
-                    return null;
-                  },
-                ),
-                sizedBoxH15(),
-                textFieldHighLight('Postal Code'),
-                textFormField(
-                  _postalCodeController,
-                  hintText: 'Enter postal code',
-                  keyboardType: TextInputType.number,
-                  prefixIcon: const Icon(Icons.markunread_mailbox_outlined),
-                  (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter postal code';
-                    }
-                    if (value.length < 5) {
-                      return 'Postal code must be at least 5 digits';
-                    }
-                    return null;
-                  },
-                ),
-                sizedBoxH15(),
-                textFieldHighLight('Country'),
-                textFormField(
-                  _countryController,
-                  hintText: 'Enter country',
-                  prefixIcon: const Icon(Icons.public),
-                  (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter country';
-                    }
-                    return null;
-                  },
-                ),
-                sizedBoxH20(),
-                Column(
-                  children: [
-                    Center(child: TermsAndConditionsText()),
-                    sizedBoxH15(),
-                    AppTextButton(
-                      buttonText: _isLoading ? 'Creating...' : 'Create Account',
-                      onPressed: _isLoading
-                          ? null
-                          : () async {
-                              if (_formKey.currentState!.validate()) {
-                                setState(() {
-                                  _isLoading = true;
-                                });
-
-                                // Build complete address
-                                String fullAddress = _buildFullAddress();
-                                final addressComponents = {
-                                  'street': _streetController.text.trim(),
-                                  'city': _cityController.text.trim(),
-                                  'state': _stateController.text.trim(),
-                                  'postalCode': _postalCodeController.text
-                                      .trim(),
-                                  'country':
-                                      _countryController.text.trim().isEmpty
-                                      ? 'India'
-                                      : _countryController.text.trim(),
-                                };
-
-                                // print('=== Registration Data ===');
-                                // print('Email: ${widget.email}');
-                                // print('Password: ${widget.password}');
-                                // print('Company Name: ${widget.companyName}');
-                                // print(
-                                //   'Description: ${widget.companyDescription}',
-                                // );
-                                // print('Phone: ${widget.companyPhone}');
-                                // print('Bank Name: ${widget.bankName}');
-                                // print('Account: ${widget.bankAccountNumber}');
-                                // print('IFS Code: ${widget.ifsCode}');
-                                // print('Company Type: ${widget.companyType}');
-                                // print('GST: ${widget.gstNumber}');
-                                // print('Full Address: $fullAddress');
-                                // print('========================');
-
-                                try {
-                                  // Call registerUser with all collected data
-                                  await _loginController.registerUser(
-                                    context: context,
-                                    email: widget.email,
-                                    password: widget.password,
-                                    companyName: widget.companyName,
-                                    companyDescription:
-                                        widget.companyDescription,
-                                    companyNumber: widget.companyNumber,
-                                    bankName: widget.bankName,
-                                    bankAccountNumber: widget.bankAccountNumber,
-                                    ifsCode: widget.ifsCode,
-                                    companyType: widget.companyType,
-                                    gstNumber: widget.gstNumber ?? '',
-                                    address: fullAddress,
-                                    panNumber: widget.panNumber ?? '',
-                                    bankBranch: widget.bankBranch,
-                                    addressComponents: addressComponents,
-                                  );
-
-                                  if (mounted) {
-                                    setState(() {
-                                      _isLoading = false;
-                                    });
-
-                                    // Navigate to login after successful registration
-                                    context.go('/login-user');
-                                  }
-                                } catch (e) {
-                                  if (mounted) {
-                                    setState(() {
-                                      _isLoading = false;
-                                    });
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Registration failed: ${e.toString()}',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                }
-                              }
-                            },
-                    ),
-                  ],
-                ),
-                sizedBoxH10(),
-                Column(
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        if (Navigator.of(context).canPop()) {
-                          pop(context);
-                        } else {
-                          context.go(BankTaxInfoScreen.routePath);
-                        }
-                      },
-                      child: Center(
-                        child: RichText(
-                          textAlign: TextAlign.center,
-                          text: TextSpan(
-                            children: [
-                              textSpan('Preview Details?', fontSize: 14),
-                              textSpan(
-                                ' Previous',
-                                fontSize: 14,
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    sizedBoxH5(),
-                    const Divider(),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      child: Column(children: [info(), form(isLargeScreen, isLargeScreenWeb)]),
     );
   }
 
@@ -345,10 +382,25 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
                         padding: EdgeInsets.only(
                           bottom: MediaQuery.of(context).viewInsets.bottom,
                         ),
-                        child: pageCode(
-                          isLargeScreen,
-                          isLargeScreenWeb,
-                          addressDetailForm(isLargeScreen, isLargeScreenWeb),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: MediaQuery.of(context).size.height,
+                            maxWidth:
+                                1100, // optional: keeps web UI centered & clean
+                          ),
+                          child: Column(
+                            children: [
+                              pageCode(
+                                isLargeScreen,
+                                isLargeScreenWeb,
+                                addressDetailFormWeb(
+                                  isLargeScreen,
+                                  isLargeScreenWeb,
+                                ),
+                              ),
+                              sizedBoxH20(),
+                            ],
+                          ),
                         ),
                       ),
                     )

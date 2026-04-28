@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 Widget shieldIcon() {
@@ -20,7 +21,7 @@ Widget shieldIcon() {
         },
         child: Icon(
           Icons.shield_sharp,
-          size: 26,
+          size: kIsWeb ? 30 : 26,
           color: Colors.white, // base color, masked by shader colors
         ),
       ),

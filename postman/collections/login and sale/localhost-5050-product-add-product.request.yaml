@@ -1,0 +1,28 @@
+$kind: http-request
+name: localhost:5050/product/add-product
+url: localhost:5050/product/add-product
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: >
+    {
+      "name": "Organic Almonds",
+      "description": "Premium quality California almonds, rich in protein and vitamins",
+      "type": "Food",
+      "code": "FOOD-ALM-001",
+      "price": 800,
+      "cgst": 2.5,
+      "sgst": 2.5,
+      "totalGst": 5,
+      "priceWithGst": 840,
+      "shelfCode": "B-05-2",
+      "stock": 25,
+      "unit": "kg"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4ZjNiNGMzZDRkYzNkMWYyY2U0NjQxNSIsInJvbGVzIjpbImVtcGxveWVyIl0sImVtYWlsIjoidGVzdEBnbWFpbC5jb20iLCJpYXQiOjE3NjEzNjkxMDUsImV4cCI6MTc2MTM3OTkwNX0.02q2ACV6vNXbL1eEb8-tzYR7wtxoKSIg0AQUCFbD9yw
+order: 3000

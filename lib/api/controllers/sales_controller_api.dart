@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 
 import '../../utils/code/text_code.dart';
+import '../model/sale_return_model_api.dart';
 import '../model/sales_model_api.dart';
 
 class SalesControllersApi {
@@ -20,6 +21,7 @@ class SalesControllersApi {
     Map<String, String>? shippingDetails,
     Map<String, String>? bankDetails,
     Map<String, dynamic>? paymentDetails,
+    String? customerId,
     String? placeOfSupply,
     String? reverseCharge,
     String? authorizedSignatory,
@@ -37,6 +39,7 @@ class SalesControllersApi {
         'items': items,
         'customerDetails': customerDetails,
         'businessDetails': businessDetails,
+        if (customerId != null) 'customerId': customerId,
         if (shippingDetails != null) 'shippingDetails': shippingDetails,
         if (bankDetails != null) 'bankDetails': bankDetails,
         if (paymentDetails != null) 'paymentDetails': paymentDetails,
@@ -150,7 +153,7 @@ class SalesControllersApi {
 
         if (responseData['success'] == true) {
           final List<dynamic> data = responseData['data'];
-          debugPrint('Fetched ${data.length} sales');
+          //debugPrint('Fetched ${data.length} sales');
 
           return data.map((json) => SaleModelApi.fromJson(json)).toList();
         }
@@ -221,11 +224,20 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (token == null) {
+        throw Exception('User not authenticated');
+      }
 
+      /// Build query params safely
       final Map<String, String> queryParams = {};
-      if (startDate != null) queryParams['startDate'] = startDate;
-      if (endDate != null) queryParams['endDate'] = endDate;
+
+      if (startDate != null && startDate.isNotEmpty) {
+        queryParams['startDate'] = startDate;
+      }
+
+      if (endDate != null && endDate.isNotEmpty) {
+        queryParams['endDate'] = endDate;
+      }
 
       final uri = Uri.parse(
         '$webUri/sales/summary',
@@ -239,19 +251,37 @@ class SalesControllersApi {
               'Authorization': 'Bearer $token',
             },
           )
-          .timeout(const Duration(seconds: 10));
-
+          .timeout(const Duration(seconds: 15));
       if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
+        final Map<String, dynamic> responseData = jsonDecode(response.body);
 
-        if (responseData['success'] == true) {
-          return responseData['data'];
+        if (responseData['success'] == true && responseData['data'] != null) {
+          final summary = Map<String, dynamic>.from(responseData['data']);
+
+          /// Ensure all keys exist (prevents UI crash)
+          return {
+            "totalSales": summary["totalSales"] ?? 0,
+            "totalRevenue": (summary["totalRevenue"] ?? 0).toDouble(),
+            "totalPaid": (summary["totalPaid"] ?? 0).toDouble(),
+            "totalDue": (summary["totalDue"] ?? 0).toDouble(),
+            "totalQuantitySold": (summary["totalQuantitySold"] ?? 0).toDouble(),
+            "totalTaxCollected": (summary["totalTaxCollected"] ?? 0).toDouble(),
+
+            /// cancelled metrics
+            "cancelledSalesCount": summary["cancelledSalesCount"] ?? 0,
+            "cancelledRevenue": (summary["cancelledRevenue"] ?? 0).toDouble(),
+            "cancelledQuantity": (summary["cancelledQuantity"] ?? 0).toDouble(),
+
+            /// net
+            "netRevenue": (summary["netRevenue"] ?? 0).toDouble(),
+          };
         }
       }
 
       return null;
     } catch (e) {
-      debugPrint('Fetch sales summary error: ${e.toString()}');
+      debugPrint("❌ Fetch sales summary error: $e");
+
       return null;
     }
   }
@@ -326,15 +356,17 @@ class SalesControllersApi {
 
       if (token == null) throw Exception('User not authenticated');
 
-      final response = await http
-          .patch(
-            Uri.parse('$webUri/sales/$saleId/cancel'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(const Duration(seconds: 10));
+      final url = '$webUri/sales/$saleId/cancel';
+
+      debugPrint("Cancel URL: $url");
+
+      final response = await http.patch(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       final responseData = jsonDecode(response.body);
 
@@ -601,6 +633,169 @@ class SalesControllersApi {
         showAppSnackBar(context, 'Failed to delete sale');
       }
       return false;
+    }
+  }
+
+  Future<SaleReturnModelApi?> createSaleReturn({
+    required BuildContext context,
+    required String saleId,
+    required List<Map<String, dynamic>> items,
+    required double totalReturnAmount,
+    required String refundType,
+    String? refundMethod,
+    String? customerId,
+    required String reason,
+    required String webUri,
+  }) async {
+    try {
+      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final String? token = pref.getString('auth_token');
+
+      if (token == null) throw Exception('User not authenticated');
+
+      final requestBody = {
+        "items": items,
+        "totalReturnAmount": totalReturnAmount,
+        "refundType": refundType,
+        "reason": reason,
+        if (refundMethod != null) "refundMethod": refundMethod,
+        if (customerId != null) "customerId": customerId,
+      };
+
+      final response = await http
+          .post(
+            Uri.parse('$webUri/sales/$saleId/return'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 201 && responseData['success'] == true) {
+        if (context.mounted) {
+          showAppSnackBar(
+            context,
+            "Return processed successfully",
+            backgroundColor: Colors.green,
+          );
+        }
+
+        return SaleReturnModelApi.fromJson(responseData['data']['return']);
+      } else {
+        if (context.mounted) {
+          showAppSnackBar(context, responseData['message'] ?? 'Return failed');
+        }
+        return null;
+      }
+    } catch (e) {
+      debugPrint('Create sale return error: ${e.toString()}');
+
+      if (context.mounted) {
+        showAppSnackBar(context, 'Error: ${e.toString()}');
+      }
+
+      return null;
+    }
+  }
+
+  Future<List<SaleReturnModelApi>> fetchSaleReturns({
+    required BuildContext context,
+    required String saleId,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      final response = await http.get(
+        Uri.parse('$webUri/sales/$saleId/returns'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data['success']) {
+        return (data['data'] as List)
+            .map((e) => SaleReturnModelApi.fromJson(e))
+            .toList();
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint("Fetch returns error: $e");
+      return [];
+    }
+  }
+
+  Future<List<SaleReturnModelApi>> fetchCustomerReturns({
+    required BuildContext context,
+    required String customerId,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      final response = await http.get(
+        Uri.parse('$webUri/customers/$customerId/returns'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data['success']) {
+        return (data['data'] as List)
+            .map((e) => SaleReturnModelApi.fromJson(e))
+            .toList();
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint("Fetch customer returns error: $e");
+      return [];
+    }
+  }
+
+  Future<SaleReturnModelApi?> fetchReturnById({
+    required BuildContext context,
+    required String returnId,
+    required String webUri,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      final response = await http.get(
+        Uri.parse('$webUri/returns/$returnId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data['success']) {
+        return SaleReturnModelApi.fromJson(data['data']);
+      }
+
+      if (response.body.startsWith("<!DOCTYPE")) {
+        throw Exception("Invalid API response (HTML instead of JSON)");
+      }
+      return null;
+    } catch (e) {
+      debugPrint("Fetch return by ID error: $e");
+      return null;
     }
   }
 }

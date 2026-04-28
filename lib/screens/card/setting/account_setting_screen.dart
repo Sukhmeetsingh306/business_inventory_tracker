@@ -20,10 +20,156 @@ class AccountSettingScreen extends StatelessWidget {
   static String routeName(String companyName) =>
       '/$companyName/settings/account';
 
+  Widget _buildWeb(BuildContext context, bool isLargeScreen) {
+    final user = UserSession.instance.value;
+    if (user == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: buildHeroSection(user, isLargeScreen: isLargeScreen),
+        ),
+        const SizedBox(width: 16),
+        Expanded(flex: 6, child: _buildMobile(context, isLargeScreen)),
+      ],
+    );
+  }
+
+  Widget _buildMobile(BuildContext context, bool isLargeScreen) {
+    final controller = BusinessLoginController();
+    final user = UserSession.instance.value;
+    if (user == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        isLargeScreen ? Container() : buildHeroSection(user),
+        isLargeScreen
+            ? Expanded(
+                child: SingleChildScrollView(
+                  child: car(context, user, controller),
+                ),
+              )
+            : car(context, user, controller),
+      ],
+    );
+  }
+
+  Card car(
+    BuildContext context,
+    LoginModelApi user,
+    BusinessLoginController controller,
+  ) {
+    return Card(
+      margin: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.room_preferences,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                  size: 26,
+                ),
+                const SizedBox(width: 14),
+                googleInterText(
+                  'Preferences',
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                if (kIsWeb) {
+                  context.go(
+                    UserInfoCard.routeName(user.companyName),
+                    extra: user,
+                  );
+                } else {
+                  context.push(
+                    UserInfoCard.routeName(user.companyName),
+                    extra: user,
+                  );
+                }
+              },
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.account_box,
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                  ),
+                  const SizedBox(width: 14),
+                  googleInterText(
+                    'Account Details',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 24),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _confirmLogout(context, controller),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.logout,
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                  ),
+                  const SizedBox(width: 14),
+                  googleInterText(
+                    'Logout',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 24),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _deleteAccountFlow(context, controller),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.delete_forever,
+                    color: ColorTheme.color.warehouseBackgroundColor,
+                  ),
+                  const SizedBox(width: 14),
+                  googleInterText(
+                    'Delete Account',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final controller = BusinessLoginController();
-
     return ValueListenableBuilder<LoginModelApi?>(
       valueListenable: UserSession.instance,
       builder: (context, user, _) {
@@ -46,120 +192,15 @@ class AccountSettingScreen extends StatelessWidget {
             elevation: 6,
             centerTitle: true,
           ),
-          body: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                buildHeroSection(user),
-                Card(
-                  margin: const EdgeInsets.all(16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.room_preferences,
-                              color: ColorTheme.color.warehouseBackgroundColor,
-                              size: 26,
-                            ),
-                            const SizedBox(width: 14),
-                            googleInterText(
-                              'Preferences',
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-
-                        InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {
-                            if (kIsWeb) {
-                              context.go(
-                                UserInfoCard.routeName(user.companyName),
-                                extra: user,
-                              );
-                            } else {
-                              context.push(
-                                UserInfoCard.routeName(user.companyName),
-                                extra: user,
-                              );
-                            }
-                          },
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.account_box,
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                              const SizedBox(width: 14),
-                              googleInterText(
-                                'Account Details',
-                                fontSize: 17,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Divider(height: 24),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => _confirmLogout(context, controller),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.logout,
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                              const SizedBox(width: 14),
-                              googleInterText(
-                                'Logout',
-                                fontSize: 17,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Divider(height: 24),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => _deleteAccountFlow(context, controller),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.delete_forever,
-                                color:
-                                    ColorTheme.color.warehouseBackgroundColor,
-                              ),
-                              const SizedBox(width: 14),
-                              googleInterText(
-                                'Delete Account',
-                                fontSize: 17,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Divider(height: 24),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              bool isLargeScreen = constraints.maxWidth > 900;
+              if (isLargeScreen) {
+                return _buildWeb(context, isLargeScreen);
+              } else {
+                return _buildMobile(context, isLargeScreen);
+              }
+            },
           ),
         );
       },

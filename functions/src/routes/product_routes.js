@@ -2,8 +2,15 @@
 import express from "express";
 import { Product } from "../models/product_models.js";
 import authMiddleware from "../middleware/auth_middleware.js";
+import { isLowStock } from "../utils/product_utils.js";
 
 const productRouter = express.Router();
+
+productRouter.use((req, res, next) => {
+  console.log("📌 productRouter HIT:", req.originalUrl);
+  next();
+});
+
 
 productRouter.post("/add-product", authMiddleware, async (req, res) => {
   try {
@@ -57,19 +64,26 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
       description: description || productDescription,
       type: type || productType,
       code: code || productCode,
-      price: price || productPrice,
-      priceWithGst: priceWithGst || price || productPrice,
-      isPriceIncludingGst: Boolean(isPriceIncludingGst), 
+
+      price: price ?? productPrice ?? 0,
+      priceWithGst: priceWithGst ?? price ?? productPrice ?? 0,
+      isPriceIncludingGst: Boolean(isPriceIncludingGst),
+
       companyName,
-      purchaseCost,
-      cgst: cgst || 0,
-      sgst: sgst || 0,
-      totalGst: totalGst || 0,
+      purchaseCost: purchaseCost ?? 0,
+
+      cgst: cgst ?? 0,
+      sgst: sgst ?? 0,
+      totalGst: totalGst ?? 0,
+
       shelfCode: req.body.shelfCode || productSelfCode,
-      stock: req.body.stock || productStock || 0,
-      unit: unit || "pieces",
+
+      stock: req.body.stock ?? productStock ?? 0,
+
+      unit: unit ?? "pieces",
       createdBy: userId,
     };
+
 
     const newProduct = new Product(normalizedProduct);
     const saved = await newProduct.save();
@@ -84,6 +98,32 @@ productRouter.post("/add-product", authMiddleware, async (req, res) => {
   }
 });
 
+productRouter.get(
+  "/alerts/low-stock",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const products = await Product.find({
+        createdBy: req.user.id,
+      });
+
+      const lowStockProducts = products.filter(isLowStock);
+
+      return res.json({
+        count: lowStockProducts.length,
+        products: lowStockProducts.map((p) => ({
+          id: p._id,
+          name: p.name,
+          stock: p.stock,
+          unit: p.unit,
+        })),
+      });
+    } catch (err) {
+      console.error("Low stock error:", err);
+      res.status(500).json({ message: "Server error" });
+    }
+  }
+);
 
 productRouter.get("/", authMiddleware, async (req, res) => {
   try {
@@ -103,6 +143,27 @@ productRouter.get("/", authMiddleware, async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 });
+
+productRouter.get("/:id", authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    console.log(`🔍 Fetching product ${id} for user ${userId}`);
+
+    const product = await Product.findOne({ _id: id, createdBy: userId });
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    res.json(product);
+  } catch (err) {
+    console.error("❌ Error fetching product:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 
 productRouter.put("/:id", authMiddleware, async (req, res) => {
   try {
@@ -143,25 +204,27 @@ productRouter.put("/:id", authMiddleware, async (req, res) => {
     } = req.body;
 
     // Normalize the fields
-    product.name = name || productName || product.name;
+    product.name = name ?? productName ?? product.name;
     product.description =
-      description || productDescription || product.description;
-    product.type = type || productType || product.type;
-    product.code = code || productCode || product.code;
+      description ?? productDescription ?? product.description;
+    product.type = type ?? productType ?? product.type;
+    product.code = code ?? productCode ?? product.code;
+
     product.price =
-      (price !== undefined ? price : productPrice) || product.price;
-    product.cgst = cgst !== undefined ? cgst : product.cgst;
-    product.sgst = sgst !== undefined ? sgst : product.sgst;
-    product.totalGst = totalGst !== undefined ? totalGst : product.totalGst;
-    product.priceWithGst =
-      priceWithGst !== undefined ? priceWithGst : product.priceWithGst;
-    product.shelfCode = shelfCode || productSelfCode || product.shelfCode;
-    product.stock =
-      (stock !== undefined ? stock : productStock) || product.stock;
-    product.unit = unit || product.unit;
-    product.companyName = companyName || product.companyName;
-    product.purchaseCost =
-      purchaseCost !== undefined ? purchaseCost : product.purchaseCost;
+      price !== undefined ? price : productPrice !== undefined ? productPrice : product.price;
+
+    product.cgst = cgst ?? product.cgst;
+    product.sgst = sgst ?? product.sgst;
+    product.totalGst = totalGst ?? product.totalGst;
+    product.priceWithGst = priceWithGst ?? product.priceWithGst;
+
+    product.shelfCode = shelfCode ?? productSelfCode ?? product.shelfCode;
+
+    product.stock = stock ?? productStock ?? product.stock;
+
+    product.unit = unit ?? product.unit;
+    product.companyName = companyName ?? product.companyName;
+    product.purchaseCost = purchaseCost ?? product.purchaseCost;
 
     const updatedProduct = await product.save();
 
@@ -197,6 +260,7 @@ productRouter.delete("/:id", authMiddleware, async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 });
+
 
 
 export { productRouter };

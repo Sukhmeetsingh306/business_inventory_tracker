@@ -7,6 +7,7 @@ import 'package:business_inventory_app/utils/form/drop_down_button_form.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/controllers/code_controllers_api.dart';
@@ -15,7 +16,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
 import 'gst_fields.dart';
-import 'stock_input_product.dart';
+import 'stock/stock_input_product.dart';
 
 class AddNewProduct extends StatefulWidget {
   final LoginModelApi user;
@@ -147,6 +148,8 @@ class _AddNewProductState extends State<AddNewProduct> {
     List<String> targetList,
   ) async {
     final TextEditingController controller = TextEditingController();
+    final screen = MediaQuery.of(context).size;
+    final bool isLargeScreen = screen.width > 900;
 
     try {
       final newValue = await showDialog<String>(
@@ -158,55 +161,67 @@ class _AddNewProductState extends State<AddNewProduct> {
               borderRadius: BorderRadius.circular(16),
             ),
             title: googleInterText('New $category'),
-            content: TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                labelText: 'New $category name',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
+            content: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isLargeScreen ? 420 : screen.width * 0.9,
+              ),
+              child: TextField(
+                controller: controller,
+                decoration: InputDecoration(
+                  labelText: 'New $category name',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10.0),
+                  ),
                 ),
               ),
             ),
             actions: [
-              Column(
+              Row(
                 children: [
-                  AppTextButton(
-                    buttonText: 'Cancel',
-                    onPressed: () {
-                      Navigator.pop(context, null);
-                    },
+                  Expanded(
+                    child: AppTextButton(
+                      buttonText: 'Cancel',
+                      gradientColors: ColorTheme.color.cancelButtonColor,
+                      onPressed: () {
+                        Navigator.pop(context, null);
+                      },
+                    ),
                   ),
-                  const SizedBox(height: 5),
-                  AppTextButton(
-                    buttonText: 'Add',
-                    onPressed: () async {
-                      final typedValue = controller.text.toUpperCase();
-                      if (typedValue.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Please enter a value')),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: AppTextButton(
+                      buttonText: 'Add',
+                      onPressed: () async {
+                        final typedValue = controller.text.toUpperCase();
+                        if (typedValue.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please enter a value'),
+                            ),
+                          );
+                          return;
+                        }
+                        bool success = await userCodesController.addNewCode(
+                          context: context,
+                          category: category == 'Product Type'
+                              ? 'productTypes'
+                              : category == 'Product Code'
+                              ? 'productCodes'
+                              : category == 'Shelf Code'
+                              ? 'shelfCodes'
+                              : category == 'Company Name'
+                              ? 'companyNames'
+                              : '',
+                          value: typedValue,
                         );
-                        return;
-                      }
-                      bool success = await userCodesController.addNewCode(
-                        context: context,
-                        category: category == 'Product Type'
-                            ? 'productTypes'
-                            : category == 'Product Code'
-                            ? 'productCodes'
-                            : category == 'Shelf Code'
-                            ? 'shelfCodes'
-                            : category == 'Company Name'
-                            ? 'companyNames'
-                            : '',
-                        value: typedValue,
-                      );
-                      //debugPrint(
-                      //   'Add code result for $category (${success ? "Success" : "Fail"})',
-                      // );
-                      if (context.mounted) {
-                        Navigator.pop(context, success ? typedValue : null);
-                      }
-                    },
+                        //debugPrint(
+                        //   'Add code result for $category (${success ? "Success" : "Fail"})',
+                        // );
+                        if (context.mounted) {
+                          Navigator.pop(context, success ? typedValue : null);
+                        }
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -260,6 +275,21 @@ class _AddNewProductState extends State<AddNewProduct> {
   }
 
   void _saveProduct() async {
+    if (_priceController.text.trim().isEmpty ||
+        _nameController.text.trim().isEmpty ||
+        _descriptionController.text.trim().isEmpty ||
+        _selectedType == null ||
+        _selectedCode == null ||
+        _selectedCompany == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter Complete details to add product'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     if (_formKey.currentState!.validate()) {
       try {
         await _productControllerApi.addProduct(
@@ -375,453 +405,432 @@ class _AddNewProductState extends State<AddNewProduct> {
     //debugPrint('Form cleared - reset to pieces, stock = 0');
   }
 
+  Widget _buildWeb() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 5, child: _leftPart()),
+        Container(
+          width: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          color: Colors.transparent,
+        ),
+        Expanded(flex: 5, child: _rightPart()),
+      ],
+    );
+  }
+
+  Widget _leftPart() {
+    return Column(
+      children: [
+        SizedBox(height: 5),
+        textFieldHighLight('Product Name'),
+        textFormField(
+          _nameController,
+          prefixIcon: Icon(Icons.label),
+          hintText: 'Eg: Tap',
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please enter your Product name';
+            }
+            return null;
+          },
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Product Description'),
+        textFormField(
+          _descriptionController,
+          prefixIcon: Icon(Icons.description_rounded),
+          hintText: 'Product Description',
+          (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Description is required';
+            } else if (value.length < 5) {
+              return 'Minimum 5 characters required';
+            } else if (value.length > 100) {
+              return 'Maximum 200 characters allowed';
+            }
+            return null;
+          },
+          minLines: 2,
+          maxLines: 5,
+          maxLength: 100,
+          keyboardType: TextInputType.multiline,
+          onChanged: (value) {
+            setState(() {
+              descriptionCharCount = value.length;
+            });
+          },
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: DropDownButtonForm(
+                selectedCode: _selectedCompany,
+                productCodes: companyNames,
+                name: 'Company Name',
+                hintText: 'Select Company Name',
+                validator: (value) {
+                  if (value == null || value.isEmpty || value == 'create_new') {
+                    return 'Please select a Company Name';
+                  }
+                  return null;
+                },
+                onPressed: (value) async {
+                  if (value == 'create_new') {
+                    final previousValue = _selectedCompany;
+                    await _showCreateNewDialog('Company Name', companyNames);
+                    setState(() => _selectedCompany = previousValue);
+                  } else {
+                    setState(() => _selectedCompany = value);
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropDownButtonForm(
+                selectedCode: _selectedType,
+                productCodes: productTypes,
+                name: 'Product Category',
+                hintText: 'Select Category Type',
+                validator: (value) {
+                  if (value == null || value.isEmpty || value == 'create_new') {
+                    return 'Please select a Product Category';
+                  }
+                  return null;
+                },
+                onPressed: (value) async {
+                  if (value == 'create_new') {
+                    final previousValue = _selectedType;
+                    await _showCreateNewDialog('Product Type', productTypes);
+                    setState(() => _selectedType = previousValue);
+                  } else {
+                    setState(() => _selectedType = value);
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+
+        sizedBoxH15(),
+
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                children: [
+                  DropDownButtonForm(
+                    selectedCode: _selectedCode,
+                    productCodes: productCodes,
+                    name: 'HSN Code',
+                    hintText: 'Select HSN Code',
+                    validator: (value) {
+                      // Return error string if not selected (or left empty)
+                      if (value == null ||
+                          value.isEmpty ||
+                          value == 'create_new') {
+                        return 'Please select an HSN Code';
+                      }
+                      return null;
+                    },
+                    onPressed: (value) async {
+                      if (value == 'create_new') {
+                        final previousValue = _selectedCode;
+                        await _showCreateNewDialog(
+                          'Product Code',
+                          productCodes,
+                        );
+                        setState(() {
+                          _selectedCode = previousValue;
+                        });
+                      } else {
+                        setState(() {
+                          _selectedCode = value;
+                        });
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropDownButtonForm(
+                selectedCode: _shelfCode,
+                productCodes: shelfCode,
+                name: "Shelf Codes",
+                //name:isLargeScreenWeb ? "Shelf Code (Optional)" : "Shelf Code",,
+                hintText: "Location of Product",
+                onPressed: (value) async {
+                  // //debugPrint(
+                  //   'Shelf Code dropdown value selected: $value',
+                  // );
+                  if (value == 'create_new') {
+                    final previousValue = _shelfCode;
+                    await _showCreateNewDialog('Shelf Code', shelfCode);
+                    setState(() {
+                      _shelfCode = previousValue;
+                    });
+                    // debugPrint(
+                    //   'After create new dialog, _shelfCode: $_shelfCode',
+                    // );
+                  } else {
+                    setState(() {
+                      _shelfCode = value;
+                    });
+                    // debugPrint(
+                    //   'Updated _shelfCode to: $_shelfCode',
+                    // );
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+        sizedBoxH15(),
+        textFieldHighLight('Purchase Cost (Per Piece)'),
+        textFormField(
+          _purchaseCostController,
+          hintText: 'Eg: 4500',
+          prefixIcon: Icon(Icons.currency_rupee_outlined, size: 22),
+          keyboardType: TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          (value) => value!.isEmpty ? 'Enter purchase cost' : null,
+        ),
+        sizedBoxH15(),
+      ],
+    );
+  }
+
+  Widget _rightPart() {
+    return Column(
+      children: [
+        textFieldHighLight('Sale Price (Per Piece / Kg)'),
+        const SizedBox(height: 6),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            ChoiceChip(
+              label: const Text('Excluding GST'),
+              selected: !_priceIncludesGst,
+              showCheckmark: true,
+              checkmarkColor: Colors.white,
+              selectedColor: ColorTheme.color.chipSelectedColor,
+              backgroundColor: ColorTheme.color.chipUnselectedColor,
+              labelStyle: TextStyle(
+                color: !_priceIncludesGst ? Colors.white : Colors.black87,
+                fontWeight: FontWeight.w600,
+              ),
+              onSelected: (_) {
+                setState(() {
+                  _priceIncludesGst = false;
+                  _gstFieldsKey = UniqueKey();
+                  _calculatePriceWithGST();
+                });
+              },
+            ),
+            const SizedBox(width: 10),
+            ChoiceChip(
+              label: const Text('Including GST'),
+              selected: _priceIncludesGst,
+              showCheckmark: true,
+              checkmarkColor: Colors.white,
+              selectedColor: ColorTheme.color.chipSelectedColor,
+              backgroundColor: ColorTheme.color.chipUnselectedColor,
+              labelStyle: TextStyle(
+                color: _priceIncludesGst ? Colors.white : Colors.black87,
+                fontWeight: FontWeight.w600,
+              ),
+              onSelected: (_) {
+                setState(() {
+                  _priceIncludesGst = true;
+                  _calculatePriceWithGST();
+                });
+              },
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        textFormField(
+          _priceController,
+          hintText: _priceIncludesGst
+              ? 'Final price (incl. GST)'
+              : 'Base price (excl. GST)',
+          prefixIcon: const Icon(Icons.currency_rupee_outlined, size: 22),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          (value) => value!.isEmpty ? 'Enter price' : null,
+          onChanged: (_) => _calculatePriceWithGST(),
+        ),
+
+        sizedBoxH15(),
+        GstFields(
+          key: _gstFieldsKey,
+          isIncludingGst: _priceIncludesGst,
+          onGstChanged: _updateGST,
+          initialCgst: cgst,
+          initialSgst: sgst,
+        ),
+
+        sizedBoxH15(),
+        Column(
+          children: [
+            googleInterText(
+              "Base Price: ₹${_basePriceComputed.toStringAsFixed(2)}",
+              fontSize: 14,
+            ),
+            const SizedBox(height: 4),
+            googleInterText(
+              "Final Price (incl. GST): ₹${finalPrice.toStringAsFixed(2)}",
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ],
+        ),
+
+        sizedBoxH15(),
+        StockInputWidget(
+          key: _stockInputKey,
+          onStockChanged: (val) {
+            setState(() {
+              currentStock = val;
+            });
+            // debugPrint('Stock updated: $currentStock');
+          },
+          onUnitChanged: (unit) {
+            setState(() {
+              currentUnit = unit;
+            });
+            // debugPrint('Unit updated: $currentUnit');
+          },
+        ),
+        const SizedBox(height: 25),
+        Row(
+          children: [
+            Expanded(
+              child: AppTextButton(buttonText: 'Clear', onPressed: _clearForm),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: AppTextButton(
+                buttonText: _isAdding ? 'Adding..' : 'Add Product',
+                onPressed: _isAdding ? null : _saveProduct,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobile() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [_leftPart(), _rightPart()],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      appBar: AppBar(
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        title: googleInterText(
-          "Add Product",
-          color: ColorTheme.color.textWhiteColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 24,
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 6,
-        centerTitle: true,
-        actions: [],
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                colors: [
-                  ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
-                  ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
-                  ColorTheme.color.warehouseBackgroundColor,
-                  Color(0xFF2575FC),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 10,
-                  offset: Offset(0, 6),
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLargeScreen = constraints.maxWidth > 900;
+        return Scaffold(
+          backgroundColor: const Color(0xFFF3F4F6),
+          appBar: AppBar(
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            title: googleInterText(
+              "Add Product",
+              color: ColorTheme.color.textWhiteColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 24,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 20),
-                Center(
-                  child: googleInterText(
-                    _user!.companyName,
-                    fontSize: 24,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 6,
+            centerTitle: true,
+            actions: [],
+          ),
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: LinearGradient(
+                    colors: [
+                      ColorTheme.color.warehouseBackgroundColor.withAlpha(700),
+                      ColorTheme.color.warehouseBackgroundColor.withAlpha(200),
+                      ColorTheme.color.warehouseBackgroundColor,
+                      Color(0xFF2575FC),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: googleInterText(
-                      'Add Product in Company',
-                      fontSize: 14,
-                      color: Colors.white70,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 10,
+                      offset: Offset(0, 6),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Card(
-                    color: const Color.fromARGB(231, 255, 255, 255),
-                    elevation: 5,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    Center(
+                      child: googleInterText(
+                        _user!.companyName,
+                        fontSize: 24,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                      ),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(height: 5),
-                            textFieldHighLight('Product Name'),
-                            textFormField(
-                              _nameController,
-                              prefixIcon: Icon(Icons.label),
-                              hintText: 'Eg: Tap',
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your Product name';
-                                }
-                                return null;
-                              },
-                            ),
-                            sizedBoxH15(),
-                            textFieldHighLight('Product Description'),
-                            textFormField(
-                              _descriptionController,
-                              prefixIcon: Icon(Icons.description_rounded),
-                              hintText: 'Product Description',
-                              (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Description is required';
-                                } else if (value.length < 5) {
-                                  return 'Minimum 5 characters required';
-                                } else if (value.length > 100) {
-                                  return 'Maximum 200 characters allowed';
-                                }
-                                return null;
-                              },
-                              minLines: 2,
-                              maxLines: 5,
-                              maxLength: 100,
-                              keyboardType: TextInputType.multiline,
-                              onChanged: (value) {
-                                setState(() {
-                                  descriptionCharCount = value.length;
-                                });
-                              },
-                            ),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: DropDownButtonForm(
-                                    selectedCode: _selectedCompany,
-                                    productCodes: companyNames,
-                                    name: 'Company Name',
-                                    hintText: 'Select Company Name',
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.isEmpty ||
-                                          value == 'create_new') {
-                                        return 'Please select a Company Name';
-                                      }
-                                      return null;
-                                    },
-                                    onPressed: (value) async {
-                                      if (value == 'create_new') {
-                                        final previousValue = _selectedCompany;
-                                        await _showCreateNewDialog(
-                                          'Company Name',
-                                          companyNames,
-                                        );
-                                        setState(
-                                          () =>
-                                              _selectedCompany = previousValue,
-                                        );
-                                      } else {
-                                        setState(
-                                          () => _selectedCompany = value,
-                                        );
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: DropDownButtonForm(
-                                    selectedCode: _selectedType,
-                                    productCodes: productTypes,
-                                    name: 'Product Category',
-                                    hintText: 'Select Category Type',
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.isEmpty ||
-                                          value == 'create_new') {
-                                        return 'Please select a Product Category';
-                                      }
-                                      return null;
-                                    },
-                                    onPressed: (value) async {
-                                      if (value == 'create_new') {
-                                        final previousValue = _selectedType;
-                                        await _showCreateNewDialog(
-                                          'Product Type',
-                                          productTypes,
-                                        );
-                                        setState(
-                                          () => _selectedType = previousValue,
-                                        );
-                                      } else {
-                                        setState(() => _selectedType = value);
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            sizedBoxH15(),
-
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    children: [
-                                      DropDownButtonForm(
-                                        selectedCode: _selectedCode,
-                                        productCodes: productCodes,
-                                        name: 'HSN Code',
-                                        hintText: 'Select HSN Code',
-                                        validator: (value) {
-                                          // Return error string if not selected (or left empty)
-                                          if (value == null ||
-                                              value.isEmpty ||
-                                              value == 'create_new') {
-                                            return 'Please select an HSN Code';
-                                          }
-                                          return null;
-                                        },
-                                        onPressed: (value) async {
-                                          if (value == 'create_new') {
-                                            final previousValue = _selectedCode;
-                                            await _showCreateNewDialog(
-                                              'Product Code',
-                                              productCodes,
-                                            );
-                                            setState(() {
-                                              _selectedCode = previousValue;
-                                            });
-                                          } else {
-                                            setState(() {
-                                              _selectedCode = value;
-                                            });
-                                          }
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: DropDownButtonForm(
-                                    selectedCode: _shelfCode,
-                                    productCodes: shelfCode,
-                                    name: "Shelf Codes",
-                                    //name:isLargeScreenWeb ? "Shelf Code (Optional)" : "Shelf Code",,
-                                    hintText: "Location of Product",
-                                    onPressed: (value) async {
-                                      // //debugPrint(
-                                      //   'Shelf Code dropdown value selected: $value',
-                                      // );
-                                      if (value == 'create_new') {
-                                        final previousValue = _shelfCode;
-                                        await _showCreateNewDialog(
-                                          'Shelf Code',
-                                          shelfCode,
-                                        );
-                                        setState(() {
-                                          _shelfCode = previousValue;
-                                        });
-                                        // debugPrint(
-                                        //   'After create new dialog, _shelfCode: $_shelfCode',
-                                        // );
-                                      } else {
-                                        setState(() {
-                                          _shelfCode = value;
-                                        });
-                                        // debugPrint(
-                                        //   'Updated _shelfCode to: $_shelfCode',
-                                        // );
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                            sizedBoxH15(),
-                            Column(
-                              children: [
-                                textFieldHighLight('Purchase Cost (Per Piece)'),
-                                textFormField(
-                                  _purchaseCostController,
-                                  hintText: 'Eg: 4500',
-                                  prefixIcon: Icon(
-                                    Icons.currency_rupee_outlined,
-                                    size: 22,
-                                  ),
-                                  keyboardType: TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                                  (value) => value!.isEmpty
-                                      ? 'Enter purchase cost'
-                                      : null,
-                                ),
-                              ],
-                            ),
-                            sizedBoxH15(),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                textFieldHighLight(
-                                  'Sale Price (Per Piece / Kg)',
-                                ),
-                                const SizedBox(height: 6),
-
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceEvenly,
-                                  children: [
-                                    ChoiceChip(
-                                      label: const Text('Excluding GST'),
-                                      selected: !_priceIncludesGst,
-                                      showCheckmark: true,
-                                      checkmarkColor: Colors.white,
-                                      selectedColor:
-                                          ColorTheme.color.chipSelectedColor,
-                                      backgroundColor:
-                                          ColorTheme.color.chipUnselectedColor,
-                                      labelStyle: TextStyle(
-                                        color: !_priceIncludesGst
-                                            ? Colors.white
-                                            : Colors.black87,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                      onSelected: (_) {
-                                        setState(() {
-                                          _priceIncludesGst = false;
-                                          _gstFieldsKey = UniqueKey();
-                                          _calculatePriceWithGST();
-                                        });
-                                      },
-                                    ),
-                                    const SizedBox(width: 10),
-                                    ChoiceChip(
-                                      label: const Text('Including GST'),
-                                      selected: _priceIncludesGst,
-                                      showCheckmark: true,
-                                      checkmarkColor: Colors.white,
-                                      selectedColor:
-                                          ColorTheme.color.chipSelectedColor,
-                                      backgroundColor:
-                                          ColorTheme.color.chipUnselectedColor,
-                                      labelStyle: TextStyle(
-                                        color: _priceIncludesGst
-                                            ? Colors.white
-                                            : Colors.black87,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                      onSelected: (_) {
-                                        setState(() {
-                                          _priceIncludesGst = true;
-                                          _calculatePriceWithGST();
-                                        });
-                                      },
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(height: 8),
-
-                                textFormField(
-                                  _priceController,
-                                  hintText: _priceIncludesGst
-                                      ? 'Final price (incl. GST)'
-                                      : 'Base price (excl. GST)',
-                                  prefixIcon: const Icon(
-                                    Icons.currency_rupee_outlined,
-                                    size: 22,
-                                  ),
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                        decimal: true,
-                                      ),
-                                  (value) =>
-                                      value!.isEmpty ? 'Enter price' : null,
-                                  onChanged: (_) => _calculatePriceWithGST(),
-                                ),
-                              ],
-                            ),
-
-                            sizedBoxH15(),
-                            GstFields(
-                              key: _gstFieldsKey,
-                              isIncludingGst: _priceIncludesGst,
-                              onGstChanged: _updateGST,
-                              initialCgst: cgst,
-                              initialSgst: sgst,
-                            ),
-
-                            sizedBoxH15(),
-                            Column(
-                              children: [
-                                googleInterText(
-                                  "Base Price: ₹${_basePriceComputed.toStringAsFixed(2)}",
-                                  fontSize: 14,
-                                ),
-                                const SizedBox(height: 4),
-                                googleInterText(
-                                  "Final Price (incl. GST): ₹${finalPrice.toStringAsFixed(2)}",
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ],
-                            ),
-
-                            sizedBoxH15(),
-                            StockInputWidget(
-                              key: _stockInputKey,
-                              onStockChanged: (val) {
-                                setState(() {
-                                  currentStock = val;
-                                });
-                                // debugPrint('Stock updated: $currentStock');
-                              },
-                              onUnitChanged: (unit) {
-                                setState(() {
-                                  currentUnit = unit;
-                                });
-                                // debugPrint('Unit updated: $currentUnit');
-                              },
-                            ),
-                            const SizedBox(height: 25),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: AppTextButton(
-                                    buttonText: 'Clear',
-                                    onPressed: _clearForm,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: AppTextButton(
-                                    buttonText: _isAdding
-                                        ? 'Adding..'
-                                        : 'Add Product',
-                                    onPressed: _isAdding ? null : _saveProduct,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        child: googleInterText(
+                          'Add Product in Company',
+                          fontSize: 14,
+                          color: Colors.white70,
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 20),
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Card(
+                        color: const Color.fromARGB(231, 255, 255, 255),
+                        elevation: 5,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Form(
+                            key: _formKey,
+                            child: isLargeScreen ? _buildWeb() : _buildMobile(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

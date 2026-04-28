@@ -3,8 +3,12 @@ import mongoose from "mongoose";
 import { Sale } from "../models/sales_model.js";
 import { Product } from "../models/product_models.js";
 import { UserRegistration } from "../models/user_registration_model.js";
+import { SaleReturn } from "../models/sale_return_models.js";
 import { Parser } from "json2csv";
 import { getNextInvoiceNumber } from "../utils/invoice_counter.js";
+import { StoreCredit } from "../models/store_credit_models.js";
+import { Customer } from "../models/customer_models.js";
+import { Payment } from "../models/payment_model.js";
 
 // Helper function to convert number to words (Indian format)
 const numberToWords = (num) => {
@@ -85,6 +89,7 @@ export const createSale = async (req, res) => {
       billedTo,
       items,
       customerDetails,
+      customerId,
       shippingDetails,
       bankDetails,
       paymentDetails,
@@ -101,6 +106,16 @@ export const createSale = async (req, res) => {
     let totalSGST = 0;
     let totalGST = 0;
     let processedItems = [];
+
+    let customer = null;
+
+    if (customerId) {
+      customer = await Customer.findById(customerId).session(session);
+
+      if (!customer) {
+        throw new Error("Customer not found");
+      }
+    }
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
@@ -199,11 +214,12 @@ export const createSale = async (req, res) => {
       gstin: businessDetails?.gstin || "",
 
       billedTo,
-      customerName: customerDetails?.name || billedTo,
-      customerPhone: customerDetails?.phone || "",
-      customerEmail: customerDetails?.email || "",
-      customerGSTIN: customerDetails?.gstin || "",
-      customerAddress: customerDetails?.address || "",
+      customerId: customer ? customer._id : null,
+      customerName: customer?.name || customerDetails?.name || "",
+      customerPhone: customer?.phone || customerDetails?.phone || "",
+      customerEmail: customer?.email || customerDetails?.email || "",
+      customerGSTIN: customer?.gstNumber || customerDetails?.gstin || "",
+      customerAddress: customer?.address || customerDetails?.address || "",
 
       shippedTo: shippingDetails?.shippedTo || "",
       shippingAddress: shippingDetails?.address || "",
@@ -249,7 +265,7 @@ export const createSale = async (req, res) => {
         "E & O.E",
         "Goods once sold will not be taken back.",
         "Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.",
-        "Subject to 'Amritsar' Jurisdiction only.",
+        "Subject to 'India' Jurisdiction only.",
       ],
 
       paymentStatus: paymentDetails?.status || "Paid",
@@ -266,6 +282,34 @@ export const createSale = async (req, res) => {
     });
 
     await sale.save({ session });
+    if (customer && paid > 0) {
+      await Payment.create(
+        [
+          {
+            customerId: customer._id,
+            customerName: customer.name,
+            customerPhone: customer.phone,
+            totalAmount: paid,
+            paymentMethod: paymentDetails?.method || "Cash",
+
+            // 🔥 VERY IMPORTANT
+            referenceType: "Sale",
+            referenceId: sale._id,
+
+            allocations: [
+              {
+                saleId: sale._id,
+                invoiceNo: sale.invoiceNo,
+                amountAllocated: paid,
+              },
+            ],
+
+            createdBy: userId,
+          },
+        ],
+        { session }
+      );
+    }
     await session.commitTransaction();
     session.endSession();
 
@@ -286,7 +330,6 @@ export const createSale = async (req, res) => {
     });
   }
 };
-
 
 //   Helper function to map state to GST code
 function getPlaceOfSupplyFromState(state) {
@@ -521,39 +564,61 @@ export const cancelSale = async (req, res) => {
   session.startTransaction();
 
   try {
-    const sale = await Sale.findOne({
-      _id: req.params.id,
-      createdBy: req.user?.id || null,
-    }).session(session);
+    const saleId = req.params.id;
+    const userId = req.user?.id;
+
+    console.log("Cancel sale controller hit");
+
+    const sale = await Sale.findById(saleId).session(session);
 
     if (!sale) {
       throw new Error("Sale not found");
     }
 
     if (sale.status === "Cancelled") {
-      throw new Error("Sale is already cancelled");
+      throw new Error("Sale already cancelled");
     }
 
+    // Restore stock
     for (const item of sale.items) {
-      const product = await Product.findById(item.productId).session(session);
-      if (product) {
-        product.stock += item.quantity;
-        await product.save({ session });
-      }
+      await Product.updateOne(
+        { _id: item.productId },
+        {
+          $inc: { stock: item.quantity },
+        },
+        { session }
+      );
     }
 
-    sale.status = "Cancelled";
-    sale.updatedBy = req.user?.id || null;
-    await sale.save({ session });
+    // Update sale WITHOUT triggering validation
+    await Sale.updateOne(
+      { _id: saleId },
+      {
+        $set: {
+          status: "Cancelled",
+          cancelledAt: new Date(),
+          cancelledBy: userId,
+          cancelReason: req.body.reason || "Cancelled by user",
+
+          paidAmount: 0,
+          dueAmount: 0,
+
+          updatedAt: new Date(),
+        },
+      },
+      { session }
+    );
 
     await session.commitTransaction();
     session.endSession();
 
+    console.log("Cancel sale controller hit end");
+
     res.json({
       success: true,
-      message: "Sale cancelled and inventory restored",
-      data: sale,
+      message: "Sale cancelled, stock restored, and revenue reversed",
     });
+
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
@@ -571,78 +636,103 @@ export const getSalesSummary = async (req, res) => {
     const { startDate, endDate } = req.query;
     const userId = req.user?.id;
 
-    const matchQuery = {
-      createdBy: userId ? new mongoose.Types.ObjectId(userId) : null,
-      status: { $ne: "Cancelled" },
-    };
+    const baseMatch = {};
 
+    if (userId) {
+      baseMatch.createdBy = new mongoose.Types.ObjectId(userId);
+    }
     if (startDate || endDate) {
-      matchQuery.invoiceDate = {};
-      if (startDate) matchQuery.invoiceDate.$gte = new Date(startDate);
-      if (endDate) matchQuery.invoiceDate.$lte = new Date(endDate);
+      baseMatch.invoiceDate = {};
+      if (startDate)
+        baseMatch.invoiceDate.$gte = new Date(startDate);
+      if (endDate)
+        baseMatch.invoiceDate.$lte = new Date(endDate);
     }
 
-    const summary = await Sale.aggregate([
-      { $match: matchQuery },
+    const confirmedSummary = await Sale.aggregate([
+      {
+        $match: {
+          ...baseMatch,
+          status: { $in: ["Confirmed", "Returned"] },
+        },
+      },
       {
         $group: {
           _id: null,
           totalSales: { $sum: 1 },
-          totalRevenue: { $sum: "$grandTotal" },
-          totalPaid: { $sum: "$paidAmount" },
-          totalDue: { $sum: "$dueAmount" },
-          totalQuantitySold: { $sum: "$totalQuantity" },
-          totalTaxCollected: { $sum: "$totalGST" },
+          totalRevenue: { $sum: { $ifNull: ["$grandTotal", 0] } },
+          totalPaid: { $sum: { $ifNull: ["$paidAmount", 0] } },
+          totalDue: { $sum: { $ifNull: ["$dueAmount", 0] } },
+          totalQuantitySold: {
+            $sum: { $ifNull: ["$totalQuantity", 0] },
+          },
+          totalTaxCollected: {
+            $sum: { $ifNull: ["$totalGST", 0] },
+          },
         },
       },
     ]);
 
-    const paymentStatusBreakdown = await Sale.aggregate([
-      { $match: matchQuery },
+    const cancelledSummary = await Sale.aggregate([
+      {
+        $match: {
+          ...baseMatch,
+          status: "Cancelled",
+        },
+      },
       {
         $group: {
-          _id: "$paymentStatus",
-          count: { $sum: 1 },
-          amount: { $sum: "$grandTotal" },
+          _id: null,
+          cancelledSalesCount: { $sum: 1 },
+          cancelledRevenue: {
+            $sum: { $ifNull: ["$grandTotal", 0] },
+          },
+          cancelledQuantity: {
+            $sum: { $ifNull: ["$totalQuantity", 0] },
+          },
         },
       },
     ]);
 
-    const topProducts = await Sale.aggregate([
-      { $match: matchQuery },
-      { $unwind: "$items" },
-      {
-        $group: {
-          _id: "$items.productId",
-          productName: { $first: "$items.description" },
-          totalQuantity: { $sum: "$items.quantity" },
-          totalRevenue: { $sum: "$items.amount" },
-        },
-      },
-      { $sort: { totalRevenue: -1 } },
-      { $limit: 10 },
-    ]);
+    const confirmed = confirmedSummary[0] || {};
+    const cancelled = cancelledSummary[0] || {};
 
     res.json({
       success: true,
+
       data: {
-        summary: summary[0] || {
-          totalSales: 0,
-          totalRevenue: 0,
-          totalPaid: 0,
-          totalDue: 0,
-          totalQuantitySold: 0,
-          totalTaxCollected: 0,
-        },
-        paymentStatusBreakdown,
-        topProducts,
+        totalSales: confirmed.totalSales || 0,
+        totalRevenue: confirmed.totalRevenue || 0,
+        totalPaid: confirmed.totalPaid || 0,
+        totalDue: confirmed.totalDue || 0,
+        totalQuantitySold:
+          confirmed.totalQuantitySold || 0,
+        totalTaxCollected:
+          confirmed.totalTaxCollected || 0,
+        cancelledSalesCount:
+          cancelled.cancelledSalesCount || 0,
+        cancelledRevenue:
+          cancelled.cancelledRevenue || 0,
+        cancelledQuantity:
+          cancelled.cancelledQuantity || 0,
+        netRevenue:
+          (confirmed.totalRevenue || 0) -
+          (cancelled.cancelledRevenue || 0),
+        netQuantity:
+          (confirmed.totalQuantitySold || 0) -
+          (cancelled.cancelledQuantity || 0),
       },
     });
+
   } catch (error) {
+
+    console.error("Sales summary error:", error);
+
     res.status(500).json({
       success: false,
       message: error.message,
     });
+
   }
 };
 
@@ -793,6 +883,7 @@ export const updateSale = async (req, res) => {
       {
         items: processedItems,
         customerName: customerDetails.name,
+        billedTo: customerDetails.name,
         customerPhone: customerDetails.phone,
         customerEmail: customerDetails.email,
         customerAddress: customerDetails.address,
@@ -807,7 +898,7 @@ export const updateSale = async (req, res) => {
         dueAmount,
         paymentStatus,
         paymentMethod: paymentDetails?.method || existingSale.paymentMethod,
-        notes: notes || existingSale.notes,
+        notes: notes !== undefined ? notes : existingSale.notes,
         updatedAt: new Date(),
       },
       { new: true, session }
@@ -1037,7 +1128,6 @@ export const deleteSale = async (req, res) => {
     session.endSession();
   }
 };
-
 export const exportSalesPreview = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -1061,28 +1151,467 @@ export const exportSalesPreview = async (req, res) => {
 
     if (range === "year" && finYear) {
       const parts = finYear.split("-");
-      const fyStart = parseInt(parts[0]); // 2024
-      const fyEnd = parseInt("20" + parts[1]); // "25" → 2025
+      const fyStart = parseInt(parts[0]);
+      const fyEnd = parseInt("20" + parts[1]);
 
-      startDate = new Date(fyStart, 3, 1, 0, 0, 0); // Apr 1, Start Year
-      endDate = new Date(fyEnd, 2, 31, 23, 59, 59); // Mar 31, Next Year
+      startDate = new Date(fyStart, 3, 1);
+      endDate = new Date(fyEnd, 2, 31, 23, 59, 59);
     }
 
     if (!startDate) startDate = new Date(2000, 0, 1);
     if (!endDate) endDate = new Date();
 
     const results = await Sale.find(
-      { createdBy: userId, invoiceDate: { $gte: startDate, $lte: endDate } },
-      "invoiceNo invoiceDate customerName billedTo grandTotal paymentStatus paidAmount"
+      {
+        createdBy: userId,
+        invoiceDate: { $gte: startDate, $lte: endDate },
+      },
+      `
+      invoiceNo
+      invoiceDate
+      customerName
+      billedTo
+      grandTotal
+      paymentStatus
+      paidAmount
+      dueAmount
+      status
+      cancelledAt
+      `
     ).sort({ invoiceDate: -1 });
 
     const data = results.map((s) => ({
       ...s.toObject(),
-      pendingAmount: -Math.max(Number(s.grandTotal) - Number(s.paidAmount), 0),
+
+      /// ✅ Correct pending calculation
+      pendingAmount:
+        s.status === "Cancelled"
+          ? 0
+          : Math.max(Number(s.dueAmount || 0), 0),
     }));
 
-    res.json({ success: true, count: data.length, data });
+    res.json({
+      success: true,
+      count: data.length,
+      data,
+    });
   } catch (err) {
-    res.status(500).json({ success: false, message: "Internal Server Error" });
+    console.error(err);
+    res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+export const createSaleReturn = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { id } = req.params;
+    const { items, reason, refundType, refundMethod, customerId } = req.body;
+
+    const sale = await Sale.findById(id).session(session);
+
+    if (!sale) throw new Error("Original sale not found");
+
+    if (sale.createdBy.toString() !== req.user.id) {
+      throw new Error("Not authorized");
+    }
+
+    if (sale.status === "Returned") {
+      throw new Error("Sale already fully returned");
+    }
+
+    if (!items || items.length === 0) {
+      throw new Error("At least one return item required");
+    }
+
+    if (!refundType) {
+      throw new Error("Refund type is required");
+    }
+
+    if (refundType === "refund" && !refundMethod) {
+      throw new Error("Refund method required");
+    }
+
+    if (refundType === "store_credit" && !customerId && !sale.customerId) {
+      throw new Error("Customer required for store credit");
+    }
+
+    // --------------------------------------------------
+    // Resolve Customer
+    // --------------------------------------------------
+
+    let finalCustomerId = customerId || sale.customerId || null;
+
+    let customer = null;
+    let customerName = sale.customerName;
+    let customerPhone = sale.customerPhone;
+
+    if (finalCustomerId) {
+      customer = await Customer.findById(finalCustomerId).session(session);
+
+      if (customer) {
+        customerName = customer.name;
+        customerPhone = customer.phone;
+      }
+    }
+
+    // --------------------------------------------------
+    // Attach customer to sale if it was walk-in sale
+    // --------------------------------------------------
+
+    if (!sale.customerId && customer) {
+      sale.customerId = customer._id;
+      sale.customerName = customer.name;
+      sale.customerPhone = customer.phone;
+    }
+
+    // --------------------------------------------------
+    // Process Return Items
+    // --------------------------------------------------
+
+    let processedReturnItems = [];
+    let totalReturnAmount = 0;
+
+    for (const returnItem of items) {
+      const originalItem = sale.items.find(
+        item => item.productId.toString() === returnItem.productId
+      );
+
+      if (!originalItem) {
+        throw new Error("Product not found in original sale");
+      }
+
+      const returnQty = parseFloat(returnItem.quantity);
+
+      if (isNaN(returnQty) || returnQty <= 0) {
+        throw new Error("Invalid return quantity");
+      }
+
+      const remainingQty = parseFloat(
+        (originalItem.quantity - originalItem.returnedQuantity).toFixed(3)
+      );
+
+      if (returnQty > remainingQty) {
+        throw new Error(
+          `Return exceeds remaining quantity. Remaining: ${remainingQty} ${originalItem.unit}`
+        );
+      }
+
+      const basePerUnit = originalItem.costRate;
+
+      const cgstRate = originalItem.cgstRate || 0;
+      const sgstRate = originalItem.sgstRate || 0;
+
+      const baseAmount = parseFloat((basePerUnit * returnQty).toFixed(2));
+
+      const cgstAmount = parseFloat((baseAmount * (cgstRate / 100)).toFixed(2));
+      const sgstAmount = parseFloat((baseAmount * (sgstRate / 100)).toFixed(2));
+
+      const totalAmount = parseFloat(
+        (baseAmount + cgstAmount + sgstAmount).toFixed(2)
+      );
+
+      totalReturnAmount += totalAmount;
+
+      processedReturnItems.push({
+        productId: originalItem.productId,
+        description: originalItem.description,
+        quantity: returnQty,
+        unit: originalItem.unit,
+
+        rate: basePerUnit,
+
+        cgstRate,
+        sgstRate,
+        cgstAmount,
+        sgstAmount,
+
+        baseAmount,
+        returnAmount: totalAmount,
+      }); 
+
+      originalItem.returnedQuantity = parseFloat(
+        (originalItem.returnedQuantity + returnQty).toFixed(3)
+      );
+
+      sale.markModified("items");
+
+      await Product.updateOne(
+        { _id: originalItem.productId },
+        { $inc: { stock: returnQty } },
+        { session }
+      );
+    }
+
+    // --------------------------------------------------
+    // Adjust Due
+    // --------------------------------------------------
+
+    let adjustedAgainstDue = 0;
+    let refundAmount = 0;
+
+    const previousDue = sale.dueAmount || 0;
+
+    if (totalReturnAmount <= previousDue) {
+      adjustedAgainstDue = totalReturnAmount;
+      sale.dueAmount = parseFloat(
+        (previousDue - totalReturnAmount).toFixed(2)
+      );
+    } else {
+      adjustedAgainstDue = previousDue;
+      refundAmount = parseFloat(
+        (totalReturnAmount - previousDue).toFixed(2)
+      );
+      sale.dueAmount = 0;
+    }
+
+    // --------------------------------------------------
+    // Update Sale Totals
+    // --------------------------------------------------
+
+    sale.totalReturnedAmount = parseFloat(
+      ((sale.totalReturnedAmount || 0) + totalReturnAmount).toFixed(2)
+    );
+
+    const payableAmount =
+      sale.grandTotal -
+      sale.totalReturnedAmount -
+      (sale.storeCreditUsed || 0);
+
+    if (sale.paidAmount >= payableAmount) {
+      sale.paymentStatus = "Paid";
+    } else if (sale.paidAmount === 0) {
+      sale.paymentStatus = "Unpaid";
+    } else {
+      sale.paymentStatus = "Partial";
+    }
+
+    // --------------------------------------------------
+    // Create Sale Return
+    // --------------------------------------------------
+
+    const saleReturn = new SaleReturn({
+      originalSale: sale._id,
+      saleId: sale._id,
+      originalInvoiceNo: sale.invoiceNo,
+
+      businessName: sale.businessName,
+      businessAddress: sale.businessAddress,
+      businessState: sale.businessState,
+      businessDescription: sale.businessDescription,
+      gstin: sale.gstin,
+
+      customerId: finalCustomerId,
+      customerName: sale.customerName,
+      customerPhone: sale.customerPhone,
+      customerEmail: sale.customerEmail,
+      customerAddress: sale.customerAddress,
+      customerGSTIN: sale.customerGSTIN,
+
+      invoiceDate: sale.invoiceDate,
+      paymentMethod: sale.paymentMethod,
+
+      items: processedReturnItems,
+      totalReturnAmount,
+      reason,
+      refundType,
+      refundMethod,
+      refundStatus: "Processed",
+      adjustedAgainstDue,
+      refundAmount,
+      storeCreditCreated: refundType === "store_credit",
+
+      createdBy: req.user.id
+    });
+
+    await saleReturn.save({ session });
+
+    // --------------------------------------------------
+    // Check Fully Returned
+    // --------------------------------------------------
+
+    const allItemsReturned = sale.items.every(
+      item =>
+        parseFloat(item.returnedQuantity.toFixed(3)) >=
+        parseFloat(item.quantity.toFixed(3))
+    );
+
+    if (allItemsReturned) {
+      sale.status = "Returned";
+      sale.isPartiallyReturned = false;
+      sale.returnedAt = new Date();
+      sale.returnedBy = req.user.id;
+    } else {
+      sale.isPartiallyReturned = true;
+    }
+
+    sale.returnReason = reason || sale.returnReason;
+
+    await sale.save({ session });
+
+    // --------------------------------------------------
+    // Create Store Credit
+    // --------------------------------------------------
+
+    let createdStoreCredit = null;
+
+    if (customerId && sale.customerId && customerId !== sale.customerId.toString()) {
+      throw new Error("Return customer must match original sale customer");
+    }
+
+    if (refundType === "refund" && refundAmount > 0 && finalCustomerId) {
+      await Payment.create(
+        [{
+          customerId: finalCustomerId,
+          customerName,
+          customerPhone,
+          totalAmount: refundAmount,
+          paymentMethod: refundMethod,
+          transactionType: "refund",
+          referenceId: saleReturn._id,
+          referenceType: "SaleReturn",
+          createdBy: req.user.id
+        }],
+        { session }
+      );
+    }
+
+    if (refundType === "store_credit" && refundAmount > 0 && finalCustomerId) {
+
+      createdStoreCredit = new StoreCredit({
+        customerId: finalCustomerId,
+        customerName,
+        customerPhone,
+        originalSale: sale._id,
+        returnId: saleReturn._id,
+        creditAmount: refundAmount,
+        remainingAmount: refundAmount,
+        createdBy: req.user.id
+      });
+
+      await createdStoreCredit.save({ session });
+
+      await Payment.create(
+        [{
+          customerId: finalCustomerId,
+          customerName,
+          customerPhone,
+          totalAmount: refundAmount,
+          paymentMethod: "STORE_CREDIT",
+          transactionType: "store_credit",
+          referenceId: saleReturn._id,
+          referenceType: "SaleReturn",
+          createdBy: req.user.id
+        }],
+        { session }
+      );
+    }
+
+    await session.commitTransaction();
+console.log("Saving return for sale:", sale._id);
+    return res.status(201).json({
+      success: true,
+      message: "Return processed successfully",
+      data: {
+        return: saleReturn,
+        sale,
+        storeCredit: createdStoreCredit
+      }
+    });
+
+  } catch (error) {
+    await session.abortTransaction();
+
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+
+  } finally {
+    session.endSession();
+  }
+};
+
+export const getSaleReturns = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const saleObjectId = new mongoose.Types.ObjectId(id);
+
+    const returns = await SaleReturn.find({
+      originalSale: saleObjectId,
+      createdBy: req.user.id
+    })
+    .sort({ createdAt: -1 });
+
+    
+    console.log("Sale Returns Found:", returns.length);
+
+    res.json({
+      success: true,
+      data: returns
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+export const getCustomerReturns = async (req, res) => {
+  try {
+    const { customerId } = req.params;
+
+    const returns = await SaleReturn.find({
+      customerId: customerId,
+      createdBy: req.user.id
+    })
+    .sort({ createdAt: -1 });
+
+    console.log("Customer Returns:", returns.length);
+
+    res.json({
+      success: true,
+      data: returns
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+export const getReturnById = async (req, res) => {
+  try {
+    const { returnId } = req.params;
+
+    const saleReturn = await SaleReturn.findById(returnId);
+
+    if (!saleReturn) {
+      return res.status(404).json({
+        success: false,
+        message: "Return not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: saleReturn,
+    });
+  } catch (error) {
+    console.error("Get return by id error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
   }
 };

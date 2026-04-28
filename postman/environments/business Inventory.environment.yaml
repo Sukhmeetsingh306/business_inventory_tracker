@@ -1,0 +1,8 @@
+name: business Inventory
+values:
+  - key: content-type
+    value: application/json
+    enabled: true
+  - key: Bearer Token
+    value: ''
+    enabled: true

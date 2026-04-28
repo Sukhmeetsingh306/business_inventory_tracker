@@ -48,7 +48,7 @@ class ProductModelApi {
 
   factory ProductModelApi.fromProduct(Map<String, dynamic> json) {
     try {
-      debugPrint('Parsing product JSON: $json');
+      //debugPrint('Parsing product JSON: $json');
 
       return ProductModelApi(
         id: json['_id'] ?? '',

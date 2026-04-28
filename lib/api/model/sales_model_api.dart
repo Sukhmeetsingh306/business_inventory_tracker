@@ -18,6 +18,7 @@ class SaleItemModelApi {
   final double totalGst;
   final double amount;
   final String productId;
+  final double returnedQuantity;
 
   SaleItemModelApi({
     required this.srNo,
@@ -34,6 +35,7 @@ class SaleItemModelApi {
     required this.cgstAmount,
     required this.totalGst,
     required this.amount,
+    required this.returnedQuantity,
     required this.productId,
   });
 
@@ -53,6 +55,7 @@ class SaleItemModelApi {
       cgstAmount: (json['cgstAmount'] ?? 0).toDouble(),
       totalGst: (json['totalGst'] ?? 0).toDouble(),
       amount: (json['amount'] ?? 0).toDouble(),
+      returnedQuantity: (json['returnedQuantity'] ?? 0).toDouble(),
       productId: json['productId'] is Map
           ? json['productId']['_id'] ?? ''
           : json['productId'] ?? '',
@@ -75,6 +78,7 @@ class SaleItemModelApi {
       'cgstAmount': cgstAmount,
       'totalGst': totalGst,
       'amount': amount,
+      'returnedQuantity': returnedQuantity,
       'productId': productId,
     };
   }
@@ -90,6 +94,7 @@ class SaleModelApi {
   final String? businessDescription;
   final String? gstin;
   final String billedTo;
+  final String? customerId;
   final String? customerName;
   final String? customerPhone;
   final String? customerEmail;
@@ -119,6 +124,11 @@ class SaleModelApi {
   final String? authorizedSignatory;
   final String status;
   final String? notes;
+  final bool isPartiallyReturned;
+  final double totalReturnedAmount;
+  final String? cancelledBy;
+  final String? cancelReason;
+  final DateTime? cancelledAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -132,6 +142,7 @@ class SaleModelApi {
     this.businessDescription,
     this.gstin,
     required this.billedTo,
+    this.customerId,
     this.customerName,
     this.customerPhone,
     this.customerEmail,
@@ -161,13 +172,18 @@ class SaleModelApi {
     this.authorizedSignatory,
     this.status = 'Confirmed',
     this.notes,
+    this.isPartiallyReturned = false,
+    this.totalReturnedAmount = 0.0,
+    this.cancelledAt,
+    this.cancelledBy,
+    this.cancelReason,
     this.createdAt,
     this.updatedAt,
   });
 
   factory SaleModelApi.fromJson(Map<String, dynamic> json) {
     try {
-      debugPrint('Parsing sale JSON: ${json['invoiceNo']}');
+      //debugPrint('Parsing sale JSON: ${json['invoiceNo']}');
 
       return SaleModelApi(
         id: json['_id'],
@@ -181,6 +197,9 @@ class SaleModelApi {
         businessDescription: json['businessDescription'],
         gstin: json['gstin'],
         billedTo: json['billedTo'] ?? '',
+        customerId: json['customerId'] is Map
+            ? json['customerId']['_id'] ?? null
+            : json['customerId'],
         customerName: json['customerName'],
         customerPhone: json['customerPhone'],
         customerEmail: json['customerEmail'],
@@ -218,6 +237,13 @@ class SaleModelApi {
         authorizedSignatory: json['authorizedSignatory'],
         status: json['status'] ?? 'Confirmed',
         notes: json['notes'],
+        cancelledAt: json['cancelledAt'] != null
+            ? DateTime.parse(json['cancelledAt'])
+            : null,
+        isPartiallyReturned: json['isPartiallyReturned'] ?? false,
+        totalReturnedAmount: (json['totalReturnedAmount'] ?? 0).toDouble(),
+        cancelledBy: json['cancelledBy'] ?? '',
+        cancelReason: json['cancelReason'] ?? '',
         createdAt: json['createdAt'] != null
             ? DateTime.parse(json['createdAt'])
             : null,
@@ -242,6 +268,7 @@ class SaleModelApi {
       'businessDescription': businessDescription,
       'gstin': gstin,
       'billedTo': billedTo,
+      'customerId': customerId,
       'customerName': customerName,
       'customerPhone': customerPhone,
       'customerEmail': customerEmail,
@@ -271,7 +298,142 @@ class SaleModelApi {
       'authorizedSignatory': authorizedSignatory,
       'status': status,
       'notes': notes,
+      'isPartiallyReturned': isPartiallyReturned,
+      'totalReturnedAmount': totalReturnedAmount,
+      'cancelledAt': cancelledAt,
+      'cancelReason': cancelReason,
+      'cancelledBy': cancelledBy,
     };
+  }
+
+  SaleModelApi copyWith({
+    String? id,
+    String? invoiceNo,
+    DateTime? invoiceDate,
+
+    String? businessName,
+    String? businessAddress,
+    String? businessState,
+    String? businessDescription,
+    String? gstin,
+
+    String? billedTo,
+    String? customerId,
+    String? customerName,
+    String? customerPhone,
+    String? customerEmail,
+    String? customerGSTIN,
+    String? customerAddress,
+
+    String? shippedTo,
+    String? shippingAddress,
+
+    String? partyPAN,
+    String? partyMobileNo,
+    String? placeOfSupply,
+
+    String? reverseCharge,
+
+    List<SaleItemModelApi>? items,
+
+    double? subtotal,
+    double? totalCGST,
+    double? totalSGST,
+    double? totalGST,
+    double? grandTotal,
+    double? totalQuantity,
+
+    String? amountInWords,
+
+    Map<String, dynamic>? bankDetails,
+    List<String>? termsAndConditions,
+
+    String? paymentStatus,
+    double? paidAmount,
+    double? dueAmount,
+    String? paymentMethod,
+    DateTime? paymentDate,
+
+    String? authorizedSignatory,
+
+    String? status,
+    String? notes,
+    bool? isPartiallyReturned,
+    double? totalReturnedAmount,
+    String? cancelReason,
+    String? cancelledBy,
+    DateTime? cancelledAt,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return SaleModelApi(
+      id: id ?? this.id,
+      invoiceNo: invoiceNo ?? this.invoiceNo,
+      invoiceDate: invoiceDate ?? this.invoiceDate,
+
+      businessName: businessName ?? this.businessName,
+      businessAddress: businessAddress ?? this.businessAddress,
+      businessState: businessState ?? this.businessState,
+      businessDescription: businessDescription ?? this.businessDescription,
+      gstin: gstin ?? this.gstin,
+
+      billedTo: billedTo ?? this.billedTo,
+      customerId: customerId ?? this.customerId,
+      customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
+      customerEmail: customerEmail ?? this.customerEmail,
+      customerGSTIN: customerGSTIN ?? this.customerGSTIN,
+      customerAddress: customerAddress ?? this.customerAddress,
+
+      shippedTo: shippedTo ?? this.shippedTo,
+      shippingAddress: shippingAddress ?? this.shippingAddress,
+
+      partyPAN: partyPAN ?? this.partyPAN,
+      partyMobileNo: partyMobileNo ?? this.partyMobileNo,
+      placeOfSupply: placeOfSupply ?? this.placeOfSupply,
+
+      reverseCharge: reverseCharge ?? this.reverseCharge,
+
+      items: items ?? this.items,
+
+      subtotal: subtotal ?? this.subtotal,
+      totalCGST: totalCGST ?? this.totalCGST,
+      totalSGST: totalSGST ?? this.totalSGST,
+      totalGST: totalGST ?? this.totalGST,
+      grandTotal: grandTotal ?? this.grandTotal,
+      totalQuantity: totalQuantity ?? this.totalQuantity,
+
+      amountInWords: amountInWords ?? this.amountInWords,
+
+      bankDetails: bankDetails ?? this.bankDetails,
+      termsAndConditions: termsAndConditions ?? this.termsAndConditions,
+
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paidAmount: paidAmount ?? this.paidAmount,
+      dueAmount: dueAmount ?? this.dueAmount,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      paymentDate: paymentDate ?? this.paymentDate,
+
+      authorizedSignatory: authorizedSignatory ?? this.authorizedSignatory,
+
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      isPartiallyReturned: isPartiallyReturned ?? this.isPartiallyReturned,
+      totalReturnedAmount: totalReturnedAmount ?? this.totalReturnedAmount,
+      cancelReason: cancelReason ?? this.cancelReason,
+      cancelledBy: cancelledBy ?? this.cancelledBy,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  // 🔹 Computed Financial Getters
+
+  double get netSaleAmount => grandTotal - totalReturnedAmount;
+  bool get isFullyReturned => status == "Returned";
+  double get totalReturnedQuantity {
+    return items.fold(0.0, (sum, item) => sum + item.returnedQuantity);
   }
 
   String toJsonString() => json.encode(toJson());
