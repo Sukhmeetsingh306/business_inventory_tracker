@@ -90,15 +90,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadProducts() async {
-    if (_user == null) return;
+    if (_user == null || _products.isNotEmpty) return;
 
     setState(() {
       _isLoading = true;
-      _errorMessage = null;
     });
 
     try {
       final products = await _productControllerApi.fetchProducts(context);
+
       if (mounted) {
         setState(() {
           _products = products;
