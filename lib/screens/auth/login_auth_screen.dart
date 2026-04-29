@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/model/login_model_api.dart';
+import '../../globals_variables.dart';
+import '../../utils/network_utils.dart';
 import '../session/user_session.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,6 +68,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   @override
   void initState() {
     super.initState();
+    warmUpServer(webUri);
 
     if (UserSession.instance.value == null && widget.user != null) {
       UserSession.instance.value = widget.user;

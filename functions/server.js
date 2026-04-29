@@ -44,6 +44,10 @@ app.use("/sales", salesRouter);
 app.use("/customers", customerRouter);
 app.use("/analytics", analyticsRouter);
 
+app.get("/ping", (req, res) => {
+  res.status(200).send("ok");
+});
+
 if (!uri) {
   console.error("MongoDB URI is not defined. Please check your .env file.");
   process.exit(1);
