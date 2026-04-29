@@ -31,16 +31,35 @@ const allowedOrigins = [
 
 const corsOptions = {
   origin: function (origin, callback) {
+    // Allow mobile apps / Postman
     if (!origin) return callback(null, true);
 
-    if (!isProduction) return callback(null, true);
-
-    if (allowedOrigins.includes(origin)) {
+    // Allow ALL localhost ports (Flutter web)
+    if (origin.startsWith("http://localhost")) {
       return callback(null, true);
-    } else {
-      return callback(new Error("Not allowed by CORS"));
     }
+
+    if (origin.startsWith("http://127.0.0.1")) {
+      return callback(null, true);
+    }
+
+    // Allow local network (iPhone testing)
+    if (origin.startsWith("http://192.168.")) {
+      return callback(null, true);
+    }
+
+    // Production domains
+    if (
+      origin === "https://inventorymanager.in" ||
+      origin === "https://www.inventorymanager.in"
+    ) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Not allowed by CORS"));
   },
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true
 };
 
