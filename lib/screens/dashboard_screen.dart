@@ -797,11 +797,17 @@ class TotalValueCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            googleTextSands(
-              'Total Value (with GST)',
-              color: Colors.white70,
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                googleTextSands(
+                  'Total Value (with GST)',
+                  color: Colors.white70,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                ),
+                const Icon(Icons.inventory_2_outlined, color: Colors.white70),
+              ],
             ),
             const SizedBox(height: 12),
             Row(
