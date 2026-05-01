@@ -23,6 +23,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../product/weight/weight_input_field.dart';
+import '../session/user_session.dart';
 
 class EditSaleScreen extends StatefulWidget {
   final LoginModelApi user;
@@ -40,6 +41,7 @@ class EditSaleScreen extends StatefulWidget {
 }
 
 class _EditSaleScreenState extends State<EditSaleScreen> {
+  LoginModelApi? _user;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   // Controllers
@@ -82,6 +84,12 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
   @override
   void initState() {
     super.initState();
+    _user = widget.user;
+    _loadDataAndProduct();
+  }
+
+  Future<void> _loadDataAndProduct() async {
+    _user = UserSession.instance.value;
     _loadUserData();
     _loadProducts();
   }
@@ -135,7 +143,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
           cgstRate: item.cgstRate,
           sgstRate: item.sgstRate,
           hsnSacCode: item.hsnSacCode,
-          companyName: widget.user.companyName,
+          companyName: _user!.companyName,
         ),
       );
 
@@ -1585,8 +1593,8 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     context.pop();
                   } else {
                     context.go(
-                      '/${widget.user.companyName}/sales/edit/${widget.sale.id}',
-                      extra: {'user': widget.user, 'sale': widget.sale},
+                      '/${_user!.companyName}/sales/edit/${widget.sale.id}',
+                      extra: {'user': _user!, 'sale': widget.sale},
                     );
                   }
                 },
@@ -1626,6 +1634,27 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          Future.microtask(() {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isLargeScreen = constraints.maxWidth > 900;

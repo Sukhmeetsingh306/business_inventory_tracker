@@ -56,6 +56,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _user = widget.user;
     _product = widget.product;
 
     // Initialize stock & unit
