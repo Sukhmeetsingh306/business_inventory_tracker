@@ -30,6 +30,7 @@ class SalesControllersApi {
     String? reverseCharge,
     String? authorizedSignatory,
     String? notes,
+    double? useCreditAmount,
     required String webUri,
   }) async {
     try {
@@ -48,6 +49,7 @@ class SalesControllersApi {
         'items': items,
         'customerDetails': customerDetails,
         'businessDetails': businessDetails,
+
         if (customerId != null) 'customerId': customerId,
         if (shippingDetails != null) 'shippingDetails': shippingDetails,
         if (bankDetails != null) 'bankDetails': bankDetails,
@@ -57,6 +59,8 @@ class SalesControllersApi {
         if (authorizedSignatory != null)
           'authorizedSignatory': authorizedSignatory,
         if (notes != null) 'notes': notes,
+
+        if (useCreditAmount != null) 'useCreditAmount': useCreditAmount,
       };
 
       debugPrint('Creating sale with ${items.length} items');
