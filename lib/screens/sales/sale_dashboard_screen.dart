@@ -15,6 +15,7 @@ import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 import 'report/sale_export_preview_screen.dart';
 
 class SalesDashboardScreen extends StatefulWidget {
@@ -31,34 +32,48 @@ class SalesDashboardScreen extends StatefulWidget {
 
 class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
   final SalesControllersApi _salesController = SalesControllersApi();
+  LoginModelApi? _user;
   Map<String, dynamic>? _summary;
   List<SaleModelApi> _recentSales = [];
   bool _isLoading = true;
 
   int _lastNotifiedValue = -1;
 
+  String? errorMessage;
+
   @override
   void initState() {
     super.initState();
+    _loadUserAndData();
+  }
+
+  Future<void> _loadUserAndData() async {
+    // Get user from session
+    _user = UserSession.instance.value;
     _loadDashboardData();
   }
 
   Future<void> _loadDashboardData() async {
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      errorMessage = null;
+    });
 
     try {
-      // Fetch summary
       final summary = await _salesController.fetchSalesSummary(
         context: context,
         webUri: webUri,
       );
 
-      // Fetch recent sales
       final recentSales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
         limit: 10,
       );
+
+      if (!mounted) return;
 
       setState(() {
         _summary = summary;
@@ -67,12 +82,43 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
       });
     } catch (e) {
       debugPrint('Error loading dashboard: $e');
-      setState(() => _isLoading = false);
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     return ValueListenableBuilder<int>(
       valueListenable: SalesNotifier.notifier,
       builder: (_, value, ___) {
@@ -159,7 +205,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
             flex: 6,
             child: SingleChildScrollView(
               child: RecentSalesWidget(
-                user: widget.user,
+                user: _user!,
                 recentSales: _recentSales,
                 isLargeScreen: isLargeScreen,
               ),
@@ -181,7 +227,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         _buildQuickActions(),
         const SizedBox(height: 20),
         RecentSalesWidget(
-          user: widget.user,
+          user: _user!,
           recentSales: _recentSales,
           isLargeScreen: isLargeScreen,
         ),
@@ -217,13 +263,13 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 onTap: () {
                   if (kIsWeb) {
                     context.go(
-                      '/sales-Detail/${widget.user.companyName}/total-sales-detail',
-                      extra: widget.user.toJson(),
+                      '/sales-Detail/${_user!.companyName}/total-sales-detail',
+                      extra: _user!.toJson(),
                     );
                   } else {
                     context.push(
-                      '/sales-Detail/${widget.user.companyName}/total-sales-detail',
-                      extra: widget.user,
+                      '/sales-Detail/${_user!.companyName}/total-sales-detail',
+                      extra: _user!,
                     );
                   }
                 },
@@ -238,13 +284,13 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 onTap: () {
                   if (kIsWeb) {
                     context.go(
-                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary',
-                      extra: widget.user.toJson(),
+                      '/sales-Detail/${_user!.companyName}/total-revenue-summary',
+                      extra: _user!.toJson(),
                     );
                   } else {
                     context.push(
-                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary',
-                      extra: widget.user,
+                      '/sales-Detail/${_user!.companyName}/total-revenue-summary',
+                      extra: _user!,
                     );
                   }
                 },
@@ -259,13 +305,13 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 onTap: () {
                   if (kIsWeb) {
                     context.go(
-                      '/sales-Detail/${widget.user.companyName}/amount-due-summary',
-                      extra: widget.user.toJson(),
+                      '/sales-Detail/${_user!.companyName}/amount-due-summary',
+                      extra: _user!.toJson(),
                     );
                   } else {
                     context.push(
-                      '/sales-Detail/${widget.user.companyName}/amount-due-summary',
-                      extra: widget.user,
+                      '/sales-Detail/${_user!.companyName}/amount-due-summary',
+                      extra: _user!,
                     );
                   }
                 },
@@ -280,13 +326,13 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 onTap: () {
                   if (kIsWeb) {
                     context.go(
-                      '/sales-Detail/${widget.user.companyName}/total-sold-detail',
-                      extra: widget.user.toJson(),
+                      '/sales-Detail/${_user!.companyName}/total-sold-detail',
+                      extra: _user!.toJson(),
                     );
                   } else {
                     context.push(
-                      '/sales-Detail/${widget.user.companyName}/total-sold-detail',
-                      extra: widget.user,
+                      '/sales-Detail/${_user!.companyName}/total-sold-detail',
+                      extra: _user!,
                     );
                   }
                 },
@@ -326,13 +372,13 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 () {
                   if (kIsWeb) {
                     context.go(
-                      '/${widget.user.companyName}/sales/add-sale',
-                      extra: {'user': widget.user},
+                      '/${_user!.companyName}/sales/add-sale',
+                      extra: {'user': _user!},
                     );
                   } else {
                     context.push(
-                      '/${widget.user.companyName}/sales/add-sale',
-                      extra: {'user': widget.user},
+                      '/${_user!.companyName}/sales/add-sale',
+                      extra: {'user': _user!},
                     );
                   }
                 },
@@ -347,13 +393,13 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 () {
                   if (kIsWeb) {
                     context.go(
-                      '/${widget.user.companyName}/sales/list',
-                      extra: {'user': widget.user, 'summary': _summary},
+                      '/${_user!.companyName}/sales/list',
+                      extra: {'user': _user!, 'summary': _summary},
                     );
                   } else {
                     context.push(
-                      '/${widget.user.companyName}/sales/list',
-                      extra: {'user': widget.user},
+                      '/${_user!.companyName}/sales/list',
+                      extra: {'user': _user!},
                     );
                   }
                 },
@@ -551,7 +597,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
           MaterialPageRoute(
             builder: (context) => SalesExportPreviewScreen(
               salesData: normalizedSales,
-              user: widget.user,
+              user: _user!,
             ),
           ),
         );

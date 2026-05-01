@@ -55,12 +55,14 @@ class ProductControllersApi {
 
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString('auth_token');
+
       if (context.mounted) {
         if (token == null) {
           await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
+
       final response = await http.post(
         Uri.parse('$webUri/product/add-product'),
         headers: {
