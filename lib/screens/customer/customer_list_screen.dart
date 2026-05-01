@@ -1,4 +1,3 @@
-import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 import 'create_customer_screen.dart';
 import 'customer_account_screen.dart';
 
@@ -24,6 +24,8 @@ class CustomerListScreen extends StatefulWidget {
 }
 
 class _CustomerListScreenState extends State<CustomerListScreen> {
+  LoginModelApi? _user;
+
   final CustomerControllersApi _customerApi = CustomerControllersApi();
 
   List<Map<String, dynamic>> customers = [];
@@ -38,6 +40,11 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   @override
   void initState() {
     super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    _user = UserSession.instance.value;
     _loadCustomers();
   }
 
@@ -88,6 +95,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   double get totalBalance => totalCredit + totalDue;
 
   Future<void> _loadCustomers() async {
+    if (_user == null) return;
+
     setState(() {
       isLoading = true;
       _errorMessage = null;
@@ -105,6 +114,15 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
       setState(() {
         _errorMessage = "Failed to load customers. Please try again.";
         isLoading = false;
@@ -567,6 +585,27 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     // Determine screen size for responsiveness
     final isLargeScreen = MediaQuery.of(context).size.width > 900;
 

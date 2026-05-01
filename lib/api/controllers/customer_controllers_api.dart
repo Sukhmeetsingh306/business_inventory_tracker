@@ -6,6 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../utils/code/text_code.dart';
 import '../model/customer_model_api.dart';
+import 'session_controller_api.dart';
+
+Future<void> Function(BuildContext context) handleSessionExpired =
+    SessionControllerApi().handleSessionExpired;
 
 class CustomerControllersApi {
   Future<Map<String, dynamic>?> getOrCreateCustomer({
@@ -18,7 +22,12 @@ class CustomerControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
 
-      if (token == null) throw Exception("User not authenticated");
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final response = await http.post(
         Uri.parse("$webUri/customers/get-or-create"),
@@ -30,6 +39,13 @@ class CustomerControllersApi {
       );
 
       final data = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && data["success"] == true) {
         return data["customer"];
@@ -51,6 +67,13 @@ class CustomerControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
 
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
+
       final response = await http.post(
         Uri.parse("$webUri/customers"),
         headers: {
@@ -61,6 +84,13 @@ class CustomerControllersApi {
       );
 
       final data = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 201 && data["success"] == true) {
         if (context.mounted) {
@@ -93,6 +123,13 @@ class CustomerControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
 
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
+
       final response = await http.get(
         Uri.parse("$webUri/customers/$customerId/account"),
         headers: {
@@ -102,6 +139,13 @@ class CustomerControllersApi {
       );
 
       final data = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && data["success"] == true) {
         return Map<String, dynamic>.from(data);
@@ -123,7 +167,12 @@ class CustomerControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
 
-      if (token == null) throw Exception("User not authenticated");
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final query = search != null && search.isNotEmpty
           ? "?search=$search"
@@ -138,6 +187,13 @@ class CustomerControllersApi {
       );
 
       final data = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && data["success"] == true) {
         return List<Map<String, dynamic>>.from(data["customers"]);
@@ -160,6 +216,13 @@ class CustomerControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
 
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
+
       final response = await http.put(
         Uri.parse("$webUri/customers/edit/$customerId"),
         headers: {
@@ -170,6 +233,13 @@ class CustomerControllersApi {
       );
 
       final data = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && data["success"] == true) {
         if (context.mounted) {
@@ -202,6 +272,13 @@ class CustomerControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString("auth_token");
 
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
+
       final response = await http.get(
         Uri.parse("$webUri/customers/get/$customerId"),
         headers: {
@@ -212,6 +289,13 @@ class CustomerControllersApi {
 
       if (response.body.startsWith("<!DOCTYPE")) {
         throw Exception("Server returned HTML (wrong API route)");
+      }
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
       }
 
       final data = jsonDecode(response.body);
