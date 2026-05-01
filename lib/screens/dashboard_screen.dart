@@ -129,7 +129,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       valueListenable: UserSession.instance,
       builder: (context, user, _) {
         if (user == null) {
-          Future.microtask(() {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
             if (context.mounted) {
               context.go('/login-user');
             }

@@ -12,6 +12,7 @@ import '../../api/model/sales_model_api.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 import 'add_new_sale.dart';
 import 'invoice/invoice_pdf.dart';
 import 'sale_dashboard_screen.dart';
@@ -69,7 +70,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
     _user = widget.user;
     _scrollController.addListener(_onScroll);
-    _initialLoad();
+    _loadData();
   }
 
   @override
@@ -88,6 +89,11 @@ class _SalesListScreenState extends State<SalesListScreen> {
         _scrollController.position.maxScrollExtent - threshold) {
       _loadSales();
     }
+  }
+
+  Future<void> _loadData() async {
+    _user = UserSession.instance.value;
+    _initialLoad();
   }
 
   Future<void> _initialLoad() async {
@@ -267,6 +273,27 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     return ValueListenableBuilder<int>(
       valueListenable: SalesNotifier.notifier,
       builder: (context, value, child) {
