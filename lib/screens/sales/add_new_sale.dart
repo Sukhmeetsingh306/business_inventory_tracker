@@ -1381,6 +1381,19 @@ class _AddNewSaleState extends State<AddNewSale> {
   }
 
   Widget _buildRight() {
+    final totalCredit = (_customerAccount?['totalCredit'] ?? 0).toDouble();
+    final payable = (_grandTotal - _useCredit).clamp(0.0, _grandTotal);
+    final remainingCredit = (totalCredit - _useCredit).clamp(0.0, totalCredit);
+
+    final List<String> paymentOptions = remainingCredit > 0
+        ? ['Paid']
+        : ['Paid', 'Partial', 'Unpaid'];
+
+    if (totalCredit >= _grandTotal) {
+      _paymentStatus = 'Paid';
+      _paidAmountController.text = '0';
+    }
+
     return Column(
       children: [
         sizedBoxH15(),
@@ -1637,7 +1650,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                 name: 'Payment',
                 hintText: 'Payment',
                 value: _paymentStatus,
-                items: const ['Paid', 'Partial', 'Unpaid'],
+                items: paymentOptions,
                 onChanged: (value) {
                   setState(() {
                     _paymentStatus = value!;
@@ -1673,7 +1686,7 @@ class _AddNewSaleState extends State<AddNewSale> {
         ),
         sizedBoxH15(),
         // Conditionally show Amount Paid field
-        if (_paymentStatus == 'Partial') ...[
+        if (_paymentStatus == 'Partial' && remainingCredit <= 0.01) ...[
           textFieldHighLight('Amount Paid'),
           Focus(
             onFocusChange: (hasFocus) {
@@ -1780,7 +1793,11 @@ class _AddNewSaleState extends State<AddNewSale> {
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
+                    _useCredit > 0
+                        ? (payable == 0
+                              ? 'Sale fully settled using credit'
+                              : '₹${_useCredit.toStringAsFixed(2)} credit applied. Pay ₹${payable.toStringAsFixed(2)}')
+                        : 'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
                     style: TextStyle(
                       color: Colors.green.shade700,
                       fontSize: 14,
@@ -1792,7 +1809,7 @@ class _AddNewSaleState extends State<AddNewSale> {
             ),
           ),
 
-        if (_paymentStatus == 'Unpaid')
+        if (_paymentStatus == 'Unpaid' && remainingCredit <= 0.01)
           Container(
             padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
