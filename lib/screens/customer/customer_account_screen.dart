@@ -15,6 +15,7 @@ import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 import 'payment/invoice/settlement_invoice_preview_screen.dart';
 import 'payment/settlement_screen.dart';
 import 'return_invoice/return_invoice_preview_screen.dart';
@@ -42,11 +43,15 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       CustomerControllersApi();
   final SalesControllersApi _salesControllersApi = SalesControllersApi();
 
+  LoginModelApi? _user;
+
   Map<String, dynamic>? _customerAccount;
 
   bool _loading = true;
   bool _isExpanded = false;
   bool _isTabInitialized = false;
+
+  String? _errorMessage;
 
   late TabController _tabController;
 
@@ -62,22 +67,48 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
 
     _isTabInitialized = true;
 
+    _loadCustomerData();
+  }
+
+  Future<void> _loadCustomerData() async {
+    _user = UserSession.instance.value;
     _loadCustomerAccount();
   }
 
   Future<void> _loadCustomerAccount() async {
-    final account = await _customerControllerApi.getCustomerAccount(
-      context: context,
-      customerId: widget.customerId,
-      webUri: webUri,
-    );
-
-    //debugPrint("Customer account response: $account");
-
     setState(() {
-      _customerAccount = account;
-      _loading = false;
+      _loading = true;
+      _errorMessage = null;
     });
+
+    try {
+      final account = await _customerControllerApi.getCustomerAccount(
+        context: context,
+        customerId: widget.customerId,
+        webUri: webUri,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _customerAccount = account;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _loading = false;
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
+
+      setState(() {
+        _errorMessage = e.toString();
+      });
+    }
   }
 
   String _formatDate(dynamic dateValue) {
@@ -1311,6 +1342,27 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     final isLargeScreen = MediaQuery.of(context).size.width > 900;
 
     if (_loading) {
