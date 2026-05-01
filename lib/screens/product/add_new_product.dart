@@ -9,14 +9,16 @@ import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
+import 'gst_fields.dart';
+import 'stock/stock_input_product.dart';
 
 import '../../api/controllers/code_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
-import 'gst_fields.dart';
-import 'stock/stock_input_product.dart';
+import '../session/user_session.dart';
 
 class AddNewProduct extends StatefulWidget {
   final LoginModelApi user;
@@ -82,6 +84,12 @@ class _AddNewProductState extends State<AddNewProduct> {
     _user = widget.user;
     currentStock = 0.0;
     currentUnit = 'pieces';
+    _loadUserAndCodes();
+  }
+
+  Future<void> _loadUserAndCodes() async {
+    // Get user from session
+    _user = UserSession.instance.value;
     _loadCodes();
   }
 
@@ -736,8 +744,7 @@ class _AddNewProductState extends State<AddNewProduct> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildMainContent() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isLargeScreen = constraints.maxWidth > 900;
@@ -830,6 +837,28 @@ class _AddNewProductState extends State<AddNewProduct> {
             ),
           ),
         );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          Future.microtask(() {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
       },
     );
   }
