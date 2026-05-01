@@ -1427,100 +1427,101 @@ class _AddNewSaleState extends State<AddNewSale> {
 
           sizedBoxH15(),
 
-          textFieldHighLight('Use Credit'),
+          if (_customerAccount!['totalCredit'] > 0)
+            textFieldHighLight('Use Credit'),
+          if (_customerAccount!['totalCredit'] > 0)
+            Focus(
+              onFocusChange: (hasFocus) {
+                if (hasFocus) {
+                  final text = _creditController.text.trim();
+                  if (text == '0' || text == '0.0' || text == '0.00') {
+                    _creditController
+                        .clear(); // clean input when user starts typing
+                  }
+                } else {
+                  // 🔥 On blur → normalize + clamp value
+                  double input = double.tryParse(_creditController.text) ?? 0.0;
 
-          Focus(
-            onFocusChange: (hasFocus) {
-              if (hasFocus) {
-                final text = _creditController.text.trim();
-                if (text == '0' || text == '0.0' || text == '0.00') {
-                  _creditController
-                      .clear(); // clean input when user starts typing
+                  final available = (_customerAccount?['totalCredit'] ?? 0)
+                      .toDouble();
+
+                  if (input > available) input = available;
+                  if (input > _grandTotal) input = _grandTotal;
+
+                  _creditController.text = input.toStringAsFixed(2);
+
+                  setState(() {
+                    _useCredit = input;
+                  });
                 }
-              } else {
-                // 🔥 On blur → normalize + clamp value
-                double input = double.tryParse(_creditController.text) ?? 0.0;
+              },
+              child: textFormField(
+                _creditController,
+                prefixIcon: const Icon(Icons.account_balance_wallet),
+                hintText: 'Enter credit to use',
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
 
-                final available = (_customerAccount?['totalCredit'] ?? 0)
-                    .toDouble();
+                onChanged: (value) {
+                  double entered = double.tryParse(value) ?? 0.0;
 
-                if (input > available) input = available;
-                if (input > _grandTotal) input = _grandTotal;
+                  final available = (_customerAccount?['totalCredit'] ?? 0)
+                      .toDouble();
 
-                _creditController.text = input.toStringAsFixed(2);
+                  // 🔥 Same behavior as paid field (limit live)
+                  if (entered > available) {
+                    entered = available;
 
-                setState(() {
-                  _useCredit = input;
-                });
-              }
-            },
-            child: textFormField(
-              _creditController,
-              prefixIcon: const Icon(Icons.account_balance_wallet),
-              hintText: 'Enter credit to use',
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+                    _creditController.text = entered.toStringAsFixed(2);
+                    _creditController.selection = TextSelection.fromPosition(
+                      TextPosition(offset: _creditController.text.length),
+                    );
+                  }
+
+                  if (entered > _grandTotal) {
+                    entered = _grandTotal;
+
+                    _creditController.text = entered.toStringAsFixed(2);
+                    _creditController.selection = TextSelection.fromPosition(
+                      TextPosition(offset: _creditController.text.length),
+                    );
+                  }
+
+                  setState(() {
+                    _useCredit = entered;
+                  });
+                },
+
+                (value) {
+                  if (value == null || value.isEmpty) {
+                    return null; // optional field
+                  }
+
+                  final amount = double.tryParse(value);
+                  if (amount == null) {
+                    return 'Invalid amount';
+                  }
+
+                  final available = (_customerAccount?['totalCredit'] ?? 0)
+                      .toDouble();
+
+                  if (amount > available) {
+                    return 'Cannot exceed credit (₹${available.toStringAsFixed(2)})';
+                  }
+
+                  if (amount > _grandTotal) {
+                    return 'Cannot exceed total (₹${_grandTotal.toStringAsFixed(2)})';
+                  }
+
+                  if (amount < 0) {
+                    return 'Amount cannot be negative';
+                  }
+
+                  return null;
+                },
               ),
-
-              onChanged: (value) {
-                double entered = double.tryParse(value) ?? 0.0;
-
-                final available = (_customerAccount?['totalCredit'] ?? 0)
-                    .toDouble();
-
-                // 🔥 Same behavior as paid field (limit live)
-                if (entered > available) {
-                  entered = available;
-
-                  _creditController.text = entered.toStringAsFixed(2);
-                  _creditController.selection = TextSelection.fromPosition(
-                    TextPosition(offset: _creditController.text.length),
-                  );
-                }
-
-                if (entered > _grandTotal) {
-                  entered = _grandTotal;
-
-                  _creditController.text = entered.toStringAsFixed(2);
-                  _creditController.selection = TextSelection.fromPosition(
-                    TextPosition(offset: _creditController.text.length),
-                  );
-                }
-
-                setState(() {
-                  _useCredit = entered;
-                });
-              },
-
-              (value) {
-                if (value == null || value.isEmpty) {
-                  return null; // optional field
-                }
-
-                final amount = double.tryParse(value);
-                if (amount == null) {
-                  return 'Invalid amount';
-                }
-
-                final available = (_customerAccount?['totalCredit'] ?? 0)
-                    .toDouble();
-
-                if (amount > available) {
-                  return 'Cannot exceed credit (₹${available.toStringAsFixed(2)})';
-                }
-
-                if (amount > _grandTotal) {
-                  return 'Cannot exceed total (₹${_grandTotal.toStringAsFixed(2)})';
-                }
-
-                if (amount < 0) {
-                  return 'Amount cannot be negative';
-                }
-
-                return null;
-              },
             ),
-          ),
           sizedBoxH15(),
           Builder(
             builder: (_) {
