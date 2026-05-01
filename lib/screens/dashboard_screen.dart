@@ -109,14 +109,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      // 🔥 IMPORTANT: STOP LOADING
       setState(() {
         _isLoading = false;
       });
 
-      // 🔥 If session expired → don't stay here
       if (e.toString().contains('SESSION_EXPIRED')) {
-        return; // navigation already handled
+        return;
       }
 
       setState(() {

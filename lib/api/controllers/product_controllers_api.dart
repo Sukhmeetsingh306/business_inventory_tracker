@@ -53,8 +53,12 @@ class ProductControllersApi {
 
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString('auth_token');
-      if (token == null) throw Exception('User not authenticated');
-
+      if (context.mounted) {
+        if (token == null) {
+          await _handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       final response = await http.post(
         Uri.parse('$webUri/product/add-product'),
         headers: {
@@ -65,9 +69,13 @@ class ProductControllersApi {
       );
 
       final responseData = jsonDecode(response.body);
-
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await _handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       if (response.statusCode != 201) {
-        // 🔴 Important: throw so UI can react properly
         throw Exception(responseData['message'] ?? 'Add product failed');
       }
     } catch (e) {
@@ -155,7 +163,12 @@ class ProductControllersApi {
     try {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString('auth_token');
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await _handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final uri = Uri.parse('$webUri/product/$id');
       final response = await http.get(
@@ -166,6 +179,12 @@ class ProductControllersApi {
         },
       );
 
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await _handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         return ProductModelApi.fromProduct(data);
@@ -207,8 +226,12 @@ class ProductControllersApi {
       debugPrint('Updating product ID: $productId');
       // debugPrint('New stock: $productStock $unit');
 
-      if (token == null) throw Exception('User not authenticated');
-
+      if (context.mounted) {
+        if (token == null) {
+          await _handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       final updateData = {
         'name': productName,
         'description': productDescription,
@@ -240,8 +263,14 @@ class ProductControllersApi {
 
       final responseData = jsonDecode(response.body);
 
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await _handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       if (response.statusCode == 200) {
-        debugPrint('Product updated successfully');
+        // debugPrint('Product updated successfully');
         if (context.mounted) {
           showAppSnackBar(
             context,
@@ -272,8 +301,12 @@ class ProductControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
-
+      if (context.mounted) {
+        if (token == null) {
+          await _handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       final response = await http.delete(
         Uri.parse('$webUri/product/$productId'),
         headers: {
@@ -284,6 +317,12 @@ class ProductControllersApi {
 
       final data = jsonDecode(response.body);
 
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await _handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       if (response.statusCode == 200) {
         if (context.mounted) {
           showAppSnackBar(

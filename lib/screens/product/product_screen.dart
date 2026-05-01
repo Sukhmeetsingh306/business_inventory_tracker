@@ -12,6 +12,7 @@ import '../../api/model/product_model_api.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 
 enum ProductFilter { all, stockPieces, stockKg, outOfStock }
 
@@ -32,7 +33,7 @@ class ProductScreen extends StatefulWidget {
 }
 
 class _ProductScreenState extends State<ProductScreen> {
-  late LoginModelApi _user;
+  LoginModelApi? _user;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   final TextEditingController _searchController = TextEditingController();
@@ -54,6 +55,12 @@ class _ProductScreenState extends State<ProductScreen> {
     _filteredProducts = List.from(_products);
 
     _dashboardFilter = widget.initialFilter;
+    _loadUserAndProducts();
+  }
+
+  Future<void> _loadUserAndProducts() async {
+    // Get user from session
+    _user = UserSession.instance.value;
     _loadProducts();
   }
 
@@ -86,6 +93,7 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   Future<void> _loadProducts() async {
+    if (_user == null) return;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -106,6 +114,14 @@ class _ProductScreenState extends State<ProductScreen> {
       }
     } catch (e) {
       // debugPrint('❌ Error loading products: $e');
+      setState(() {
+        _isLoading = false;
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
+
       if (mounted) {
         setState(() {
           _errorMessage = e.toString();
@@ -453,11 +469,7 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Determine screen size for responsiveness
-    final isLargeScreen = MediaQuery.of(context).size.width > 900;
-
+  Widget _buildMainContent(bool isLargeScreen) {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
@@ -482,36 +494,36 @@ class _ProductScreenState extends State<ProductScreen> {
             tooltip: 'Add Product',
             onPressed: () {
               if (kIsWeb) {
-                context.go(AddNewProduct.routeName(_user.companyName));
+                context.go(AddNewProduct.routeName(_user!.companyName));
               } else {
                 context
-                    .push(AddNewProduct.routeName(_user.companyName))
+                    .push(AddNewProduct.routeName(_user!.companyName))
                     .then((_) => _loadProducts());
               }
             },
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildTopBar(),
-          Expanded(
-            child: isLargeScreen
-                ? Row(
-                    children: [
-                      Expanded(flex: 3, child: _buildLeftSummaryPanel()),
-                      Expanded(
-                        flex: 7,
-                        child: _buildBody(), // Call universal body
-                      ),
-                    ],
-                  )
-                : _buildBody(), // Call universal body
-          ),
-        ],
-      ),
-
-      /// 🔥 RESPONSIVE FLOATING ACTION BUTTON POSITION
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                _buildTopBar(),
+                Expanded(
+                  child: isLargeScreen
+                      ? Row(
+                          children: [
+                            Expanded(flex: 3, child: _buildLeftSummaryPanel()),
+                            Expanded(
+                              flex: 7,
+                              child: _buildBody(), // Call universal body
+                            ),
+                          ],
+                        )
+                      : _buildBody(), // Call universal body
+                ),
+              ],
+            ),
       floatingActionButtonLocation: isLargeScreen
           ? FloatingActionButtonLocation.startFloat
           : FloatingActionButtonLocation.endFloat,
@@ -519,10 +531,10 @@ class _ProductScreenState extends State<ProductScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           if (kIsWeb) {
-            context.go(AddNewProduct.routeName(_user.companyName));
+            context.go(AddNewProduct.routeName(_user!.companyName));
           } else {
             context
-                .push(AddNewProduct.routeName(_user.companyName))
+                .push(AddNewProduct.routeName(_user!.companyName))
                 .then((_) => _loadProducts());
           }
         },
@@ -534,6 +546,31 @@ class _ProductScreenState extends State<ProductScreen> {
           color: Colors.white,
         ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Determine screen size for responsiveness
+    final isLargeScreen = MediaQuery.of(context).size.width > 900;
+
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          Future.microtask(() {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent(isLargeScreen);
+      },
     );
   }
 
@@ -612,10 +649,10 @@ class _ProductScreenState extends State<ProductScreen> {
             ElevatedButton.icon(
               onPressed: () {
                 if (kIsWeb) {
-                  context.go(AddNewProduct.routeName(_user.companyName));
+                  context.go(AddNewProduct.routeName(_user!.companyName));
                 } else {
                   context
-                      .push(AddNewProduct.routeName(_user.companyName))
+                      .push(AddNewProduct.routeName(_user!.companyName))
                       .then((_) => _loadProducts());
                 }
               },
@@ -756,21 +793,21 @@ class _ProductScreenState extends State<ProductScreen> {
       child: InkWell(
         onTap: () {
           //debugPrint('Navigating to product detail: ${product.name}');
-          final data = {'user': _user, 'product': product};
+          final data = {'user': _user!, 'product': product};
 
           if (kIsWeb) {
             context.go(
-              ProductDetailScreen.routeName(_user.companyName, product.id),
+              ProductDetailScreen.routeName(_user!.companyName, product.id),
               extra: {
-                'user': jsonEncode(_user.toJson()),
+                'user': jsonEncode(_user!.toJson()),
                 'product': jsonEncode(product.toJson()),
               },
             );
           } else {
             context
                 .push(
-                  ProductDetailScreen.routeName(_user.companyName, product.id),
-                  extra: {'user': _user, 'product': product},
+                  ProductDetailScreen.routeName(_user!.companyName, product.id),
+                  extra: {'user': _user!, 'product': product},
                 )
                 .then((_) => _loadProducts());
           }
