@@ -24,6 +24,7 @@ import '../../utils/form/smart_email_field.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../customer/create_customer_screen.dart';
 import '../product/weight/weight_input_field.dart';
+import '../session/user_session.dart';
 import 'invoice/invoice_preview_screen.dart';
 import 'sales_return_screen.dart';
 
@@ -93,14 +94,19 @@ class _AddNewSaleState extends State<AddNewSale> {
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    _loadUserAndProduct();
     _user = widget.user;
-    _loadProducts();
     _paidAmountController.text = _grandTotal.toStringAsFixed(2);
 
     _productByName = {
       for (final p in _availableProducts) normalizeCode(p.name): p,
     };
+  }
+
+  Future<void> _loadUserAndProduct() async {
+    _user = UserSession.instance.value;
+    _loadProducts();
+    _loadUserData();
   }
 
   Future<void> _loadUserData() async {
@@ -966,6 +972,27 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isLargeScreen = constraints.maxWidth > 900;
