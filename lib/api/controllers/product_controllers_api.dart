@@ -5,10 +5,12 @@ import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
-import 'package:go_router/go_router.dart';
 
 import '../../globals_variables.dart';
-import '../../screens/session/user_session.dart';
+import 'session_controller_api.dart';
+
+Future<void> Function(BuildContext context) handleSessionExpired =
+    SessionControllerApi().handleSessionExpired;
 
 class ProductControllersApi {
   // product_controllers_api.dart
@@ -55,7 +57,7 @@ class ProductControllersApi {
       final token = pref.getString('auth_token');
       if (context.mounted) {
         if (token == null) {
-          await _handleSessionExpired(context);
+          await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
@@ -71,7 +73,7 @@ class ProductControllersApi {
       final responseData = jsonDecode(response.body);
       if (context.mounted) {
         if (response.statusCode == 401 || response.body.startsWith('<')) {
-          await _handleSessionExpired(context);
+          await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
@@ -81,19 +83,6 @@ class ProductControllersApi {
     } catch (e) {
       rethrow; // let UI decide how to show it
     }
-  }
-
-  Future<void> _handleSessionExpired(BuildContext context) async {
-    final pref = await SharedPreferences.getInstance();
-    await pref.clear();
-
-    UserSession.instance.value = null;
-
-    Future.microtask(() {
-      if (context.mounted) {
-        context.go('/login-user');
-      }
-    });
   }
 
   Future<List<ProductModelApi>> fetchProducts(BuildContext context) async {
@@ -119,13 +108,13 @@ class ProductControllersApi {
 
       // 🔥 HANDLE TOKEN EXPIRED
       if (response.statusCode == 401) {
-        await _handleSessionExpired(context);
+        await handleSessionExpired(context);
         throw Exception('SESSION_EXPIRED');
       }
 
       // 🔥 HANDLE HTML RESPONSE (your previous error)
       if (response.body.startsWith('<')) {
-        await _handleSessionExpired(context);
+        await handleSessionExpired(context);
         throw Exception('SESSION_EXPIRED');
       }
 
@@ -165,7 +154,7 @@ class ProductControllersApi {
       final token = pref.getString('auth_token');
       if (context.mounted) {
         if (token == null) {
-          await _handleSessionExpired(context);
+          await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
@@ -181,7 +170,7 @@ class ProductControllersApi {
 
       if (context.mounted) {
         if (response.statusCode == 401 || response.body.startsWith('<')) {
-          await _handleSessionExpired(context);
+          await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
@@ -228,7 +217,7 @@ class ProductControllersApi {
 
       if (context.mounted) {
         if (token == null) {
-          await _handleSessionExpired(context);
+          await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
@@ -265,7 +254,7 @@ class ProductControllersApi {
 
       if (context.mounted) {
         if (response.statusCode == 401 || response.body.startsWith('<')) {
-          await _handleSessionExpired(context);
+          await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
@@ -303,7 +292,7 @@ class ProductControllersApi {
 
       if (context.mounted) {
         if (token == null) {
-          await _handleSessionExpired(context);
+          await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
@@ -319,7 +308,7 @@ class ProductControllersApi {
 
       if (context.mounted) {
         if (response.statusCode == 401 || response.body.startsWith('<')) {
-          await _handleSessionExpired(context);
+          await handleSessionExpired(context);
           throw Exception('SESSION_EXPIRED');
         }
       }
