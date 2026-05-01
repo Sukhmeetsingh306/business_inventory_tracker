@@ -55,6 +55,7 @@ class _AddNewSaleState extends State<AddNewSale> {
       TextEditingController();
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _paidAmountController = TextEditingController();
+  final TextEditingController _creditController = TextEditingController();
 
   // API Controllers
   final ProductControllersApi _productControllerApi = ProductControllersApi();
@@ -88,7 +89,7 @@ class _AddNewSaleState extends State<AddNewSale> {
   double _totalGST = 0.0;
   double _grandTotal = 0.0;
   double _totalQuantity = 0.0;
-
+  double _useCredit = 0.0;
   double quantity = 1.0;
 
   @override
@@ -885,7 +886,7 @@ class _AddNewSaleState extends State<AddNewSale> {
 
         double paidAmount = 0.0;
         if (_paymentStatus == 'Paid') {
-          paidAmount = _grandTotal;
+          paidAmount = _grandTotal - _useCredit;
         } else if (_paymentStatus == 'Unpaid') {
           paidAmount = 0.0;
         } else if (_paymentStatus == 'Partial') {
@@ -910,6 +911,7 @@ class _AddNewSaleState extends State<AddNewSale> {
           reverseCharge: 'N',
           authorizedSignatory: 'Authorized Signatory',
           notes: _notesController.text.trim(),
+          useCreditAmount: _useCredit,
           webUri: webUri,
         );
 
@@ -1122,6 +1124,7 @@ class _AddNewSaleState extends State<AddNewSale> {
 
           _customerGSTINController.text = fullCustomer["gstNumber"] ?? "";
         });
+        await _checkCustomerAccount();
       },
       () async {
         Navigator.pop(context);
@@ -1343,10 +1346,256 @@ class _AddNewSaleState extends State<AddNewSale> {
     );
   }
 
+  Widget _buildPremiumRow(
+    String label,
+    double value, {
+    bool isHighlight = false,
+    bool isGreen = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: isHighlight ? 15 : 13,
+              fontWeight: isHighlight ? FontWeight.w600 : FontWeight.w500,
+              color: Colors.black87,
+            ),
+          ),
+          Text(
+            '₹${value.toStringAsFixed(2)}',
+            style: TextStyle(
+              fontSize: isHighlight ? 16 : 14,
+              fontWeight: FontWeight.bold,
+              color: isHighlight
+                  ? (isGreen ? Colors.green.shade700 : Colors.blue.shade700)
+                  : Colors.black87,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildRight() {
     return Column(
       children: [
         sizedBoxH15(),
+        if (_customerAccount != null) ...[
+          sizedBoxH15(),
+
+          textFieldHighLight('Customer Balance'),
+
+          Container(
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.blue.shade200),
+            ),
+            child: Column(
+              children: [
+                if (_customerAccount!['totalCredit'] > 0)
+                  _buildTotalRow(
+                    'Available Credit:',
+                    (_customerAccount!['totalCredit'] ?? 0).toDouble(),
+                  ),
+                if (_customerAccount!['totalDue'] > 0)
+                  _buildTotalRow(
+                    'Previous Due:',
+                    (_customerAccount!['totalDue'] ?? 0).toDouble(),
+                  ),
+              ],
+            ),
+          ),
+
+          sizedBoxH15(),
+
+          textFieldHighLight('Use Credit'),
+
+          Focus(
+            onFocusChange: (hasFocus) {
+              if (hasFocus) {
+                final text = _creditController.text.trim();
+                if (text == '0' || text == '0.0' || text == '0.00') {
+                  _creditController
+                      .clear(); // clean input when user starts typing
+                }
+              } else {
+                // 🔥 On blur → normalize + clamp value
+                double input = double.tryParse(_creditController.text) ?? 0.0;
+
+                final available = (_customerAccount?['totalCredit'] ?? 0)
+                    .toDouble();
+
+                if (input > available) input = available;
+                if (input > _grandTotal) input = _grandTotal;
+
+                _creditController.text = input.toStringAsFixed(2);
+
+                setState(() {
+                  _useCredit = input;
+                });
+              }
+            },
+            child: textFormField(
+              _creditController,
+              prefixIcon: const Icon(Icons.account_balance_wallet),
+              hintText: 'Enter credit to use',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+
+              onChanged: (value) {
+                double entered = double.tryParse(value) ?? 0.0;
+
+                final available = (_customerAccount?['totalCredit'] ?? 0)
+                    .toDouble();
+
+                // 🔥 Same behavior as paid field (limit live)
+                if (entered > available) {
+                  entered = available;
+
+                  _creditController.text = entered.toStringAsFixed(2);
+                  _creditController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: _creditController.text.length),
+                  );
+                }
+
+                if (entered > _grandTotal) {
+                  entered = _grandTotal;
+
+                  _creditController.text = entered.toStringAsFixed(2);
+                  _creditController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: _creditController.text.length),
+                  );
+                }
+
+                setState(() {
+                  _useCredit = entered;
+                });
+              },
+
+              (value) {
+                if (value == null || value.isEmpty) {
+                  return null; // optional field
+                }
+
+                final amount = double.tryParse(value);
+                if (amount == null) {
+                  return 'Invalid amount';
+                }
+
+                final available = (_customerAccount?['totalCredit'] ?? 0)
+                    .toDouble();
+
+                if (amount > available) {
+                  return 'Cannot exceed credit (₹${available.toStringAsFixed(2)})';
+                }
+
+                if (amount > _grandTotal) {
+                  return 'Cannot exceed total (₹${_grandTotal.toStringAsFixed(2)})';
+                }
+
+                if (amount < 0) {
+                  return 'Amount cannot be negative';
+                }
+
+                return null;
+              },
+            ),
+          ),
+          sizedBoxH15(),
+          Builder(
+            builder: (_) {
+              final totalCredit = (_customerAccount?['totalCredit'] ?? 0)
+                  .toDouble();
+
+              final usedCredit = _useCredit;
+              final remainingCredit = (totalCredit - usedCredit).clamp(
+                0.0,
+                totalCredit,
+              );
+              // final payable = (_grandTotal - usedCredit).clamp(
+              //   0.0,
+              //   _grandTotal,
+              // );
+
+              final isFullyCovered = totalCredit == usedCredit;
+
+              return Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: isFullyCovered
+                        ? [Colors.green.shade50, Colors.green.shade100]
+                        : [Colors.blue.shade50, Colors.blue.shade100],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isFullyCovered
+                        ? Colors.green.shade300
+                        : Colors.blue.shade300,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 6,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.account_balance_wallet,
+                          color: isFullyCovered
+                              ? Colors.green.shade700
+                              : Colors.blue.shade700,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          "Credit Summary",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isFullyCovered
+                                ? Colors.green.shade800
+                                : Colors.blue.shade800,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // Values
+                    _buildPremiumRow("Credit Used", usedCredit),
+                    _buildPremiumRow("Remaining Credit", remainingCredit),
+
+                    // const Divider(height: 18),
+
+                    // _buildPremiumRow(
+                    //   "Payable Amount",
+                    //   payable,
+                    //   isHighlight: true,
+                    //   isGreen: isFullyCovered,
+                    // ),
+                  ],
+                ),
+              );
+            },
+          ),
+          sizedBoxH15(),
+        ],
 
         // Totals Display
         Container(
@@ -1364,6 +1613,12 @@ class _AddNewSaleState extends State<AddNewSale> {
               Divider(),
               _buildTotalRow('Grand Total:', _grandTotal, isGrandTotal: true),
               _buildTotalRow('Total Items:', _totalQuantity, isQuantity: true),
+              _buildTotalRow(
+                'Used Credit:',
+                _useCredit,
+                color: Colors.blue.shade800,
+              ),
+              _buildTotalRow('After Credit:', _grandTotal - _useCredit),
             ],
           ),
         ),
@@ -1472,8 +1727,8 @@ class _AddNewSaleState extends State<AddNewSale> {
           Builder(
             builder: (_) {
               final paid = double.tryParse(_paidAmountController.text) ?? 0.0;
-              final balance = (_grandTotal - paid).clamp(0.0, _grandTotal);
-
+              final afterCredit = _grandTotal - _useCredit;
+              final balance = (afterCredit - paid).clamp(0.0, afterCredit);
               return Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -1636,7 +1891,11 @@ class _AddNewSaleState extends State<AddNewSale> {
     double value, {
     bool isGrandTotal = false,
     bool isQuantity = false,
+    Color? color,
   }) {
+    final finalColor =
+        color ?? (isGrandTotal ? Colors.green.shade700 : Colors.black);
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
@@ -1647,6 +1906,7 @@ class _AddNewSaleState extends State<AddNewSale> {
             style: TextStyle(
               fontSize: isGrandTotal ? 18 : 16,
               fontWeight: isGrandTotal ? FontWeight.bold : FontWeight.normal,
+              color: finalColor,
             ),
           ),
           Text(
@@ -1656,7 +1916,7 @@ class _AddNewSaleState extends State<AddNewSale> {
             style: TextStyle(
               fontSize: isGrandTotal ? 18 : 16,
               fontWeight: isGrandTotal ? FontWeight.bold : FontWeight.normal,
-              color: isGrandTotal ? Colors.green.shade700 : Colors.black,
+              color: finalColor,
             ),
           ),
         ],
