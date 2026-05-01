@@ -5,8 +5,10 @@ import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+import 'package:go_router/go_router.dart';
 
 import '../../globals_variables.dart';
+import '../../screens/session/user_session.dart';
 
 class ProductControllersApi {
   // product_controllers_api.dart
@@ -73,18 +75,29 @@ class ProductControllersApi {
     }
   }
 
+  Future<void> _handleSessionExpired(BuildContext context) async {
+    final pref = await SharedPreferences.getInstance();
+    await pref.clear();
+
+    UserSession.instance.value = null;
+
+    Future.microtask(() {
+      if (context.mounted) {
+        context.go('/login-user');
+      }
+    });
+  }
+
   Future<List<ProductModelApi>> fetchProducts(BuildContext context) async {
     try {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      // debugPrint('🔍 Fetching products...');
-      // debugPrint('Token: ${token != null ? "Present" : "Missing"}');
-
-      if (token == null) throw Exception('User not authenticated');
+      if (token == null) {
+        throw Exception('SESSION_EXPIRED');
+      }
 
       final uri = Uri.parse('$webUri/product');
-      // debugPrint('Request URL: $uri');
 
       final response = await http
           .get(
@@ -96,47 +109,42 @@ class ProductControllersApi {
           )
           .timeout(const Duration(seconds: 10));
 
-      // debugPrint('Response status: ${response.statusCode}');
-      // debugPrint('Response body: ${response.body}');
+      // 🔥 HANDLE TOKEN EXPIRED
+      if (response.statusCode == 401) {
+        await _handleSessionExpired(context);
+        throw Exception('SESSION_EXPIRED');
+      }
+
+      // 🔥 HANDLE HTML RESPONSE (your previous error)
+      if (response.body.startsWith('<')) {
+        await _handleSessionExpired(context);
+        throw Exception('SESSION_EXPIRED');
+      }
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        //debugPrint('Products count: ${data.length}');
 
-        if (data.isEmpty) {
-          //debugPrint('⚠️ No products found in database');
-          return [];
-        }
-
-        final products = data.map((json) {
-          // debugPrint('Parsing product: ${json['name']}');
+        return data.map((json) {
           return ProductModelApi.fromProduct(json);
         }).toList();
-
-        // debugPrint('✅ Successfully fetched ${products.length} products');
-        return products;
       } else {
-        //debugPrint('❌ Error response: ${response.statusCode}');
-        if (context.mounted) {
-          final responseData = jsonDecode(response.body);
+        final responseData = jsonDecode(response.body);
 
-          showAppSnackBar(
-            context,
-            responseData['message'] ?? 'Failed to fetch products',
-          );
-        }
-        return [];
+        throw Exception(responseData['message'] ?? 'Failed to fetch products');
       }
     } catch (e) {
       debugPrint('❌ Fetch products error: ${e.toString()}');
-      debugPrint('Stack trace: ${StackTrace.current}');
-      if (context.mounted) {
-        showAppSnackBar(
-          context,
-          'Failed to connect to server: ${e.toString()}',
-        );
+
+      // 🔥 IMPORTANT: don't hide session error
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        rethrow;
       }
-      return [];
+
+      if (context.mounted) {
+        showAppSnackBar(context, 'Failed to connect to server');
+      }
+
+      throw Exception('FETCH_FAILED');
     }
   }
 

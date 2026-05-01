@@ -99,19 +99,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     try {
       final products = await _productControllerApi.fetchProducts(context);
-      if (mounted) {
-        setState(() {
-          _products = products;
-          _isLoading = false;
-        });
-      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _products = products;
+        _isLoading = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = e.toString();
-          _isLoading = false;
-        });
+      if (!mounted) return;
+
+      // 🔥 IMPORTANT: STOP LOADING
+      setState(() {
+        _isLoading = false;
+      });
+
+      // 🔥 If session expired → don't stay here
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return; // navigation already handled
       }
+
+      setState(() {
+        _errorMessage = e.toString();
+      });
     }
   }
 
@@ -121,6 +131,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       valueListenable: UserSession.instance,
       builder: (context, user, _) {
         if (user == null) {
+          Future.microtask(() {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
@@ -132,35 +148,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Center _buildErrorView() {
+    final isSessionExpired =
+        _errorMessage?.contains("Session expired") ?? false;
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline, size: 64, color: Colors.red),
+          Icon(
+            isSessionExpired ? Icons.lock_outline : Icons.error_outline,
+            size: 64,
+            color: isSessionExpired ? Colors.orange : Colors.red,
+          ),
           const SizedBox(height: 16),
+
           Text(
-            'Error loading data',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            isSessionExpired ? 'Session Expired' : 'Error loading data',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
+
           const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Text(
-              _errorMessage!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey),
-            ),
+
+          Text(
+            isSessionExpired
+                ? 'Please login again to access the dashboard'
+                : _errorMessage!,
+            textAlign: TextAlign.center,
           ),
+
           const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: _loadProducts,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
+
+          ElevatedButton(
+            onPressed: () {
+              if (isSessionExpired) {
+                context.go('/login-user');
+              } else {
+                _loadProducts();
+              }
+            },
+            child: Text(isSessionExpired ? 'Login Again' : 'Retry'),
           ),
         ],
       ),
