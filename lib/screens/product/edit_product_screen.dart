@@ -15,6 +15,7 @@ import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/drop_down_button_form.dart';
 import '../../utils/form/textForm_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 import 'gst_fields.dart';
 import 'product_detail_screen.dart';
 
@@ -107,10 +108,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
       currentStock % 1 == 0 ? 0 : 2,
     );
 
-    // 🔑 Delay code fetching until after first frame (important for Web)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadCodes();
-    });
+    _loadUserAndCodes();
   }
 
   void _initializeControllers() {
@@ -173,6 +171,14 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _calculatePriceWithGST();
 
     _loadCodes();
+  }
+
+  Future<void> _loadUserAndCodes() async {
+    // Get user from session
+    _user = UserSession.instance.value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadCodes();
+    });
   }
 
   Future<void> _loadCodes() async {
@@ -976,8 +982,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildMainContent() {
     if (!_isInitialized) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -1074,6 +1079,28 @@ class _EditProductScreenState extends State<EditProductScreen> {
             ),
           ),
         );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          Future.microtask(() {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
       },
     );
   }
