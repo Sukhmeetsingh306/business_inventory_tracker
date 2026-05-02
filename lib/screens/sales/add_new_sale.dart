@@ -1407,9 +1407,15 @@ class _AddNewSaleState extends State<AddNewSale> {
           Container(
             padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.blue.shade50,
+              color: _customerAccount!['totalDue'] > 0
+                  ? Colors.redAccent.withAlpha(50)
+                  : Colors.blue.shade50,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.blue.shade200),
+              border: Border.all(
+                color: _customerAccount!['totalDue'] > 0
+                    ? Colors.redAccent.shade200
+                    : Colors.blue.shade200,
+              ),
             ),
             child: Column(
               children: [
@@ -1422,6 +1428,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                   _buildTotalRow(
                     'Previous Due:',
                     (_customerAccount!['totalDue'] ?? 0).toDouble(),
+                    color: Colors.black87,
                   ),
               ],
             ),
@@ -1566,92 +1573,93 @@ class _AddNewSaleState extends State<AddNewSale> {
               ),
             ),
           sizedBoxH15(),
-          Builder(
-            builder: (_) {
-              final totalCredit = (_customerAccount?['totalCredit'] ?? 0)
-                  .toDouble();
+          if (_customerAccount!['totalCredit'] > 0)
+            Builder(
+              builder: (_) {
+                final totalCredit = (_customerAccount?['totalCredit'] ?? 0)
+                    .toDouble();
 
-              final usedCredit = _useCredit;
-              final remainingCredit = (totalCredit - usedCredit).clamp(
-                0.0,
-                totalCredit,
-              );
-              // final payable = (_grandTotal - usedCredit).clamp(
-              //   0.0,
-              //   _grandTotal,
-              // );
+                final usedCredit = _useCredit;
+                final remainingCredit = (totalCredit - usedCredit).clamp(
+                  0.0,
+                  totalCredit,
+                );
+                // final payable = (_grandTotal - usedCredit).clamp(
+                //   0.0,
+                //   _grandTotal,
+                // );
 
-              final isFullyCovered = afterCredit == 0;
-              return Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isFullyCovered
-                        ? [Colors.green.shade50, Colors.green.shade100]
-                        : [Colors.blue.shade50, Colors.blue.shade100],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isFullyCovered
-                        ? Colors.green.shade300
-                        : Colors.blue.shade300,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 6,
-                      offset: Offset(0, 3),
+                final isFullyCovered = afterCredit == 0;
+                return Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isFullyCovered
+                          ? [Colors.green.shade50, Colors.green.shade100]
+                          : [Colors.blue.shade50, Colors.blue.shade100],
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.account_balance_wallet,
-                          color: isFullyCovered
-                              ? Colors.green.shade700
-                              : Colors.blue.shade700,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          "Credit Summary",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isFullyCovered
+                          ? Colors.green.shade300
+                          : Colors.blue.shade300,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 6,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.account_balance_wallet,
                             color: isFullyCovered
-                                ? Colors.green.shade800
-                                : Colors.blue.shade800,
+                                ? Colors.green.shade700
+                                : Colors.blue.shade700,
+                            size: 22,
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 8),
+                          Text(
+                            "Credit Summary",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: isFullyCovered
+                                  ? Colors.green.shade800
+                                  : Colors.blue.shade800,
+                            ),
+                          ),
+                        ],
+                      ),
 
-                    const SizedBox(height: 10),
+                      const SizedBox(height: 10),
 
-                    // Values
-                    _buildPremiumRow("Credit Used", usedCredit),
-                    _buildPremiumRow("Remaining Credit", remainingCredit),
+                      // Values
+                      _buildPremiumRow("Credit Used", usedCredit),
+                      _buildPremiumRow("Remaining Credit", remainingCredit),
 
-                    // const Divider(height: 18),
+                      // const Divider(height: 18),
 
-                    // _buildPremiumRow(
-                    //   "Payable Amount",
-                    //   payable,
-                    //   isHighlight: true,
-                    //   isGreen: isFullyCovered,
-                    // ),
-                  ],
-                ),
-              );
-            },
-          ),
-          sizedBoxH15(),
+                      // _buildPremiumRow(
+                      //   "Payable Amount",
+                      //   payable,
+                      //   isHighlight: true,
+                      //   isGreen: isFullyCovered,
+                      // ),
+                    ],
+                  ),
+                );
+              },
+            ),
         ],
+        sizedBoxH15(),
 
         // Totals Display
         Container(
