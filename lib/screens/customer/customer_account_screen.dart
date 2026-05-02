@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/sales/add_new_sale.dart';
 import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
@@ -1472,7 +1473,19 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         switch (_tabController.index) {
           case 0:
             return FloatingActionButton.extended(
-              onPressed: () {},
+              onPressed: () {
+                final customer = _customerAccount!["customer"];
+
+                final route = AddNewSale.routeName(_user!.companyName);
+
+                final extraData = {"user": widget.user, "customer": customer};
+
+                if (kIsWeb) {
+                  context.go(route, extra: extraData);
+                } else {
+                  context.push(route, extra: extraData);
+                }
+              },
               backgroundColor: ColorTheme.color.warehouseBackgroundColor,
               icon: const Icon(Icons.add, color: Colors.white),
               label: googleInterText(

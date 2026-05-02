@@ -75,6 +75,7 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   Map<String, ProductModelApi> _productByName = {};
   Map<String, dynamic>? _customerAccount;
+  Map<String, dynamic>? _selectedCustomer;
 
   String? errorMessage;
   String _paymentStatus = 'Paid';
@@ -96,6 +97,16 @@ class _AddNewSaleState extends State<AddNewSale> {
   void initState() {
     super.initState();
     _loadUserAndProduct();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final extra = GoRouterState.of(context).extra as Map?;
+
+      final customer = extra?['customer'];
+
+      if (customer != null) {
+        _applySelectedCustomer(customer);
+      }
+    });
     _user = widget.user;
     _paidAmountController.text = _grandTotal.toStringAsFixed(2);
 
@@ -108,6 +119,38 @@ class _AddNewSaleState extends State<AddNewSale> {
     _user = UserSession.instance.value;
     _loadProducts();
     _loadUserData();
+  }
+
+  void _applySelectedCustomer(Map<String, dynamic> customer) async {
+    setState(() {
+      _selectedCustomer = customer;
+      _selectedCustomerId = customer['_id'];
+
+      _customerNameController.text = customer['name'] ?? '';
+      _customerPhoneController.text = customer['phone'] ?? '';
+      _mailController.text = customer['email'] ?? '';
+      _customerGSTINController.text = customer['gstNumber'] ?? '';
+
+      final comp = customer["addressComponents"];
+      final fullAddress = comp != null
+          ? "${comp["street"] ?? ""}, ${comp["city"] ?? ""}, ${comp["state"] ?? ""}, ${comp["postalCode"] ?? ""}"
+          : "";
+
+      _customerAddressController.text = customer["address"] ?? fullAddress;
+    });
+
+    // 🔥 Fetch account (credit + due)
+    final account = await _customerControllerApi.getCustomerAccount(
+      context: context,
+      customerId: customer['_id'],
+      webUri: webUri,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _customerAccount = account;
+    });
   }
 
   Future<void> _loadUserData() async {
