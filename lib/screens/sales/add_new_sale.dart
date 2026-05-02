@@ -1386,6 +1386,12 @@ class _AddNewSaleState extends State<AddNewSale> {
     final remainingCredit = (totalCredit - usedCredit).clamp(0.0, totalCredit);
     final afterCredit = (_grandTotal - usedCredit).clamp(0.0, _grandTotal);
 
+    final message = totalCredit > 0
+        ? _useCredit > 0
+              ? '₹${_useCredit.toStringAsFixed(2)} credit applied. Remaining payable ₹${afterCredit.toStringAsFixed(2)}'
+              : 'Credit available (₹${totalCredit.toStringAsFixed(2)}). Use credit to reduce payment'
+        : 'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded';
+
     final List<String> paymentOptions = remainingCredit > 0
         ? ['Paid']
         : ['Paid', 'Partial', 'Unpaid'];
@@ -1858,11 +1864,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _useCredit > 0
-                        ? (afterCredit == 0
-                              ? 'Sale fully settled using credit'
-                              : '₹${_useCredit.toStringAsFixed(2)} credit applied. Pay ₹${afterCredit.toStringAsFixed(2)}')
-                        : 'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded (Select Credit to adjust)',
+                    message,
                     style: TextStyle(
                       color: Colors.green.shade700,
                       fontSize: 14,
