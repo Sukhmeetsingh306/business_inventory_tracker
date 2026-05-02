@@ -505,6 +505,14 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               isGrandTotal: true,
             ),
 
+            /// 🔥 CREDIT USED (ADD THIS)
+            if ((_currentSale.storeCreditUsed) > 0)
+              _buildTotalRow(
+                'Credit Used',
+                _currentSale.storeCreditUsed,
+                color: Colors.blue.shade700,
+              ),
+
             /// Returned Amount
             if (_currentSale.totalReturnedAmount > 0)
               _buildTotalRow(
@@ -538,7 +546,6 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
             ),
           ],
         ),
-
         SizedBox(height: 16),
 
         // Payment Info Card

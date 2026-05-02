@@ -135,7 +135,7 @@ class SaleModelApi {
   final DateTime? cancelledAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
-  double? storeCreditUsed;
+  final double storeCreditUsed;
 
   SaleModelApi({
     this.id,
@@ -184,7 +184,7 @@ class SaleModelApi {
     this.cancelReason,
     this.createdAt,
     this.updatedAt,
-    this.storeCreditUsed,
+    this.storeCreditUsed = 0.0,
   });
 
   factory SaleModelApi.fromJson(Map<String, dynamic> json) {
