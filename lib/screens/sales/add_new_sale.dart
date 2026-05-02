@@ -1425,6 +1425,7 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   Widget _buildRight() {
     final totalCredit = (_customerAccount?['totalCredit'] ?? 0).toDouble();
+    final totalDue = (_customerAccount?['totalDue'] ?? 0).toDouble();
     final usedCredit = _useCredit;
     final remainingCredit = (totalCredit - usedCredit).clamp(0.0, totalCredit);
     final afterCredit = (_grandTotal - usedCredit).clamp(0.0, _grandTotal);
@@ -1450,34 +1451,31 @@ class _AddNewSaleState extends State<AddNewSale> {
           Container(
             padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _customerAccount!['totalDue'] > 0
+              color: totalDue > 0
                   ? const Color.fromARGB(0, 253, 104, 104).withAlpha(50)
                   : Colors.blue.shade50,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: _customerAccount!['totalDue'] > 0
+                color: totalDue > 0
                     ? const Color.fromARGB(161, 247, 25, 25)
                     : Colors.blue.shade200,
               ),
             ),
             child: Column(
               children: [
-                if (_customerAccount!['totalCredit'] > 0)
-                  _buildTotalRow(
-                    'Available Credit:',
-                    (_customerAccount!['totalCredit'] ?? 0).toDouble(),
-                  ),
-                if (_customerAccount!['totalDue'] > 0)
+                if (totalCredit > 0 || (totalCredit == 0 && totalDue == 0))
+                  _buildTotalRow('Available Credit:', totalCredit),
+
+                if (totalDue > 0 || (totalCredit == 0 && totalDue == 0))
                   _buildTotalRow(
                     'Previous Due:',
-                    (_customerAccount!['totalDue'] ?? 0).toDouble(),
+                    totalDue,
                     color: Colors.black87,
                   ),
               ],
             ),
           ),
-
-          sizedBoxH15(),
+          if (totalCredit > 0) sizedBoxH15(),
 
           if (_customerAccount!['totalCredit'] > 0)
             textFieldHighLight('Use Credit'),
@@ -1615,7 +1613,7 @@ class _AddNewSaleState extends State<AddNewSale> {
                 },
               ),
             ),
-          sizedBoxH15(),
+          if (totalCredit > 0) sizedBoxH15(),
           if (_customerAccount!['totalCredit'] > 0)
             Builder(
               builder: (_) {
