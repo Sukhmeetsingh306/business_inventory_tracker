@@ -771,6 +771,18 @@ class _AddNewSaleState extends State<AddNewSale> {
     );
   }
 
+  void _resetCustomerCredit() {
+    setState(() {
+      _customerAccount = null;
+      _useCredit = 0.0;
+      _creditController.clear();
+
+      // Reset payment safely
+      _paymentStatus = 'Paid';
+      _paidAmountController.text = _grandTotal.toStringAsFixed(2);
+    });
+  }
+
   void _calculateTotals() {
     double subtotal = 0.0;
     double totalCGST = 0.0;
@@ -1194,6 +1206,7 @@ class _AddNewSaleState extends State<AddNewSale> {
               _customerAddressController.clear();
               _customerGSTINController.clear();
             });
+            _resetCustomerCredit();
           },
           selectedCustomerId: _selectedCustomerId,
         ),
@@ -1438,12 +1451,12 @@ class _AddNewSaleState extends State<AddNewSale> {
             padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: _customerAccount!['totalDue'] > 0
-                  ? Colors.redAccent.withAlpha(50)
+                  ? const Color.fromARGB(0, 253, 104, 104).withAlpha(50)
                   : Colors.blue.shade50,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: _customerAccount!['totalDue'] > 0
-                    ? Colors.redAccent.shade200
+                    ? const Color.fromARGB(161, 247, 25, 25)
                     : Colors.blue.shade200,
               ),
             ),
@@ -1707,12 +1720,14 @@ class _AddNewSaleState extends State<AddNewSale> {
               Divider(),
               _buildTotalRow('Grand Total:', _grandTotal, isGrandTotal: true),
               _buildTotalRow('Total Items:', _totalQuantity, isQuantity: true),
-              _buildTotalRow(
-                'Used Credit:',
-                _useCredit,
-                color: Colors.blue.shade800,
-              ),
-              _buildTotalRow('After Credit:', _grandTotal - _useCredit),
+              if (_customerAccount != null) ...[
+                _buildTotalRow(
+                  'Used Credit:',
+                  _useCredit,
+                  color: Colors.blue.shade800,
+                ),
+                _buildTotalRow('After Credit:', _grandTotal - _useCredit),
+              ],
             ],
           ),
         ),
