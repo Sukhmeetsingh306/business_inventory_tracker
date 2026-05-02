@@ -254,6 +254,11 @@ export const createSale = async (req, res) => {
     // =========================
     // USER + BUSINESS INFO
     // =========================
+    const taxableAmount = processedItems.reduce(
+      (sum, item) => sum + item.costAmount,
+      0
+    );
+    
     const userId = req.user?.id || null;
 
     let businessState = "";
@@ -295,7 +300,13 @@ export const createSale = async (req, res) => {
       shippedTo: shippingDetails?.shippedTo || "",
       shippingAddress: shippingDetails?.address || "",
 
-      placeOfSupply,
+      partyPAN: businessDetails?.panNumber || "",
+      partyMobileNo: Array.isArray(businessDetails?.companyNumber)
+        ? businessDetails.companyNumber.join(", ")
+        : businessDetails?.companyNumber || "",
+
+      placeOfSupply: placeOfSupply,
+      reverseCharge: req.body.reverseCharge || "N",
 
       items: processedItems,
 
@@ -306,7 +317,33 @@ export const createSale = async (req, res) => {
       grandTotal: Number(grandTotal.toFixed(2)),
       totalQuantity: Number(totalQuantity.toFixed(2)),
 
-      // 🔥 FINAL PAYMENT STATE (AS YOU APPROVED)
+      taxSummary: {
+        hsnSac: processedItems[0]?.hsnSacCode,
+        taxRate:
+          (processedItems[0]?.sgstRate || 0) +
+          (processedItems[0]?.cgstRate || 0),
+        taxableAmount: parseFloat(taxableAmount.toFixed(2)),
+        cgstAmount: parseFloat(totalCGST.toFixed(2)),
+        sgstAmount: parseFloat(totalSGST.toFixed(2)),
+        totalTax: parseFloat(totalGST.toFixed(2)),
+      },
+
+      amountInWords: numberToWords(Math.round(grandTotal)),
+
+      bankDetails: bankDetails || {
+        bankName: "",
+        bankBranch: "",
+        accountNumber: "",
+        ifscCode: "",
+      },
+
+      termsAndConditions: [
+        "E & O.E",
+        "Goods once sold will not be taken back.",
+        "Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.",
+        "Subject to 'India' Jurisdiction only.",
+      ],
+
       paymentStatus:
         paid === 0 && creditToUse === 0
           ? "Unpaid"
@@ -320,6 +357,9 @@ export const createSale = async (req, res) => {
 
       paymentMethod: paymentDetails?.method || "Cash",
       paymentDate: paymentDetails?.date || null,
+
+      authorizedSignatory:
+        req.body.authorizedSignatory || "Authorized Signatory",
 
       createdBy: userId,
       notes: req.body.notes || "",
@@ -903,6 +943,11 @@ export const updateSale = async (req, res) => {
 
     const totalGST = totalCGST + totalSGST;
     const grandTotal = subtotal + totalGST;
+
+    const taxableAmount = processedItems.reduce(
+      (sum, item) => sum + item.costAmount,
+      0
+    );
 
     // Calculate payment details
     let paidAmount = existingSale.paidAmount;
