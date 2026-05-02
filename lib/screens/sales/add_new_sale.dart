@@ -807,6 +807,7 @@ class _AddNewSaleState extends State<AddNewSale> {
       _selectedItems.removeAt(index);
       _calculateTotals();
     });
+    _syncCreditWithTotal();
   }
 
   Future<void> _createSale() async {
@@ -969,6 +970,35 @@ class _AddNewSaleState extends State<AddNewSale> {
       _paymentStatus = 'Unpaid';
       _paymentMethod = 'Cash';
       _calculateTotals();
+    });
+  }
+
+  void _syncCreditWithTotal() {
+    final totalCredit = (_customerAccount?['totalCredit'] ?? 0).toDouble();
+
+    double newCredit = _useCredit;
+
+    if (newCredit > totalCredit) newCredit = totalCredit;
+    if (newCredit > _grandTotal) newCredit = _grandTotal;
+
+    final remainingCredit = (totalCredit - newCredit).clamp(0.0, totalCredit);
+
+    final afterCredit = (_grandTotal - newCredit).clamp(0.0, _grandTotal);
+
+    setState(() {
+      _useCredit = newCredit;
+
+      if (remainingCredit > 0) {
+        _paymentStatus = 'Paid';
+        _paidAmountController.text = afterCredit.toStringAsFixed(2);
+      } else {
+        // Credit fully used → allow other modes
+        if (_paymentStatus == 'Paid') {
+          _paidAmountController.text = afterCredit.toStringAsFixed(2);
+        }
+      }
+
+      _creditController.text = newCredit.toStringAsFixed(2);
     });
   }
 
