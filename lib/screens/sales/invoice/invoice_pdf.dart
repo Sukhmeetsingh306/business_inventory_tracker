@@ -73,6 +73,19 @@ class InvoicePdfGenerator {
               if (sale.bankDetails != null) _buildBankDetails(sale),
               pw.SizedBox(height: 15),
               _buildTermsAndAuthority(sale),
+              pw.Spacer(),
+              pw.Center(
+                child: pw.Text(
+                  'Thank you for your business',
+                  style: _getTextStyle(fontSize: 10),
+                ),
+              ),
+              pw.Center(
+                child: pw.Text(
+                  'Invoice from Inventory Manager',
+                  style: _getTextStyle(fontSize: 8, color: PdfColors.grey700),
+                ),
+              ),
             ],
           );
         },
