@@ -1429,6 +1429,17 @@ class _AddNewSaleState extends State<AddNewSale> {
     final usedCredit = _useCredit;
     final remainingCredit = (totalCredit - usedCredit).clamp(0.0, totalCredit);
     final afterCredit = (_grandTotal - usedCredit).clamp(0.0, _grandTotal);
+    final previousDue = (_customerAccount?['totalDue'] ?? 0).toDouble();
+
+    final paid = double.tryParse(_paidAmountController.text) ?? 0.0;
+
+    final newDue = (_paymentStatus == 'Unpaid')
+        ? afterCredit
+        : (_paymentStatus == 'Partial'
+              ? (afterCredit - paid).clamp(0.0, afterCredit)
+              : 0.0);
+
+    final totalDueAfter = previousDue + newDue;
 
     final message = totalCredit > 0
         ? _useCredit > 0
@@ -1452,7 +1463,7 @@ class _AddNewSaleState extends State<AddNewSale> {
             padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: totalDue > 0
-                  ? const Color.fromARGB(0, 253, 104, 104).withAlpha(50)
+                  ? const Color.fromARGB(255, 249, 170, 170).withAlpha(50)
                   : Colors.blue.shade50,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
@@ -1958,7 +1969,96 @@ class _AddNewSaleState extends State<AddNewSale> {
           ),
 
         sizedBoxH15(),
+        if (totalDueAfter > 0) ...[
+          Builder(
+            builder: (_) {
+              final previousDue = (_customerAccount?['totalDue'] ?? 0)
+                  .toDouble();
 
+              final newDue = (_paymentStatus == 'Unpaid')
+                  ? afterCredit
+                  : (_paymentStatus == 'Partial'
+                        ? (afterCredit -
+                                  (double.tryParse(
+                                        _paidAmountController.text,
+                                      ) ??
+                                      0.0))
+                              .clamp(0.0, afterCredit)
+                        : 0.0);
+
+              final totalDue = previousDue + newDue;
+
+              final hasDue = totalDue > 0;
+
+              return Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: hasDue
+                        ? [Colors.red.shade50, Colors.red.shade100]
+                        : [Colors.green.shade50, Colors.green.shade100],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: hasDue ? Colors.red.shade300 : Colors.green.shade300,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 6,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.receipt_long,
+                          color: hasDue
+                              ? Colors.red.shade700
+                              : Colors.green.shade700,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          "Due Summary",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: hasDue
+                                ? Colors.red.shade800
+                                : Colors.green.shade800,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // Values
+                    _buildPremiumRow("Previous Due", previousDue),
+
+                    _buildPremiumRow("New Due", newDue),
+
+                    const Divider(height: 18),
+
+                    _buildPremiumRow(
+                      "Total Due",
+                      totalDue,
+                      isHighlight: true,
+                      isGreen: !hasDue,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          sizedBoxH15(),
+        ],
         textFieldHighLight('Notes'),
         textFormField(
           _notesController,
