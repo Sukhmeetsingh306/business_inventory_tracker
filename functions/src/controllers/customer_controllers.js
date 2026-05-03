@@ -593,8 +593,8 @@ export const addCustomerDue = async (req, res) => {
 
   try {
     const { id } = req.params; // ✅ use param, not body
-    const { amount } = req.body;
-
+    const { amount, paymentMethod } = req.body;
+    
     const amountNum = Number(amount);
     if (!amountNum || amountNum <= 0) throw new Error("Invalid amount");
 
@@ -605,10 +605,23 @@ export const addCustomerDue = async (req, res) => {
     await Sale.create([{
       customerId: customer._id,
       billedTo: customer.name,
-      totalAmount: amountNum,
+      customerName: customer.name,
+      customerPhone: customer.phone,
+
+      subtotal: amountNum,
+      totalCGST: 0,
+      totalSGST: 0,
+      totalGST: 0,
+      grandTotal: amountNum,
+
+      amountInWords: `${amountNum} Rupees Only`,
+      businessName: "Manual Entry",
+
       paidAmount: 0,
       dueAmount: amountNum,
       paymentStatus: "Unpaid",
+
+      items: [], // empty items for manual due
       status: "Confirmed",
       createdBy: req.user.id,
     }], { session });
@@ -626,14 +639,16 @@ export const addCustomerDue = async (req, res) => {
 
     const remainingDueAfter = totalDue[0]?.total || 0;
 
-    const payment = await Payment.create([{
+    const payment =await Payment.create([{
       customerId: customer._id,
-      customerName: customer.name,        // ✅ FIX
-      customerPhone: customer.phone,      // ✅ FIX
+      customerName: customer.name,
+      customerPhone: customer.phone,
 
       totalAmount: amountNum,
-      transactionType: "due_added",
-      referenceType: "Manual",
+      paymentMethod: paymentMethod,   
+
+      transactionType: "payment",   
+      referenceType: "Sale",        
 
       remainingDueAfter,
       remainingCreditAfter: 0,
@@ -659,7 +674,7 @@ export const addCustomerCredit = async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { amount } = req.body;
+    const { amount, paymentMethod } = req.body;
 
     const amountNum = Number(amount);
     if (!amountNum || amountNum <= 0) throw new Error("Invalid amount");
@@ -669,8 +684,11 @@ export const addCustomerCredit = async (req, res) => {
 
     await StoreCredit.create([{
       customerId: customer._id,
-      amount: amountNum,
+
+      creditAmount: amountNum,        
       remainingAmount: amountNum,
+
+      originalSale: null,
       createdBy: req.user.id
     }], { session });
 
@@ -692,9 +710,11 @@ export const addCustomerCredit = async (req, res) => {
       customerPhone: customer.phone,
 
       totalAmount: amountNum,
-      transactionType: "credit_added",
-      referenceType: "Manual",
 
+      transactionType: "store_credit",
+      referenceType: "Manual",   // or make "Manual" allowed in schema
+      paymentMethod: paymentMethod || "STORE_CREDIT",
+      
       remainingDueAfter: 0,
       remainingCreditAfter,
 
