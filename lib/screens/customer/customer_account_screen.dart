@@ -17,6 +17,7 @@ import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
+import 'customer_sales_full_screen.dart';
 import 'payment/invoice/settlement_invoice_preview_screen.dart';
 import 'payment/settlement_screen.dart';
 import 'return_invoice/return_invoice_preview_screen.dart';
@@ -507,22 +508,54 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         Container(
           width: double.infinity,
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: buildStatCardDetail(
-            'Total Invoices',
-            '${recentSales.length}',
-            Icons.receipt_long,
-            ColorTheme.color.warehouseBackgroundColor,
-            isLarge: true,
-            showBadge: false,
+          child: GestureDetector(
+            onTap: () {
+              context.push(
+                CustomerSalesFullScreen.routeName(
+                  _user!.companyName,
+                  widget.customerId,
+                ),
+                extra: {"user": _user},
+              );
+            },
+            child: buildStatCardDetail(
+              'Total Invoices',
+              '${recentSales.length}',
+              Icons.receipt_long,
+              ColorTheme.color.warehouseBackgroundColor,
+              isLarge: true,
+              showBadge: false,
+            ),
           ),
         ),
 
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: googleInterText(
-            'Sales',
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              googleInterText(
+                'Sales',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+              TextButton(
+                onPressed: () {
+                  context.push(
+                    CustomerSalesFullScreen.routeName(
+                      _user!.companyName,
+                      widget.customerId,
+                    ),
+                    extra: {"user": _user},
+                  );
+                },
+                child: googleInterText(
+                  "View All →",
+                  fontSize: 14,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                ),
+              ),
+            ],
           ),
         ),
 
