@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -43,6 +45,8 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   String _selectedFilter = "All";
   String _paymentStatusFilter = "All";
 
+  Timer? _debounce;
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +60,22 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
         _scrollController.position.maxScrollExtent - 200) {
       _fetchSales();
     }
+  }
+
+  void _onSearchChanged(String value) {
+    final trimmed = value.trim();
+
+    _debounce?.cancel();
+
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+
+      if (_searchQuery != trimmed) {
+        _searchQuery = trimmed;
+        _scrollController.jumpTo(0);
+        _fetchSales(isRefresh: true);
+      }
+    });
   }
 
   Future<void> _fetchSales({bool isRefresh = false}) async {
@@ -108,6 +128,14 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   }
 
   @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("All Sales")),
@@ -149,16 +177,20 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
           TextField(
             controller: _searchController,
             decoration: InputDecoration(
-              hintText: "Search by invoice, name, date...",
+              hintText: "Search...",
               prefixIcon: const Icon(Icons.search),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              suffixIcon: _isLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: SizedBox(
+                        height: 15,
+                        width: 15,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : null,
             ),
-            onChanged: (value) {
-              _searchQuery = value;
-              _fetchSales(isRefresh: true);
-            },
+            onChanged: _onSearchChanged,
           ),
 
           const SizedBox(height: 10),
@@ -191,6 +223,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
         setState(() {
           _selectedFilter = status;
         });
+        _scrollController.jumpTo(0);
         _fetchSales(isRefresh: true);
       },
     );
