@@ -949,7 +949,9 @@ class _SalesListScreenState extends State<SalesListScreen> {
                               ),
                             ),
                             child: googleInterText(
-                              sale.paymentStatus,
+                              sale.status == "Cancelled"
+                                  ? "Cancelled"
+                                  : sale.paymentStatus,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: _getPaymentStatusColor(sale.paymentStatus),

@@ -34,6 +34,8 @@ import '../../screens/card/setting/tax_detail_setting_screen.dart';
 import '../../screens/customer/create_customer_screen.dart';
 import '../../screens/customer/customer_account_screen.dart';
 import '../../screens/customer/customer_list_screen.dart';
+import '../../screens/customer/customer_sales_full_screen.dart';
+import '../../screens/customer/customer_sales_loader_screen.dart';
 import '../../screens/customer/edit_customer_screen.dart';
 import '../../screens/customer/payment/invoice/settlement_invoice_preview_screen.dart';
 import '../../screens/customer/payment/settlement_loader_screen.dart';
@@ -1483,6 +1485,23 @@ class AppRoutes {
             settlement: extra["settlement"],
             user: extra["user"],
           );
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/sales",
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+          final extra = state.extra as Map<String, dynamic>?;
+
+          /// ✅ CASE 1: Mobile (push with extra)
+          if (extra != null) {
+            final user = extra["user"] as LoginModelApi;
+
+            return CustomerSalesFullScreen(customerId: customerId, user: user);
+          }
+
+          /// 🌐 CASE 2: Web (direct URL hit)
+          return CustomerSalesLoaderScreen(customerId: customerId);
         },
       ),
     ],
