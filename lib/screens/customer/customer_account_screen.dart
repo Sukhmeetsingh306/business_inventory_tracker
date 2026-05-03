@@ -492,8 +492,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       return _buildEmptySalesState(isLargeScreen);
     }
 
-    /// 🔥 Convert full list once
     final List<SaleModelApi> recentSales = sales
+        .take(10)
         .map<SaleModelApi>((sale) => SaleModelApi.fromJson(sale))
         .toList();
 
@@ -598,10 +598,11 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       return _buildEmptyReturnsState(isLargeScreen);
     }
 
+    final recentReturns = returns.take(10).toList();
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
       physics: const BouncingScrollPhysics(),
-      itemCount: returns.length + 1, // 🔥 +1 for header
+      itemCount: recentReturns.length + 1,
       itemBuilder: (context, index) {
         /// 🔹 HEADER (scrolls with list ✅)
         if (index == 0) {
@@ -630,7 +631,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         }
 
         /// 🔹 RETURN ITEMS
-        final item = returns[index - 1];
+        final item = recentReturns[index - 1];
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -823,12 +824,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       return _buildEmptyCreditsState(isLargeScreen);
     }
 
+    final recentCredits = credits.take(10).toList();
+
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      itemCount: credits.length + 1, // +1 for header
+      itemCount: recentCredits.length + 1, // +1 for header
       itemBuilder: (context, index) {
         if (index == 0) {
           return Container(
@@ -855,7 +858,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
           );
         }
 
-        final credit = credits[index - 1];
+        final credit = recentCredits[index - 1];
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: _buildCreditTile(credit, isLargeScreen),
@@ -1014,12 +1017,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       return _buildEmptyPaymentsState(isLargeScreen);
     }
 
+    final recentPayments = payments.take(10).toList();
+
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      itemCount: payments.length + 1, // +1 for header
+      itemCount: recentPayments.length + 1, // +1 for header
       itemBuilder: (context, index) {
         if (index == 0) {
           return Container(
@@ -1046,7 +1051,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
           );
         }
 
-        final payment = payments[index - 1];
+        final payment = recentPayments[index - 1];
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: _buildPaymentTile(payment, isLargeScreen),
