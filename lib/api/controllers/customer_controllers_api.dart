@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../utils/code/text_code.dart';
 import '../model/customer_model_api.dart';
+import '../model/sales_model_api.dart';
 import 'session_controller_api.dart';
 
 Future<void> Function(BuildContext context) handleSessionExpired =
@@ -307,6 +308,95 @@ class CustomerControllersApi {
     } catch (e) {
       debugPrint("Get customer error: $e");
       return null;
+    }
+  }
+
+  Future<List<SaleModelApi>> fetchCustomerSalesPaginated({
+    required BuildContext context,
+    required String customerId,
+    required String webUri,
+    int page = 1,
+    int limit = 15,
+    String? search,
+    String? status, // Sale status (Confirmed, Cancelled)
+    String? paymentStatus, // 🔥 Paid / Unpaid / Partial
+    String? startDate,
+    String? endDate,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      if (context.mounted && token == null) {
+        await handleSessionExpired(context);
+        throw Exception('SESSION_EXPIRED');
+      }
+
+      /// 🔥 BUILD QUERY PARAMS
+      final Map<String, String> queryParams = {
+        "page": page.toString(),
+        "limit": limit.toString(),
+      };
+
+      if (search != null && search.isNotEmpty) {
+        queryParams["search"] = search;
+      }
+
+      /// ✅ SALE STATUS (Confirmed, Cancelled)
+      if (status != null && status != "All") {
+        queryParams["status"] = status;
+      }
+
+      /// 🔥 PAYMENT STATUS (IMPORTANT FIX)
+      if (paymentStatus != null && paymentStatus != "All") {
+        queryParams["paymentStatus"] = paymentStatus;
+      }
+
+      if (startDate != null) queryParams["startDate"] = startDate;
+      if (endDate != null) queryParams["endDate"] = endDate;
+
+      final uri = Uri.parse(
+        "$webUri/customers/$customerId/sales",
+      ).replace(queryParameters: queryParams);
+
+      debugPrint("🔍 SALES API URL: $uri");
+
+      final response = await http.get(
+        uri,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+
+      debugPrint("📡 STATUS: ${response.statusCode}");
+      debugPrint("📦 BODY: ${response.body}");
+
+      /// 🔥 SESSION EXPIRED HANDLING
+      if (context.mounted &&
+          (response.statusCode == 401 || response.body.startsWith("<"))) {
+        await handleSessionExpired(context);
+        throw Exception("SESSION_EXPIRED");
+      }
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        if (data["success"] == true) {
+          final List list = data["data"] ?? [];
+
+          return list.map((e) => SaleModelApi.fromJson(e)).toList();
+        } else {
+          debugPrint("❌ API ERROR: ${data["message"]}");
+          return [];
+        }
+      } else {
+        debugPrint("❌ HTTP ERROR: ${response.statusCode}");
+        return [];
+      }
+    } catch (e) {
+      debugPrint("❌ Fetch paginated sales error: $e");
+      return [];
     }
   }
 }
