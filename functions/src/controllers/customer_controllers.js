@@ -732,3 +732,98 @@ export const addCustomerCredit = async (req, res) => {
     session.endSession();
   }
 };
+
+// controllers/customer_sales_paginated.js
+
+export const getCustomerSalesPaginated = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      page = 1,
+      limit = 15,
+      search = "",
+      status,
+      paymentStatus,
+      startDate,
+      endDate
+    } = req.query;
+
+    const query = {
+      customerId: id,
+      createdBy: req.user.id
+    };
+
+    if (paymentStatus && paymentStatus !== "All") {
+      query.paymentStatus = paymentStatus;
+      query.status = { $ne: "Cancelled" }; // ✅ exclude cancelled
+    }
+
+    if (status === "Cancelled") {
+      query.status = "Cancelled";
+    }
+
+    if (paymentStatus && paymentStatus !== "All") {
+      query.paymentStatus = paymentStatus;
+    }
+
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      query.$or = [
+        { invoiceNo: searchRegex },
+        { customerName: searchRegex },
+        { billedTo: searchRegex },
+        { grandTotal: isNaN(search) ? undefined : Number(search) },
+      ].filter(Boolean);
+    }
+
+    /// 📅 DATE FILTER
+    if (startDate || endDate) {
+      query.createdAt = {};
+
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999); // include full day
+        query.createdAt.$lte = end;
+      }
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    /// 🔥 MAIN QUERY
+    const sales = await Sale.find(query)
+      .select(
+        "invoiceNo billedTo customerName grandTotal dueAmount paymentStatus status invoiceDate totalQuantity items"
+      ) // ✅ lightweight response
+      .sort({ createdAt: -1 }) // latest → oldest
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean(); // ✅ faster
+
+    const total = await Sale.countDocuments(query);
+
+    res.json({
+      success: true,
+      data: sales,
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        hasMore: pageNum * limitNum < total
+      }
+    });
+
+  } catch (error) {
+    console.error("Pagination error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
