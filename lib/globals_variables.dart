@@ -7,7 +7,7 @@
 //     : "https://api.inventorymanager.in";
 import 'package:flutter/foundation.dart';
 
-const bool isLocal = true;
+const bool isLocal = false;
 
 String webUri = isLocal
     ? (kIsWeb ? "http://localhost:5051" : "http://192.168.1.61:5051")
