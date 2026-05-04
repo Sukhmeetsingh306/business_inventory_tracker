@@ -2,7 +2,6 @@
 import 'dart:convert';
 import 'package:business_inventory_app/api/controllers/product_controllers_api.dart';
 import 'package:business_inventory_app/api/model/product_model_api.dart';
-import 'package:business_inventory_app/globals_variables.dart';
 import 'package:business_inventory_app/utils/code/build_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
@@ -16,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../globals_variables.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/code/scanner/product_scanner_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
