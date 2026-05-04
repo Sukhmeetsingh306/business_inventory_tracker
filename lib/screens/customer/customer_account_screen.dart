@@ -52,6 +52,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
   bool _loading = true;
   bool _isExpanded = false;
   bool _isTabInitialized = false;
+  bool _showFab = false;
 
   String? _errorMessage;
 
@@ -64,10 +65,15 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     _tabController = TabController(length: 4, vsync: this);
 
     _tabController.addListener(() {
-      if (mounted) setState(() {});
+      if (_tabController.indexIsChanging) {
+        setState(() {});
+      }
     });
 
     _isTabInitialized = true;
+
+    final sales = _customerAccount?["sales"] ?? [];
+    _showFab = sales.isEmpty;
 
     _loadCustomerData();
   }
@@ -1523,6 +1529,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       floatingActionButton: () {
         switch (_tabController.index) {
           case 0:
+            if (!_showFab) return null;
+
             return FloatingActionButton.extended(
               onPressed: () {
                 final customer = _customerAccount!["customer"];
