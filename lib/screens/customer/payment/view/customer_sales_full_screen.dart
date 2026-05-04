@@ -14,11 +14,13 @@ import '../../../sales/invoice/invoice_preview_screen.dart';
 class CustomerSalesFullScreen extends StatefulWidget {
   final String customerId;
   final LoginModelApi user;
+  final SaleModelApi? sale;
 
   const CustomerSalesFullScreen({
     super.key,
     required this.customerId,
     required this.user,
+    this.sale,
   });
 
   static String routeName(String companyName, String customerId) =>
@@ -48,6 +50,8 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   String _selectedFilter = "All";
   String _paymentStatusFilter = "All";
 
+  SaleModelApi? _currentSale;
+
   Timer? _debounce;
 
   @override
@@ -55,6 +59,9 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     super.initState();
     _fetchSales();
 
+    if (widget.sale != null) {
+      _currentSale = widget.sale!;
+    }
     _scrollController.addListener(_onScroll);
   }
 
@@ -192,7 +199,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
                   }
 
                   final sale = _sales[index];
-                  return _buildSaleTile(sale);
+                  return _buildSaleTileAdvanced(sale);
                 },
               ),
             ),
@@ -339,53 +346,130 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     );
   }
 
-  Widget _buildFilterChip(String status) {
-    final isSelected = _selectedFilter == status;
+  Widget _buildSaleTileAdvanced(SaleModelApi sale) {
+    final isCancelled = sale.status == "Cancelled";
+    final statusText = isCancelled ? "Cancelled" : sale.paymentStatus;
+    final statusColor = getPaymentStatusColor(statusText);
 
-    return ChoiceChip(
-      label: Text(status),
-      selected: isSelected,
-      onSelected: (_) {
-        setState(() {
-          _selectedFilter = status;
-        });
-        _scrollController.jumpTo(0);
-        _fetchSales(isRefresh: true);
-      },
+    return Card(
+      margin: const EdgeInsets.only(bottom: 14),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          context.push(
+            InvoicePreviewScreen.routeName(widget.user.companyName),
+            extra: {'user': widget.user, 'sale': sale},
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: getPaymentStatusColor(
+                    sale.status == "Cancelled"
+                        ? "Cancelled"
+                        : sale.paymentStatus,
+                  ).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.receipt,
+                  color: getPaymentStatusColor(
+                    sale.status == "Cancelled"
+                        ? "Cancelled"
+                        : sale.paymentStatus,
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: 16),
+
+              /// 📌 DETAILS
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    /// Invoice + Customer Name
+                    googleInterText(
+                      'Invoice #${sale.invoiceNo ?? "N/A"}',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    googleInterText(
+                      sale.createdAt != null
+                          ? _formatDate(sale.createdAt!)
+                          : "",
+                      fontSize: 14,
+                      color: Colors.grey.shade600,
+                    ),
+                  ],
+                ),
+              ),
+
+              /// 💰 AMOUNT + STATUS
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  /// AMOUNT
+                  googleInterText(
+                    "₹${sale.grandTotal.toStringAsFixed(2)}",
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: isCancelled
+                        ? Colors.grey.shade600
+                        : Colors.green.shade700,
+                  ),
+
+                  const SizedBox(height: 4),
+
+                  /// 🏷 STATUS BADGE
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: statusColor),
+                    ),
+                    child: googleInterText(
+                      statusText,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: statusColor,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  /// 📄 SALE TILE
-  Widget _buildSaleTile(SaleModelApi sale) {
-    return ListTile(
-      title: Text("Invoice #${sale.invoiceNo}"),
-      subtitle: Text("${sale.customerName}"),
-      // • ${_formatDate(sale.createdAt)}"),
-      trailing: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            "₹${sale.grandTotal.toStringAsFixed(2)}",
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          Text(
-            sale.status == "Cancelled" ? "Cancelled" : sale.paymentStatus,
-            style: TextStyle(
-              color: sale.status == "Cancelled"
-                  ? Colors.grey
-                  : _getStatusColor(sale.paymentStatus),
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-      onTap: () {
-        context.push(
-          InvoicePreviewScreen.routeName(widget.user.companyName),
-          extra: {'user': widget.user, 'sale': sale},
-        );
-      },
-    );
+  Color getPaymentStatusColor(String paymentStatus) {
+    switch (paymentStatus) {
+      case 'Paid':
+        return Colors.green;
+      case 'Unpaid':
+        return const Color.fromARGB(218, 243, 84, 73);
+      case 'Partial':
+        return Colors.orange;
+      case 'Cancelled':
+        return ColorTheme.color.deleteColor;
+      default:
+        return Colors.grey;
+    }
   }
 
   /// 🔄 LOADER
@@ -401,20 +485,6 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
       padding: EdgeInsets.all(16),
       child: Center(child: CircularProgressIndicator()),
     );
-  }
-
-  /// 🧠 HELPERS
-  Color _getStatusColor(String status) {
-    switch (status) {
-      case "Paid":
-        return Colors.green;
-      case "Unpaid":
-        return Colors.red;
-      case "Partial":
-        return Colors.orange;
-      default:
-        return Colors.grey;
-    }
   }
 
   String _formatDate(DateTime date) {
