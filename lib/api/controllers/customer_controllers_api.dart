@@ -311,15 +311,15 @@ class CustomerControllersApi {
     }
   }
 
-  Future<List<SaleModelApi>> fetchCustomerSalesPaginated({
+  Future<PaginatedSalesResponse> fetchCustomerSalesPaginated({
     required BuildContext context,
     required String customerId,
     required String webUri,
     int page = 1,
     int limit = 15,
     String? search,
-    String? status, // Sale status (Confirmed, Cancelled)
-    String? paymentStatus, // 🔥 Paid / Unpaid / Partial
+    String? status,
+    String? paymentStatus,
     String? startDate,
     String? endDate,
   }) async {
@@ -332,7 +332,7 @@ class CustomerControllersApi {
         throw Exception('SESSION_EXPIRED');
       }
 
-      /// 🔥 BUILD QUERY PARAMS
+      /// 🔹 Query Params
       final Map<String, String> queryParams = {
         "page": page.toString(),
         "limit": limit.toString(),
@@ -342,12 +342,10 @@ class CustomerControllersApi {
         queryParams["search"] = search;
       }
 
-      /// ✅ SALE STATUS (Confirmed, Cancelled)
       if (status != null && status != "All") {
         queryParams["status"] = status;
       }
 
-      /// 🔥 PAYMENT STATUS (IMPORTANT FIX)
       if (paymentStatus != null && paymentStatus != "All") {
         queryParams["paymentStatus"] = paymentStatus;
       }
@@ -359,8 +357,6 @@ class CustomerControllersApi {
         "$webUri/customers/$customerId/sales",
       ).replace(queryParameters: queryParams);
 
-      //debugPrint("🔍 SALES API URL: $uri");
-
       final response = await http.get(
         uri,
         headers: {
@@ -369,10 +365,7 @@ class CustomerControllersApi {
         },
       );
 
-      // debugPrint("📡 STATUS: ${response.statusCode}");
-      // debugPrint("📦 BODY: ${response.body}");
-
-      /// 🔥 SESSION EXPIRED HANDLING
+      /// 🔥 Session Expired
       if (context.mounted &&
           (response.statusCode == 401 || response.body.startsWith("<"))) {
         await handleSessionExpired(context);
@@ -385,18 +378,31 @@ class CustomerControllersApi {
         if (data["success"] == true) {
           final List list = data["data"] ?? [];
 
-          return list.map((e) => SaleModelApi.fromJson(e)).toList();
+          /// 🔥 IMPORTANT: total count from backend
+          final int total = data["total"] ?? list.length;
+
+          return PaginatedSalesResponse(
+            sales: list.map((e) => SaleModelApi.fromJson(e)).toList(),
+            total: total,
+          );
         } else {
           debugPrint("❌ API ERROR: ${data["message"]}");
-          return [];
+          return PaginatedSalesResponse(sales: [], total: 0);
         }
       } else {
         debugPrint("❌ HTTP ERROR: ${response.statusCode}");
-        return [];
+        return PaginatedSalesResponse(sales: [], total: 0);
       }
     } catch (e) {
       debugPrint("❌ Fetch paginated sales error: $e");
-      return [];
+      return PaginatedSalesResponse(sales: [], total: 0);
     }
   }
+}
+
+class PaginatedSalesResponse {
+  final List<SaleModelApi> sales;
+  final int total;
+
+  PaginatedSalesResponse({required this.sales, required this.total});
 }
