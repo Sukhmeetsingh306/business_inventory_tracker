@@ -232,7 +232,10 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
                   }
 
                   final sale = _sales[index];
-                  return _buildSaleTileAdvanced(sale);
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildSaleTileAdvanced(sale),
+                  );
                 },
               ),
             ),
@@ -456,9 +459,11 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
                     "₹${sale.grandTotal.toStringAsFixed(2)}",
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isCancelled
-                        ? Colors.grey.shade600
-                        : Colors.green.shade700,
+                    color: getPaymentStatusColor(
+                      sale.status == "Cancelled"
+                          ? "Cancelled"
+                          : sale.paymentStatus,
+                    ),
                   ),
 
                   const SizedBox(height: 4),
@@ -472,13 +477,23 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
                     decoration: BoxDecoration(
                       color: statusColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: statusColor),
+                      border: Border.all(
+                        color: getPaymentStatusColor(
+                          sale.status == "Cancelled"
+                              ? "Cancelled"
+                              : sale.paymentStatus,
+                        ),
+                      ),
                     ),
                     child: googleInterText(
                       statusText,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: statusColor,
+                      color: getPaymentStatusColor(
+                        sale.status == "Cancelled"
+                            ? "Cancelled"
+                            : sale.paymentStatus,
+                      ),
                     ),
                   ),
                 ],
@@ -505,18 +520,99 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     }
   }
 
-  /// 🔄 LOADER
   Widget _buildLoader() {
-    if (!_hasMore) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: Text("No more data")),
+    if (_sales.isEmpty && !_isLoading) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 72,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 20),
+            googleInterText(
+              'No sales yet',
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade700,
+            ),
+            const SizedBox(height: 8),
+            googleInterText(
+              'Your sales will appear here once you create them',
+              fontSize: 14,
+              color: Colors.grey.shade500,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            // Optional CTA button
+            OutlinedButton.icon(
+              onPressed: () {
+                // Navigate to create sale
+                // context.push('/create-sale');
+              },
+              icon: const Icon(Icons.add, size: 18),
+              label: googleInterText(
+                'Create First Sale',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
-    return const Padding(
-      padding: EdgeInsets.all(16),
-      child: Center(child: CircularProgressIndicator()),
+    if (!_hasMore) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.verified, color: Colors.green.shade500, size: 18),
+              const SizedBox(width: 8),
+              googleInterText(
+                'All sales loaded',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade600,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade600),
+            ),
+          ),
+          const SizedBox(height: 16),
+          googleInterText(
+            'Loading more sales...',
+            fontSize: 14,
+            color: Colors.grey.shade600,
+          ),
+        ],
+      ),
     );
   }
 
