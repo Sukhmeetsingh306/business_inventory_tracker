@@ -359,7 +359,7 @@ class CustomerControllersApi {
         "$webUri/customers/$customerId/sales",
       ).replace(queryParameters: queryParams);
 
-      debugPrint("🔍 SALES API URL: $uri");
+      //debugPrint("🔍 SALES API URL: $uri");
 
       final response = await http.get(
         uri,
@@ -369,8 +369,8 @@ class CustomerControllersApi {
         },
       );
 
-      debugPrint("📡 STATUS: ${response.statusCode}");
-      debugPrint("📦 BODY: ${response.body}");
+      // debugPrint("📡 STATUS: ${response.statusCode}");
+      // debugPrint("📦 BODY: ${response.body}");
 
       /// 🔥 SESSION EXPIRED HANDLING
       if (context.mounted &&
