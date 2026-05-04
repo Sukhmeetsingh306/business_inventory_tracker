@@ -509,15 +509,22 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
           width: double.infinity,
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: GestureDetector(
-            onTap: () {
-              context.push(
-                CustomerSalesFullScreen.routeName(
-                  _user!.companyName,
-                  widget.customerId,
-                ),
-                extra: {"user": _user},
-              );
-            },
+            onTap: _customerAccount == null
+                ? null
+                : () {
+                    context.push(
+                      CustomerSalesFullScreen.routeName(
+                        _user!.companyName,
+                        widget.customerId,
+                      ),
+                      extra: {
+                        "user": _user,
+                        "customerName":
+                            _customerAccount?["customer"]?["name"] ??
+                            "Customer",
+                      },
+                    );
+                  },
             child: buildStatCardDetail(
               'Total Invoices',
               '${recentSales.length}',
@@ -540,15 +547,21 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                 fontWeight: FontWeight.bold,
               ),
               TextButton(
-                onPressed: () {
-                  context.push(
-                    CustomerSalesFullScreen.routeName(
-                      _user!.companyName,
-                      widget.customerId,
-                    ),
-                    extra: {"user": _user},
-                  );
-                },
+                onPressed: _customerAccount == null
+                    ? null
+                    : () {
+                        context.push(
+                          CustomerSalesFullScreen.routeName(
+                            _user!.companyName,
+                            widget.customerId,
+                          ),
+                          extra: {
+                            "user": _user,
+                            "customerName":
+                                _customerAccount?["name"] ?? "Customer",
+                          },
+                        );
+                      },
                 child: googleInterText(
                   "View All →",
                   fontSize: 14,
