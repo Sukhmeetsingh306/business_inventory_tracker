@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/model/login_model_api.dart';
-import 'customer_sales_full_screen.dart';
+import 'payment/view/customer_sales_full_screen.dart';
 
 class CustomerSalesLoaderScreen extends StatefulWidget {
   final String customerId;
