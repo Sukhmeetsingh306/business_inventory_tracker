@@ -17,7 +17,7 @@ import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
-import 'customer_sales_full_screen.dart';
+import 'payment/view/customer_sales_full_screen.dart';
 import 'payment/invoice/settlement_invoice_preview_screen.dart';
 import 'payment/settlement_screen.dart';
 import 'return_invoice/return_invoice_preview_screen.dart';
