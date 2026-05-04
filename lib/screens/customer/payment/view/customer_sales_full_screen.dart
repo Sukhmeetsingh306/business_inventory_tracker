@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:business_inventory_app/screens/customer/customer_account_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,12 +16,14 @@ class CustomerSalesFullScreen extends StatefulWidget {
   final String customerId;
   final LoginModelApi user;
   final SaleModelApi? sale;
+  final String? customerName;
 
   const CustomerSalesFullScreen({
     super.key,
     required this.customerId,
     required this.user,
     this.sale,
+    this.customerName,
   });
 
   static String routeName(String companyName, String customerId) =>
@@ -38,8 +41,11 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   List<SaleModelApi> _sales = [];
+  Map<String, dynamic> customer = {};
 
   int _page = 1;
+  int _totalSales = 0;
+
   final int _limit = 15;
 
   bool _isLoading = false;
@@ -58,6 +64,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   void initState() {
     super.initState();
     _fetchSales();
+    _fetchCustomerName();
 
     if (widget.sale != null) {
       _currentSale = widget.sale!;
@@ -69,6 +76,22 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 200) {
       _fetchSales();
+    }
+  }
+
+  Future<void> _fetchCustomerName() async {
+    try {
+      final data = await _api.getCustomerAccount(
+        context: context,
+        customerId: widget.customerId,
+        webUri: webUri,
+      );
+
+      setState(() {
+        customer = data!;
+      });
+    } catch (e) {
+      debugPrint("Error fetching customer: $e");
     }
   }
 
@@ -109,9 +132,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
         page: _page,
         limit: _limit,
         search: _searchQuery,
-
         status: _selectedFilter == "Cancelled" ? "Cancelled" : null,
-
         paymentStatus:
             (_selectedFilter == "Paid" ||
                 _selectedFilter == "Unpaid" ||
@@ -122,12 +143,14 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
       setState(() {
         if (isRefresh) {
-          _sales = result;
+          _sales = result.sales;
         } else {
-          _sales.addAll(result);
+          _sales.addAll(result.sales);
         }
 
-        _hasMore = result.length == _limit;
+        _totalSales = result.total;
+
+        _hasMore = result.sales.length == _limit;
         _page++;
       });
     } catch (e) {
@@ -160,8 +183,8 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
         // Ensure the back button and icons stay crisp white
         iconTheme: const IconThemeData(color: Colors.white),
         title: googleInterText(
-          "All Sales",
-          color: Colors.white, // Pure white for high contrast
+          widget.customerName ?? customer["name"] ?? "Customer Sales",
+          color: Colors.white,
           fontWeight: FontWeight.w700,
           fontSize: 24,
         ),
@@ -186,7 +209,17 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
           /// 🔍 SEARCH + FILTER
           _buildSearchAndFilter(),
 
-          /// 📋 LIST
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: buildStatCardDetail(
+              'Total Invoices',
+              '$_totalSales',
+              Icons.receipt_long,
+              ColorTheme.color.warehouseBackgroundColor,
+              isLarge: true,
+              showBadge: false,
+            ),
+          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => _fetchSales(isRefresh: true),
