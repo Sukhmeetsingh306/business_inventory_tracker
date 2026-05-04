@@ -799,7 +799,7 @@ export const getCustomerSalesPaginated = async (req, res) => {
     /// 🔥 MAIN QUERY
     const sales = await Sale.find(query)
       .select(
-        "invoiceNo billedTo customerName grandTotal dueAmount paymentStatus status invoiceDate totalQuantity items"
+        "invoiceNo billedTo customerName grandTotal dueAmount paymentStatus status invoiceDate totalQuantity items createdAt"
       ) // ✅ lightweight response
       .sort({ createdAt: -1 }) // latest → oldest
       .skip((pageNum - 1) * limitNum)

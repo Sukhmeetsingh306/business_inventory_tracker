@@ -1493,14 +1493,19 @@ class AppRoutes {
           final customerId = state.pathParameters['customerId']!;
           final extra = state.extra as Map<String, dynamic>?;
 
-          /// ✅ CASE 1: Mobile (push with extra)
+          /// MOBILE
           if (extra != null) {
             final user = extra["user"] as LoginModelApi;
+            final sale = extra["sale"] as SaleModelApi?;
 
-            return CustomerSalesFullScreen(customerId: customerId, user: user);
+            return CustomerSalesFullScreen(
+              customerId: customerId,
+              user: user,
+              sale: sale,
+            );
           }
 
-          /// 🌐 CASE 2: Web (direct URL hit)
+          /// WEB DIRECT
           return CustomerSalesLoaderScreen(customerId: customerId);
         },
       ),
