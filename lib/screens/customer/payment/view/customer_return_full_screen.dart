@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/controllers/sales_controller_api.dart';
@@ -11,8 +12,6 @@ import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
 import '../../customer_account_screen.dart';
 import '../../return_invoice/return_invoice_preview_screen.dart';
-
-import 'package:go_router/go_router.dart';
 
 class CustomerReturnsFullScreen extends StatefulWidget {
   final String customerId;
@@ -67,12 +66,17 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   @override
   void initState() {
     super.initState();
-
     _isLoading = false;
-
     _fetchReturns();
-
     _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _onScroll() {
@@ -107,7 +111,6 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
       padding: const EdgeInsets.all(12),
       child: Column(
         children: [
-          /// 🔍 Search Field
           AnimatedCrossFade(
             duration: const Duration(milliseconds: 300),
             crossFadeState: _showSearchBar
@@ -135,9 +138,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                 onChanged: _onSearchChanged,
               ),
             ),
-            secondChild: const SizedBox(
-              width: double.infinity,
-            ), // Maintains width during animation
+            secondChild: const SizedBox(width: double.infinity),
           ),
         ],
       ),
@@ -195,7 +196,6 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
 
         _totalReturns = result.total;
         _totalReturnAmount = result.totalAmount;
-
         _hasMore = result.returns.length == _limit;
         _page++;
       });
@@ -203,7 +203,9 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
       debugPrint("Fetch returns error: $e");
     }
 
-    setState(() => _isFetchingMore = false);
+    if (mounted) {
+      setState(() => _isFetchingMore = false);
+    }
   }
 
   void _clearFilters() {
@@ -217,27 +219,41 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     _fetchReturns(isRefresh: true);
   }
 
+  String _formatDateChip(String? iso) {
+    if (iso == null) return "";
+    final date = DateTime.tryParse(iso);
+    if (date == null) return "";
+    return "${date.day}/${date.month}/${date.year}";
+  }
+
   @override
   Widget build(BuildContext context) {
+    final title =
+        widget.customerName ?? customer["customer"]?["name"] ?? "Returns";
+
     return Scaffold(
+      backgroundColor: const Color(0xffF7F8FA),
       appBar: AppBar(
+        elevation: 0,
         backgroundColor: const Color.fromRGBO(2, 70, 166, 1),
-        centerTitle: true,
         iconTheme: const IconThemeData(color: Colors.white),
+        centerTitle: true,
         title: googleInterText(
-          widget.customerName ?? customer["customer"]?["name"] ?? "Returns",
+          title,
           color: Colors.white,
           fontWeight: FontWeight.bold,
-          fontSize: 22,
+          fontSize: 20,
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.filter_list, color: Colors.white),
-            onPressed: _showDateFilter, // Assuming you have this method
+            tooltip: "Filter by date",
+            icon: const Icon(Icons.filter_list_rounded, color: Colors.white),
+            onPressed: _showDateFilter,
           ),
           IconButton(
+            tooltip: _showSearchBar ? "Hide search" : "Show search",
             icon: Icon(
-              _showSearchBar ? Icons.search_off : Icons.search,
+              _showSearchBar ? Icons.search_off_rounded : Icons.search_rounded,
               color: Colors.white,
             ),
             onPressed: () {
@@ -251,58 +267,231 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           _buildSearchAndFilter(),
 
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-
-            child: buildStatCardDetail(
-              'Total Returns',
-              '$_totalReturns',
-              Icons.keyboard_return,
-              ColorTheme.color.returnColor,
-              isLarge: true,
-              showBadge: false,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Column(
+              children: [
+                _buildHeaderSummary(title),
+                const SizedBox(height: 12),
+                _buildQuickStats(),
+                if (_searchQuery.isNotEmpty || _startDate != null) ...[
+                  const SizedBox(height: 12),
+                  _buildActiveFilters(),
+                ],
+              ],
             ),
           ),
+
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 googleInterText(
-                  "Returns",
+                  "Return History",
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
-                googleInterText(
-                  "Total: ${_totalReturnAmount.toStringAsFixed(2)}",
-                  fontSize: 14,
-                  color: Colors.grey,
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: googleInterText(
+                    "₹${_totalReturnAmount.toStringAsFixed(2)}",
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.orange.shade700,
+                  ),
                 ),
               ],
             ),
           ),
 
-          if (_searchQuery.isNotEmpty || _startDate != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  if (_searchQuery.isNotEmpty)
-                    Chip(label: Text("Search: $_searchQuery")),
-                  if (_startDate != null)
-                    const Chip(label: Text("Date Filter Applied")),
-                  ActionChip(
-                    label: const Text("Clear"),
-                    onPressed: _clearFilters,
-                  ),
-                ],
+          Expanded(child: _buildContent()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderSummary(String title) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color.fromRGBO(2, 70, 166, 1),
+            Color.fromRGBO(33, 105, 210, 1),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: const Color.fromRGBO(2, 70, 166, 1).withOpacity(0.12),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.assignment_return_rounded,
+              color: Colors.white,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                googleInterText(
+                  title,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+                const SizedBox(height: 4),
+                googleInterText(
+                  "Track customer return invoices and amounts",
+                  fontSize: 13,
+                  color: Colors.white.withOpacity(0.88),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickStats() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildStatMiniCard(
+            title: "Total Returns",
+            value: "$_totalReturns",
+            icon: Icons.keyboard_return_rounded,
+            color: ColorTheme.color.returnColor,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildStatMiniCard(
+            title: "Total Amount",
+            value: "₹${_totalReturnAmount.toStringAsFixed(2)}",
+            icon: Icons.account_balance_wallet_rounded,
+            color: Colors.orange.shade700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatMiniCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.10),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                googleInterText(
+                  title,
+                  fontSize: 12,
+                  color: Colors.grey.shade600,
+                ),
+                const SizedBox(height: 4),
+                googleInterText(
+                  value,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveFilters() {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (_searchQuery.isNotEmpty)
+            Chip(
+              avatar: const Icon(Icons.search, size: 16),
+              label: Text("Search: $_searchQuery"),
+              backgroundColor: Colors.white,
+              shape: StadiumBorder(
+                side: BorderSide(color: Colors.grey.shade300),
               ),
             ),
-
-          const SizedBox(height: 6),
-
-          /// 🔥 ONLY CONTENT CHANGES
-          Expanded(child: _buildContent()),
+          if (_startDate != null)
+            Chip(
+              avatar: const Icon(Icons.date_range, size: 16),
+              label: Text(
+                _endDate != null
+                    ? "${_formatDateChip(_startDate)} - ${_formatDateChip(_endDate)}"
+                    : "Date filter applied",
+              ),
+              backgroundColor: Colors.white,
+              shape: StadiumBorder(
+                side: BorderSide(color: Colors.grey.shade300),
+              ),
+            ),
+          ActionChip(
+            avatar: const Icon(Icons.close, size: 16),
+            label: const Text("Clear"),
+            onPressed: _clearFilters,
+            backgroundColor: Colors.red.withOpacity(0.08),
+            side: BorderSide(color: Colors.red.shade100),
+          ),
         ],
       ),
     );
@@ -310,35 +499,51 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
 
   Widget _buildNoSearchResult() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.search_off, size: 70, color: Colors.grey.shade400),
-          const SizedBox(height: 16),
-          googleInterText(
-            "No results found",
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-          const SizedBox(height: 8),
-          googleInterText(
-            "Try changing your search or filters",
-            fontSize: 14,
-            color: Colors.grey,
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: _clearFilters,
-            child: const Text("Clear Filters"),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 72,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 16),
+            googleInterText(
+              "No results found",
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+            const SizedBox(height: 8),
+            googleInterText(
+              "Try changing your search or filters",
+              fontSize: 14,
+              color: Colors.grey.shade600,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: _clearFilters,
+              icon: const Icon(Icons.refresh),
+              label: const Text("Clear Filters"),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromRGBO(2, 70, 166, 1),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildContent() {
     if (_isFetchingMore && _returns.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return _buildInitialLoader();
     }
 
     if (_returns.isEmpty && (_searchQuery.isNotEmpty || _startDate != null)) {
@@ -352,10 +557,34 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     return _buildReturnsList();
   }
 
+  Widget _buildInitialLoader() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 34,
+            height: 34,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.orange.shade700),
+            ),
+          ),
+          const SizedBox(height: 14),
+          googleInterText(
+            "Loading returns...",
+            fontSize: 14,
+            color: Colors.grey.shade600,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildReturnsList() {
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
       itemCount: _returns.length + 1,
       itemBuilder: (context, index) {
         if (index < _returns.length) {
@@ -370,20 +599,50 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   Widget _buildLoader() {
     if (!_hasMore) {
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Center(
-          child: googleInterText(
-            "No more returns",
-            fontSize: 14,
-            color: Colors.grey,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.verified_rounded,
+                color: Colors.green.shade500,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              googleInterText(
+                "All returns loaded",
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade600,
+              ),
+            ],
           ),
         ),
       );
     }
 
-    return const Padding(
-      padding: EdgeInsets.all(16),
-      child: Center(child: CircularProgressIndicator()),
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 32,
+            height: 32,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.orange.shade700),
+            ),
+          ),
+          const SizedBox(height: 12),
+          googleInterText(
+            "Loading more returns...",
+            fontSize: 14,
+            color: Colors.grey.shade600,
+          ),
+        ],
+      ),
     );
   }
 
@@ -420,7 +679,6 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              /// ICON
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -432,30 +690,25 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                   color: Colors.orange.shade600,
                 ),
               ),
-
               const SizedBox(width: 16),
-
-              /// DETAILS
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     googleInterText(
-                      'Return #${item.returnInvoiceNo ?? "N/A"}',
+                      'Return #${item.returnInvoiceNo}',
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                     const SizedBox(height: 4),
                     googleInterText(
-                      "Invoice #${item.originalInvoiceNo ?? ""}",
+                      "Invoice #${item.originalInvoiceNo}",
                       fontSize: 13,
                       color: Colors.grey.shade600,
                     ),
                   ],
                 ),
               ),
-
-              /// AMOUNT
               googleInterText(
                 '₹${amount.toStringAsFixed(2)}',
                 fontSize: 16,
@@ -470,78 +723,33 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   }
 
   Widget _buildEmptyState() {
-    if (_returns.isEmpty && !_isLoading) {
-      return Padding(
+    return Center(
+      child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.receipt_long_outlined,
-              size: 72,
+              Icons.assignment_return_outlined,
+              size: 76,
               color: Colors.grey.shade400,
             ),
             const SizedBox(height: 20),
             googleInterText(
-              'No Returns yet',
+              'No returns yet',
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: Colors.grey.shade700,
             ),
             const SizedBox(height: 8),
             googleInterText(
-              'Your returns will appear here once you create them',
+              'Customer return invoices will appear here once they are created',
               fontSize: 14,
               color: Colors.grey.shade500,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 24),
           ],
         ),
-      );
-    }
-
-    if (!_hasMore) {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: Center(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.verified, color: Colors.green.shade500, size: 18),
-              const SizedBox(width: 8),
-              googleInterText(
-                'All returns loaded',
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey.shade600,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 36,
-            height: 36,
-            child: CircularProgressIndicator(
-              strokeWidth: 3,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade600),
-            ),
-          ),
-          const SizedBox(height: 16),
-          googleInterText(
-            'Loading more returns...',
-            fontSize: 14,
-            color: Colors.grey.shade600,
-          ),
-        ],
       ),
     );
   }
