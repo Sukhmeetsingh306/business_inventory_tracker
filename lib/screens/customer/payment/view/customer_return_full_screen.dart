@@ -40,21 +40,73 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   Map<String, dynamic> customer = {};
 
   bool _isLoading = true;
+
+  int _page = 1;
+  final int _limit = 10;
+  bool _hasMore = true;
+  bool _isFetchingMore = false;
+
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
 
     if (widget.initialReturns != null && widget.initialReturns!.isNotEmpty) {
-      _returns = (widget.initialReturns as List)
+      final allReturns = (widget.initialReturns as List)
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
+
+      _returns = allReturns.take(_limit).toList();
+      _hasMore = allReturns.length > _limit;
       _isLoading = false;
     } else {
-      _loadReturns(); // fallback
+      _loadReturns();
+    }
+
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      _loadMore();
     }
   }
 
-  Future<void> _loadReturns() async {
+  void _loadMore() {
+    if (_isFetchingMore || !_hasMore) return;
+
+    setState(() => _isFetchingMore = true);
+
+    Future.delayed(const Duration(milliseconds: 300), () {
+      final allReturns = (widget.initialReturns as List)
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+
+      final nextItems = allReturns.skip(_returns.length).take(_limit).toList();
+
+      setState(() {
+        _returns.addAll(nextItems);
+        _hasMore = _returns.length < allReturns.length;
+        _isFetchingMore = false;
+      });
+    });
+  }
+
+  Future<void> _loadReturns({bool isRefresh = false}) async {
+    if (_isFetchingMore) return;
+
+    if (isRefresh) {
+      _page = 1;
+      _returns.clear();
+      _hasMore = true;
+    }
+
+    if (!_hasMore) return;
+
+    setState(() => _isFetchingMore = true);
+
     try {
       final data = await _api.getCustomerAccount(
         context: context,
@@ -62,17 +114,26 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
         webUri: webUri,
       );
 
+      final allReturns = (data!["returns"] as List? ?? [])
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+
+      final newItems = allReturns
+          .skip((_page - 1) * _limit)
+          .take(_limit)
+          .toList();
+
       setState(() {
-        customer = data!;
-        _returns = (data["returns"] as List)
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-        _isLoading = false;
+        _returns.addAll(newItems);
+
+        _hasMore = newItems.length == _limit;
+        _page++;
       });
     } catch (e) {
       debugPrint("Error fetching returns: $e");
-      setState(() => _isLoading = false);
     }
+
+    setState(() => _isFetchingMore = false);
   }
 
   @override
@@ -99,12 +160,36 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
 
   Widget _buildReturnsList() {
     return ListView.builder(
+      controller: _scrollController,
       padding: const EdgeInsets.all(16),
-      itemCount: _returns.length,
+      itemCount: _returns.length + 1,
       itemBuilder: (context, index) {
-        final item = _returns[index];
-        return _buildReturnTile(item);
+        if (index < _returns.length) {
+          return _buildReturnTile(_returns[index]);
+        } else {
+          return _buildLoader();
+        }
       },
+    );
+  }
+
+  Widget _buildLoader() {
+    if (!_hasMore) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: googleInterText(
+            "No more returns",
+            fontSize: 14,
+            color: Colors.grey,
+          ),
+        ),
+      );
+    }
+
+    return const Padding(
+      padding: EdgeInsets.all(16),
+      child: Center(child: CircularProgressIndicator()),
     );
   }
 
