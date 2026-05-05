@@ -8,6 +8,8 @@ import '../../../../api/model/login_model_api.dart';
 import '../../../../api/model/sale_return_model_api.dart';
 import '../../../../globals_variables.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
+import '../../../../utils/theme/color/color_theme.dart';
+import '../../customer_account_screen.dart';
 import '../../return_invoice/return_invoice_preview_screen.dart';
 
 import 'package:go_router/go_router.dart';
@@ -245,6 +247,18 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           _buildSearchAndFilter(),
 
           Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+
+            child: buildStatCardDetail(
+              'Total Returns',
+              '$_totalReturns',
+              Icons.keyboard_return,
+              ColorTheme.color.returnColor,
+              isLarge: true,
+              showBadge: false,
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -324,7 +338,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     }
 
     if (_returns.isEmpty && (_searchQuery.isNotEmpty || _startDate != null)) {
-      return _buildNoSearchResult();
+      return SingleChildScrollView(child: _buildNoSearchResult());
     }
 
     if (_returns.isEmpty) {
