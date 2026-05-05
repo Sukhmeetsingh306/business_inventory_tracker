@@ -842,8 +842,8 @@ export const getCustomerReturnsPaginated = async (req, res) => {
     } = req.query;
 
     const query = {
-      customerId: id,
-      createdBy: req.user.id
+      customerId: new mongoose.Types.ObjectId(id),
+      createdBy: new mongoose.Types.ObjectId(req.user.id),
     };
 
     /// 🔍 SEARCH FILTER
@@ -885,6 +885,30 @@ export const getCustomerReturnsPaginated = async (req, res) => {
     const pageNum = Number(page);
     const limitNum = Number(limit);
 
+    // console.log("🔍 QUERY:", query);
+
+    const totalAmountAgg = await SaleReturn.aggregate([
+      {
+        $match: {
+          customerId: new mongoose.Types.ObjectId(id),
+          createdBy: new mongoose.Types.ObjectId(req.user.id),
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalAmount: {
+            $sum: { $toDouble: "$totalReturnAmount" },
+          },
+        },
+      },
+    ]);
+
+    // console.log("🧮 AGG RESULT:", totalAmountAgg);
+
+    const totalAmount = totalAmountAgg[0]?.totalAmount || 0;
+
+    // console.log("💰 FINAL TOTAL:", totalAmount);
     /// 🚀 MAIN QUERY
     const returns = await SaleReturn.find(query)
       .select(
@@ -906,6 +930,7 @@ export const getCustomerReturnsPaginated = async (req, res) => {
         limit: limitNum,
         hasMore: pageNum * limitNum < total,
       },
+      totalReturnAmount: totalAmount
     });
   } catch (error) {
     console.error("Returns Pagination error:", error);
