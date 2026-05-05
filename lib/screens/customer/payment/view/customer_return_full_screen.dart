@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../api/controllers/customer_controllers_api.dart';
@@ -36,33 +38,35 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   final CustomerControllersApi _api = CustomerControllersApi();
   final SalesControllersApi _salesApi = SalesControllersApi();
 
-  List<Map<String, dynamic>> _returns = [];
+  List<SaleReturnModelApi> _returns = [];
   Map<String, dynamic> customer = {};
 
   bool _isLoading = true;
 
   int _page = 1;
+  int _totalReturns = 0;
   final int _limit = 10;
+
   bool _hasMore = true;
   bool _isFetchingMore = false;
+  bool _showSearchBar = false;
+
+  String _searchQuery = "";
+  String? _startDate;
+  String? _endDate;
 
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
 
-    if (widget.initialReturns != null && widget.initialReturns!.isNotEmpty) {
-      final allReturns = (widget.initialReturns as List)
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
+    _isLoading = false;
 
-      _returns = allReturns.take(_limit).toList();
-      _hasMore = allReturns.length > _limit;
-      _isLoading = false;
-    } else {
-      _loadReturns();
-    }
+    _fetchReturns();
 
     _scrollController.addListener(_onScroll);
   }
@@ -70,31 +74,87 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   void _onScroll() {
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 200) {
-      _loadMore();
+      _fetchReturns();
     }
   }
 
-  void _loadMore() {
-    if (_isFetchingMore || !_hasMore) return;
+  void _onSearchChanged(String value) {
+    final trimmed = value.trim();
 
-    setState(() => _isFetchingMore = true);
+    _debounce?.cancel();
 
-    Future.delayed(const Duration(milliseconds: 300), () {
-      final allReturns = (widget.initialReturns as List)
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
 
-      final nextItems = allReturns.skip(_returns.length).take(_limit).toList();
+      if (_searchQuery != trimmed) {
+        _searchQuery = trimmed;
 
-      setState(() {
-        _returns.addAll(nextItems);
-        _hasMore = _returns.length < allReturns.length;
-        _isFetchingMore = false;
-      });
+        _scrollController.jumpTo(0);
+        _fetchReturns(isRefresh: true);
+      }
     });
   }
 
-  Future<void> _loadReturns({bool isRefresh = false}) async {
+  Widget _buildSearchAndFilter() {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          /// 🔍 Search Field
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 300),
+            crossFadeState: _showSearchBar
+                ? CrossFadeState.showFirst
+                : CrossFadeState.showSecond,
+            firstChild: Container(
+              padding: const EdgeInsets.all(12),
+              color: Colors.white,
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Search Sale by invoice, price or name...',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _showSearchBar = false);
+                    },
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onChanged: _onSearchChanged,
+              ),
+            ),
+            secondChild: const SizedBox(
+              width: double.infinity,
+            ), // Maintains width during animation
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDateFilter() async {
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+
+    if (picked != null) {
+      setState(() {
+        _startDate = picked.start.toIso8601String();
+        _endDate = picked.end.toIso8601String();
+      });
+
+      _fetchReturns(isRefresh: true);
+    }
+  }
+
+  Future<void> _fetchReturns({bool isRefresh = false}) async {
     if (_isFetchingMore) return;
 
     if (isRefresh) {
@@ -108,32 +168,44 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     setState(() => _isFetchingMore = true);
 
     try {
-      final data = await _api.getCustomerAccount(
+      final result = await _api.fetchCustomerReturnsPaginated(
         context: context,
         customerId: widget.customerId,
         webUri: webUri,
+        page: _page,
+        limit: _limit,
+        search: _searchQuery,
+        startDate: _startDate,
+        endDate: _endDate,
       );
 
-      final allReturns = (data!["returns"] as List? ?? [])
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-
-      final newItems = allReturns
-          .skip((_page - 1) * _limit)
-          .take(_limit)
-          .toList();
-
       setState(() {
-        _returns.addAll(newItems);
+        if (isRefresh) {
+          _returns = result.returns;
+        } else {
+          _returns.addAll(result.returns);
+        }
 
-        _hasMore = newItems.length == _limit;
+        _totalReturns = result.total;
+        _hasMore = result.returns.length == _limit;
         _page++;
       });
     } catch (e) {
-      debugPrint("Error fetching returns: $e");
+      debugPrint("Fetch returns error: $e");
     }
 
     setState(() => _isFetchingMore = false);
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _searchQuery = "";
+      _startDate = null;
+      _endDate = null;
+      _searchController.clear();
+    });
+
+    _fetchReturns(isRefresh: true);
   }
 
   @override
@@ -149,12 +221,70 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           fontWeight: FontWeight.bold,
           fontSize: 22,
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.filter_list, color: Colors.white),
+            onPressed: _showDateFilter, // Assuming you have this method
+          ),
+          IconButton(
+            icon: Icon(
+              _showSearchBar ? Icons.search_off : Icons.search,
+              color: Colors.white,
+            ),
+            onPressed: () {
+              setState(() => _showSearchBar = !_showSearchBar);
+            },
+          ),
+        ],
       ),
-      body: _isLoading
+      body: (_returns.isEmpty && _isFetchingMore)
           ? const Center(child: CircularProgressIndicator())
           : _returns.isEmpty
           ? _buildEmptyState()
-          : _buildReturnsList(),
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      googleInterText(
+                        "Returns",
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      googleInterText(
+                        "Total: $_totalReturns",
+                        fontSize: 14,
+                        color: Colors.grey,
+                      ),
+                    ],
+                  ),
+                ),
+                if (_searchQuery.isNotEmpty || _startDate != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        if (_searchQuery.isNotEmpty)
+                          Chip(label: Text("Search: $_searchQuery")),
+
+                        if (_startDate != null)
+                          const Chip(label: Text("Date Filter Applied")),
+
+                        ActionChip(
+                          label: const Text("Clear"),
+                          onPressed: _clearFilters,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(height: 6),
+                Expanded(child: _buildReturnsList()),
+              ],
+            ),
     );
   }
 
@@ -193,8 +323,8 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     );
   }
 
-  Widget _buildReturnTile(Map<String, dynamic> item) {
-    final amount = (item["totalReturnAmount"] ?? 0).toDouble();
+  Widget _buildReturnTile(SaleReturnModelApi? item) {
+    final amount = item!.totalReturnAmount;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -203,8 +333,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
-          final returnData = SaleReturnModelApi.fromJson(item);
-
+          final returnData = item;
           final originalSale = await _salesApi.fetchSaleById(
             context: context,
             saleId: returnData.originalSale,
@@ -248,13 +377,13 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     googleInterText(
-                      'Return #${item["returnInvoiceNo"] ?? "N/A"}',
+                      'Return #${item.returnInvoiceNo ?? "N/A"}',
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                     const SizedBox(height: 4),
                     googleInterText(
-                      "Invoice #${item["originalInvoiceNo"] ?? ""}",
+                      "Invoice #${item.originalInvoiceNo ?? ""}",
                       fontSize: 13,
                       color: Colors.grey.shade600,
                     ),
