@@ -89,7 +89,10 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
       if (_searchQuery != trimmed) {
         _searchQuery = trimmed;
 
-        _scrollController.jumpTo(0);
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+
         _fetchReturns(isRefresh: true);
       }
     });
@@ -237,55 +240,98 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           ),
         ],
       ),
-      body: (_returns.isEmpty && _isFetchingMore)
-          ? const Center(child: CircularProgressIndicator())
-          : _returns.isEmpty
-          ? _buildEmptyState()
-          : Column(
+      body: Column(
+        children: [
+          _buildSearchAndFilter(),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      googleInterText(
-                        "Returns",
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      googleInterText(
-                        "Total: $_totalReturns",
-                        fontSize: 14,
-                        color: Colors.grey,
-                      ),
-                    ],
-                  ),
+                googleInterText(
+                  "Returns",
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
-                if (_searchQuery.isNotEmpty || _startDate != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Wrap(
-                      spacing: 8,
-                      children: [
-                        if (_searchQuery.isNotEmpty)
-                          Chip(label: Text("Search: $_searchQuery")),
-
-                        if (_startDate != null)
-                          const Chip(label: Text("Date Filter Applied")),
-
-                        ActionChip(
-                          label: const Text("Clear"),
-                          onPressed: _clearFilters,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                const SizedBox(height: 6),
-                Expanded(child: _buildReturnsList()),
+                googleInterText(
+                  "Total: $_totalReturns",
+                  fontSize: 14,
+                  color: Colors.grey,
+                ),
               ],
             ),
+          ),
+
+          if (_searchQuery.isNotEmpty || _startDate != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  if (_searchQuery.isNotEmpty)
+                    Chip(label: Text("Search: $_searchQuery")),
+                  if (_startDate != null)
+                    const Chip(label: Text("Date Filter Applied")),
+                  ActionChip(
+                    label: const Text("Clear"),
+                    onPressed: _clearFilters,
+                  ),
+                ],
+              ),
+            ),
+
+          const SizedBox(height: 6),
+
+          /// 🔥 ONLY CONTENT CHANGES
+          Expanded(child: _buildContent()),
+        ],
+      ),
     );
+  }
+
+  Widget _buildNoSearchResult() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.search_off, size: 70, color: Colors.grey.shade400),
+          const SizedBox(height: 16),
+          googleInterText(
+            "No results found",
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+          const SizedBox(height: 8),
+          googleInterText(
+            "Try changing your search or filters",
+            fontSize: 14,
+            color: Colors.grey,
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: _clearFilters,
+            child: const Text("Clear Filters"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    if (_isFetchingMore && _returns.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_returns.isEmpty && (_searchQuery.isNotEmpty || _startDate != null)) {
+      return _buildNoSearchResult();
+    }
+
+    if (_returns.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return _buildReturnsList();
   }
 
   Widget _buildReturnsList() {
@@ -406,16 +452,76 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
+    if (_returns.isEmpty && !_isLoading) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 72,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 20),
+            googleInterText(
+              'No Returns yet',
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade700,
+            ),
+            const SizedBox(height: 8),
+            googleInterText(
+              'Your returns will appear here once you create them',
+              fontSize: 14,
+              color: Colors.grey.shade500,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      );
+    }
+
+    if (!_hasMore) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.verified, color: Colors.green.shade500, size: 18),
+              const SizedBox(width: 8),
+              googleInterText(
+                'All returns loaded',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade600,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(24),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.keyboard_return_outlined, size: 72, color: Colors.grey),
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade600),
+            ),
+          ),
           const SizedBox(height: 16),
           googleInterText(
-            "No Returns Found",
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+            'Loading more returns...',
+            fontSize: 14,
+            color: Colors.grey.shade600,
           ),
         ],
       ),
