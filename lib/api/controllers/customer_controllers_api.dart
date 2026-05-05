@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../utils/code/text_code.dart';
 import '../model/customer_model_api.dart';
+import '../model/sale_return_model_api.dart';
 import '../model/sales_model_api.dart';
 import 'session_controller_api.dart';
 
@@ -398,6 +399,89 @@ class CustomerControllersApi {
       return PaginatedSalesResponse(sales: [], total: 0);
     }
   }
+
+  Future<PaginatedReturnsResponse> fetchCustomerReturnsPaginated({
+    required BuildContext context,
+    required String customerId,
+    required String webUri,
+    int page = 1,
+    int limit = 15,
+    String? search,
+    String? startDate,
+    String? endDate,
+    String? returnType, // optional filter
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+      final token = pref.getString('auth_token');
+
+      if (context.mounted && token == null) {
+        await handleSessionExpired(context);
+        throw Exception('SESSION_EXPIRED');
+      }
+
+      /// 🔹 Query Params
+      final Map<String, String> queryParams = {
+        "page": page.toString(),
+        "limit": limit.toString(),
+      };
+
+      if (search != null && search.isNotEmpty) {
+        queryParams["search"] = search;
+      }
+
+      if (startDate != null) queryParams["startDate"] = startDate;
+      if (endDate != null) queryParams["endDate"] = endDate;
+
+      if (returnType != null && returnType != "All") {
+        queryParams["returnType"] = returnType;
+      }
+
+      final uri = Uri.parse(
+        "$webUri/customers/$customerId/returns",
+      ).replace(queryParameters: queryParams);
+
+      final response = await http.get(
+        uri,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+
+      /// 🔥 Session Expired
+      if (context.mounted &&
+          (response.statusCode == 401 || response.body.startsWith("<"))) {
+        await handleSessionExpired(context);
+        throw Exception("SESSION_EXPIRED");
+      }
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        if (data["success"] == true) {
+          final List list = data["data"] ?? [];
+
+          /// 🔥 Match backend structure
+          final int total = data["pagination"]?["total"] ?? list.length;
+
+          return PaginatedReturnsResponse(
+            returns: list.map((e) => SaleReturnModelApi.fromJson(e)).toList(),
+            total: total,
+          );
+        } else {
+          debugPrint("❌ API ERROR: ${data["message"]}");
+          return PaginatedReturnsResponse(returns: [], total: 0);
+        }
+      } else {
+        debugPrint("❌ HTTP ERROR: ${response.statusCode}");
+        return PaginatedReturnsResponse(returns: [], total: 0);
+      }
+    } catch (e) {
+      debugPrint("❌ Fetch paginated returns error: $e");
+      return PaginatedReturnsResponse(returns: [], total: 0);
+    }
+  }
 }
 
 class PaginatedSalesResponse {
@@ -405,4 +489,11 @@ class PaginatedSalesResponse {
   final int total;
 
   PaginatedSalesResponse({required this.sales, required this.total});
+}
+
+class PaginatedReturnsResponse {
+  final List<SaleReturnModelApi> returns;
+  final int total;
+
+  PaginatedReturnsResponse({required this.returns, required this.total});
 }
