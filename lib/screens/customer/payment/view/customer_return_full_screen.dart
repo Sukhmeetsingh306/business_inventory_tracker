@@ -262,58 +262,142 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildSearchAndFilter(),
+      body: _isLoading
+          ? const CircularProgressIndicator()
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth > 900) {
+                  return _buildWeb(title);
+                } else {
+                  return _buildMobile(title);
+                }
+              },
+            ),
+    );
+  }
 
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: Column(
-              children: [
-                _buildHeaderSummary(title),
+  Widget _buildWeb(final title) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        /// LEFT PANEL
+        Expanded(
+          flex: 4,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Column(
+                  children: [
+                    _buildHeaderSummary(title),
+                    const SizedBox(height: 12),
+                    _buildQuickStats(),
+                    if (_searchQuery.isNotEmpty || _startDate != null) ...[
+                      const SizedBox(height: 12),
+                      _buildActiveFilters(),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        /// RIGHT PANEL ✅ FIXED
+        Expanded(
+          flex: 6,
+          child: Column(
+            children: [
+              _buildSearchAndFilter(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Row(
+                  children: [
+                    googleInterText(
+                      "Return History",
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: googleInterText(
+                        "₹${_totalReturnAmount.toStringAsFixed(2)}",
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.orange.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: _buildContent()),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobile(final title) {
+    return Column(
+      children: [
+        _buildSearchAndFilter(),
+
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: Column(
+            children: [
+              _buildHeaderSummary(title),
+              const SizedBox(height: 12),
+              _buildQuickStats(),
+              if (_searchQuery.isNotEmpty || _startDate != null) ...[
                 const SizedBox(height: 12),
-                _buildQuickStats(),
-                if (_searchQuery.isNotEmpty || _startDate != null) ...[
-                  const SizedBox(height: 12),
-                  _buildActiveFilters(),
-                ],
+                _buildActiveFilters(),
               ],
-            ),
+            ],
           ),
+        ),
 
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: Row(
-              children: [
-                googleInterText(
-                  "Return History",
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: Row(
+            children: [
+              googleInterText(
+                "Return History",
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: googleInterText(
-                    "₹${_totalReturnAmount.toStringAsFixed(2)}",
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.orange.shade700,
-                  ),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              ],
-            ),
+                child: googleInterText(
+                  "₹${_totalReturnAmount.toStringAsFixed(2)}",
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.orange.shade700,
+                ),
+              ),
+            ],
           ),
+        ),
 
-          Expanded(child: _buildContent()),
-        ],
-      ),
+        Expanded(child: _buildContent()),
+      ],
     );
   }
 
