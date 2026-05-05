@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:business_inventory_app/screens/customer/customer_account_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -204,12 +205,29 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          /// 🔍 SEARCH + FILTER
-          _buildSearchAndFilter(),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                bool isLargeScreen = constraints.maxWidth > 900;
 
-          Padding(
+                if (isLargeScreen) {
+                  return _buildWeb();
+                } else {
+                  return _buildMobile();
+                }
+              },
+            ),
+    );
+  }
+
+  Widget _buildWeb() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 4,
+          child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: buildStatCardDetail(
               'Total Invoices',
@@ -220,28 +238,83 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
               showBadge: false,
             ),
           ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () => _fetchSales(isRefresh: true),
-              child: ListView.builder(
-                controller: _scrollController,
-                itemCount: _sales.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == _sales.length) {
-                    return _buildLoader();
-                  }
+        ),
+        Container(
+          width: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          color: Colors.transparent,
+        ),
+        Expanded(
+          flex: 6,
+          child: Column(
+            children: [
+              _buildSearchAndFilter(), // 👈 added here
 
-                  final sale = _sales[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildSaleTileAdvanced(sale),
-                  );
-                },
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => _fetchSales(isRefresh: true),
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    itemCount: _sales.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == _sales.length) {
+                        return _buildLoader();
+                      }
+
+                      final sale = _sales[index];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildSaleTileAdvanced(sale),
+                      );
+                    },
+                  ),
+                ),
               ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobile() {
+    return Column(
+      children: [
+        /// 🔍 SEARCH + FILTER
+        _buildSearchAndFilter(),
+
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: buildStatCardDetail(
+            'Total Invoices',
+            '$_totalSales',
+            Icons.receipt_long,
+            ColorTheme.color.warehouseBackgroundColor,
+            isLarge: true,
+            showBadge: false,
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => _fetchSales(isRefresh: true),
+            child: ListView.builder(
+              controller: _scrollController,
+              itemCount: _sales.length + 1,
+              itemBuilder: (context, index) {
+                if (index == _sales.length) {
+                  return _buildLoader();
+                }
+
+                final sale = _sales[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _buildSaleTileAdvanced(sale),
+                );
+              },
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -394,10 +467,18 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          context.push(
-            InvoicePreviewScreen.routeName(widget.user.companyName),
-            extra: {'user': widget.user, 'sale': sale},
-          );
+          if (kIsWeb) {
+            context.go(
+              '/${widget.user.companyName}/sales/${sale.id}',
+              extra: {'user': widget.user, 'sale': sale},
+            );
+          } else {
+            context.push(
+              '/${widget.user.companyName}/sales/${sale.id}',
+              extra: {'user': widget.user, 'sale': sale},
+            );
+          }
+          ;
         },
         child: Padding(
           padding: const EdgeInsets.all(16),

@@ -124,6 +124,22 @@ LoginModelApi? resolveUser(dynamic extra) {
   return null;
 }
 
+LoginModelApi? parseUser(dynamic raw) {
+  if (raw is LoginModelApi) return raw;
+
+  if (raw is String) {
+    try {
+      return LoginModelApi.fromLogin(jsonDecode(raw));
+    } catch (_) {}
+  }
+
+  if (raw is Map<String, dynamic>) {
+    return LoginModelApi.fromLogin(raw);
+  }
+
+  return null;
+}
+
 class AppRoutes {
   static final GoRouter router = GoRouter(
     initialLocation: '/login-user',
@@ -1494,16 +1510,28 @@ class AppRoutes {
           final extra = state.extra as Map<String, dynamic>?;
 
           if (extra != null) {
-            final user = extra["user"] as LoginModelApi;
-            final sale = extra["sale"] as SaleModelApi?;
+            final rawUser = extra["user"];
+            final rawSale = extra["sale"];
             final customerName = extra["customerName"] as String?;
 
-            return CustomerSalesFullScreen(
-              customerId: customerId,
-              user: user,
-              sale: sale,
-              customerName: customerName,
-            );
+            final user = resolveUser(rawUser);
+
+            SaleModelApi? sale;
+
+            if (rawSale is SaleModelApi) {
+              sale = rawSale;
+            } else if (rawSale is Map<String, dynamic>) {
+              sale = SaleModelApi.fromJson(rawSale);
+            }
+
+            if (user != null) {
+              return CustomerSalesFullScreen(
+                customerId: customerId,
+                user: user,
+                sale: sale,
+                customerName: customerName,
+              );
+            }
           }
 
           return CustomerSalesLoaderScreen(customerId: customerId);
