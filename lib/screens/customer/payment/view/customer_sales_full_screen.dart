@@ -11,7 +11,6 @@ import '../../../../api/model/sales_model_api.dart';
 import '../../../../globals_variables.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
-import '../../../sales/invoice/invoice_preview_screen.dart';
 
 class CustomerSalesFullScreen extends StatefulWidget {
   final String customerId;
@@ -55,9 +54,8 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
   String _searchQuery = "";
   String _selectedFilter = "All";
-  String _paymentStatusFilter = "All";
 
-  SaleModelApi? _currentSale;
+  SaleModelApi? currentSale;
 
   Timer? _debounce;
 
@@ -68,7 +66,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     _fetchCustomerName();
 
     if (widget.sale != null) {
-      _currentSale = widget.sale!;
+      currentSale = widget.sale!;
     }
     _scrollController.addListener(_onScroll);
   }

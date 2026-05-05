@@ -34,6 +34,7 @@ import '../../screens/card/setting/tax_detail_setting_screen.dart';
 import '../../screens/customer/create_customer_screen.dart';
 import '../../screens/customer/customer_account_screen.dart';
 import '../../screens/customer/customer_list_screen.dart';
+import '../../screens/customer/payment/view/customer_return_full_screen.dart';
 import '../../screens/customer/payment/view/customer_sales_full_screen.dart';
 import '../../screens/customer/customer_sales_loader_screen.dart';
 import '../../screens/customer/edit_customer_screen.dart';
@@ -1535,6 +1536,28 @@ class AppRoutes {
           }
 
           return CustomerSalesLoaderScreen(customerId: customerId);
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/returns",
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+          final extra = state.extra as Map<String, dynamic>?;
+
+          final user = resolveUser(extra?["user"]);
+          final returns = extra?["returns"] as List?;
+          final customerName = extra?["customerName"] as String?;
+
+          if (user != null) {
+            return CustomerReturnsFullScreen(
+              customerId: customerId,
+              user: user,
+              customerName: customerName,
+              initialReturns: returns, // ✅ pass here
+            );
+          }
+
+          return const Scaffold(body: Center(child: Text("Loading...")));
         },
       ),
     ],

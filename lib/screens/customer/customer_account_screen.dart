@@ -17,6 +17,7 @@ import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
+import 'payment/view/customer_return_full_screen.dart';
 import 'payment/view/customer_sales_full_screen.dart';
 import 'payment/invoice/settlement_invoice_preview_screen.dart';
 import 'payment/settlement_screen.dart';
@@ -665,13 +666,28 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildStatCardDetail(
-                  'Total Returns',
-                  '${returns.length}',
-                  Icons.keyboard_return,
-                  ColorTheme.color.returnColor,
-                  isLarge: true,
-                  showBadge: false,
+                GestureDetector(
+                  onTap: () {
+                    context.push(
+                      CustomerReturnsFullScreen.routeName(
+                        _user!.companyName,
+                        widget.customerId,
+                      ),
+                      extra: {
+                        "user": _user,
+                        "customerName": _customerAccount?["customer"]?["name"],
+                        "returns": _customerAccount?["returns"], // ✅ ADD THIS
+                      },
+                    );
+                  },
+                  child: buildStatCardDetail(
+                    'Total Returns',
+                    '${returns.length}',
+                    Icons.keyboard_return,
+                    ColorTheme.color.returnColor,
+                    isLarge: true,
+                    showBadge: false,
+                  ),
                 ),
                 sizedBoxH5(),
                 Padding(
@@ -685,7 +701,23 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                         fontWeight: FontWeight.bold,
                       ),
                       TextButton(
-                        onPressed: _customerAccount == null ? null : () {},
+                        onPressed: _customerAccount == null
+                            ? null
+                            : () {
+                                context.push(
+                                  CustomerReturnsFullScreen.routeName(
+                                    _user!.companyName,
+                                    widget.customerId,
+                                  ),
+                                  extra: {
+                                    "user": _user,
+                                    "customerName":
+                                        _customerAccount?["customer"]?["name"],
+                                    "returns":
+                                        _customerAccount?["returns"], // ✅ ADD THIS
+                                  },
+                                );
+                              },
                         child: googleInterText(
                           "View All →",
                           fontSize: 14,
