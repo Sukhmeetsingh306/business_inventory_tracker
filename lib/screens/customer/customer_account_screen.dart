@@ -669,15 +669,31 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                   'Total Returns',
                   '${returns.length}',
                   Icons.keyboard_return,
-                  Colors.orange.shade600,
+                  ColorTheme.color.returnColor,
                   isLarge: true,
                   showBadge: false,
                 ),
                 sizedBoxH5(),
-                googleInterText(
-                  'Returns',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                Padding(
+                  padding: EdgeInsetsGeometry.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      googleInterText(
+                        'Returns',
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      TextButton(
+                        onPressed: _customerAccount == null ? null : () {},
+                        child: googleInterText(
+                          "View All →",
+                          fontSize: 14,
+                          color: ColorTheme.color.returnColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
