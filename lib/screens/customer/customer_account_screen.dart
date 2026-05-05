@@ -52,29 +52,29 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
   bool _loading = true;
   bool _isExpanded = false;
   bool _isTabInitialized = false;
-  bool _showFab = false;
 
   String? _errorMessage;
 
   late TabController _tabController;
+
+  int _previousTabIndex = 0;
 
   @override
   void initState() {
     super.initState();
 
     _tabController = TabController(length: 4, vsync: this);
+    _previousTabIndex = _tabController.index;
 
     _tabController.addListener(() {
-      if (_tabController.indexIsChanging) {
+      final currentIndex = _tabController.index;
+      if (currentIndex != _previousTabIndex) {
+        _previousTabIndex = currentIndex;
         setState(() {});
       }
     });
 
     _isTabInitialized = true;
-
-    final sales = _customerAccount?["sales"] ?? [];
-    _showFab = sales.isEmpty;
-
     _loadCustomerData();
   }
 
@@ -84,10 +84,12 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
   }
 
   Future<void> _loadCustomerAccount() async {
-    setState(() {
-      _loading = true;
-      _errorMessage = null;
-    });
+    if (!_loading) {
+      setState(() {
+        _loading = true;
+        _errorMessage = null;
+      });
+    }
 
     try {
       final account = await _customerControllerApi.getCustomerAccount(
@@ -1529,14 +1531,12 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       floatingActionButton: () {
         switch (_tabController.index) {
           case 0:
-            if (!_showFab) return null;
-
+            if (_customerAccount!["sales"].isEmpty) return null;
             return FloatingActionButton.extended(
+              key: const ValueKey('fab_create_sale'),
               onPressed: () {
                 final customer = _customerAccount!["customer"];
-
                 final route = AddNewSale.routeName(_user!.companyName);
-
                 final extraData = {"user": widget.user, "customer": customer};
 
                 if (kIsWeb) {
@@ -1556,6 +1556,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
 
           case 3:
             return FloatingActionButton.extended(
+              key: const ValueKey('fab_settle'),
               onPressed: () async {
                 final route = SettlementScreen.routeName(
                   widget.user.companyName,
