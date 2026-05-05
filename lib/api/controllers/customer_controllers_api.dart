@@ -409,7 +409,7 @@ class CustomerControllersApi {
     String? search,
     String? startDate,
     String? endDate,
-    String? returnType, // optional filter
+    String? returnType,
   }) async {
     try {
       final pref = await SharedPreferences.getInstance();
@@ -462,24 +462,30 @@ class CustomerControllersApi {
         if (data["success"] == true) {
           final List list = data["data"] ?? [];
 
-          /// 🔥 Match backend structure
           final int total = data["pagination"]?["total"] ?? list.length;
 
+          final double totalAmount = (data["totalReturnAmount"] ?? 0)
+              .toDouble();
           return PaginatedReturnsResponse(
             returns: list.map((e) => SaleReturnModelApi.fromJson(e)).toList(),
             total: total,
+            totalAmount: totalAmount,
           );
         } else {
           debugPrint("❌ API ERROR: ${data["message"]}");
-          return PaginatedReturnsResponse(returns: [], total: 0);
+          return PaginatedReturnsResponse(
+            returns: [],
+            total: 0,
+            totalAmount: 0,
+          );
         }
       } else {
         debugPrint("❌ HTTP ERROR: ${response.statusCode}");
-        return PaginatedReturnsResponse(returns: [], total: 0);
+        return PaginatedReturnsResponse(returns: [], total: 0, totalAmount: 0);
       }
     } catch (e) {
       debugPrint("❌ Fetch paginated returns error: $e");
-      return PaginatedReturnsResponse(returns: [], total: 0);
+      return PaginatedReturnsResponse(returns: [], total: 0, totalAmount: 0);
     }
   }
 }
@@ -494,6 +500,11 @@ class PaginatedSalesResponse {
 class PaginatedReturnsResponse {
   final List<SaleReturnModelApi> returns;
   final int total;
+  final double totalAmount;
 
-  PaginatedReturnsResponse({required this.returns, required this.total});
+  PaginatedReturnsResponse({
+    required this.returns,
+    required this.total,
+    required this.totalAmount,
+  });
 }
