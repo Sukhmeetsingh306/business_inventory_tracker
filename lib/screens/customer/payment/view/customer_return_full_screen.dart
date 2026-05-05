@@ -57,6 +57,8 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   String? _startDate;
   String? _endDate;
 
+  double _totalReturnAmount = 0;
+
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
 
@@ -192,6 +194,8 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
         }
 
         _totalReturns = result.total;
+        _totalReturnAmount = result.totalAmount;
+
         _hasMore = result.returns.length == _limit;
         _page++;
       });
@@ -269,7 +273,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                   fontWeight: FontWeight.bold,
                 ),
                 googleInterText(
-                  "Total: $_totalReturns",
+                  "Total: ${_totalReturnAmount.toStringAsFixed(2)}",
                   fontSize: 14,
                   color: Colors.grey,
                 ),
