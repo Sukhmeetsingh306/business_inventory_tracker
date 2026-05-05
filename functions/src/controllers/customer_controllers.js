@@ -827,3 +827,91 @@ export const getCustomerSalesPaginated = async (req, res) => {
     });
   }
 };
+
+export const getCustomerReturnsPaginated = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      page = 1,
+      limit = 15,
+      search = "",
+      startDate,
+      endDate,
+      returnType // optional (Full / Partial etc.)
+    } = req.query;
+
+    const query = {
+      customerId: id,
+      createdBy: req.user.id
+    };
+
+    /// 🔍 SEARCH FILTER
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      query.$or = [
+        { returnInvoiceNo: searchRegex },
+        { originalInvoiceNo: searchRegex },
+        { customerName: searchRegex },
+        {
+          totalReturnAmount: isNaN(search)
+            ? undefined
+            : Number(search),
+        },
+      ].filter(Boolean);
+    }
+
+    /// 📅 DATE FILTER (day / month / year supported)
+    if (startDate || endDate) {
+      query.createdAt = {};
+
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        query.createdAt.$lte = end;
+      }
+    }
+
+    /// 🔥 OPTIONAL RETURN TYPE FILTER
+    if (returnType && returnType !== "All") {
+      query.returnType = returnType;
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    /// 🚀 MAIN QUERY
+    const returns = await SaleReturn.find(query)
+      .select(
+        "returnInvoiceNo originalInvoiceNo customerName totalReturnAmount returnType createdAt"
+      )
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean();
+
+    const total = await SaleReturn.countDocuments(query);
+
+    res.json({
+      success: true,
+      data: returns,
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        hasMore: pageNum * limitNum < total,
+      },
+    });
+  } catch (error) {
+    console.error("Returns Pagination error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
