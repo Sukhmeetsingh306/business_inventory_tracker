@@ -798,9 +798,9 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
           final saleReturn = item;
-          debugPrint("🔥 RETURN MODEL ORIGINAL SALE: ${item.originalSale}");
+          // debugPrint("🔥 RETURN MODEL ORIGINAL SALE: ${item.originalSale}");
 
-          debugPrint("🔍 ORIGINAL SALE ID: ${saleReturn.originalSale}");
+          // debugPrint("🔍 ORIGINAL SALE ID: ${saleReturn.originalSale}");
 
           final originalSale = await _salesApi.fetchSaleById(
             context: context,
