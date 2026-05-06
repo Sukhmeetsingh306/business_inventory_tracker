@@ -911,9 +911,29 @@ export const getCustomerReturnsPaginated = async (req, res) => {
     // console.log("💰 FINAL TOTAL:", totalAmount);
     /// 🚀 MAIN QUERY
     const returns = await SaleReturn.find(query)
-      .select(
-        "returnInvoiceNo originalInvoiceNo customerName totalReturnAmount returnType createdAt"
-      )
+      .select(`
+        returnInvoiceNo
+        originalSale
+        originalInvoiceNo
+        customerName
+        totalReturnAmount
+        refundType
+        refundMethod
+        refundStatus
+        adjustedAgainstDue
+        refundAmount
+        storeCreditCreated
+        reason
+        items
+        businessName
+        businessAddress
+        gstin
+        customerPhone
+        customerEmail
+        customerAddress
+        customerGSTIN
+        createdAt
+      `)
       .sort({ createdAt: -1 })
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum)
