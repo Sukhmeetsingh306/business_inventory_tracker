@@ -244,7 +244,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                     const SizedBox(height: 18),
 
                     /// Start Date
-                    _buildDateFieldTile(
+                    buildDateFieldTile(
                       label: "Start Date",
                       value: formatDate(tempStart),
                       icon: Icons.calendar_month_rounded,
@@ -254,7 +254,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                     const SizedBox(height: 12),
 
                     /// End Date
-                    _buildDateFieldTile(
+                    buildDateFieldTile(
                       label: "End Date",
                       value: formatDate(tempEnd),
                       icon: Icons.event_rounded,
@@ -280,7 +280,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _buildQuickDateChip(
+                        buildQuickDateChip(
                           label: "Today",
                           onTap: () {
                             final now = DateTime.now();
@@ -294,7 +294,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                             });
                           },
                         ),
-                        _buildQuickDateChip(
+                        buildQuickDateChip(
                           label: "Last 7 Days",
                           onTap: () {
                             final now = DateTime.now();
@@ -304,7 +304,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                             });
                           },
                         ),
-                        _buildQuickDateChip(
+                        buildQuickDateChip(
                           label: "This Month",
                           onTap: () {
                             final now = DateTime.now();
@@ -387,79 +387,6 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           },
         );
       },
-    );
-  }
-
-  Widget _buildDateFieldTile({
-    required String label,
-    required String value,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade50,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 20, color: Colors.blue.shade700),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  googleInterText(
-                    label,
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                  ),
-                  const SizedBox(height: 4),
-                  googleInterText(
-                    value,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 16,
-              color: Colors.grey.shade500,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuickDateChip({
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return ActionChip(
-      label: Text(label),
-      onPressed: onTap,
-      backgroundColor: Colors.blue.withOpacity(0.08),
-      side: BorderSide(color: Colors.blue.withOpacity(0.15)),
-      labelStyle: TextStyle(
-        color: Colors.blue.shade700,
-        fontWeight: FontWeight.w600,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     );
   }
 
@@ -745,7 +672,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
             Icon(
               Icons.search_off_rounded,
               size: 72,
-              color: Colors.grey.shade400,
+              color: ColorTheme.color.returnColor,
             ),
             const SizedBox(height: 16),
             googleInterText(
@@ -766,7 +693,8 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
               icon: const Icon(Icons.refresh),
               label: const Text("Clear Filters"),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color.fromRGBO(2, 70, 166, 1),
+                backgroundColor: ColorTheme.color.returnColor,
+
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
