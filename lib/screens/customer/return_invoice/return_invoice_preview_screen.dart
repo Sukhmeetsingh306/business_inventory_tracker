@@ -52,6 +52,10 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
     terms.add("Goods once returned cannot be re-issued.");
     terms.add("This is a system-generated return invoice.");
 
+    // print("RETURN ITEMS: ${returnData.items}");
+    // print("RETURN ITEMS LENGTH: ${returnData.items.length}");
+    // print("RETURN AMOUNT: ${returnData.totalReturnAmount}");
+
     return terms;
   }
 
