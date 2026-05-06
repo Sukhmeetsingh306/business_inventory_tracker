@@ -301,12 +301,16 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
         const SizedBox(width: 12),
 
         Expanded(
-          child: buildStatMiniCard(
-            title: "Sales Amount",
-            value: "₹${_totalSalesAmount.toStringAsFixed(2)}",
-            icon: Icons.payments_rounded,
-            color: Colors.green.shade700,
-            isLargeScreen: isLargeScreen,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: _showSalesAmountBreakdown,
+            child: buildStatMiniCard(
+              title: "Sales Amount",
+              value: "₹${_totalSalesAmount.toStringAsFixed(2)}",
+              icon: Icons.payments_rounded,
+              color: Colors.green.shade700,
+              isLargeScreen: isLargeScreen,
+            ),
           ),
         ),
       ],
@@ -388,6 +392,119 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  void _showSalesAmountBreakdown() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              /// HANDLE
+              Container(
+                width: 50,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              Row(
+                children: [
+                  Icon(Icons.analytics_rounded, color: Colors.green.shade700),
+
+                  const SizedBox(width: 10),
+
+                  googleInterText(
+                    "Sales Amount Breakdown",
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              buildAmountTile(
+                title: "Paid",
+                amount: _paidAmount,
+                color: Colors.green,
+                icon: Icons.check_circle_rounded,
+              ),
+              const SizedBox(height: 12),
+              buildAmountTile(
+                title: "Unpaid",
+                amount: _unpaidAmount,
+                color: Colors.red,
+                icon: Icons.cancel_rounded,
+              ),
+              const SizedBox(height: 12),
+              buildAmountTile(
+                title: "Partial",
+                amount: _partialAmount,
+                color: Colors.orange,
+                icon: Icons.timelapse_rounded,
+              ),
+
+              const SizedBox(height: 24),
+
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.green.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.account_balance_wallet_rounded,
+                      color: Colors.green.shade700,
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      child: googleInterText(
+                        "Total Active Sales",
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    googleInterText(
+                      "₹${_totalSalesAmount.toStringAsFixed(2)}",
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green.shade700,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              buildAmountTile(
+                title: "Cancelled",
+                amount: _cancelledSalesAmount,
+                color: ColorTheme.color.deleteColor,
+                icon: Icons.block_rounded,
+              ),
+
+              SizedBox(height: MediaQuery.of(context).padding.bottom),
+            ],
+          ),
+        );
+      },
     );
   }
 
