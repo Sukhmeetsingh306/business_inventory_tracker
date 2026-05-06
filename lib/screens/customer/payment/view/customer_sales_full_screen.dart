@@ -9,6 +9,7 @@ import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/model/login_model_api.dart';
 import '../../../../api/model/sales_model_api.dart';
 import '../../../../globals_variables.dart';
+import '../../../../utils/code/screen/stats_screen_code.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
 
@@ -55,6 +56,12 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
   String _searchQuery = "";
   String _selectedFilter = "All";
+
+  double _totalSalesAmount = 0;
+  double _cancelledSalesAmount = 0;
+  double _paidAmount = 0;
+  double _unpaidAmount = 0;
+  double _partialAmount = 0;
 
   SaleModelApi? currentSale;
 
@@ -164,6 +171,37 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
         _totalSales = result.total;
 
+        _totalSalesAmount = 0;
+        _cancelledSalesAmount = 0;
+        _paidAmount = 0;
+        _unpaidAmount = 0;
+        _partialAmount = 0;
+
+        for (final sale in _sales) {
+          final amount = sale.grandTotal;
+
+          if (sale.status == "Cancelled") {
+            _cancelledSalesAmount += amount;
+            continue;
+          }
+
+          _totalSalesAmount += amount;
+
+          switch (sale.paymentStatus) {
+            case "Paid":
+              _paidAmount += amount;
+              break;
+
+            case "Unpaid":
+              _unpaidAmount += amount;
+              break;
+
+            case "Partial":
+              _partialAmount += amount;
+              break;
+          }
+        }
+
         _hasMore = result.sales.length == _limit;
         _page++;
       });
@@ -247,30 +285,63 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     );
   }
 
+  Widget _buildQuickStats(bool isLargeScreen) {
+    return Row(
+      children: [
+        Expanded(
+          child: buildStatMiniCard(
+            title: "Total Sales",
+            value: "$_totalSales",
+            icon: Icons.receipt_long_rounded,
+            color: ColorTheme.color.warehouseBackgroundColor,
+            isLargeScreen: isLargeScreen,
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        Expanded(
+          child: buildStatMiniCard(
+            title: "Sales Amount",
+            value: "₹${_totalSalesAmount.toStringAsFixed(2)}",
+            icon: Icons.payments_rounded,
+            color: Colors.green.shade700,
+            isLargeScreen: isLargeScreen,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildWeb() {
+    final title = widget.customerName ?? customer["name"] ?? "Customer Sales";
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         /// LEFT PANEL
         Expanded(
           flex: 4,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: buildStatCardDetail(
-              'Total Invoices',
-              '$_totalSales',
-              Icons.receipt_long,
-              ColorTheme.color.warehouseBackgroundColor,
-              isLarge: true,
-              showBadge: false,
-            ),
-          ),
-        ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Column(
+                  children: [
+                    buildHeaderSummary(
+                      title: title,
+                      isLargeScreen: true,
+                      subtitle: "Track customer invoices and payments",
+                    ),
 
-        Container(
-          width: 2,
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          color: Colors.transparent,
+                    const SizedBox(height: 12),
+
+                    _buildQuickStats(true),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
 
         /// RIGHT PANEL
@@ -279,6 +350,38 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
           child: Column(
             children: [
               _buildSearchAndFilter(),
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Row(
+                  children: [
+                    googleInterText(
+                      "Invoice History",
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+
+                    const Spacer(),
+
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: googleInterText(
+                        "₹${_totalSalesAmount.toStringAsFixed(2)}",
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.green.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
               Expanded(child: _buildContent()),
             ],
@@ -289,25 +392,61 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   }
 
   Widget _buildMobile() {
+    final title = widget.customerName ?? customer["name"] ?? "Customer Sales";
+
     return Column(
       children: [
-        /// SEARCH
-        _buildSearchAndFilter(),
-
-        /// STATS
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: buildStatCardDetail(
-            'Total Invoices',
-            '$_totalSales',
-            Icons.receipt_long,
-            ColorTheme.color.warehouseBackgroundColor,
-            isLarge: true,
-            showBadge: false,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: Column(
+            children: [
+              buildHeaderSummary(
+                title: title,
+                isLargeScreen: false,
+                subtitle: "Track customer invoices and payments",
+              ),
+
+              const SizedBox(height: 12),
+
+              _buildQuickStats(false),
+            ],
           ),
         ),
 
-        /// CONTENT
+        _buildSearchAndFilter(),
+
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: Row(
+            children: [
+              googleInterText(
+                "Invoice History",
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+
+              const Spacer(),
+
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.green.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: googleInterText(
+                  "₹${_totalSalesAmount.toStringAsFixed(2)}",
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.green.shade700,
+                ),
+              ),
+            ],
+          ),
+        ),
+
         Expanded(child: _buildContent()),
       ],
     );
