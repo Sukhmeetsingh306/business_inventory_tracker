@@ -214,3 +214,77 @@ Widget buildAmountTile({
     ),
   );
 }
+
+
+  Widget buildQuickDateChip({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return ActionChip(
+      label: Text(label),
+      onPressed: onTap,
+      backgroundColor: Colors.blue.withOpacity(0.08),
+      side: BorderSide(color: Colors.blue.withOpacity(0.15)),
+      labelStyle: TextStyle(
+        color: Colors.blue.shade700,
+        fontWeight: FontWeight.w600,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    );
+  }
+
+   Widget buildDateFieldTile({
+    required String label,
+    required String value,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 20, color: Colors.blue.shade700),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  googleInterText(
+                    label,
+                    fontSize: 13,
+                    color: Colors.grey.shade600,
+                  ),
+                  const SizedBox(height: 4),
+                  googleInterText(
+                    value,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: Colors.grey.shade500,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
