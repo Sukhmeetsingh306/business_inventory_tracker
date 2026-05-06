@@ -9,6 +9,7 @@ import '../../../../api/model/login_model_api.dart';
 import '../../../../api/model/sale_return_model_api.dart';
 import '../../../../api/model/sales_model_api.dart';
 import '../../../../globals_variables.dart';
+import '../../../../utils/code/screen/stats_screen_code.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
 import '../../customer_account_screen.dart';
@@ -589,7 +590,11 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                 child: Column(
                   children: [
-                    _buildHeaderSummary(title, isLargeScreen),
+                    buildHeaderSummary(
+                      title: title,
+                      isLargeScreen: isLargeScreen,
+                      subtitle: "Track customer return invoices and amounts",
+                    ),
                     const SizedBox(height: 12),
                     _buildQuickStats(isLargeScreen),
                     // if (_searchQuery.isNotEmpty || _startDate != null) ...[
@@ -653,7 +658,11 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
           child: Column(
             children: [
-              _buildHeaderSummary(title, isLargeScreen),
+              buildHeaderSummary(
+                title: title,
+                isLargeScreen: isLargeScreen,
+                subtitle: "Track customer return invoices and amounts",
+              ),
               const SizedBox(height: 12),
               _buildQuickStats(isLargeScreen),
               // if (_searchQuery.isNotEmpty || _startDate != null) ...[
@@ -700,105 +709,11 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     );
   }
 
-  Widget _buildHeaderSummary(String title, bool isLargeScreen) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color.fromRGBO(2, 70, 166, 1),
-            Color.fromRGBO(33, 105, 210, 1),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: const Color.fromRGBO(2, 70, 166, 1).withOpacity(0.12),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: isLargeScreen
-          ? Column(
-              children: [
-                SizedBox(height: 25),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.assignment_return_rounded,
-                    color: Colors.white,
-                    size: 100,
-                  ),
-                ),
-                SizedBox(height: 20),
-                googleInterText(
-                  title,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-                const SizedBox(height: 15),
-                googleInterText(
-                  "Track customer return invoices and amounts",
-                  fontSize: 18,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white.withOpacity(0.88),
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.assignment_return_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      googleInterText(
-                        title,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(height: 4),
-                      googleInterText(
-                        "Track customer return invoices and amounts",
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white.withOpacity(0.88),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
-
   Widget _buildQuickStats(bool isLargeScreen) {
     return Row(
       children: [
         Expanded(
-          child: _buildStatMiniCard(
+          child: buildStatMiniCard(
             title: "Total Returns",
             value: "$_totalReturns",
             icon: Icons.keyboard_return_rounded,
@@ -808,7 +723,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _buildStatMiniCard(
+          child: buildStatMiniCard(
             title: "Total Amount",
             value: "₹${_totalReturnAmount.toStringAsFixed(2)}",
             icon: Icons.account_balance_wallet_rounded,
@@ -817,123 +732,6 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildStatMiniCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-    required bool isLargeScreen,
-  }) {
-    return Container(
-      height: isLargeScreen ? 92 : null,
-      padding: isLargeScreen
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
-          : const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isLargeScreen ? 0.04 : 0.03),
-            blurRadius: isLargeScreen ? 12 : 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          if (isLargeScreen)
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.10),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 20, color: color),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.10),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 20, color: color),
-            ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: isLargeScreen
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                googleInterText(
-                  title,
-                  fontSize: isLargeScreen ? 13 : 12,
-                  color: Colors.grey.shade600,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                googleInterText(
-                  value,
-                  fontSize: isLargeScreen ? 18 : 15,
-                  fontWeight: FontWeight.bold,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActiveFilters() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          if (_searchQuery.isNotEmpty)
-            Chip(
-              avatar: const Icon(Icons.search, size: 16),
-              label: Text("Search: $_searchQuery"),
-              backgroundColor: Colors.white,
-              shape: StadiumBorder(
-                side: BorderSide(color: Colors.grey.shade300),
-              ),
-            ),
-          if (_startDate != null)
-            Chip(
-              avatar: const Icon(Icons.date_range, size: 16),
-              label: Text(
-                _endDate != null
-                    ? "${_formatDateChip(_startDate)} - ${_formatDateChip(_endDate)}"
-                    : "Date filter applied",
-              ),
-              backgroundColor: Colors.white,
-              shape: StadiumBorder(
-                side: BorderSide(color: Colors.grey.shade300),
-              ),
-            ),
-          ActionChip(
-            avatar: const Icon(Icons.close, size: 16),
-            label: const Text("Clear"),
-            onPressed: _clearFilters,
-            backgroundColor: Colors.red.withOpacity(0.08),
-            side: BorderSide(color: Colors.red.shade100),
-          ),
-        ],
-      ),
     );
   }
 
