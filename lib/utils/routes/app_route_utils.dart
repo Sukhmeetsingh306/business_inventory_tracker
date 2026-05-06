@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/controllers/product_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../api/model/sale_return_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
 import '../../screens/auth/forget_password/forget_password_screen.dart';
@@ -1425,16 +1426,14 @@ class AppRoutes {
           final returnId = state.pathParameters['returnId']!;
           final extra = state.extra;
 
-          /// ✅ CASE 1: Normal navigation
           if (extra is Map<String, dynamic>) {
             return ReturnInvoicePreviewScreen(
-              returnData: extra['returnData'],
-              saleData: extra['saleData'],
+              returnData: extra['returnData'] as SaleReturnModelApi,
+              saleData: extra['saleData'] as SaleModelApi?,
               user: extra['user'],
             );
           }
 
-          /// 🔁 CASE 2: Web refresh / deep link
           return ReturnInvoiceLoaderScreen(returnId: returnId);
         },
       ),
