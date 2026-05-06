@@ -99,10 +99,22 @@ class SaleReturnModelApi {
   });
 
   factory SaleReturnModelApi.fromJson(Map<String, dynamic> json) {
+    final originalSaleData = json['originalSale'];
+
+    String parsedOriginalSale = '';
+
+    if (originalSaleData is Map) {
+      parsedOriginalSale = originalSaleData['_id']?.toString() ?? '';
+    } else {
+      parsedOriginalSale = originalSaleData?.toString() ?? '';
+    }
+
+    //  debugPrint("✅ PARSED ORIGINAL SALE: $parsedOriginalSale");
+
     return SaleReturnModelApi(
       id: json['_id'] ?? '',
       returnInvoiceNo: json['returnInvoiceNo'] ?? '',
-      originalSale: json['originalSale']?.toString() ?? '',
+      originalSale: parsedOriginalSale,
       originalInvoiceNo: json['originalInvoiceNo'] ?? '',
       customerName: json['customerName'] ?? '',
       businessName: json['businessName'],
