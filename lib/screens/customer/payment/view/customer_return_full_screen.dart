@@ -7,6 +7,7 @@ import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/controllers/sales_controller_api.dart';
 import '../../../../api/model/login_model_api.dart';
 import '../../../../api/model/sale_return_model_api.dart';
+import '../../../../api/model/sales_model_api.dart';
 import '../../../../globals_variables.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
@@ -786,8 +787,8 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     );
   }
 
-  Widget _buildReturnTile(SaleReturnModelApi? item) {
-    final amount = item!.totalReturnAmount;
+  Widget _buildReturnTile(SaleReturnModelApi item) {
+    final amount = item.totalReturnAmount;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -796,20 +797,31 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
-          final returnData = item;
+          final saleReturn = item;
+          debugPrint("🔥 RETURN MODEL ORIGINAL SALE: ${item.originalSale}");
+
+          debugPrint("🔍 ORIGINAL SALE ID: ${saleReturn.originalSale}");
+
           final originalSale = await _salesApi.fetchSaleById(
             context: context,
-            saleId: returnData.originalSale,
+            saleId: saleReturn.originalSale,
             webUri: webUri,
           );
+
+          if (originalSale == null) {
+            debugPrint("❌ Sale not found");
+            return;
+          }
+
+          if (!context.mounted) return;
 
           context.push(
             ReturnInvoicePreviewScreen.routeName(
               widget.user.companyName,
-              returnData.id,
+              saleReturn.id,
             ),
             extra: {
-              "returnData": returnData,
+              "returnData": saleReturn,
               "saleData": originalSale,
               "user": widget.user,
             },
@@ -830,7 +842,9 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                   color: Colors.orange.shade600,
                 ),
               ),
+
               const SizedBox(width: 16),
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -840,7 +854,9 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
+
                     const SizedBox(height: 4),
+
                     googleInterText(
                       "Invoice #${item.originalInvoiceNo}",
                       fontSize: 13,
@@ -849,6 +865,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                   ],
                 ),
               ),
+
               googleInterText(
                 '₹${amount.toStringAsFixed(2)}',
                 fontSize: 16,
