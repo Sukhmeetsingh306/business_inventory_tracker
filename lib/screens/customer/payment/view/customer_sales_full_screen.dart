@@ -48,7 +48,8 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
   final int _limit = 15;
 
-  bool _isLoading = false;
+  bool _isLoading = true;
+  bool _isFetchingMore = false;
   bool _hasMore = true;
   bool _showSearchBar = false;
 
@@ -104,14 +105,18 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
       if (_searchQuery != trimmed) {
         _searchQuery = trimmed;
-        _scrollController.jumpTo(0);
+
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+
         _fetchSales(isRefresh: true);
       }
     });
   }
 
   Future<void> _fetchSales({bool isRefresh = false}) async {
-    if (_isLoading) return;
+    if (_isFetchingMore) return;
 
     if (isRefresh) {
       _page = 1;
@@ -121,7 +126,15 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
     if (!_hasMore) return;
 
-    setState(() => _isLoading = true);
+    if (mounted) {
+      setState(() {
+        if (_sales.isEmpty) {
+          _isLoading = true;
+        } else {
+          _isFetchingMore = true;
+        }
+      });
+    }
 
     try {
       final result = await _api.fetchCustomerSalesPaginated(
@@ -140,6 +153,8 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
             : null,
       );
 
+      if (!mounted) return;
+
       setState(() {
         if (isRefresh) {
           _sales = result.sales;
@@ -156,7 +171,22 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
       debugPrint("Fetch sales error: $e");
     }
 
-    setState(() => _isLoading = false);
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+        _isFetchingMore = false;
+      });
+    }
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _searchQuery = "";
+      _selectedFilter = "All";
+      _searchController.clear();
+    });
+
+    _fetchSales(isRefresh: true);
   }
 
   @override
@@ -203,19 +233,17 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                bool isLargeScreen = constraints.maxWidth > 900;
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          bool isLargeScreen = constraints.maxWidth > 900;
 
-                if (isLargeScreen) {
-                  return _buildWeb();
-                } else {
-                  return _buildMobile();
-                }
-              },
-            ),
+          if (isLargeScreen) {
+            return _buildWeb();
+          } else {
+            return _buildMobile();
+          }
+        },
+      ),
     );
   }
 
@@ -223,6 +251,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        /// LEFT PANEL
         Expanded(
           flex: 4,
           child: Padding(
@@ -237,37 +266,21 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
             ),
           ),
         ),
+
         Container(
           width: 2,
           margin: const EdgeInsets.symmetric(horizontal: 16),
           color: Colors.transparent,
         ),
+
+        /// RIGHT PANEL
         Expanded(
           flex: 6,
           child: Column(
             children: [
-              _buildSearchAndFilter(), // 👈 added here
+              _buildSearchAndFilter(),
 
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: () => _fetchSales(isRefresh: true),
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    itemCount: _sales.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index == _sales.length) {
-                        return _buildLoader();
-                      }
-
-                      final sale = _sales[index];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildSaleTileAdvanced(sale),
-                      );
-                    },
-                  ),
-                ),
-              ),
+              Expanded(child: _buildContent()),
             ],
           ),
         ),
@@ -278,9 +291,10 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   Widget _buildMobile() {
     return Column(
       children: [
-        /// 🔍 SEARCH + FILTER
+        /// SEARCH
         _buildSearchAndFilter(),
 
+        /// STATS
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: buildStatCardDetail(
@@ -292,26 +306,9 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
             showBadge: false,
           ),
         ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => _fetchSales(isRefresh: true),
-            child: ListView.builder(
-              controller: _scrollController,
-              itemCount: _sales.length + 1,
-              itemBuilder: (context, index) {
-                if (index == _sales.length) {
-                  return _buildLoader();
-                }
 
-                final sale = _sales[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _buildSaleTileAdvanced(sale),
-                );
-              },
-            ),
-          ),
-        ),
+        /// CONTENT
+        Expanded(child: _buildContent()),
       ],
     );
   }
@@ -340,7 +337,13 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
                     icon: const Icon(Icons.close),
                     onPressed: () {
                       _searchController.clear();
-                      setState(() => _showSearchBar = false);
+
+                      setState(() {
+                        _showSearchBar = false;
+                        _searchQuery = "";
+                      });
+
+                      _fetchSales(isRefresh: true);
                     },
                   ),
                   border: OutlineInputBorder(
@@ -355,6 +358,131 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
             ), // Maintains width during animation
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    if (_isLoading && _sales.isEmpty) {
+      return _buildInitialLoader();
+    }
+
+    if (_sales.isEmpty &&
+        (_searchQuery.isNotEmpty || _selectedFilter != "All")) {
+      return SingleChildScrollView(child: _buildNoSearchResult());
+    }
+
+    if (_sales.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => _fetchSales(isRefresh: true),
+      child: ListView.builder(
+        controller: _scrollController,
+        itemCount: _sales.length + 1,
+        itemBuilder: (context, index) {
+          if (index == _sales.length) {
+            return _buildLoader();
+          }
+
+          final sale = _sales[index];
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _buildSaleTileAdvanced(sale),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.assignment_return_outlined,
+              size: 76,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 20),
+            googleInterText(
+              'No Invoice yet',
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade700,
+            ),
+            const SizedBox(height: 8),
+            googleInterText(
+              'Customer invoices will appear here once they are created',
+              fontSize: 14,
+              color: Colors.grey.shade500,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInitialLoader() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 34,
+            height: 34,
+            child: CircularProgressIndicator(strokeWidth: 3),
+          ),
+          const SizedBox(height: 14),
+          googleInterText(
+            "Loading sales...",
+            fontSize: 14,
+            color: Colors.grey.shade600,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoSearchResult() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 72,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 16),
+            googleInterText(
+              "No results found",
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+            const SizedBox(height: 8),
+            googleInterText(
+              "Try changing your search or filters",
+              fontSize: 14,
+              color: Colors.grey.shade600,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: _clearFilters,
+              icon: const Icon(Icons.refresh),
+              label: const Text("Clear Filters"),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -600,7 +728,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   }
 
   Widget _buildLoader() {
-    if (_sales.isEmpty && !_isLoading) {
+    if (_sales.isEmpty && !_isFetchingMore) {
       return Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
