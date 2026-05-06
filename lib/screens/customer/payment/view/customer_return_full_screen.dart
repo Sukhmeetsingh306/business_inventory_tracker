@@ -292,10 +292,10 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
                     _buildHeaderSummary(title, isLargeScreen),
                     const SizedBox(height: 12),
                     _buildQuickStats(isLargeScreen),
-                    if (_searchQuery.isNotEmpty || _startDate != null) ...[
-                      const SizedBox(height: 12),
-                      _buildActiveFilters(),
-                    ],
+                    // if (_searchQuery.isNotEmpty || _startDate != null) ...[
+                    //   const SizedBox(height: 12),
+                    //   _buildActiveFilters(),
+                    // ],
                   ],
                 ),
               ),
@@ -349,8 +349,6 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   Widget _buildMobile(final title, bool isLargeScreen) {
     return Column(
       children: [
-        _buildSearchAndFilter(),
-
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
           child: Column(
@@ -358,13 +356,14 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
               _buildHeaderSummary(title, isLargeScreen),
               const SizedBox(height: 12),
               _buildQuickStats(isLargeScreen),
-              if (_searchQuery.isNotEmpty || _startDate != null) ...[
-                const SizedBox(height: 12),
-                _buildActiveFilters(),
-              ],
+              // if (_searchQuery.isNotEmpty || _startDate != null) ...[
+              //   const SizedBox(height: 12),
+              //   _buildActiveFilters(),
+              // ],
             ],
           ),
         ),
+        _buildSearchAndFilter(),
 
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -496,109 +495,28 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   }
 
   Widget _buildQuickStats(bool isLargeScreen) {
-    return isLargeScreen
-        ? Row(
-            children: [
-              Expanded(
-                child: _buildStatMiniCardWeb(
-                  title: "Total Returns",
-                  value: "$_totalReturns",
-                  icon: Icons.keyboard_return_rounded,
-                  color: ColorTheme.color.returnColor,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildStatMiniCardWeb(
-                  title: "Total Amount",
-                  value: "₹${_totalReturnAmount.toStringAsFixed(2)}",
-                  icon: Icons.account_balance_wallet_rounded,
-                  color: Colors.orange.shade700,
-                ),
-              ),
-            ],
-          )
-        : Row(
-            children: [
-              Expanded(
-                child: _buildStatMiniCard(
-                  title: "Total Returns",
-                  value: "$_totalReturns",
-                  icon: Icons.keyboard_return_rounded,
-                  color: ColorTheme.color.returnColor,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildStatMiniCard(
-                  title: "Total Amount",
-                  value: "₹${_totalReturnAmount.toStringAsFixed(2)}",
-                  icon: Icons.account_balance_wallet_rounded,
-                  color: Colors.orange.shade700,
-                ),
-              ),
-            ],
-          );
-  }
-
-  Widget _buildStatMiniCardWeb({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Container(
-      height: 92,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+    return Row(
+      children: [
+        Expanded(
+          child: _buildStatMiniCard(
+            title: "Total Returns",
+            value: "$_totalReturns",
+            icon: Icons.keyboard_return_rounded,
+            color: ColorTheme.color.returnColor,
+            isLargeScreen: isLargeScreen,
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 20, color: color),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildStatMiniCard(
+            title: "Total Amount",
+            value: "₹${_totalReturnAmount.toStringAsFixed(2)}",
+            icon: Icons.account_balance_wallet_rounded,
+            color: Colors.orange.shade700,
+            isLargeScreen: isLargeScreen,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                googleInterText(
-                  title,
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                googleInterText(
-                  value,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -607,46 +525,68 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     required String value,
     required IconData icon,
     required Color color,
+    required bool isLargeScreen,
   }) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      height: isLargeScreen ? 92 : null,
+      padding: isLargeScreen
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
+          : const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 10,
+            color: Colors.black.withOpacity(isLargeScreen ? 0.04 : 0.03),
+            blurRadius: isLargeScreen ? 12 : 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.10),
-              borderRadius: BorderRadius.circular(12),
+          if (isLargeScreen)
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 20, color: color),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 20, color: color),
             ),
-            child: Icon(icon, size: 20, color: color),
-          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
+              mainAxisAlignment: isLargeScreen
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 googleInterText(
                   title,
-                  fontSize: 12,
+                  fontSize: isLargeScreen ? 13 : 12,
                   color: Colors.grey.shade600,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 googleInterText(
                   value,
-                  fontSize: 15,
+                  fontSize: isLargeScreen ? 18 : 15,
                   fontWeight: FontWeight.bold,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
