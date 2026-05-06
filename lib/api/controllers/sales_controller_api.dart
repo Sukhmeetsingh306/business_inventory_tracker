@@ -240,11 +240,28 @@ class SalesControllersApi {
       }
 
       if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
+        final data = jsonDecode(response.body);
 
-        if (responseData['success'] == true) {
-          return SaleModelApi.fromJson(responseData['data']);
+        // print("FETCH SALE RESPONSE: $data");
+
+        if (data is List) {
+          if (data.isEmpty) return null;
+
+          return SaleModelApi.fromJson(data.first);
         }
+
+        if (data is Map<String, dynamic>) {
+          /// if wrapped response
+          if (data.containsKey("data")) {
+            return SaleModelApi.fromJson(data["data"]);
+          }
+
+          return SaleModelApi.fromJson(data);
+        }
+        return null;
+        //if (responseData['success'] == true) {
+        //return SaleModelApi.fromJson(responseData['data']);
+        //}
       }
 
       return null;
