@@ -169,3 +169,48 @@ Widget buildHeaderSummary({
           ),
   );
 }
+
+Widget buildAmountTile({
+  required String title,
+  required double amount,
+  required Color color,
+  required IconData icon,
+}) {
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: color.withOpacity(0.08),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: color.withOpacity(0.18)),
+    ),
+    child: Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: color),
+        ),
+
+        const SizedBox(width: 14),
+
+        Expanded(
+          child: googleInterText(
+            title,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+
+        googleInterText(
+          "₹${amount.toStringAsFixed(2)}",
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: color,
+        ),
+      ],
+    ),
+  );
+}
