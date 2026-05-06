@@ -57,6 +57,9 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   String _searchQuery = "";
   String _selectedFilter = "All";
 
+  String? _startDate;
+  String? _endDate;
+
   double _totalSalesAmount = 0;
   double _cancelledSalesAmount = 0;
   double _paidAmount = 0;
@@ -151,6 +154,8 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
         page: _page,
         limit: _limit,
         search: _searchQuery,
+        startDate: _startDate,
+        endDate: _endDate,
         status: _selectedFilter == "Cancelled" ? "Cancelled" : null,
         paymentStatus:
             (_selectedFilter == "Paid" ||
@@ -221,8 +226,16 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     setState(() {
       _searchQuery = "";
       _selectedFilter = "All";
+
+      _startDate = null;
+      _endDate = null;
+
       _searchController.clear();
     });
+
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
 
     _fetchSales(isRefresh: true);
   }
@@ -233,6 +246,249 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _showDateFilter() async {
+    DateTime? tempStart = _startDate != null
+        ? DateTime.tryParse(_startDate!)
+        : null;
+    DateTime? tempEnd = _endDate != null ? DateTime.tryParse(_endDate!) : null;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            String formatDate(DateTime? date) {
+              if (date == null) return "Select date";
+              return "${date.day}/${date.month}/${date.year}";
+            }
+
+            Future<void> pickStartDate() async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: tempStart ?? DateTime.now(),
+                firstDate: DateTime(2022),
+                lastDate: DateTime.now(),
+              );
+
+              if (picked != null) {
+                setDialogState(() {
+                  tempStart = picked;
+                  if (tempEnd != null && tempEnd!.isBefore(tempStart!)) {
+                    tempEnd = tempStart;
+                  }
+                });
+              }
+            }
+
+            Future<void> pickEndDate() async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: tempEnd ?? tempStart ?? DateTime.now(),
+                firstDate: tempStart ?? DateTime(2022),
+                lastDate: DateTime.now(),
+              );
+
+              if (picked != null) {
+                setDialogState(() {
+                  tempEnd = picked;
+                });
+              }
+            }
+
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Container(
+                width: 420,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    /// Header
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.filter_alt_rounded,
+                            color: Colors.blue.shade700,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: googleInterText(
+                            "Filter Sales by Date",
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    /// Start Date
+                    buildDateFieldTile(
+                      label: "Start Date",
+                      value: formatDate(tempStart),
+                      icon: Icons.calendar_month_rounded,
+                      onTap: pickStartDate,
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    /// End Date
+                    buildDateFieldTile(
+                      label: "End Date",
+                      value: formatDate(tempEnd),
+                      icon: Icons.event_rounded,
+                      onTap: pickEndDate,
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    /// Quick filters
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: googleInterText(
+                        "Quick Select",
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        buildQuickDateChip(
+                          label: "Today",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = DateTime(
+                                now.year,
+                                now.month,
+                                now.day,
+                              );
+                              tempEnd = DateTime(now.year, now.month, now.day);
+                            });
+                          },
+                        ),
+                        buildQuickDateChip(
+                          label: "Last 7 Days",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = now.subtract(const Duration(days: 6));
+                              tempEnd = now;
+                            });
+                          },
+                        ),
+                        buildQuickDateChip(
+                          label: "This Month",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = DateTime(now.year, now.month, 1);
+                              tempEnd = now;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    /// Buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              setState(() {
+                                _startDate = null;
+                                _endDate = null;
+                              });
+                              Navigator.pop(context);
+                              _fetchSales(isRefresh: true);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: googleInterText(
+                              "Clear",
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              setState(() {
+                                _startDate = tempStart?.toIso8601String();
+                                _endDate = tempEnd?.toIso8601String();
+                              });
+                              Navigator.pop(context);
+                              _fetchSales(isRefresh: true);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color.fromRGBO(
+                                2,
+                                70,
+                                166,
+                                1,
+                              ),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: googleInterText(
+                              "Apply Filter",
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -257,9 +513,17 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.filter_list, color: Colors.white),
-            onPressed: _showFilterSheet, // Assuming you have this method
+            tooltip: "Date Filter",
+            icon: const Icon(Icons.date_range_rounded, color: Colors.white),
+            onPressed: _showDateFilter,
           ),
+
+          IconButton(
+            tooltip: "Status Filter",
+            icon: const Icon(Icons.filter_list, color: Colors.white),
+            onPressed: _showFilterSheet,
+          ),
+
           IconButton(
             icon: Icon(
               _showSearchBar ? Icons.search_off : Icons.search,
@@ -663,7 +927,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
             Icon(
               Icons.assignment_return_outlined,
               size: 76,
-              color: Colors.grey.shade400,
+              color: ColorTheme.color.warehouseBackgroundColor,
             ),
             const SizedBox(height: 20),
             googleInterText(
@@ -678,6 +942,20 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
               fontSize: 14,
               color: Colors.grey.shade500,
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+
+            ElevatedButton.icon(
+              onPressed: _clearFilters,
+              icon: const Icon(Icons.refresh),
+              label: const Text("Clear Filters"),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromRGBO(2, 70, 166, 1),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
             ),
           ],
         ),
@@ -716,7 +994,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
             Icon(
               Icons.search_off_rounded,
               size: 72,
-              color: Colors.grey.shade400,
+              color: ColorTheme.color.warehouseBackgroundColor,
             ),
             const SizedBox(height: 16),
             googleInterText(
@@ -736,6 +1014,13 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
               onPressed: _clearFilters,
               icon: const Icon(Icons.refresh),
               label: const Text("Clear Filters"),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromRGBO(2, 70, 166, 1),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
             ),
           ],
         ),
