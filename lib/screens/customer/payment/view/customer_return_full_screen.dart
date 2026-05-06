@@ -147,20 +147,319 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   }
 
   void _showDateFilter() async {
-    final picked = await showDateRangePicker(
+    DateTime? tempStart = _startDate != null
+        ? DateTime.tryParse(_startDate!)
+        : null;
+    DateTime? tempEnd = _endDate != null ? DateTime.tryParse(_endDate!) : null;
+
+    await showDialog(
       context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      barrierDismissible: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            String formatDate(DateTime? date) {
+              if (date == null) return "Select date";
+              return "${date.day}/${date.month}/${date.year}";
+            }
+
+            Future<void> pickStartDate() async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: tempStart ?? DateTime.now(),
+                firstDate: DateTime(2022),
+                lastDate: DateTime.now(),
+              );
+
+              if (picked != null) {
+                setDialogState(() {
+                  tempStart = picked;
+                  if (tempEnd != null && tempEnd!.isBefore(tempStart!)) {
+                    tempEnd = tempStart;
+                  }
+                });
+              }
+            }
+
+            Future<void> pickEndDate() async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: tempEnd ?? tempStart ?? DateTime.now(),
+                firstDate: tempStart ?? DateTime(2022),
+                lastDate: DateTime.now(),
+              );
+
+              if (picked != null) {
+                setDialogState(() {
+                  tempEnd = picked;
+                });
+              }
+            }
+
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Container(
+                width: 420,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    /// Header
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.filter_alt_rounded,
+                            color: Colors.blue.shade700,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: googleInterText(
+                            "Filter Returns by Date",
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    /// Start Date
+                    _buildDateFieldTile(
+                      label: "Start Date",
+                      value: formatDate(tempStart),
+                      icon: Icons.calendar_month_rounded,
+                      onTap: pickStartDate,
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    /// End Date
+                    _buildDateFieldTile(
+                      label: "End Date",
+                      value: formatDate(tempEnd),
+                      icon: Icons.event_rounded,
+                      onTap: pickEndDate,
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    /// Quick filters
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: googleInterText(
+                        "Quick Select",
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _buildQuickDateChip(
+                          label: "Today",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = DateTime(
+                                now.year,
+                                now.month,
+                                now.day,
+                              );
+                              tempEnd = DateTime(now.year, now.month, now.day);
+                            });
+                          },
+                        ),
+                        _buildQuickDateChip(
+                          label: "Last 7 Days",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = now.subtract(const Duration(days: 6));
+                              tempEnd = now;
+                            });
+                          },
+                        ),
+                        _buildQuickDateChip(
+                          label: "This Month",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = DateTime(now.year, now.month, 1);
+                              tempEnd = now;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    /// Buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              setState(() {
+                                _startDate = null;
+                                _endDate = null;
+                              });
+                              Navigator.pop(context);
+                              _fetchReturns(isRefresh: true);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: googleInterText(
+                              "Clear",
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              setState(() {
+                                _startDate = tempStart?.toIso8601String();
+                                _endDate = tempEnd?.toIso8601String();
+                              });
+                              Navigator.pop(context);
+                              _fetchReturns(isRefresh: true);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color.fromRGBO(
+                                2,
+                                70,
+                                166,
+                                1,
+                              ),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: googleInterText(
+                              "Apply Filter",
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
+  }
 
-    if (picked != null) {
-      setState(() {
-        _startDate = picked.start.toIso8601String();
-        _endDate = picked.end.toIso8601String();
-      });
+  Widget _buildDateFieldTile({
+    required String label,
+    required String value,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 20, color: Colors.blue.shade700),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  googleInterText(
+                    label,
+                    fontSize: 13,
+                    color: Colors.grey.shade600,
+                  ),
+                  const SizedBox(height: 4),
+                  googleInterText(
+                    value,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: Colors.grey.shade500,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-      _fetchReturns(isRefresh: true);
-    }
+  Widget _buildQuickDateChip({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return ActionChip(
+      label: Text(label),
+      onPressed: onTap,
+      backgroundColor: Colors.blue.withOpacity(0.08),
+      side: BorderSide(color: Colors.blue.withOpacity(0.15)),
+      labelStyle: TextStyle(
+        color: Colors.blue.shade700,
+        fontWeight: FontWeight.w600,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    );
   }
 
   Future<void> _fetchReturns({bool isRefresh = false}) async {
