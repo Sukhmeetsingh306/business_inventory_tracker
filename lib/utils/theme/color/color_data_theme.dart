@@ -26,6 +26,7 @@ class ColorThemeData {
   final dodgerBlue = const Color(0xFF2196F3);
   final grayColor = const Color(0xff9A9A9A);
   final returnColor = const Color(0xFFFB8C00);
+  final creditColor = const Color(0xFF8E24AA);
 
   final chipSelectedColor = const Color.fromARGB(228, 38, 105, 214);
   final chipUnselectedColor = const Color.fromARGB(255, 238, 238, 238);
