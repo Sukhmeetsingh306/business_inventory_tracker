@@ -17,6 +17,7 @@ import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
+import 'payment/view/customer_credit_full_screen.dart';
 import 'payment/view/customer_return_full_screen.dart';
 import 'payment/view/customer_sales_full_screen.dart';
 import 'payment/invoice/settlement_invoice_preview_screen.dart';
@@ -941,19 +942,62 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildStatCardDetail(
-                  'Store Credit Logs',
-                  '${credits.length}',
-                  Icons.account_balance_wallet,
-                  Colors.purple.shade600,
-                  isLarge: true,
-                  showBadge: false,
+                InkWell(
+                  onTap: () {
+                    context.push(
+                      CustomerCreditsFullScreen.routeName(
+                        _user!.companyName,
+                        widget.customerId,
+                      ),
+                      extra: {
+                        "user": _user,
+                        "customerName": _customerAccount?["customer"]?["name"],
+                      },
+                    );
+                  },
+                  child: buildStatCardDetail(
+                    'Store Credit Logs',
+                    '${credits.length}',
+                    Icons.account_balance_wallet,
+                    ColorTheme.color.creditColor,
+                    isLarge: true,
+                    showBadge: false,
+                  ),
                 ),
                 sizedBoxH5(),
-                googleInterText(
-                  'Credit History',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                Padding(
+                  padding: EdgeInsetsGeometry.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      googleInterText(
+                        'Credit History',
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      TextButton(
+                        onPressed: _customerAccount == null
+                            ? null
+                            : () {
+                                context.push(
+                                  CustomerCreditsFullScreen.routeName(
+                                    _user!.companyName,
+                                    widget.customerId,
+                                  ),
+                                  extra: {
+                                    "user": _user,
+                                    "customerName": _customerAccount?["name"],
+                                  },
+                                );
+                              },
+                        child: googleInterText(
+                          "View All →",
+                          fontSize: 14,
+                          color: ColorTheme.color.creditColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
