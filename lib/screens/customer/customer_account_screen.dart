@@ -18,6 +18,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 import 'payment/view/customer_credit_full_screen.dart';
+import 'payment/view/customer_payment_full_screen.dart';
 import 'payment/view/customer_return_full_screen.dart';
 import 'payment/view/customer_sales_full_screen.dart';
 import 'payment/invoice/settlement_invoice_preview_screen.dart';
@@ -1178,19 +1179,60 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildStatCardDetail(
-                  'Total Payments Received',
-                  '${payments.length}',
-                  Icons.payments,
-                  Colors.teal.shade600,
-                  isLarge: true,
-                  showBadge: false,
+                InkWell(
+                  onTap: () {
+                    context.push(
+                      CustomerPaymentsFullScreen.routeName(
+                        _user!.companyName,
+                        widget.customerId,
+                      ),
+                      extra: {
+                        "user": _user,
+                        "customerName": _customerAccount?["name"],
+                      },
+                    );
+                  },
+                  child: buildStatCardDetail(
+                    'Total Payments Received',
+                    '${payments.length}',
+                    Icons.payments,
+                    ColorTheme.color.paymentColor,
+                    isLarge: true,
+                    showBadge: false,
+                  ),
                 ),
                 sizedBoxH5(),
-                googleInterText(
-                  'Payment History',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                Padding(
+                  padding: EdgeInsetsGeometry.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      googleInterText(
+                        'Payment History',
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          context.push(
+                            CustomerPaymentsFullScreen.routeName(
+                              _user!.companyName,
+                              widget.customerId,
+                            ),
+                            extra: {
+                              "user": _user,
+                              "customerName": _customerAccount?["name"],
+                            },
+                          );
+                        },
+                        child: googleInterText(
+                          "View All →",
+                          fontSize: 14,
+                          color: ColorTheme.color.paymentColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

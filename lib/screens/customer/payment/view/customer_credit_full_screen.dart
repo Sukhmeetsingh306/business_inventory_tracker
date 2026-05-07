@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/model/login_model_api.dart';
@@ -9,7 +8,6 @@ import '../../../../globals_variables.dart';
 import '../../../../utils/code/screen/stats_screen_code.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
-import '../../customer_account_screen.dart';
 
 class CustomerCreditsFullScreen extends StatefulWidget {
   final String customerId;
