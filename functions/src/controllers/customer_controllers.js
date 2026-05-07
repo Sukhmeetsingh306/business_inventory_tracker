@@ -960,3 +960,140 @@ export const getCustomerReturnsPaginated = async (req, res) => {
     });
   }
 };
+export const getCustomerCreditsPaginated = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      page = 1,
+      limit = 15,
+      search = "",
+      startDate,
+      endDate,
+      status,
+    } = req.query;
+
+    const query = {
+      customerId: new mongoose.Types.ObjectId(id),
+      createdBy: new mongoose.Types.ObjectId(req.user.id),
+    };
+
+    /// 🔍 SEARCH
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      query.$or = [
+        { note: searchRegex },
+        { type: searchRegex },
+        { reference: searchRegex },
+        {
+          creditAmount: isNaN(search)
+              ? undefined
+              : Number(search),
+        },
+      ].filter(Boolean);
+    }
+
+    /// 📅 DATE FILTER
+    if (startDate || endDate) {
+      query.createdAt = {};
+
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+
+        query.createdAt.$lte = end;
+      }
+    }
+
+    /// 🔥 STATUS FILTER
+    if (status === "Used") {
+      query.remainingAmount = { $lte: 0 };
+    }
+
+    if (status === "Remaining") {
+      query.remainingAmount = { $gt: 0 };
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    /// 🔥 FETCH CREDITS
+    const credits = await StoreCredit.find(query)
+      .populate("originalSale", "invoiceNo")
+      .populate("returnId", "returnInvoiceNo")
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean();
+
+    const total = await StoreCredit.countDocuments(query);
+
+    /// 🔥 ANALYTICS
+    const analyticsAgg = await StoreCredit.aggregate([
+      {
+        $match: {
+          customerId: new mongoose.Types.ObjectId(id),
+          createdBy: new mongoose.Types.ObjectId(req.user.id),
+        },
+      },
+      {
+        $group: {
+          _id: null,
+
+          totalCreditAmount: {
+            $sum: "$creditAmount",
+          },
+
+          totalRemainingAmount: {
+            $sum: "$remainingAmount",
+          },
+        },
+      },
+    ]);
+
+    const analytics = analyticsAgg[0] || {};
+
+    const totalCreditAmount =
+        analytics.totalCreditAmount || 0;
+
+    const totalRemainingAmount =
+        analytics.totalRemainingAmount || 0;
+
+    const totalUsedAmount =
+        totalCreditAmount - totalRemainingAmount;
+
+    res.json({
+      success: true,
+
+      data: credits,
+
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        hasMore: pageNum * limitNum < total,
+      },
+
+      analytics: {
+        totalCreditAmount,
+        totalRemainingAmount,
+        totalUsedAmount,
+      },
+    });
+  } catch (error) {
+    console.error(
+      "Customer credits pagination error:",
+      error
+    );
+
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
