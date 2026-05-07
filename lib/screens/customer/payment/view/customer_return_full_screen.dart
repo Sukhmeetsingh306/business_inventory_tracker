@@ -475,7 +475,7 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
         actions: [
           IconButton(
             tooltip: "Filter by date",
-            icon: const Icon(Icons.filter_list_rounded, color: Colors.white),
+            icon: const Icon(Icons.date_range_rounded, color: Colors.white),
             onPressed: _showDateFilter,
           ),
           IconButton(

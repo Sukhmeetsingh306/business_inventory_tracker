@@ -279,12 +279,12 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.purple.withOpacity(0.08),
+                            color: Colors.blue.withOpacity(0.08),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             Icons.filter_alt_rounded,
-                            color: Colors.purple.shade700,
+                            color: Colors.blue.shade700,
                             size: 22,
                           ),
                         ),
@@ -322,6 +322,49 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
                       value: formatDate(tempEnd),
                       icon: Icons.event_rounded,
                       onTap: pickEndDate,
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        buildQuickDateChip(
+                          label: "Today",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = DateTime(
+                                now.year,
+                                now.month,
+                                now.day,
+                              );
+                              tempEnd = DateTime(now.year, now.month, now.day);
+                            });
+                          },
+                        ),
+                        buildQuickDateChip(
+                          label: "Last 7 Days",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = now.subtract(const Duration(days: 6));
+                              tempEnd = now;
+                            });
+                          },
+                        ),
+                        buildQuickDateChip(
+                          label: "This Month",
+                          onTap: () {
+                            final now = DateTime.now();
+                            setDialogState(() {
+                              tempStart = DateTime(now.year, now.month, 1);
+                              tempEnd = now;
+                            });
+                          },
+                        ),
+                      ],
                     ),
 
                     const SizedBox(height: 24),
@@ -364,7 +407,12 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
                               _fetchCredits(isRefresh: true);
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: ColorTheme.color.creditColor,
+                              backgroundColor: const Color.fromRGBO(
+                                2,
+                                70,
+                                166,
+                                1,
+                              ),
                               foregroundColor: Colors.white,
                             ),
                             child: googleInterText(
