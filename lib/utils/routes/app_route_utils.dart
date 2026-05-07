@@ -36,6 +36,7 @@ import '../../screens/customer/create_customer_screen.dart';
 import '../../screens/customer/customer_account_screen.dart';
 import '../../screens/customer/customer_list_screen.dart';
 import '../../screens/customer/payment/view/customer_credit_full_screen.dart';
+import '../../screens/customer/payment/view/customer_payment_full_screen.dart';
 import '../../screens/customer/payment/view/customer_return_full_screen.dart';
 import '../../screens/customer/payment/view/customer_sales_full_screen.dart';
 import '../../screens/customer/customer_sales_loader_screen.dart';
@@ -1573,6 +1574,30 @@ class AppRoutes {
 
           if (user != null) {
             return CustomerCreditsFullScreen(
+              customerId: customerId,
+              user: user,
+              customerName: customerName,
+            );
+          }
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/payments",
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+
+          final extra = state.extra as Map<String, dynamic>?;
+
+          final user = resolveUser(extra?["user"]);
+
+          final customerName = extra?["customerName"] as String?;
+
+          if (user != null) {
+            return CustomerPaymentsFullScreen(
               customerId: customerId,
               user: user,
               customerName: customerName,
