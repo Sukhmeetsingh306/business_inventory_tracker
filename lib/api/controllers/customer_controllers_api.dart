@@ -488,6 +488,124 @@ class CustomerControllersApi {
       return PaginatedReturnsResponse(returns: [], total: 0, totalAmount: 0);
     }
   }
+
+  Future<PaginatedCreditsResponse> fetchCustomerCreditsPaginated({
+    required BuildContext context,
+    required String customerId,
+    required String webUri,
+    int page = 1,
+    int limit = 15,
+    String? search,
+    String? startDate,
+    String? endDate,
+    String? status,
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+
+      final token = pref.getString('auth_token');
+
+      if (context.mounted && token == null) {
+        await handleSessionExpired(context);
+        throw Exception('SESSION_EXPIRED');
+      }
+
+      /// 🔹 QUERY PARAMS
+      final Map<String, String> queryParams = {
+        "page": page.toString(),
+        "limit": limit.toString(),
+      };
+
+      if (search != null && search.isNotEmpty) {
+        queryParams["search"] = search;
+      }
+
+      if (startDate != null) {
+        queryParams["startDate"] = startDate;
+      }
+
+      if (endDate != null) {
+        queryParams["endDate"] = endDate;
+      }
+
+      if (status != null && status != "All") {
+        queryParams["status"] = status;
+      }
+
+      final uri = Uri.parse(
+        "$webUri/customers/$customerId/credits",
+      ).replace(queryParameters: queryParams);
+
+      final response = await http.get(
+        uri,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+
+      /// 🔥 SESSION EXPIRED
+      if (context.mounted &&
+          (response.statusCode == 401 || response.body.startsWith("<"))) {
+        await handleSessionExpired(context);
+
+        throw Exception("SESSION_EXPIRED");
+      }
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        if (data["success"] == true) {
+          final List list = data["data"] ?? [];
+
+          final analytics = data["analytics"] ?? {};
+
+          return PaginatedCreditsResponse(
+            credits: List<Map<String, dynamic>>.from(list),
+
+            total: data["pagination"]?["total"] ?? list.length,
+
+            totalCreditAmount: (analytics["totalCreditAmount"] ?? 0).toDouble(),
+
+            totalRemainingAmount: (analytics["totalRemainingAmount"] ?? 0)
+                .toDouble(),
+
+            totalUsedAmount: (analytics["totalUsedAmount"] ?? 0).toDouble(),
+          );
+        } else {
+          debugPrint("❌ API ERROR: ${data["message"]}");
+
+          return PaginatedCreditsResponse(
+            credits: [],
+            total: 0,
+            totalCreditAmount: 0,
+            totalRemainingAmount: 0,
+            totalUsedAmount: 0,
+          );
+        }
+      } else {
+        debugPrint("❌ HTTP ERROR: ${response.statusCode}");
+
+        return PaginatedCreditsResponse(
+          credits: [],
+          total: 0,
+          totalCreditAmount: 0,
+          totalRemainingAmount: 0,
+          totalUsedAmount: 0,
+        );
+      }
+    } catch (e) {
+      debugPrint("❌ Fetch paginated credits error: $e");
+
+      return PaginatedCreditsResponse(
+        credits: [],
+        total: 0,
+        totalCreditAmount: 0,
+        totalRemainingAmount: 0,
+        totalUsedAmount: 0,
+      );
+    }
+  }
 }
 
 class PaginatedSalesResponse {
@@ -506,5 +624,23 @@ class PaginatedReturnsResponse {
     required this.returns,
     required this.total,
     required this.totalAmount,
+  });
+}
+
+class PaginatedCreditsResponse {
+  final List<Map<String, dynamic>> credits;
+
+  final int total;
+
+  final double totalCreditAmount;
+  final double totalRemainingAmount;
+  final double totalUsedAmount;
+
+  PaginatedCreditsResponse({
+    required this.credits,
+    required this.total,
+    required this.totalCreditAmount,
+    required this.totalRemainingAmount,
+    required this.totalUsedAmount,
   });
 }
