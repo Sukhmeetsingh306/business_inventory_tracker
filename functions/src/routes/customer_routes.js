@@ -14,7 +14,8 @@ import {
     addCustomerCredit,
     getCustomerSalesPaginated,
     getCustomerReturnsPaginated,
-    getCustomerCreditsPaginated
+    getCustomerCreditsPaginated,
+    getCustomerPaymentsPaginated
 } from "../controllers/customer_controllers.js";
 
 import authMiddleware from "../middleware/auth_middleware.js";
@@ -34,11 +35,8 @@ customerRouter.get("/get/:id", getCustomerById);
 customerRouter.get("/returns/:id", fetchCustomerReturnsById)
 customerRouter.get("/:id/sales",authMiddleware,getCustomerSalesPaginated)
 customerRouter.get("/:id/returns", authMiddleware, getCustomerReturnsPaginated)
-customerRouter.get(
-  "/:id/credits",
-  authMiddleware,
-  getCustomerCreditsPaginated
-)
+customerRouter.get("/:id/credits", authMiddleware, getCustomerCreditsPaginated)
+customerRouter.get("/:id/payments",authMiddleware,getCustomerPaymentsPaginated)
 
 customerRouter.put("/edit/:id", updateCustomer); 
 
