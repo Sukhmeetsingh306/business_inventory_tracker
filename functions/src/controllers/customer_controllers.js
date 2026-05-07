@@ -1097,3 +1097,176 @@ export const getCustomerCreditsPaginated = async (req, res) => {
     });
   }
 };
+
+export const getCustomerPaymentsPaginated = async (
+  req,
+  res
+) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      page = 1,
+      limit = 15,
+      search = "",
+      startDate,
+      endDate,
+      type,
+    } = req.query;
+
+    const query = {
+      customerId: new mongoose.Types.ObjectId(id),
+      createdBy: new mongoose.Types.ObjectId(req.user.id),
+    };
+
+    /// 🔍 SEARCH
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      query.$or = [
+        { paymentMethod: searchRegex },
+        { referenceType: searchRegex },
+        { transactionType: searchRegex },
+        {
+          totalAmount: isNaN(search)
+              ? undefined
+              : Number(search),
+        },
+      ].filter(Boolean);
+    }
+
+    /// 📅 DATE FILTER
+    if (startDate || endDate) {
+      query.createdAt = {};
+
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        const end = new Date(endDate);
+
+        end.setHours(23, 59, 59, 999);
+
+        query.createdAt.$lte = end;
+      }
+    }
+
+    /// 🔥 TYPE FILTER
+    if (type === "Received") {
+      query.referenceType = "Sale";
+    }
+
+    if (type === "Refunded") {
+      query.referenceType = "Return";
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    /// 🔥 FETCH PAYMENTS
+    const payments = await Payment.find(query)
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean();
+
+    const total =
+        await Payment.countDocuments(query);
+
+    /// 🔥 ANALYTICS
+    const analyticsAgg =
+        await Payment.aggregate([
+          {
+            $match: {
+              customerId:
+                  new mongoose.Types.ObjectId(id),
+
+              createdBy:
+                  new mongoose.Types.ObjectId(
+                    req.user.id
+                  ),
+            },
+          },
+
+          {
+            $group: {
+              _id: null,
+
+              totalReceivedAmount: {
+                $sum: {
+                  $cond: [
+                    {
+                      $eq: [
+                        "$referenceType",
+                        "Sale",
+                      ],
+                    },
+                    "$totalAmount",
+                    0,
+                  ],
+                },
+              },
+
+              totalRefundedAmount: {
+                $sum: {
+                  $cond: [
+                    {
+                      $eq: [
+                        "$referenceType",
+                        "Return",
+                      ],
+                    },
+                    "$totalAmount",
+                    0,
+                  ],
+                },
+              },
+            },
+          },
+        ]);
+
+    const analytics =
+        analyticsAgg[0] || {};
+
+    const totalReceivedAmount =
+        analytics.totalReceivedAmount || 0;
+
+    const totalRefundedAmount =
+        analytics.totalRefundedAmount || 0;
+
+    const netSettlementAmount =
+        totalReceivedAmount -
+        totalRefundedAmount;
+
+    res.json({
+      success: true,
+
+      data: payments,
+
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        hasMore:
+            pageNum * limitNum < total,
+      },
+
+      analytics: {
+        totalReceivedAmount,
+        totalRefundedAmount,
+        netSettlementAmount,
+      },
+    });
+  } catch (error) {
+    console.error(
+      "Customer payments pagination error:",
+      error
+    );
+
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
