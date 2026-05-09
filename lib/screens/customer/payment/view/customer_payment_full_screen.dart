@@ -669,7 +669,9 @@ class _CustomerPaymentsFullScreenState
                 title: "Net Settlement",
                 value: "₹${_netSettlementAmount.toStringAsFixed(2)}",
                 icon: Icons.account_balance_wallet_rounded,
-                color: Colors.blue.shade700,
+                color: (_netSettlementAmount < 0)
+                    ? Colors.red.shade700
+                    : Colors.blue.shade700,
                 isLargeScreen: isLargeScreen,
               ),
             ),
