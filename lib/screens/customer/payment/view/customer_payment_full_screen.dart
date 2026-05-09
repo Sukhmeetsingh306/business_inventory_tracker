@@ -426,7 +426,9 @@ class _CustomerPaymentsFullScreenState
   @override
   Widget build(BuildContext context) {
     final title =
-        widget.customerName ?? customer["name"] ?? "Customer Payments";
+        widget.customerName ??
+        customer["customer"]?["name"] ??
+        "Customer Payments";
 
     return Scaffold(
       appBar: AppBar(
@@ -476,7 +478,9 @@ class _CustomerPaymentsFullScreenState
 
   Widget _buildWeb() {
     final title =
-        widget.customerName ?? customer["name"] ?? "Customer Payments";
+        widget.customerName ??
+        customer["customer"]?["name"] ??
+        "Customer Payments";
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -553,7 +557,9 @@ class _CustomerPaymentsFullScreenState
 
   Widget _buildMobile() {
     final title =
-        widget.customerName ?? customer["name"] ?? "Customer Payments";
+        widget.customerName ??
+        customer["customer"]?["name"] ??
+        "Customer Payments";
 
     return Column(
       children: [
