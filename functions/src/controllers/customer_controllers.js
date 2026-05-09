@@ -1158,7 +1158,7 @@ export const getCustomerPaymentsPaginated = async (
     }
 
     if (type === "Refunded") {
-      query.referenceType = "Return";
+      query.referenceType = "SaleReturn";
     }
 
     const pageNum = Number(page);
@@ -1212,9 +1212,9 @@ export const getCustomerPaymentsPaginated = async (
                 $sum: {
                   $cond: [
                     {
-                      $eq: [
+                      "$eq": [
                         "$referenceType",
-                        "Return",
+                        "SaleReturn",
                       ],
                     },
                     "$totalAmount",
