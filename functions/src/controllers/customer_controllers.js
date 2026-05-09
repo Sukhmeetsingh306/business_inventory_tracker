@@ -1178,15 +1178,7 @@ export const getCustomerPaymentsPaginated = async (
     const analyticsAgg =
         await Payment.aggregate([
           {
-            $match: {
-              customerId:
-                  new mongoose.Types.ObjectId(id),
-
-              createdBy:
-                  new mongoose.Types.ObjectId(
-                    req.user.id
-                  ),
-            },
+            $match: query,
           },
 
           {
