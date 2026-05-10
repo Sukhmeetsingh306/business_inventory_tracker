@@ -1249,19 +1249,25 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
   }
 
   void _openSettlementReceipt(Map<String, dynamic> payment) {
+    final transactionType = payment["transactionType"];
+    final isRefund = transactionType == "refund";
+    final isStoreCredit = transactionType == "store_credit";
+
     final settlementData = {
       "customer": _customerAccount!["customer"],
       "amount": (payment["totalAmount"] ?? 0).toDouble(),
       "paymentMethod": payment["paymentMethod"] ?? "N/A",
-
-      "type": payment["transactionType"] == "refund"
+      "type": isRefund
           ? "Pay Customer"
+          : isStoreCredit
+          ? "Store Credit Used"
           : "Receive Payment",
-
       "date": payment["createdAt"] ?? DateTime.now().toString(),
-
       "remainingDue": payment["remainingDueAfter"] ?? 0,
       "remainingCredit": payment["remainingCreditAfter"] ?? 0,
+      "transactionType": transactionType,
+      "referenceType": payment["referenceType"],
+      "notes": payment["notes"] ?? "",
     };
 
     context.push(
@@ -1284,8 +1290,40 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     /// 🔥 Correct detection using referenceType
     final referenceType = payment["referenceType"];
 
-    final isSale = referenceType == "Sale";
-    final isReturn = referenceType == "SaleReturn";
+    final transactionType = payment["transactionType"];
+    final isStoreCredit = transactionType == "store_credit";
+    final isRefund = transactionType == "refund";
+    final isSale = transactionType == "payment";
+
+    final tileColor = isStoreCredit
+        ? Colors.deepPurple
+        : isRefund
+        ? Colors.red
+        : Colors.teal;
+
+    final tileIcon = isStoreCredit
+        ? Icons.account_balance_wallet_outlined
+        : isRefund
+        ? Icons.undo
+        : Icons.payments_outlined;
+
+    final title = isStoreCredit
+        ? "Store Credit Used"
+        : isRefund
+        ? "Refund Refunded"
+        : "Payment Received";
+
+    final badge = isStoreCredit
+        ? "STORE CREDIT"
+        : isRefund
+        ? "REFUND"
+        : "PAYMENT";
+
+    final statusText = isStoreCredit
+        ? "Credit Used"
+        : isRefund
+        ? "Refunded"
+        : "Received";
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -1304,12 +1342,12 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: (isSale ? Colors.teal : Colors.red).withOpacity(0.1),
+                  color: tileColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   isSale ? Icons.payments_outlined : Icons.undo,
-                  color: isSale ? Colors.teal.shade600 : Colors.red.shade600,
+                  color: tileColor.shade600,
                 ),
               ),
               const SizedBox(width: 16),
@@ -1320,7 +1358,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     googleInterText(
-                      isSale ? 'Payment Received' : 'Refund Refunded',
+                      title,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1355,17 +1393,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: (isSale ? Colors.teal : Colors.red)
-                                .withOpacity(0.1),
+                            color: tileColor.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: googleInterText(
-                            isSale ? "SALE" : "RETURN",
+                            badge,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: isSale
-                                ? Colors.teal.shade700
-                                : Colors.red.shade700,
+                            color: tileColor.shade700,
                           ),
                         ),
 
@@ -1389,7 +1424,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                     '₹${amount.toStringAsFixed(2)}',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
+                    color: tileColor.shade700,
                   ),
                   const SizedBox(height: 4),
 
@@ -1399,9 +1434,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: (!isSale ? Colors.red : Colors.teal).withOpacity(
-                        0.1,
-                      ),
+                      color: tileColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: !isSale
@@ -1410,12 +1443,10 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                       ),
                     ),
                     child: googleInterText(
-                      !isSale ? "Refunded" : "Received",
+                      statusText,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: !isSale
-                          ? Colors.red.shade700
-                          : Colors.teal.shade700,
+                      color: tileColor.shade700,
                     ),
                   ),
                 ],

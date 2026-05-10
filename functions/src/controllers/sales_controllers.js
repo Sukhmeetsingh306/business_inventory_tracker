@@ -394,6 +394,37 @@ export const createSale = async (req, res) => {
         { session }
       );
     }
+    /// 🔥 STORE CREDIT PAYMENT ENTRY
+    if (customer && creditToUse > 0) {
+      await Payment.create(
+        [
+          {
+            customerId: customer._id,
+            customerName: customer.name,
+            customerPhone: customer.phone,
+            totalAmount: creditToUse,
+            transactionType: "store_credit",
+            paymentMethod: "STORE_CREDIT",
+            referenceType: "Sale",
+            referenceId: sale._id,
+            allocations: [
+              {
+                saleId: sale._id,
+                invoiceNo: sale.invoiceNo,
+                amountAllocated: creditToUse,
+              },
+            ],
+            notes:
+                "Store credit used for sale payment",
+            remainingDueAfter: due,
+            remainingCreditAfter:
+                availableCredit - creditToUse,
+            createdBy: userId,
+          },
+        ],
+        { session }
+      );
+    }
 
     await session.commitTransaction();
     session.endSession();
