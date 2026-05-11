@@ -1287,40 +1287,50 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     final method =
         payment["paymentMethod"]?.toString().toUpperCase() ?? "UNKNOWN";
 
-    /// 🔥 Correct detection using referenceType
+    final transactionType = payment["transactionType"];
     final referenceType = payment["referenceType"];
 
-    final transactionType = payment["transactionType"];
-    final isStoreCredit = transactionType == "store_credit";
     final isRefund = transactionType == "refund";
-    final isSale = transactionType == "payment";
 
-    final tileColor = isStoreCredit
+    final isCreditUsed =
+        transactionType == "store_credit" && referenceType == "credit_used";
+
+    final isCreditAdded =
+        transactionType == "store_credit" && referenceType == "credit_added";
+
+    final isPayment = transactionType == "payment" || transactionType == null;
+
+    final tileColor = isCreditUsed || isCreditAdded
         ? Colors.deepPurple
         : isRefund
         ? Colors.red
         : Colors.teal;
 
-    final tileIcon = isStoreCredit
+    final tileIcon = isCreditUsed || isCreditAdded
         ? Icons.account_balance_wallet_outlined
         : isRefund
         ? Icons.undo
         : Icons.payments_outlined;
 
-    final title = isStoreCredit
+    final title = isCreditUsed
         ? "Store Credit Used"
+        : isCreditAdded
+        ? "Store Credit Added"
         : isRefund
         ? "Refund Refunded"
         : "Payment Received";
-
-    final badge = isStoreCredit
-        ? "STORE CREDIT"
+    final badge = isCreditUsed
+        ? "CREDIT USED"
+        : isCreditAdded
+        ? "CREDIT ADDED"
         : isRefund
         ? "REFUND"
         : "PAYMENT";
 
-    final statusText = isStoreCredit
+    final statusText = isCreditUsed
         ? "Credit Used"
+        : isCreditAdded
+        ? "Credit Added"
         : isRefund
         ? "Refunded"
         : "Received";
@@ -1345,10 +1355,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                   color: tileColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  isSale ? Icons.payments_outlined : Icons.undo,
-                  color: tileColor.shade600,
-                ),
+                child: Icon(tileIcon, color: tileColor.shade600),
               ),
               const SizedBox(width: 16),
 
@@ -1436,11 +1443,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                     decoration: BoxDecoration(
                       color: tileColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: !isSale
-                            ? Colors.red.shade600
-                            : Colors.teal.shade600,
-                      ),
+                      border: Border.all(color: tileColor.shade600),
                     ),
                     child: googleInterText(
                       statusText,
