@@ -440,21 +440,30 @@ class _CustomerPaymentsFullScreenState
   }
 
   void _openSettlementReceipt(Map<String, dynamic> payment) {
+    final transactionType = payment["transactionType"];
+
+    final referenceType = payment["referenceType"];
+
+    String settlementType = "Receive Payment";
+
+    if (transactionType == "refund") {
+      settlementType = "Pay Customer";
+    } else if (transactionType == "store_credit" &&
+        referenceType == "credit_added") {
+      settlementType = "Credit Added";
+    } else if (transactionType == "store_credit" &&
+        referenceType == "credit_used") {
+      settlementType = "Credit Used";
+    } else if (transactionType == "due" && referenceType == "due_added") {
+      settlementType = "Due Added";
+    }
     final settlementData = {
       "customer": customer["customer"],
-
       "amount": (payment["totalAmount"] ?? 0).toDouble(),
-
       "paymentMethod": payment["paymentMethod"] ?? "N/A",
-
-      "type": payment["transactionType"] == "refund"
-          ? "Pay Customer"
-          : "Receive Payment",
-
+      "type": settlementType,
       "date": payment["createdAt"] ?? DateTime.now().toString(),
-
       "remainingDue": payment["remainingDueAfter"] ?? 0,
-
       "remainingCredit": payment["remainingCreditAfter"] ?? 0,
     };
 
@@ -815,9 +824,67 @@ class _CustomerPaymentsFullScreenState
     final method =
         payment["paymentMethod"]?.toString().toUpperCase() ?? "UNKNOWN";
 
+    final transactionType = payment["transactionType"];
+
     final referenceType = payment["referenceType"];
 
-    final isSale = referenceType == "Sale";
+    final isRefund = transactionType == "refund";
+
+    final isCreditUsed =
+        transactionType == "store_credit" && referenceType == "credit_used";
+
+    final isCreditAdded =
+        transactionType == "store_credit" && referenceType == "credit_added";
+
+    final isDueAdded = transactionType == "due" && referenceType == "due_added";
+
+    final isPayment = transactionType == "payment";
+
+    final tileColor = isCreditUsed || isCreditAdded
+        ? Colors.deepPurple
+        : isRefund
+        ? Colors.red
+        : isDueAdded
+        ? Colors.orange
+        : Colors.teal;
+
+    final tileIcon = isCreditUsed || isCreditAdded
+        ? Icons.account_balance_wallet_outlined
+        : isRefund
+        ? Icons.undo
+        : isDueAdded
+        ? Icons.add_card
+        : Icons.payments_outlined;
+
+    final title = isCreditUsed
+        ? "Store Credit Used"
+        : isCreditAdded
+        ? "Store Credit Added"
+        : isRefund
+        ? "Refund Refunded"
+        : isDueAdded
+        ? "Due Added"
+        : "Payment Received";
+
+    final badge = isCreditUsed
+        ? "CREDIT USED"
+        : isCreditAdded
+        ? "CREDIT ADDED"
+        : isRefund
+        ? "REFUND"
+        : isDueAdded
+        ? "DUE ADDED"
+        : "PAYMENT";
+
+    final statusText = isCreditUsed
+        ? "Credit Used"
+        : isCreditAdded
+        ? "Credit Added"
+        : isRefund
+        ? "Refunded"
+        : isDueAdded
+        ? "Due Increased"
+        : "Received";
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -835,13 +902,10 @@ class _CustomerPaymentsFullScreenState
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: (isSale ? Colors.teal : Colors.red).withOpacity(0.1),
+                  color: tileColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  isSale ? Icons.payments_outlined : Icons.undo,
-                  color: isSale ? Colors.teal.shade600 : Colors.red.shade600,
-                ),
+                child: Icon(tileIcon, color: tileColor.shade600),
               ),
 
               const SizedBox(width: 16),
@@ -851,7 +915,7 @@ class _CustomerPaymentsFullScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     googleInterText(
-                      isSale ? 'Payment Received' : 'Refund Refunded',
+                      title,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -889,17 +953,14 @@ class _CustomerPaymentsFullScreenState
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: (isSale ? Colors.teal : Colors.red)
-                                .withOpacity(0.1),
+                            color: tileColor.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: googleInterText(
-                            isSale ? "SALE" : "RETURN",
+                            badge,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: isSale
-                                ? Colors.teal.shade700
-                                : Colors.red.shade700,
+                            color: tileColor.shade700,
                           ),
                         ),
 
@@ -922,7 +983,7 @@ class _CustomerPaymentsFullScreenState
                     '₹${amount.toStringAsFixed(2)}',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
+                    color: tileColor.shade700,
                   ),
 
                   const SizedBox(height: 4),
@@ -933,23 +994,15 @@ class _CustomerPaymentsFullScreenState
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: (!isSale ? Colors.red : Colors.teal).withOpacity(
-                        0.1,
-                      ),
+                      color: tileColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: !isSale
-                            ? Colors.red.shade600
-                            : Colors.teal.shade600,
-                      ),
+                      border: Border.all(color: tileColor.shade600),
                     ),
                     child: googleInterText(
-                      !isSale ? "Refunded" : "Received",
+                      statusText,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: !isSale
-                          ? Colors.red.shade700
-                          : Colors.teal.shade700,
+                      color: tileColor.shade700,
                     ),
                   ),
                 ],
