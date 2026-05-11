@@ -149,44 +149,127 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final isSessionExpired =
         _errorMessage?.contains("Session expired") ?? false;
 
+    final Color accentColor = isSessionExpired
+        ? Colors.orange.shade700
+        : Colors.red.shade700;
+
+    final IconData iconData = isSessionExpired
+        ? Icons.lock_outline_rounded
+        : Icons.error_outline_rounded;
+
+    final String title = isSessionExpired
+        ? 'Session Expired'
+        : 'Unable to load data';
+
+    final String subtitle = isSessionExpired
+        ? 'Your session has expired. Please login again to continue accessing the dashboard.'
+        : (_errorMessage?.isNotEmpty == true
+              ? _errorMessage!
+              : 'Something went wrong while loading the data. Please try again.');
+
+    final String buttonText = isSessionExpired ? 'Login Again' : 'Retry';
+
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            isSessionExpired ? Icons.lock_outline : Icons.error_outline,
-            size: 64,
-            color: isSessionExpired ? Colors.orange : Colors.red,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: accentColor.withOpacity(0.10)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 74,
+                  height: 74,
+                  decoration: BoxDecoration(
+                    color: accentColor.withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(iconData, size: 36, color: accentColor),
+                ),
+
+                const SizedBox(height: 20),
+
+                googleInterText(
+                  title,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 10),
+
+                googleInterText(
+                  subtitle,
+                  fontSize: 14,
+                  color: Colors.grey.shade600,
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      if (isSessionExpired) {
+                        context.go('/login-user');
+                      } else {
+                        _loadProducts();
+                      }
+                    },
+                    icon: Icon(
+                      isSessionExpired
+                          ? Icons.login_rounded
+                          : Icons.refresh_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    label: googleInterText(
+                      buttonText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accentColor,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+
+                if (!isSessionExpired) ...[
+                  const SizedBox(height: 12),
+                  googleInterText(
+                    'Check your connection or try again in a moment.',
+                    fontSize: 12,
+                    color: Colors.grey.shade500,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-
-          Text(
-            isSessionExpired ? 'Session Expired' : 'Error loading data',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-
-          const SizedBox(height: 8),
-
-          Text(
-            isSessionExpired
-                ? 'Please login again to access the dashboard'
-                : _errorMessage!,
-            textAlign: TextAlign.center,
-          ),
-
-          const SizedBox(height: 24),
-
-          ElevatedButton(
-            onPressed: () {
-              if (isSessionExpired) {
-                context.go('/login-user');
-              } else {
-                _loadProducts();
-              }
-            },
-            child: Text(isSessionExpired ? 'Login Again' : 'Retry'),
-          ),
-        ],
+        ),
       ),
     );
   }
