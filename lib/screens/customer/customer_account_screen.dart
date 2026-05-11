@@ -1297,6 +1297,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
 
     final isCreditAdded =
         transactionType == "store_credit" && referenceType == "credit_added";
+    final isDueAdded = transactionType == "due" && referenceType == "due_added";
 
     final isPayment = transactionType == "payment" || transactionType == null;
 
@@ -1304,12 +1305,16 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         ? Colors.deepPurple
         : isRefund
         ? Colors.red
+        : isDueAdded
+        ? Colors.orange
         : Colors.teal;
 
     final tileIcon = isCreditUsed || isCreditAdded
         ? Icons.account_balance_wallet_outlined
         : isRefund
         ? Icons.undo
+        : isDueAdded
+        ? Icons.add_card
         : Icons.payments_outlined;
 
     final title = isCreditUsed
@@ -1318,13 +1323,18 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         ? "Store Credit Added"
         : isRefund
         ? "Refund Refunded"
+        : isDueAdded
+        ? "Due Added"
         : "Payment Received";
+
     final badge = isCreditUsed
         ? "CREDIT USED"
         : isCreditAdded
         ? "CREDIT ADDED"
         : isRefund
         ? "REFUND"
+        : isDueAdded
+        ? "DUE ADDED"
         : "PAYMENT";
 
     final statusText = isCreditUsed
@@ -1333,6 +1343,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         ? "Credit Added"
         : isRefund
         ? "Refunded"
+        : isDueAdded
+        ? "Due Increased"
         : "Received";
 
     return InkWell(
