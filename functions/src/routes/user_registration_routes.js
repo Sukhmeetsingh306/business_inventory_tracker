@@ -222,25 +222,41 @@ routerRegister.put(
 routerRegister.post("/owner/send-email-otp", async (req, res) => {
   try {
     const { email } = req.body;
-    if (!email) return res.status(400).json({ message: "Email is required" });
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    if (!email) {
+      return res.status(400).json({
+        message: "Email is required",
+      });
+    }
+
+    const otp = Math.floor(
+      100000 + Math.random() * 900000
+    ).toString();
 
     await EmailOtp.findOneAndUpdate(
       { email },
       {
         otp,
-        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        expiresAt: new Date(
+          Date.now() + 5 * 60 * 1000
+        ),
         verified: false,
       },
       { upsert: true }
     );
 
     await sendRegisterOtpEmail(email, otp);
-    return res.status(200).json({ message: "OTP sent to email" });
+
+    return res.status(200).json({
+      message: "OTP sent to email",
+    });
   } catch (error) {
     console.error("SEND OTP ERROR:", error);
-    return res.status(500).json({ message: "Failed to send OTP" });
+
+    return res.status(500).json({
+      message:
+        error?.message || "Failed to send OTP",
+    });
   }
 });
 
