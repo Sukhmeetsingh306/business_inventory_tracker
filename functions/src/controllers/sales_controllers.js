@@ -405,7 +405,7 @@ export const createSale = async (req, res) => {
             totalAmount: creditToUse,
             transactionType: "store_credit",
             paymentMethod: "STORE_CREDIT",
-            referenceType: "Sale",
+            referenceType: "credit_used",
             referenceId: sale._id,
             allocations: [
               {
@@ -1626,7 +1626,7 @@ export const createSaleReturn = async (req, res) => {
           paymentMethod: "STORE_CREDIT",
           transactionType: "store_credit",
           referenceId: saleReturn._id,
-          referenceType: "SaleReturn",
+          referenceType: "credit_added",
           createdBy: req.user.id
         }],
         { session }
