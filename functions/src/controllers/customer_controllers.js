@@ -712,7 +712,7 @@ export const addCustomerCredit = async (req, res) => {
       totalAmount: amountNum,
 
       transactionType: "store_credit",
-      referenceType: "Manual",   // or make "Manual" allowed in schema
+      referenceType: "credit_added",   // or make "Manual" allowed in schema
       paymentMethod: paymentMethod || "STORE_CREDIT",
       
       remainingDueAfter: 0,
