@@ -204,7 +204,7 @@ export const receiveCustomerPayment = async (req, res) => {
         allocations,
 
         transactionType: "payment",
-        referenceType: "Sale",
+        referenceType: "payment",
 
         /// 🔥 ADD THESE
         remainingDueAfter,
@@ -273,10 +273,33 @@ export const getCustomerAccount = async (req, res) => {
       createdBy: req.user.id
     }).sort({ createdAt: -1 });
 
-    const totalDue = sales.reduce(
+    const salesDue = sales.reduce(
       (sum, sale) => sum + (sale.dueAmount || 0),
       0
     );
+
+    const manualDue = payments
+      .filter(
+        (p) => p.transactionType === "due"
+      )
+      .reduce(
+        (sum, p) => sum + (p.totalAmount || 0),
+        0
+      );
+
+    const manualDuePayments = payments
+      .filter(
+        (p) =>
+          p.transactionType === "payment" &&
+          p.allocations?.length === 0
+      )
+      .reduce(
+        (sum, p) => sum + (p.totalAmount || 0),
+        0
+      );
+
+    const totalDue =
+      salesDue + manualDue - manualDuePayments;
 
     const totalCredit = credits.reduce(
       (sum, credit) => sum + (credit.remainingAmount || 0),
@@ -589,80 +612,119 @@ export const fetchCustomerReturnsById = async (req, res) => {
 
 export const addCustomerDue = async (req, res) => {
   const session = await mongoose.startSession();
+
   session.startTransaction();
 
   try {
-    const { id } = req.params; // ✅ use param, not body
+    const { id } = req.params;
     const { amount, paymentMethod } = req.body;
-    
     const amountNum = Number(amount);
-    if (!amountNum || amountNum <= 0) throw new Error("Invalid amount");
 
-    const customer = await Customer.findById(id).session(session);
-    if (!customer) throw new Error("Customer not found");
+    if (!amountNum || amountNum <= 0) {
+      throw new Error("Invalid amount");
+    }
 
-    // create due via sale
-    await Sale.create([{
-      customerId: customer._id,
-      billedTo: customer.name,
-      customerName: customer.name,
-      customerPhone: customer.phone,
+    const customer = await Customer.findById(id)
+      .session(session);
 
-      subtotal: amountNum,
-      totalCGST: 0,
-      totalSGST: 0,
-      totalGST: 0,
-      grandTotal: amountNum,
+    if (!customer) {
+      throw new Error("Customer not found");
+    }
 
-      amountInWords: `${amountNum} Rupees Only`,
-      businessName: "Manual Entry",
+    // -----------------------------------------
+    // CALCULATE CURRENT TOTAL DUE
+    // -----------------------------------------
 
-      paidAmount: 0,
-      dueAmount: amountNum,
-      paymentStatus: "Unpaid",
-
-      items: [], // empty items for manual due
-      status: "Confirmed",
-      createdBy: req.user.id,
-    }], { session });
-
-    const totalDue = await Sale.aggregate([
+    const totalDueAgg = await Payment.aggregate([
       {
         $match: {
           customerId: customer._id,
-          createdBy: new mongoose.Types.ObjectId(req.user.id),
-          status: "Confirmed"
-        }
+          createdBy: new mongoose.Types.ObjectId(
+            req.user.id
+          ),
+        },
       },
-      { $group: { _id: null, total: { $sum: "$dueAmount" } } }
+
+      {
+        $group: {
+          _id: null,
+          totalDue: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: [
+                    "$transactionType",
+                    "due",
+                  ],
+                },
+                "$totalAmount",
+                0,
+              ],
+            },
+          },
+
+          totalPaid: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: [
+                    "$transactionType",
+                    "payment",
+                  ],
+                },
+                "$totalAmount",
+                0,
+              ],
+            },
+          },
+        },
+      },
     ]).session(session);
 
-    const remainingDueAfter = totalDue[0]?.total || 0;
+    const currentDue =
+      (totalDueAgg[0]?.totalDue || 0) -
+      (totalDueAgg[0]?.totalPaid || 0);
 
-    const payment =await Payment.create([{
-      customerId: customer._id,
-      customerName: customer.name,
-      customerPhone: customer.phone,
+    const remainingDueAfter =
+      currentDue + amountNum;
 
-      totalAmount: amountNum,
-      paymentMethod: paymentMethod,   
+    // -----------------------------------------
+    // CREATE DUE LEDGER ENTRY
+    // -----------------------------------------
 
-      transactionType: "payment",   
-      referenceType: "Sale",        
-
-      remainingDueAfter,
-      remainingCreditAfter: 0,
-
-      createdBy: req.user.id
-    }], { session });
+    const payment = await Payment.create(
+      [
+        {
+          customerId: customer._id,
+          customerName: customer.name,
+          customerPhone: customer.phone,
+          totalAmount: amountNum,
+          paymentMethod:
+            paymentMethod || "Cash",
+          transactionType: "due",
+          referenceType: "due_added",
+          remainingDueAfter,
+          remainingCreditAfter: 0,
+          notes: "Manual due added",
+          createdBy: req.user.id,
+        },
+      ],
+      { session }
+    );
 
     await session.commitTransaction();
 
-    res.json({ success: true, payment, remainingDueAfter });
-
+    return res.json({
+      success: true,
+      payment,
+      remainingDueAfter,
+    });
   } catch (error) {
     await session.abortTransaction();
-    res.status(400).json({ success: false, message: error.message });
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
   } finally {
     session.endSession();
   }
