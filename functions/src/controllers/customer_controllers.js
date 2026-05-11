@@ -333,20 +333,88 @@ export const getCustomersList = async (req, res) => {
 
     const customerIds = customers.map(c => c._id);
 
-    // 🔹 Aggregate sales (due)
+        // 🔹 Aggregate sales due
     const salesAgg = await Sale.aggregate([
       {
         $match: {
           customerId: { $in: customerIds },
-          createdBy: new mongoose.Types.ObjectId(req.user.id)
-        }
+          createdBy: new mongoose.Types.ObjectId(
+            req.user.id
+          ),
+          status: "Confirmed",
+        },
       },
       {
         $group: {
           _id: "$customerId",
-          totalDue: { $sum: "$dueAmount" }
-        }
-      }
+
+          salesDue: {
+            $sum: "$dueAmount",
+          },
+        },
+      },
+    ]);
+
+    // 🔹 Aggregate manual due
+    const manualDueAgg =
+        await Payment.aggregate([
+          {
+            $match: {
+              customerId: {
+                $in: customerIds,
+              },
+
+              createdBy:
+                  new mongoose.Types.ObjectId(
+                    req.user.id
+                  ),
+
+              transactionType: "due",
+          },
+        },
+
+        {
+          $group: {
+            _id: "$customerId",
+
+            manualDue: {
+              $sum: "$totalAmount",
+            },
+          },
+        },
+      ]);
+
+// 🔹 Aggregate manual due payments
+    const manualPaymentAgg =
+    await Payment.aggregate([
+      {
+        $match: {
+          customerId: {
+            $in: customerIds,
+          },
+
+          createdBy:
+              new mongoose.Types.ObjectId(
+                req.user.id
+              ),
+
+          transactionType: "payment",
+
+          allocations: {
+            $size: 0,
+          },
+        },
+      },
+
+      {
+        $group: {
+          _id: "$customerId",
+
+          manualPaid: {
+            $sum: "$totalAmount",
+          },
+        },
+      },
     ]);
 
     // 🔹 Aggregate credits
@@ -365,10 +433,25 @@ export const getCustomersList = async (req, res) => {
       }
     ]);
 
-    // 🔹 Map for fast lookup
     const salesMap = {};
-    salesAgg.forEach(s => {
-      salesMap[s._id.toString()] = s.totalDue;
+    salesAgg.forEach((s) => {
+      salesMap[s._id.toString()] = {
+        salesDue: s.salesDue || 0,
+      };
+    });
+
+    const manualDueMap = {};
+
+    manualDueAgg.forEach((d) => {
+      manualDueMap[d._id.toString()] =
+          d.manualDue || 0;
+    });
+
+    const manualPaymentMap = {};
+
+    manualPaymentAgg.forEach((p) => {
+      manualPaymentMap[p._id.toString()] =
+          p.manualPaid || 0;
     });
 
     const creditMap = {};
@@ -378,7 +461,22 @@ export const getCustomersList = async (req, res) => {
 
     // 🔹 Final response
     const result = customers.map(c => {
-      const totalDue = salesMap[c._id.toString()] || 0;
+      const salesData =
+          salesMap[c._id.toString()] || {};
+
+      const salesDue =
+          salesData.salesDue || 0;
+
+      const manualDue =
+          manualDueMap[c._id.toString()] || 0;
+
+      const manualPaid =
+          manualPaymentMap[c._id.toString()] || 0;
+
+      const totalDue =
+          salesDue +
+          manualDue -
+              manualPaid;
       const totalCredit = creditMap[c._id.toString()] || 0;
 
       return {
