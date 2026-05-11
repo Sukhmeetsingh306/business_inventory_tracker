@@ -379,7 +379,7 @@ export const createSale = async (req, res) => {
             customerPhone: customer.phone,
             totalAmount: paid,
             paymentMethod: paymentDetails?.method || "Cash",
-            referenceType: "Sale",
+            referenceType: "payment",
             referenceId: sale._id,
             allocations: [
               {
@@ -1595,7 +1595,7 @@ export const createSaleReturn = async (req, res) => {
           paymentMethod: refundMethod,
           transactionType: "refund",
           referenceId: saleReturn._id,
-          referenceType: "SaleReturn",
+          referenceType: "refund",
           createdBy: req.user.id
         }],
         { session }
