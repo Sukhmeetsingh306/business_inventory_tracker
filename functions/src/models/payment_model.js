@@ -46,7 +46,14 @@ const paymentSchema = new mongoose.Schema(
 
   referenceType: {
     type: String,
-    enum: ["Sale", "SaleReturn", "Manual"],
+    enum: [
+      "Sale",
+      "SaleReturn",
+      "Manual",
+
+      "credit_added",
+      "credit_used",
+    ],
   },
 
   referenceId: {
