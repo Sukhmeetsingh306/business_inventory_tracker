@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,12 +8,11 @@ import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/controllers/sales_controller_api.dart';
 import '../../../../api/model/login_model_api.dart';
 import '../../../../api/model/sale_return_model_api.dart';
-import '../../../../api/model/sales_model_api.dart';
 import '../../../../globals_variables.dart';
+import '../../../../utils/code/screen/skeleton_screen.dart';
 import '../../../../utils/code/screen/stats_screen_code.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
-import '../../customer_account_screen.dart';
 import '../../return_invoice/return_invoice_preview_screen.dart';
 
 class CustomerReturnsFullScreen extends StatefulWidget {
@@ -53,6 +53,8 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
   bool _hasMore = true;
   bool _isFetchingMore = false;
   bool _showSearchBar = false;
+  bool _isBodyRefreshing = false;
+  bool _isRefreshingFromAppBar = false;
 
   String _searchQuery = "";
   String? _startDate;
@@ -394,6 +396,9 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     if (_isFetchingMore) return;
 
     if (isRefresh) {
+      setState(() {
+        _isBodyRefreshing = true;
+      });
       _page = 1;
       _returns.clear();
       _hasMore = true;
@@ -426,13 +431,17 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
         _totalReturnAmount = result.totalAmount;
         _hasMore = result.returns.length == _limit;
         _page++;
+        _isBodyRefreshing = false;
       });
     } catch (e) {
       debugPrint("Fetch returns error: $e");
     }
 
     if (mounted) {
-      setState(() => _isFetchingMore = false);
+      setState(() {
+        _isFetchingMore = false;
+        _isBodyRefreshing = false;
+      });
     }
   }
 
@@ -447,11 +456,30 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
     _fetchReturns(isRefresh: true);
   }
 
-  String _formatDateChip(String? iso) {
-    if (iso == null) return "";
-    final date = DateTime.tryParse(iso);
-    if (date == null) return "";
-    return "${date.day}/${date.month}/${date.year}";
+  Future<void> _refreshScreen() async {
+    if (_isRefreshingFromAppBar) return;
+
+    setState(() {
+      _isRefreshingFromAppBar = true;
+      _isBodyRefreshing = true;
+    });
+
+    try {
+      _page = 1;
+
+      _returns.clear();
+
+      _hasMore = true;
+
+      await _fetchReturns(isRefresh: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshingFromAppBar = false;
+          _isBodyRefreshing = false;
+        });
+      }
+    }
   }
 
   @override
@@ -488,6 +516,22 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
               setState(() => _showSearchBar = !_showSearchBar);
             },
           ),
+          if (kIsWeb)
+            IconButton(
+              tooltip: "Refresh",
+              onPressed: _refreshScreen,
+
+              icon: _isRefreshingFromAppBar
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.refresh_rounded, color: Colors.white),
+            ),
         ],
       ),
       body: _isLoading
@@ -709,7 +753,11 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
 
   Widget _buildContent() {
     if (_isFetchingMore && _returns.isEmpty) {
-      return _buildInitialLoader();
+      return const SkeletonScreen(
+        itemCount: 6,
+        showHeader: false,
+        showTopSummary: false,
+      );
     }
 
     if (_returns.isEmpty && (_searchQuery.isNotEmpty || _startDate != null)) {
@@ -720,30 +768,23 @@ class _CustomerReturnsFullScreenState extends State<CustomerReturnsFullScreen> {
       return _buildEmptyState();
     }
 
-    return _buildReturnsList();
-  }
+    return Stack(
+      children: [
+        RefreshIndicator(
+          onRefresh: () => _fetchReturns(isRefresh: true),
 
-  Widget _buildInitialLoader() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: CircularProgressIndicator(
-              strokeWidth: 3,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.orange.shade700),
+          child: _buildReturnsList(),
+        ),
+
+        if (_isBodyRefreshing)
+          Positioned.fill(
+            child: Container(
+              color: Colors.white.withOpacity(0.85),
+
+              child: const SkeletonScreen(itemCount: 5),
             ),
           ),
-          const SizedBox(height: 14),
-          googleInterText(
-            "Loading returns...",
-            fontSize: 14,
-            color: Colors.grey.shade600,
-          ),
-        ],
-      ),
+      ],
     );
   }
 

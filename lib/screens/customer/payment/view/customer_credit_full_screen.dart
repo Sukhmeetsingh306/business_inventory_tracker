@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/model/login_model_api.dart';
 import '../../../../globals_variables.dart';
+import '../../../../utils/code/screen/skeleton_screen.dart';
 import '../../../../utils/code/screen/stats_screen_code.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
@@ -47,6 +49,8 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
   bool _isFetchingMore = false;
   bool _hasMore = true;
   bool _showSearchBar = false;
+  bool _isBodyRefreshing = false;
+  bool _isRefreshingFromAppBar = false;
 
   String _searchQuery = "";
 
@@ -126,6 +130,9 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
     if (_isFetchingMore) return;
 
     if (isRefresh) {
+      setState(() {
+        _isBodyRefreshing = true;
+      });
       _page = 1;
       _credits.clear();
       _hasMore = true;
@@ -163,18 +170,13 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
         } else {
           _credits.addAll(result.credits);
         }
-
         _totalCredits = result.total;
-
         _totalCreditAmount = result.totalCreditAmount;
-
         _remainingCreditAmount = result.totalRemainingAmount;
-
         _usedCreditAmount = result.totalUsedAmount;
-
         _hasMore = result.credits.length == _limit;
-
         _page++;
+        _isBodyRefreshing = false;
       });
     } catch (e) {
       debugPrint("Fetch credits error: $e");
@@ -184,6 +186,7 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
       setState(() {
         _isLoading = false;
         _isFetchingMore = false;
+        _isBodyRefreshing = false;
       });
     }
   }
@@ -203,6 +206,32 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
     }
 
     _fetchCredits(isRefresh: true);
+  }
+
+  Future<void> _refreshScreen() async {
+    if (_isRefreshingFromAppBar) return;
+
+    setState(() {
+      _isRefreshingFromAppBar = true;
+      _isBodyRefreshing = true;
+    });
+
+    try {
+      _page = 1;
+
+      _credits.clear();
+
+      _hasMore = true;
+
+      await _fetchCredits(isRefresh: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshingFromAppBar = false;
+          _isBodyRefreshing = false;
+        });
+      }
+    }
   }
 
   void _showDateFilter() async {
@@ -466,6 +495,22 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
               setState(() => _showSearchBar = !_showSearchBar);
             },
           ),
+          if (kIsWeb)
+            IconButton(
+              tooltip: "Refresh",
+              onPressed: _refreshScreen,
+
+              icon: _isRefreshingFromAppBar
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.refresh_rounded, color: Colors.white),
+            ),
         ],
       ),
       body: LayoutBuilder(
@@ -726,7 +771,11 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
 
   Widget _buildContent() {
     if (_isLoading && _credits.isEmpty) {
-      return _buildInitialLoader();
+      return const SkeletonScreen(
+        itemCount: 6,
+        showHeader: false,
+        showTopSummary: false,
+      );
     }
 
     if (_credits.isEmpty && (_searchQuery.isNotEmpty || _startDate != null)) {
@@ -735,6 +784,9 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
 
     if (_credits.isEmpty) {
       return _buildEmptyState();
+    }
+    if (_isBodyRefreshing) {
+      return const SkeletonScreen(itemCount: 5);
     }
 
     return RefreshIndicator(
@@ -870,48 +922,6 @@ class _CustomerCreditsFullScreenState extends State<CustomerCreditsFullScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildInitialLoader() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 34,
-                      height: 34,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          ColorTheme.color.creditColor,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    googleInterText(
-                      "Loading credits...",
-                      fontSize: 14,
-                      color: Colors.grey.shade600,
-                    ),
-
-                    SizedBox(height: MediaQuery.of(context).viewInsets.bottom),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 

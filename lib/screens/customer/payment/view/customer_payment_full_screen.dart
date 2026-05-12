@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/model/login_model_api.dart';
 import '../../../../globals_variables.dart';
+import '../../../../utils/code/screen/skeleton_screen.dart';
 import '../../../../utils/code/screen/stats_screen_code.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
@@ -51,6 +53,8 @@ class _CustomerPaymentsFullScreenState
   bool _isFetchingMore = false;
   bool _hasMore = true;
   bool _showSearchBar = false;
+  bool _isBodyRefreshing = false;
+  bool _isRefreshingFromAppBar = false;
 
   String _searchQuery = "";
 
@@ -129,6 +133,9 @@ class _CustomerPaymentsFullScreenState
     if (_isFetchingMore) return;
 
     if (isRefresh) {
+      setState(() {
+        _isBodyRefreshing = true;
+      });
       _page = 1;
       _payments.clear();
       _hasMore = true;
@@ -166,18 +173,13 @@ class _CustomerPaymentsFullScreenState
         } else {
           _payments.addAll(result.payments);
         }
-
         _totalPayments = result.total;
-
         _totalReceivedAmount = result.totalReceivedAmount;
-
         _totalRefundedAmount = result.totalRefundedAmount;
-
         _netSettlementAmount = result.netSettlementAmount;
-
         _hasMore = result.payments.length == _limit;
-
         _page++;
+        _isBodyRefreshing = false;
       });
     } catch (e) {
       debugPrint("Fetch payments error: $e");
@@ -187,6 +189,7 @@ class _CustomerPaymentsFullScreenState
       setState(() {
         _isLoading = false;
         _isFetchingMore = false;
+        _isBodyRefreshing = false;
       });
     }
   }
@@ -206,6 +209,32 @@ class _CustomerPaymentsFullScreenState
     }
 
     _fetchPayments(isRefresh: true);
+  }
+
+  Future<void> _refreshScreen() async {
+    if (_isRefreshingFromAppBar) return;
+
+    setState(() {
+      _isRefreshingFromAppBar = true;
+      _isBodyRefreshing = true;
+    });
+
+    try {
+      _page = 1;
+
+      _payments.clear();
+
+      _hasMore = true;
+
+      await _fetchPayments(isRefresh: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshingFromAppBar = false;
+          _isBodyRefreshing = false;
+        });
+      }
+    }
   }
 
   void _showDateFilter() async {
@@ -517,6 +546,22 @@ class _CustomerPaymentsFullScreenState
               });
             },
           ),
+          if (kIsWeb)
+            IconButton(
+              tooltip: "Refresh",
+              onPressed: _refreshScreen,
+
+              icon: _isRefreshingFromAppBar
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.refresh_rounded, color: Colors.white),
+            ),
         ],
       ),
       body: LayoutBuilder(
@@ -786,7 +831,11 @@ class _CustomerPaymentsFullScreenState
 
   Widget _buildContent() {
     if (_isLoading && _payments.isEmpty) {
-      return _buildInitialLoader();
+      return const SkeletonScreen(
+        itemCount: 6,
+        showHeader: false,
+        showTopSummary: false,
+      );
     }
 
     if (_payments.isEmpty && (_searchQuery.isNotEmpty || _startDate != null)) {
@@ -795,6 +844,10 @@ class _CustomerPaymentsFullScreenState
 
     if (_payments.isEmpty) {
       return _buildEmptyState();
+    }
+
+    if (_isBodyRefreshing) {
+      return const SkeletonScreen(itemCount: 5);
     }
 
     return RefreshIndicator(
@@ -837,8 +890,6 @@ class _CustomerPaymentsFullScreenState
         transactionType == "store_credit" && referenceType == "credit_added";
 
     final isDueAdded = transactionType == "due" && referenceType == "due_added";
-
-    final isPayment = transactionType == "payment";
 
     final tileColor = isCreditUsed || isCreditAdded
         ? Colors.deepPurple
@@ -1010,32 +1061,6 @@ class _CustomerPaymentsFullScreenState
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInitialLoader() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: CircularProgressIndicator(
-              strokeWidth: 3,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.teal.shade600),
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          googleInterText(
-            "Loading payments...",
-            fontSize: 14,
-            color: Colors.grey.shade600,
-          ),
-        ],
       ),
     );
   }

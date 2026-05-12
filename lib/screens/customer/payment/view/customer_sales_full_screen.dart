@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:business_inventory_app/screens/customer/customer_account_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +8,7 @@ import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/model/login_model_api.dart';
 import '../../../../api/model/sales_model_api.dart';
 import '../../../../globals_variables.dart';
+import '../../../../utils/code/screen/skeleton_screen.dart';
 import '../../../../utils/code/screen/stats_screen_code.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
 import '../../../../utils/theme/color/color_theme.dart';
@@ -53,6 +53,8 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
   bool _isFetchingMore = false;
   bool _hasMore = true;
   bool _showSearchBar = false;
+  bool _isBodyRefreshing = false;
+  bool _isRefreshingFromAppBar = false;
 
   String _searchQuery = "";
   String _selectedFilter = "All";
@@ -129,6 +131,9 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     if (_isFetchingMore) return;
 
     if (isRefresh) {
+      setState(() {
+        _isBodyRefreshing = true;
+      });
       _page = 1;
       _sales.clear();
       _hasMore = true;
@@ -209,6 +214,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
         _hasMore = result.sales.length == _limit;
         _page++;
+        _isBodyRefreshing = false;
       });
     } catch (e) {
       debugPrint("Fetch sales error: $e");
@@ -218,6 +224,7 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
       setState(() {
         _isLoading = false;
         _isFetchingMore = false;
+        _isBodyRefreshing = false;
       });
     }
   }
@@ -238,6 +245,32 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
     }
 
     _fetchSales(isRefresh: true);
+  }
+
+  Future<void> _refreshScreen() async {
+    if (_isRefreshingFromAppBar) return;
+
+    setState(() {
+      _isRefreshingFromAppBar = true;
+      _isBodyRefreshing = true;
+    });
+
+    try {
+      _page = 1;
+
+      _sales.clear();
+
+      _hasMore = true;
+
+      await _fetchSales(isRefresh: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshingFromAppBar = false;
+          _isBodyRefreshing = false;
+        });
+      }
+    }
   }
 
   @override
@@ -533,6 +566,22 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
               setState(() => _showSearchBar = !_showSearchBar);
             },
           ),
+          if (kIsWeb)
+            IconButton(
+              tooltip: "Refresh",
+              onPressed: _refreshScreen,
+
+              icon: _isRefreshingFromAppBar
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.refresh_rounded, color: Colors.white),
+            ),
         ],
       ),
       body: LayoutBuilder(
@@ -884,7 +933,11 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
   Widget _buildContent() {
     if (_isLoading && _sales.isEmpty) {
-      return _buildInitialLoader();
+      return const SkeletonScreen(
+        itemCount: 6,
+        showHeader: false,
+        showTopSummary: false,
+      );
     }
 
     if (_sales.isEmpty &&
@@ -894,6 +947,10 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
 
     if (_sales.isEmpty) {
       return _buildEmptyState();
+    }
+
+    if (_isBodyRefreshing) {
+      return const SkeletonScreen(itemCount: 5);
     }
 
     return RefreshIndicator(
@@ -959,27 +1016,6 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildInitialLoader() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: CircularProgressIndicator(strokeWidth: 3),
-          ),
-          const SizedBox(height: 14),
-          googleInterText(
-            "Loading sales...",
-            fontSize: 14,
-            color: Colors.grey.shade600,
-          ),
-        ],
       ),
     );
   }
