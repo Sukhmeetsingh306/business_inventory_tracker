@@ -14,7 +14,7 @@ import '../../api/model/sale_return_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
-import '../../utils/code/screen/skeletion_screen.dart';
+import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
@@ -55,11 +55,11 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
 
   bool _loading = true;
   bool _isExpanded = false;
-  bool _isTabInitialized = false;
-  bool _isRefreshing = false;
+  bool isTabInitialized = false;
+  bool isRefreshing = false;
   bool _isBodyRefreshing = false;
 
-  String? _errorMessage;
+  String? errorMessage;
 
   late TabController _tabController;
 
@@ -80,7 +80,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       }
     });
 
-    _isTabInitialized = true;
+    isTabInitialized = true;
     _loadCustomerData();
   }
 
@@ -95,7 +95,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       if (_customerAccount == null) {
         setState(() {
           _loading = true;
-          _errorMessage = null;
+          errorMessage = null;
         });
       }
       // REFRESH ONLY
@@ -116,16 +116,16 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       setState(() {
         _customerAccount = account;
         _loading = false;
-        _isRefreshing = false;
+        isRefreshing = false;
         _isBodyRefreshing = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _isRefreshing = false;
+        isRefreshing = false;
         _isBodyRefreshing = false;
-        _errorMessage = e.toString();
+        errorMessage = e.toString();
       });
     }
   }
@@ -181,12 +181,6 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         ],
       ),
     );
-  }
-
-  /// 🔹 OPEN EDIT CUSTOMER
-  void _openEditCustomer(Map<String, dynamic> customer) async {
-    debugPrint("Edit customer: ${customer["_id"]}");
-    // Add your navigation or modal logic here
   }
 
   String? _buildAddress(Map<String, dynamic> customer) {
@@ -1305,8 +1299,6 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         transactionType == "store_credit" && referenceType == "credit_added";
     final isDueAdded = transactionType == "due" && referenceType == "due_added";
 
-    final isPayment = transactionType == "payment" || transactionType == null;
-
     final tileColor = isCreditUsed || isCreditAdded
         ? Colors.deepPurple
         : isRefund
@@ -1727,12 +1719,13 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                   horizontal: 24,
                   vertical: 4,
                 ),
-                child: _buildWeb(
-                  customer,
-                  totalDue,
-                  totalCredit,
-                  isLargeScreen,
-                ),
+                child: _isBodyRefreshing
+                    ? const SkeletonScreen(
+                        itemCount: 5,
+                        showHeader: true,
+                        showTopSummary: true,
+                      )
+                    : _buildWeb(customer, totalDue, totalCredit, isLargeScreen),
               ),
             );
           }
