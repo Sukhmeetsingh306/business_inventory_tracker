@@ -55,6 +55,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
   bool _loading = true;
   bool _isExpanded = false;
   bool _isTabInitialized = false;
+  bool _isRefreshing = false;
 
   String? _errorMessage;
 
@@ -83,11 +84,16 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
 
   Future<void> _loadCustomerData() async {
     _user = UserSession.instance.value;
-    _loadCustomerAccount();
+    await _loadCustomerAccount();
   }
 
   Future<void> _loadCustomerAccount() async {
-    if (!_loading) {
+    if (mounted) {
+      setState(() {
+        _isRefreshing = true;
+      });
+    }
+    if (_customerAccount == null) {
       setState(() {
         _loading = true;
         _errorMessage = null;
@@ -106,12 +112,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       setState(() {
         _customerAccount = account;
         _loading = false;
+        _isRefreshing = false;
       });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
         _loading = false;
+        _isRefreshing = false;
       });
 
       if (e.toString().contains('SESSION_EXPIRED')) {
@@ -1554,29 +1562,33 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     num totalCredit,
     bool isLargeScreen,
   ) {
-    return Column(
-      children: [
-        _buildCustomerHeader(customer, totalDue, totalCredit),
-        Divider(height: 1),
-        Expanded(
-          child: SizedBox.expand(
-            child: TabBarView(
-              controller: _tabController,
-              physics: kIsWeb
-                  ? NeverScrollableScrollPhysics()
-                  : BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-              children: [
-                _salesTab(isLargeScreen),
-                _returnsTab(isLargeScreen),
-                _creditTab(isLargeScreen),
-                _paymentsTab(isLargeScreen),
-              ],
+    return RefreshIndicator(
+      onRefresh: _loadCustomerAccount,
+      color: ColorTheme.color.warehouseBackgroundColor,
+      child: Column(
+        children: [
+          _buildCustomerHeader(customer, totalDue, totalCredit),
+          Divider(height: 1),
+          Expanded(
+            child: SizedBox.expand(
+              child: TabBarView(
+                controller: _tabController,
+                physics: kIsWeb
+                    ? NeverScrollableScrollPhysics()
+                    : BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                children: [
+                  _salesTab(isLargeScreen),
+                  _returnsTab(isLargeScreen),
+                  _creditTab(isLargeScreen),
+                  _paymentsTab(isLargeScreen),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1635,6 +1647,27 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
           fontWeight: FontWeight.w700,
           fontSize: 24,
         ),
+        actions: [
+          IconButton(
+            tooltip: "Refresh",
+            onPressed: _isRefreshing
+                ? null
+                : () async {
+                    await _loadCustomerAccount();
+                  },
+
+            icon: _isRefreshing
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.refresh_rounded, color: Colors.white),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white, // Keeps the selection line sharp
