@@ -14,6 +14,7 @@ import '../../api/model/sale_return_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
+import '../../utils/code/screen/skeletion_screen.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
@@ -56,6 +57,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
   bool _isExpanded = false;
   bool _isTabInitialized = false;
   bool _isRefreshing = false;
+  bool _isBodyRefreshing = false;
 
   String? _errorMessage;
 
@@ -88,19 +90,21 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
   }
 
   Future<void> _loadCustomerAccount() async {
-    if (mounted) {
-      setState(() {
-        _isRefreshing = true;
-      });
-    }
-    if (_customerAccount == null) {
-      setState(() {
-        _loading = true;
-        _errorMessage = null;
-      });
-    }
-
     try {
+      // INITIAL LOAD
+      if (_customerAccount == null) {
+        setState(() {
+          _loading = true;
+          _errorMessage = null;
+        });
+      }
+      // REFRESH ONLY
+      else {
+        setState(() {
+          _isBodyRefreshing = true;
+        });
+      }
+
       final account = await _customerControllerApi.getCustomerAccount(
         context: context,
         customerId: widget.customerId,
@@ -113,20 +117,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         _customerAccount = account;
         _loading = false;
         _isRefreshing = false;
+        _isBodyRefreshing = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
         _loading = false;
         _isRefreshing = false;
-      });
-
-      if (e.toString().contains('SESSION_EXPIRED')) {
-        return;
-      }
-
-      setState(() {
+        _isBodyRefreshing = false;
         _errorMessage = e.toString();
       });
     }
@@ -1618,7 +1616,39 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     final isLargeScreen = MediaQuery.of(context).size.width > 900;
 
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: const Color.fromRGBO(2, 70, 166, 1),
+          elevation: 6,
+          centerTitle: true,
+          iconTheme: const IconThemeData(color: Colors.white),
+          title: googleInterText(
+            "Customer",
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 24,
+          ),
+          bottom: TabBar(
+            controller: _tabController,
+            indicatorColor: Colors.white,
+            indicatorWeight: 3.0,
+            labelColor: Colors.white,
+            unselectedLabelColor: const Color.fromARGB(255, 208, 208, 211),
+            tabs: const [
+              Tab(text: "Sales"),
+              Tab(text: "Returns"),
+              Tab(text: "Credit"),
+              Tab(text: "Payments"),
+            ],
+          ),
+        ),
+
+        body: const SkeletonScreen(
+          itemCount: 5,
+          showHeader: true,
+          showTopSummary: true,
+        ),
+      );
     }
 
     if (_customerAccount == null) {
@@ -1650,22 +1680,10 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         actions: [
           IconButton(
             tooltip: "Refresh",
-            onPressed: _isRefreshing
-                ? null
-                : () async {
-                    await _loadCustomerAccount();
-                  },
-
-            icon: _isRefreshing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.refresh_rounded, color: Colors.white),
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: () async {
+              await _loadCustomerAccount();
+            },
           ),
         ],
         bottom: TabBar(
@@ -1734,7 +1752,13 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
               }
               return false;
             },
-            child: _buildMobile(customer, totalDue, totalCredit, isLargeScreen),
+            child: _isBodyRefreshing
+                ? const SkeletonScreen(
+                    itemCount: 5,
+                    showHeader: true,
+                    showTopSummary: true,
+                  )
+                : _buildMobile(customer, totalDue, totalCredit, isLargeScreen),
           );
         },
       ),
