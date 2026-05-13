@@ -9,6 +9,7 @@ import '../api/controllers/login_controllers_api.dart';
 import '../api/controllers/product_controllers_api.dart';
 import '../api/model/login_model_api.dart';
 import '../api/model/product_model_api.dart';
+import '../utils/code/screen/skeleton_screen.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
@@ -36,6 +37,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       BusinessLoginController();
 
   bool _isLoading = false;
+  bool _isRefreshing = false;
+
   String? _errorMessage;
 
   // Computed getters
@@ -93,7 +96,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_user == null) return;
 
     setState(() {
-      _isLoading = true;
+      if (_products.isEmpty) {
+        _isLoading = true;
+      } else {
+        _isRefreshing = true;
+      }
       _errorMessage = null;
     });
 
@@ -105,12 +112,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _products = products;
         _isLoading = false;
+        _isRefreshing = false;
       });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
         _isLoading = false;
+        _isRefreshing = false;
       });
 
       if (e.toString().contains('SESSION_EXPIRED')) {
@@ -746,41 +755,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildMainBody() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          bool isLargeScreen = constraints.maxWidth > 900;
-          bool isLargeScreenWeb = constraints.maxWidth > 450;
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              bool isLargeScreen = constraints.maxWidth > 900;
+              bool isLargeScreenWeb = constraints.maxWidth > 450;
 
-          return isLargeScreen
-              ? SingleChildScrollView(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(context).viewInsets.bottom,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1600),
-                    child: Column(
-                      children: [
-                        _buildMainBodyWeb(isLargeScreen, isLargeScreenWeb),
-                        sizedBoxH20(),
-                      ],
-                    ),
-                  ),
-                )
-              : SafeArea(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.of(context).viewInsets.bottom,
-                    ),
-                    child: _buildMainBodyMobile(
-                      isLargeScreen,
-                      isLargeScreenWeb,
-                    ),
-                  ),
-                );
-        },
-      ),
+              return isLargeScreen
+                  ? SingleChildScrollView(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.of(context).viewInsets.bottom,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1600),
+                        child: Column(
+                          children: [
+                            _buildMainBodyWeb(isLargeScreen, isLargeScreenWeb),
+                            sizedBoxH20(),
+                          ],
+                        ),
+                      ),
+                    )
+                  : SafeArea(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
+                        child: _buildMainBodyMobile(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                        ),
+                      ),
+                    );
+            },
+          ),
+        ),
+
+        /// REFRESH OVERLAY
+        if (_isRefreshing)
+          Positioned.fill(
+            child: Container(
+              color: Colors.white,
+              child: const SkeletonScreen(
+                itemCount: 5,
+                showHeader: true,
+                showTopSummary: true,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -812,7 +838,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonScreen(
+              itemCount: 6,
+              showHeader: true,
+              showTopSummary: true,
+            )
           : _errorMessage != null
           ? _buildErrorView()
           : _buildMainBody(),
