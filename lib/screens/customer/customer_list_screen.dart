@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/controllers/customer_controllers_api.dart';
 import '../../globals_variables.dart';
+import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
@@ -103,6 +104,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
   bool isLoading = true;
   bool _showSearchBar = false;
+  bool _isBodyRefreshing = false;
+
   String? _errorMessage;
 
   double _filterAmount = 0;
@@ -172,10 +175,15 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   Future<void> _loadCustomers() async {
     if (_user == null) return;
 
-    setState(() {
+    if (customers.isEmpty) {
       isLoading = true;
-      _errorMessage = null;
-    });
+    } else {
+      _isBodyRefreshing = true;
+    }
+
+    _errorMessage = null;
+
+    setState(() {});
 
     try {
       final data = await _customerApi.fetchCustomerList(
@@ -186,13 +194,16 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       setState(() {
         customers = data;
         filteredCustomers = data;
+
         isLoading = false;
+        _isBodyRefreshing = false;
       });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
         isLoading = false;
+        _isBodyRefreshing = false;
       });
 
       if (e.toString().contains('SESSION_EXPIRED')) {
@@ -201,6 +212,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       setState(() {
         _errorMessage = "Failed to load customers. Please try again.";
         isLoading = false;
+        _isBodyRefreshing = false;
       });
     }
   }
@@ -1121,15 +1133,10 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   /// 🧠 MAIN BODY (Animated Search + List)
   Widget _buildBody(bool isLargeScreen) {
     if (isLoading) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            googleInterTextLato('Loading Customers...', fontSize: 18),
-          ],
-        ),
+      return const SkeletonScreen(
+        itemCount: 8,
+        showHeader: false,
+        showTopSummary: false,
       );
     }
 
@@ -1257,17 +1264,34 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ), // Maintains width during animation
         ),
 
-        /// 🔥 LIST
         Expanded(
-          child: RefreshIndicator(
-            onRefresh: _loadCustomers,
-            child: ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: filteredCustomers.length,
-              itemBuilder: (context, index) {
-                return _buildCustomerCard(filteredCustomers[index]);
-              },
-            ),
+          child: Stack(
+            children: [
+              RefreshIndicator(
+                onRefresh: _loadCustomers,
+                child: ListView.builder(
+                  cacheExtent: 1200,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: filteredCustomers.length,
+                  itemBuilder: (context, index) {
+                    return _buildCustomerCard(filteredCustomers[index]);
+                  },
+                ),
+              ),
+
+              /// OVERLAY SKELETON
+              if (_isBodyRefreshing)
+                Positioned.fill(
+                  child: Container(
+                    color: Colors.white.withAlpha(216),
+                    child: const SkeletonScreen(
+                      itemCount: 8,
+                      showHeader: false,
+                      showTopSummary: false,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
