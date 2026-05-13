@@ -7,7 +7,7 @@ class SmartEmailField extends StatefulWidget {
   final List<String> domains;
   final String defaultDomain;
   final String? hintText;
-  final bool? selectedCustomerId;
+  final bool enabled;
 
   const SmartEmailField({
     super.key,
@@ -15,7 +15,7 @@ class SmartEmailField extends StatefulWidget {
     required this.domains,
     this.defaultDomain = 'gmail.com',
     this.hintText,
-    this.selectedCustomerId,
+    this.enabled = true,
   });
 
   @override
@@ -147,7 +147,7 @@ class _SmartEmailFieldState extends State<SmartEmailField> {
           ],
         ),
       ),
-      enabled: widget.selectedCustomerId != null,
+      enabled: widget.enabled,
     );
   }
 }

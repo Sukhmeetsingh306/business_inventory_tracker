@@ -96,23 +96,24 @@ class _AddNewSaleState extends State<AddNewSale> {
   @override
   void initState() {
     super.initState();
+
     _loadUserAndProduct();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final extra = GoRouterState.of(context).extra as Map?;
+      final extra = GoRouterState.of(context).extra;
 
-      final customer = extra?['customer'];
+      if (extra is Map<String, dynamic>) {
+        final customer = extra['customer'];
 
-      if (customer != null) {
-        _applySelectedCustomer(customer);
+        if (customer != null) {
+          _applySelectedCustomer(customer);
+        }
       }
     });
-    _user = widget.user;
-    _paidAmountController.text = _grandTotal.toStringAsFixed(2);
 
-    _productByName = {
-      for (final p in _availableProducts) normalizeCode(p.name): p,
-    };
+    _user = widget.user;
+
+    _paidAmountController.text = _grandTotal.toStringAsFixed(2);
   }
 
   Future<void> _loadUserAndProduct() async {
@@ -1309,8 +1310,9 @@ class _AddNewSaleState extends State<AddNewSale> {
             'icloud.com',
             'outlook.com',
           ],
-          selectedCustomerId:
-              _selectedCustomerId == null || _mailController.text.isEmpty,
+          enabled:
+              _selectedCustomerId == null ||
+              _mailController.text.trim().isEmpty,
         ),
         sizedBoxH15(),
         textFieldHighLight('Address'),
