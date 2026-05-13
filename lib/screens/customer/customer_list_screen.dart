@@ -675,7 +675,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                           ),
                           const SizedBox(height: 14),
                           DropdownButtonFormField<CustomerFilterType>(
-                            value: tempSelectedFilter,
+                            initialValue: tempSelectedFilter,
                             isExpanded: true,
                             borderRadius: BorderRadius.circular(16),
                             icon: Container(
