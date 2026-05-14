@@ -7,7 +7,7 @@ import { isLowStock } from "../utils/product_utils.js";
 const productRouter = express.Router();
 
 productRouter.use((req, res, next) => {
-  console.log("📌 productRouter HIT:", req.originalUrl);
+  //console.log("📌 productRouter HIT:", req.originalUrl);
   next();
 });
 

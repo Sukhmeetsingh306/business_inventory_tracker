@@ -13,6 +13,7 @@ import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/code/sales_fun_code.dart';
+import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
@@ -96,6 +97,165 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
     }
   }
 
+  Widget _buildDashboardSkeleton() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isLargeScreen = constraints.maxWidth > 970;
+
+        if (isLargeScreen) {
+          return Padding(
+            padding: const EdgeInsets.all(18.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        /// Summary Skeleton
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 280,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: 1.5,
+                              ),
+                          itemCount: 4,
+                          itemBuilder: (_, __) {
+                            return Container(
+                              height: 120,
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade300,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        /// Quick Actions Skeleton
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                height: 70,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade300,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Container(
+                                height: 70,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade300,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                Container(
+                  width: 2,
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+
+                Expanded(
+                  flex: 6,
+                  child: SizedBox(
+                    height: MediaQuery.of(context).size.height,
+                    child: const SkeletonScreen(
+                      itemCount: 6,
+                      showHeader: false,
+                      showTopSummary: false,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            /// Summary Skeleton
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 280,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.5,
+              ),
+              itemCount: 4,
+              itemBuilder: (_, __) {
+                return Container(
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            /// Quick Actions Skeleton
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 70,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    height: 70,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            SizedBox(
+              height: 600,
+              child: const SkeletonScreen(
+                itemCount: 6,
+                showHeader: false,
+                showTopSummary: false,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<LoginModelApi?>(
@@ -161,7 +321,7 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? _buildDashboardSkeleton()
           : LayoutBuilder(
               builder: (context, constraints) {
                 final bool isLargeScreen = constraints.maxWidth > 970;
