@@ -96,8 +96,7 @@ class ProductControllersApi {
         throw Exception('SESSION_EXPIRED');
       }
 
-      final uri = Uri.parse('$webUri/product');
-
+      final uri = Uri.parse('$webUri/product/all');
       final response = await http
           .get(
             uri,
@@ -143,6 +142,61 @@ class ProductControllersApi {
         showAppSnackBar(context, 'Failed to connect to server');
       }
 
+      throw Exception('FETCH_FAILED');
+    }
+  }
+
+  Future<ProductPaginationResponse> fetchProductsPaginated({
+    required BuildContext context,
+    required int page,
+    required int limit,
+    String search = "",
+  }) async {
+    try {
+      final pref = await SharedPreferences.getInstance();
+
+      final token = pref.getString('auth_token');
+
+      if (token == null) {
+        throw Exception('SESSION_EXPIRED');
+      }
+
+      final uri = Uri.parse('$webUri/product').replace(
+        queryParameters: {'page': '$page', 'limit': '$limit', 'search': search},
+      );
+
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 401 || response.body.startsWith('<')) {
+        if (context.mounted) {
+          await handleSessionExpired(context);
+        }
+
+        throw Exception('SESSION_EXPIRED');
+      }
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return ProductPaginationResponse.fromJson(data);
+      }
+      final responseData = jsonDecode(response.body);
+      throw Exception(responseData['message'] ?? 'Failed to fetch products');
+    } catch (e) {
+      debugPrint('❌ Paginated products error: $e');
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        rethrow;
+      }
+      if (context.mounted) {
+        showAppSnackBar(context, 'Failed to connect to server');
+      }
       throw Exception('FETCH_FAILED');
     }
   }
@@ -336,5 +390,33 @@ class ProductControllersApi {
       }
       return false;
     }
+  }
+}
+
+class ProductPaginationResponse {
+  final List<ProductModelApi> products;
+  final int total;
+  final int currentPage;
+  final int totalPages;
+  final bool hasMore;
+
+  ProductPaginationResponse({
+    required this.products,
+    required this.total,
+    required this.currentPage,
+    required this.totalPages,
+    required this.hasMore,
+  });
+
+  factory ProductPaginationResponse.fromJson(Map<String, dynamic> json) {
+    return ProductPaginationResponse(
+      products: (json['products'] as List)
+          .map((e) => ProductModelApi.fromProduct(e))
+          .toList(),
+      total: json['total'] ?? 0,
+      currentPage: json['currentPage'] ?? 1,
+      totalPages: json['totalPages'] ?? 1,
+      hasMore: json['hasMore'] ?? false,
+    );
   }
 }
