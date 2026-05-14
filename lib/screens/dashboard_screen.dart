@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../api/controllers/login_controllers_api.dart';
 import '../api/controllers/product_controllers_api.dart';
 import '../api/model/login_model_api.dart';
 import '../api/model/product_model_api.dart';
@@ -13,7 +12,7 @@ import '../utils/code/screen/skeleton_screen.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
-import 'inventory/invnetory_value_screen.dart';
+import 'inventory/inventory_value_screen.dart';
 import 'product/product_screen.dart';
 import 'sales/add_new_sale.dart';
 import 'session/user_session.dart';
@@ -33,8 +32,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   LoginModelApi? _user;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
-  final BusinessLoginController _loginUserControllers =
-      BusinessLoginController();
 
   bool _isLoading = false;
   bool _isRefreshing = false;
@@ -188,10 +185,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: accentColor.withOpacity(0.10)),
+              border: Border.all(color: accentColor.withAlpha(26)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withAlpha(10),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -204,7 +201,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   width: 74,
                   height: 74,
                   decoration: BoxDecoration(
-                    color: accentColor.withOpacity(0.10),
+                    color: accentColor.withAlpha(26),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Icon(iconData, size: 36, color: accentColor),

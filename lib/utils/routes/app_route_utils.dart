@@ -47,7 +47,7 @@ import '../../screens/customer/payment/settlement_screen.dart';
 import '../../screens/customer/return_invoice/return_invoice_preview_screen.dart';
 import '../../screens/customer/return_invoice/return_loader_screen.dart';
 import '../../screens/dashboard_screen.dart';
-import '../../screens/inventory/invnetory_value_screen.dart';
+import '../../screens/inventory/inventory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
