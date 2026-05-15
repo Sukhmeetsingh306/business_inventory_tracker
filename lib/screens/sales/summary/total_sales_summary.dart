@@ -4,7 +4,9 @@ import 'package:business_inventory_app/utils/code/build_code.dart';
 import 'package:business_inventory_app/utils/code/sales_fun_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../session/user_session.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
@@ -54,6 +56,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
   String _statusFilter = "All";
   String _paymentFilter = "All";
   String _searchQuery = "";
+  String? errorMessage;
 
   @override
   void initState() {
@@ -174,8 +177,17 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
       });
     } catch (e) {
       debugPrint("Load sales error: $e");
-    }
 
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
+    }
     if (mounted) {
       setState(() {
         _isLoadingMore = false;
@@ -189,18 +201,18 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
     setState(() => _isLoading = true);
 
     try {
-      // Fetch summary
       final summary = await _salesController.fetchSalesSummary(
         context: context,
         webUri: webUri,
       );
 
-      // Fetch recent sales
       final recentSales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
         limit: 10,
       );
+
+      if (!mounted) return;
 
       setState(() {
         _summary = summary;
@@ -209,7 +221,17 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
       });
     } catch (e) {
       debugPrint('Error loading dashboard: $e');
-      setState(() => _isLoading = false);
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
   }
 
@@ -348,13 +370,31 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: SalesNotifier.notifier,
-      builder: (_, value, ___) {
-        if (value != lastNotifiedValue) {
-          lastNotifiedValue = value;
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
-        return _buildBody();
+
+        return ValueListenableBuilder(
+          valueListenable: SalesNotifier.notifier,
+          builder: (_, value, ___) {
+            if (value != lastNotifiedValue) {
+              lastNotifiedValue = value;
+            }
+
+            return _buildBody();
+          },
+        );
       },
     );
   }
@@ -375,13 +415,18 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
         centerTitle: true,
         actions: [
           IconButton(
+            tooltip: "Refresh",
+            icon: const Icon(Icons.refresh),
+            onPressed: _initialLoad,
+          ),
+          IconButton(
             icon: const Icon(Icons.filter_list),
             onPressed: _showFilterSheet,
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? buildDashboardSkeleton()
           : LayoutBuilder(
               builder: (context, constraints) {
                 final bool isLargeScreen = constraints.maxWidth > 970;

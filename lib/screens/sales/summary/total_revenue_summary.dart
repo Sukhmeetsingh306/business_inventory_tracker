@@ -1,6 +1,8 @@
 import 'package:business_inventory_app/api/model/login_model_api.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../session/user_session.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
@@ -44,6 +46,8 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
   int _page = 1;
   final int _limit = 20;
 
+  String? errorMessage;
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +75,16 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
       });
     } catch (e) {
       debugPrint('Error loading dashboard: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
   }
 
@@ -157,6 +171,16 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
       });
     } catch (e) {
       debugPrint("Error loading sales: $e");
+
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
 
     if (mounted) {
@@ -264,13 +288,13 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
   }
 
   Widget _buildSalesList() {
-    // if (_isLoading && _filteredSales.isEmpty) {
-    //   return const SkeletonScreen(
-    //     itemCount: 8,
-    //     showHeader: false,
-    //     showTopSummary: false,
-    //   );
-    // }
+    if (_isLoading && _filteredSales.isEmpty) {
+      return const SkeletonScreen(
+        itemCount: 8,
+        showHeader: false,
+        showTopSummary: false,
+      );
+    }
 
     if (_filteredSales.isEmpty) {
       return Center(child: _buildEmptySearchUI());
@@ -429,13 +453,31 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: SalesNotifier.notifier,
-      builder: (_, value, ___) {
-        if (value != lastNotifiedValue) {
-          lastNotifiedValue = value;
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
-        return _buildBody();
+
+        return ValueListenableBuilder(
+          valueListenable: SalesNotifier.notifier,
+          builder: (_, value, ___) {
+            if (value != lastNotifiedValue) {
+              lastNotifiedValue = value;
+            }
+
+            return _buildBody();
+          },
+        );
       },
     );
   }

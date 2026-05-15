@@ -59,6 +59,7 @@ import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
 import '../../screens/sales/sales_return_screen.dart';
 import '../../screens/sales/summary/total_sales_summary.dart';
+import '../../screens/session/user_session.dart';
 
 LoginModelApi? _parseUser(dynamic raw) {
   if (raw is LoginModelApi) return raw;
@@ -1139,19 +1140,30 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          LoginModelApi user;
+          LoginModelApi? user;
 
           if (extra is LoginModelApi) {
-            /// Mobile
             user = extra;
           } else if (extra is Map<String, dynamic>) {
-            /// Web Map → String → Model
             user = LoginModelApi.fromJson(jsonEncode(extra));
           } else if (extra is String) {
-            /// Web String → Model
             user = LoginModelApi.fromJson(extra);
           } else {
-            throw Exception("Invalid user data type: ${extra.runtimeType}");
+            /// Fallback from session
+            user = UserSession.instance.value;
+          }
+
+          /// Final safety check
+          if (user == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.go('/login-user');
+              }
+            });
+
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
 
           return TotalSalesSummary(user: user);
@@ -1163,19 +1175,30 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          LoginModelApi user;
+          LoginModelApi? user;
 
           if (extra is LoginModelApi) {
-            /// Mobile
             user = extra;
           } else if (extra is Map<String, dynamic>) {
-            /// Web Map → String → Model
             user = LoginModelApi.fromJson(jsonEncode(extra));
           } else if (extra is String) {
-            /// Web String → Model
             user = LoginModelApi.fromJson(extra);
           } else {
-            throw Exception("Invalid user data type: ${extra.runtimeType}");
+            /// Fallback from session
+            user = UserSession.instance.value;
+          }
+
+          /// Final safety check
+          if (user == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.go('/login-user');
+              }
+            });
+
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
 
           return ItemSoldSummary(user: user);
@@ -1187,19 +1210,30 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          LoginModelApi user;
+          LoginModelApi? user;
 
           if (extra is LoginModelApi) {
-            /// Mobile
             user = extra;
           } else if (extra is Map<String, dynamic>) {
-            /// Web Map → String → Model
             user = LoginModelApi.fromJson(jsonEncode(extra));
           } else if (extra is String) {
-            /// Web String → Model
             user = LoginModelApi.fromJson(extra);
           } else {
-            throw Exception("Invalid user data type: ${extra.runtimeType}");
+            /// Fallback from session
+            user = UserSession.instance.value;
+          }
+
+          /// Final safety check
+          if (user == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.go('/login-user');
+              }
+            });
+
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
 
           return AmountDueSummary(user: user);
@@ -1211,19 +1245,30 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          LoginModelApi user;
+          LoginModelApi? user;
 
           if (extra is LoginModelApi) {
-            /// Mobile
             user = extra;
           } else if (extra is Map<String, dynamic>) {
-            /// Web Map → String → Model
             user = LoginModelApi.fromJson(jsonEncode(extra));
           } else if (extra is String) {
-            /// Web String → Model
             user = LoginModelApi.fromJson(extra);
           } else {
-            throw Exception("Invalid user data type: ${extra.runtimeType}");
+            /// Fallback from session
+            user = UserSession.instance.value;
+          }
+
+          /// Final safety check
+          if (user == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.go('/login-user');
+              }
+            });
+
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
 
           return TotalRevenueSummary(user: user);
