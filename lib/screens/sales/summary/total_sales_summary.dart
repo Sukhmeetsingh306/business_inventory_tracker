@@ -9,6 +9,7 @@ import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
 import '../../../utils/code/reuseable_sale_code.dart';
+import '../../../utils/code/screen/skeleton_screen.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
 import '../../../utils/theme/color/color_theme.dart';
@@ -45,6 +46,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
   bool _hasMore = true;
   bool _isRequestRunning = false;
+  bool _isLoadingMore = false;
 
   int _page = 1;
   final int _limit = 20;
@@ -103,9 +105,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
       }).toList();
     }
 
-    setState(() {
-      _filteredSales = filtered;
-    });
+    _filteredSales = filtered;
   }
 
   void _onScroll() {
@@ -131,6 +131,14 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
     _isRequestRunning = true;
 
+    if (mounted) {
+      setState(() {
+        if (_sales.isNotEmpty) {
+          _isLoadingMore = true;
+        }
+      });
+    }
+
     try {
       final newSales = await _salesController.fetchSales(
         context: context,
@@ -143,21 +151,35 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
       final uniqueSales = newSales.where((sale) {
         final id = sale.id;
+
         if (id == null) return false;
+
         if (_loadedSaleIds.contains(id)) return false;
+
         _loadedSaleIds.add(id);
+
         return true;
       }).toList();
+
       setState(() {
         _sales.addAll(uniqueSales);
+
         _applyFilters();
+
         if (newSales.length < _limit) {
           _hasMore = false;
         }
+
         _page++;
       });
     } catch (e) {
       debugPrint("Load sales error: $e");
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = false;
+      });
     }
 
     _isRequestRunning = false;
@@ -192,6 +214,14 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
   }
 
   Widget _buildSalesList() {
+    if (_isLoading && _filteredSales.isEmpty) {
+      return const SkeletonScreen(
+        itemCount: 8,
+        showHeader: false,
+        showTopSummary: false,
+      );
+    }
+
     if (_filteredSales.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(40),
@@ -201,18 +231,33 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
     return ListView.builder(
       controller: _scrollController,
-
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-
-      itemCount: _filteredSales.length,
+      physics: const BouncingScrollPhysics(),
+      itemCount: _filteredSales.length + 1,
 
       itemBuilder: (context, index) {
+        if (index == _filteredSales.length) {
+          if (_isLoadingMore) {
+            return const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          return const SizedBox(height: 40);
+        }
+
         final sale = _filteredSales[index];
 
         return buildSaleCard(context: context, sale: sale, user: widget.user);
       },
     );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _showFilterSheet() {
@@ -341,7 +386,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
               builder: (context, constraints) {
                 final bool isLargeScreen = constraints.maxWidth > 970;
                 return RefreshIndicator(
-                  onRefresh: _loadDashboardData,
+                  onRefresh: _initialLoad,
                   child: isLargeScreen
                       ? _buildWeb(isLargeScreen)
                       : _buildMobile(isLargeScreen),
@@ -401,9 +446,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
                   },
                 ),
                 const SizedBox(height: 10),
-                Expanded(
-                  child: SingleChildScrollView(child: _buildSalesList()),
-                ),
+                Expanded(child: _buildSalesList()),
               ],
             ),
           ),
@@ -440,7 +483,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
             },
           ),
           const SizedBox(height: 10),
-          Expanded(child: SingleChildScrollView(child: _buildSalesList())),
+          Expanded(child: _buildSalesList()),
         ],
       ),
     );

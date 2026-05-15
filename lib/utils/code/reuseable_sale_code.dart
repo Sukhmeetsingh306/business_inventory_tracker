@@ -133,7 +133,7 @@ Widget buildSaleCard({
               decoration: BoxDecoration(
                 color: getPaymentStatusColor(
                   sale.status == "Cancelled" ? "Cancelled" : sale.paymentStatus,
-                ).withOpacity(0.1),
+                ).withAlpha(26),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
@@ -193,7 +193,7 @@ Widget buildSaleCard({
                       sale.status == "Cancelled"
                           ? "Cancelled"
                           : sale.paymentStatus,
-                    ).withOpacity(0.1),
+                    ).withAlpha(26),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: getPaymentStatusColor(
@@ -269,7 +269,7 @@ Widget buildRecentSaleCard(
               decoration: BoxDecoration(
                 color: getPaymentStatusColor(
                   sale.status == "Cancelled" ? "Cancelled" : sale.paymentStatus,
-                ).withOpacity(0.1),
+                ).withAlpha(26),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
@@ -329,7 +329,7 @@ Widget buildRecentSaleCard(
                       sale.status == "Cancelled"
                           ? "Cancelled"
                           : sale.paymentStatus,
-                    ).withOpacity(0.1),
+                    ).withAlpha(26),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: getPaymentStatusColor(
