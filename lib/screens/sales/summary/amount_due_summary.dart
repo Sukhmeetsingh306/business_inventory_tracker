@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../session/user_session.dart';
+import '../../../utils/code/screen/skeleton_screen.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/login_model_api.dart';
 import '../../../api/model/sales_model_api.dart';
@@ -30,7 +33,16 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
   int lastNotifiedValue = -1;
 
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _isRequestRunning = false;
+  bool _hasMore = true;
 
+  final Set<String> _loadedSaleIds = {};
+
+  int _page = 1;
+  final int _limit = 20;
+
+  String? errorMessage;
   String searchQuery = "";
 
   Map<String, dynamic>? _summary;
@@ -41,65 +53,145 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
   @override
   void initState() {
     super.initState();
-    _loadSales();
-    _loadDashboardData();
+
+    _scrollController.addListener(_onScroll);
+
+    _initialLoad();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      _loadSales();
+    }
+  }
+
+  Future<void> _initialLoad() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    _page = 1;
+    _hasMore = true;
+
+    _sales.clear();
+    _filteredSales.clear();
+    _loadedSaleIds.clear();
+
+    await _loadDashboardData();
+    await _loadSales();
+
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   Future<void> _loadDashboardData() async {
-    setState(() => _isLoading = true);
-
     try {
-      // Fetch summary
       final summary = await _salesController.fetchSalesSummary(
         context: context,
         webUri: webUri,
       );
 
-      // Fetch recent sales
-      final recentSales = await _salesController.fetchSales(
-        context: context,
-        webUri: webUri,
-        limit: 10,
-      );
+      if (!mounted) return;
 
       setState(() {
-        _summary = summary;
-        recentSalesS = recentSales;
-        _isLoading = false;
+        _summary = {"totalDue": summary?["totalDue"] ?? 0};
       });
     } catch (e) {
       debugPrint('Error loading dashboard: $e');
-      setState(() => _isLoading = false);
+
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
   }
 
   Future<void> _loadSales() async {
-    setState(() => _isLoading = true);
+    if (_isRequestRunning || !_hasMore) return;
+
+    _isRequestRunning = true;
+
+    if (mounted) {
+      setState(() {
+        if (_sales.isNotEmpty) {
+          _isLoadingMore = true;
+        }
+      });
+    }
 
     try {
       final sales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
-        limit: 1000,
+        page: _page,
+        limit: _limit,
       );
 
+      if (!mounted) return;
+
       final dueSales = sales.where((sale) {
-        return sale.status != "Cancelled" &&
-            (sale.paymentStatus == "Partial" || sale.paymentStatus == "Unpaid");
+        if (sale.status == "Cancelled") return false;
+
+        if (sale.paymentStatus != "Partial" && sale.paymentStatus != "Unpaid") {
+          return false;
+        }
+
+        final id = sale.id;
+
+        if (id == null) return false;
+
+        if (_loadedSaleIds.contains(id)) return false;
+
+        _loadedSaleIds.add(id);
+
+        return true;
       }).toList();
 
-      /// Optional: Sort highest due first
       dueSales.sort((a, b) => b.dueAmount.compareTo(a.dueAmount));
 
       setState(() {
-        _sales = sales;
-        _filteredSales = dueSales;
-        _isLoading = false;
+        _sales.addAll(dueSales);
+
+        _filteredSales = _sales;
+
+        if (sales.length < _limit) {
+          _hasMore = false;
+        }
+
+        _page++;
       });
     } catch (e) {
       debugPrint("Error loading sales: $e");
-      setState(() => _isLoading = false);
+
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
+
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = false;
+      });
+    }
+
+    _isRequestRunning = false;
   }
 
   void _applySearchFilter(String query) {
@@ -129,13 +221,31 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: SalesNotifier.notifier,
-      builder: (_, value, ___) {
-        if (value != lastNotifiedValue) {
-          lastNotifiedValue = value;
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
-        return _buildBody();
+
+        return ValueListenableBuilder(
+          valueListenable: SalesNotifier.notifier,
+          builder: (_, value, ___) {
+            if (value != lastNotifiedValue) {
+              lastNotifiedValue = value;
+            }
+
+            return _buildBody();
+          },
+        );
       },
     );
   }
@@ -177,17 +287,37 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
   }
 
   Widget _buildSalesList() {
+    if (_isLoading && _filteredSales.isEmpty) {
+      return const SkeletonScreen(
+        itemCount: 8,
+        showHeader: false,
+        showTopSummary: false,
+      );
+    }
+
     if (_filteredSales.isEmpty) {
       return _buildEmptySearchUI();
     }
 
     return ListView.builder(
       controller: _scrollController,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _filteredSales.length,
+      physics: const BouncingScrollPhysics(),
+      itemCount: _filteredSales.length + 1,
+
       itemBuilder: (context, index) {
+        if (index == _filteredSales.length) {
+          if (_isLoadingMore) {
+            return const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          return const SizedBox(height: 40);
+        }
+
         final sale = _filteredSales[index];
+
         return buildSaleCard(context: context, sale: sale, user: widget.user);
       },
     );
@@ -241,11 +371,7 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
               const SizedBox(height: 10),
 
               /// Only this scrolls
-              Expanded(
-                child: _filteredSales.isEmpty
-                    ? Center(child: _buildEmptySearchUI())
-                    : SingleChildScrollView(child: _buildSalesList()),
-              ),
+              Expanded(child: _buildSalesList()),
             ],
           ),
         ),
@@ -278,11 +404,7 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
         ),
 
         const SizedBox(height: 10),
-        Expanded(
-          child: _filteredSales.isEmpty
-              ? _buildEmptySearchUI()
-              : SingleChildScrollView(child: _buildSalesList()),
-        ),
+        Expanded(child: _buildSalesList()),
       ],
     );
   }
@@ -324,9 +446,16 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 6,
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: "Refresh",
+            onPressed: _initialLoad,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? buildDashboardSkeleton()
           : Padding(
               padding: const EdgeInsets.all(16.0),
               child: LayoutBuilder(
@@ -334,7 +463,7 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
                   final bool isLargeScreen = constraints.maxWidth > 970;
 
                   return RefreshIndicator(
-                    onRefresh: _loadSales,
+                    onRefresh: _initialLoad,
                     child: isLargeScreen
                         ? _buildWeb(isLargeScreen)
                         : _buildMobile(isLargeScreen),
@@ -343,5 +472,12 @@ class _AmountDueSummaryState extends State<AmountDueSummary> {
               ),
             ),
     );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 }
