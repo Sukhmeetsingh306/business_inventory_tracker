@@ -6,6 +6,7 @@ import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
 import '../../../utils/code/reuseable_sale_code.dart';
 import '../../../utils/code/sales_fun_code.dart';
+import '../../../utils/code/screen/skeleton_screen.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/textForm_form.dart';
 import '../../../utils/theme/color/color_theme.dart';
@@ -29,94 +30,142 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
   int lastNotifiedValue = -1;
 
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _isRequestRunning = false;
+  bool _hasMore = true;
 
   Map<String, dynamic>? _summary;
   List<SaleModelApi> _filteredSales = [];
   List<SaleModelApi> recentSalesS = [];
   List<SaleModelApi> _sales = [];
 
+  final Set<String> _loadedSaleIds = {};
+
+  int _page = 1;
+  final int _limit = 20;
+
   @override
   void initState() {
     super.initState();
-    _loadSales();
-    _loadDashboardData();
+
+    _scrollController.addListener(_onScroll);
+
+    _initialLoad();
   }
 
   Future<void> _loadDashboardData() async {
-    setState(() => _isLoading = true);
-
     try {
-      // Fetch summary
       final summary = await _salesController.fetchSalesSummary(
         context: context,
         webUri: webUri,
       );
 
-      // Fetch recent sales
-      final recentSales = await _salesController.fetchSales(
-        context: context,
-        webUri: webUri,
-        limit: 10,
-      );
+      if (!mounted) return;
 
       setState(() {
-        _summary = summary;
-        recentSalesS = recentSales;
-        _isLoading = false;
+        _summary = {
+          "totalRevenue": summary?["totalRevenue"] ?? 0,
+          "collectedRevenue": summary?["totalPaid"] ?? 0,
+          "outstandingRevenue": summary?["totalDue"] ?? 0,
+        };
       });
     } catch (e) {
       debugPrint('Error loading dashboard: $e');
-      setState(() => _isLoading = false);
+    }
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      _loadSales();
+    }
+  }
+
+  Future<void> _initialLoad() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    _page = 1;
+    _hasMore = true;
+
+    _sales.clear();
+    _filteredSales.clear();
+    _loadedSaleIds.clear();
+
+    await _loadDashboardData();
+    await _loadSales();
+
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
   Future<void> _loadSales() async {
-    setState(() => _isLoading = true);
+    if (_isRequestRunning || !_hasMore) return;
+
+    _isRequestRunning = true;
+
+    if (mounted) {
+      setState(() {
+        if (_sales.isNotEmpty) {
+          _isLoadingMore = true;
+        }
+      });
+    }
 
     try {
       final sales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
-        limit: 1000,
+        page: _page,
+        limit: _limit,
       );
 
-      final confirmedSales = sales
-          .where((sale) => sale.status == "Confirmed")
-          .toList();
+      if (!mounted) return;
 
-      double totalRevenue = 0;
-      double collectedRevenue = 0;
-      double outstandingRevenue = 0;
+      final confirmedSales = sales.where((sale) {
+        if (sale.status != "Confirmed") return false;
 
-      for (var sale in confirmedSales) {
-        totalRevenue += sale.grandTotal;
+        final id = sale.id;
 
-        if (sale.paymentStatus == "Paid") {
-          collectedRevenue += sale.grandTotal;
-        } else if (sale.paymentStatus == "Partial") {
-          collectedRevenue += sale.paidAmount;
-          outstandingRevenue += sale.dueAmount;
-        } else if (sale.paymentStatus == "Unpaid") {
-          outstandingRevenue += sale.grandTotal;
-        }
-      }
+        if (id == null) return false;
+
+        if (_loadedSaleIds.contains(id)) return false;
+
+        _loadedSaleIds.add(id);
+
+        return true;
+      }).toList();
 
       setState(() {
-        _sales = confirmedSales;
-        _filteredSales = confirmedSales;
+        _sales.addAll(confirmedSales);
 
-        _summary = {
-          "totalRevenue": totalRevenue,
-          "collectedRevenue": collectedRevenue,
-          "outstandingRevenue": outstandingRevenue,
-        };
+        /// Maintain filtered list
+        _filteredSales = _sales;
 
-        _isLoading = false;
+        /// Pagination check
+        if (sales.length < _limit) {
+          _hasMore = false;
+        }
+
+        _page++;
       });
     } catch (e) {
       debugPrint("Error loading sales: $e");
-      setState(() => _isLoading = false);
     }
+
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = false;
+      });
+    }
+
+    _isRequestRunning = false;
   }
 
   void _applySearchFilter(String query) {
@@ -172,14 +221,14 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
 
               buildStatCard(
                 'Collected Amount',
-                '₹${(summaryData['totalPaid'] ?? 0).toStringAsFixed(2)}',
+                '₹${(summaryData['collectedRevenue'] ?? 0).toStringAsFixed(2)}',
                 Icons.account_balance_wallet,
                 Colors.blue,
               ),
 
               buildStatCard(
                 'Outstanding Revenue',
-                '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
+                '₹${(summaryData['outstandingRevenue'] ?? 0).toStringAsFixed(2)}',
                 Icons.pending_actions,
                 Colors.orange,
               ),
@@ -214,8 +263,45 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
     );
   }
 
+  Widget _buildSalesList() {
+    // if (_isLoading && _filteredSales.isEmpty) {
+    //   return const SkeletonScreen(
+    //     itemCount: 8,
+    //     showHeader: false,
+    //     showTopSummary: false,
+    //   );
+    // }
+
+    if (_filteredSales.isEmpty) {
+      return Center(child: _buildEmptySearchUI());
+    }
+
+    return ListView.builder(
+      controller: _scrollController,
+      physics: const BouncingScrollPhysics(),
+      itemCount: _filteredSales.length + 1,
+
+      itemBuilder: (context, index) {
+        if (index == _filteredSales.length) {
+          if (_isLoadingMore) {
+            return const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          return const SizedBox(height: 40);
+        }
+
+        final sale = _filteredSales[index];
+
+        return buildSaleCard(context: context, sale: sale, user: widget.user);
+      },
+    );
+  }
+
   Widget _buildMobile(bool isLargeScreen) {
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,24 +331,7 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
 
           const SizedBox(height: 10),
 
-          _filteredSales.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: _buildEmptySearchUI(),
-                )
-              : ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _filteredSales.length,
-                  itemBuilder: (context, index) {
-                    final sale = _filteredSales[index];
-                    return buildSaleCard(
-                      context: context,
-                      sale: sale,
-                      user: widget.user,
-                    );
-                  },
-                ),
+          Expanded(child: _buildSalesList()),
         ],
       ),
     );
@@ -305,22 +374,7 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
 
                 const SizedBox(height: 10),
 
-                Expanded(
-                  child: _filteredSales.isEmpty
-                      ? Center(child: _buildEmptySearchUI())
-                      : ListView.builder(
-                          controller: _scrollController,
-                          itemCount: _filteredSales.length,
-                          itemBuilder: (context, index) {
-                            final sale = _filteredSales[index];
-                            return buildSaleCard(
-                              context: context,
-                              sale: sale,
-                              user: widget.user,
-                            );
-                          },
-                        ),
-                ),
+                Expanded(child: _buildSalesList()),
               ],
             ),
           ),
@@ -343,9 +397,16 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 6,
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: "Refresh",
+            onPressed: _initialLoad,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? buildDashboardSkeleton()
           : GestureDetector(
               onTap: () => FocusScope.of(context).unfocus(),
               child: SafeArea(
@@ -354,7 +415,7 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
                     final bool isLargeScreen = constraints.maxWidth > 970;
 
                     return RefreshIndicator(
-                      onRefresh: _loadDashboardData,
+                      onRefresh: _initialLoad,
                       child: isLargeScreen
                           ? _buildWeb(isLargeScreen)
                           : _buildMobile(isLargeScreen),
@@ -377,5 +438,12 @@ class _TotalRevenueSummaryState extends State<TotalRevenueSummary> {
         return _buildBody();
       },
     );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 }
