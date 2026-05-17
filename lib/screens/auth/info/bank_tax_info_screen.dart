@@ -1,6 +1,5 @@
 import 'package:business_inventory_app/utils/code/icons_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -264,20 +263,20 @@ class _BankTaxInfoScreenState extends State<BankTaxInfoScreen> {
                     : () {
                         if (_formKey.currentState!.validate()) {
                           // Validate previous step data
-                          if (widget.companyName.isEmpty ||
-                              widget.companyDescription.isEmpty ||
-                              widget.companyNumber.isEmpty) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    "Some fields are missing from previous step.",
-                                  ),
-                                ),
-                              );
-                            }
-                            return;
-                          }
+                          // if (widget.companyName.isEmpty ||
+                          //     widget.companyDescription.isEmpty ||
+                          //     widget.companyNumber.isEmpty) {
+                          //   if (context.mounted) {
+                          //     ScaffoldMessenger.of(context).showSnackBar(
+                          //       const SnackBar(
+                          //         content: Text(
+                          //           "Some fields are missing from previous step.",
+                          //         ),
+                          //       ),
+                          //     );
+                          //   }
+                          //   return;
+                          // }
 
                           // Validate company type is selected
                           if (_character == null) {

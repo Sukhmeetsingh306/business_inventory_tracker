@@ -1,8 +1,10 @@
 import 'package:business_inventory_app/api/controllers/login_controllers_api.dart';
 import 'package:business_inventory_app/utils/code/icons_code.dart';
 import 'package:business_inventory_app/utils/code/text_code.dart';
+import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../utils/code/upper_part_code.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
@@ -189,15 +191,96 @@ class _CompanyAddressScreenState extends State<CompanyAddressScreen> {
           ),
           sizedBoxH15(),
           textFieldHighLight('Country'),
-          textFormField(
-            _countryController,
-            hintText: 'Enter country',
-            prefixIcon: const Icon(Icons.public),
-            (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter country';
+
+          FormField<String>(
+            validator: (value) {
+              if (_countryController.text.isEmpty) {
+                return 'Please select country';
               }
+
               return null;
+            },
+
+            builder: (state) {
+              return InkWell(
+                onTap: () {
+                  showCountryPicker(
+                    context: context,
+
+                    showPhoneCode: false,
+
+                    countryListTheme: CountryListThemeData(
+                      borderRadius: BorderRadius.circular(20),
+
+                      inputDecoration: InputDecoration(
+                        hintText: 'Search country',
+
+                        prefixIcon: const Icon(Icons.search),
+
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+
+                    onSelect: (Country country) {
+                      setState(() {
+                        _countryController.text = country.name;
+                      });
+
+                      state.didChange(country.name);
+                    },
+                  );
+                },
+
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    hintText: 'Select country',
+
+                    prefixIcon: const Icon(Icons.public),
+
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Colors.grey),
+                    ),
+
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Colors.grey),
+                    ),
+
+                    errorText: state.errorText,
+
+                    filled: true,
+                    fillColor: Colors.transparent,
+
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 18,
+                      horizontal: 16,
+                    ),
+                  ),
+
+                  child: Text(
+                    _countryController.text.isEmpty
+                        ? 'Select country'
+                        : _countryController.text,
+
+                    style: GoogleFonts.getFont(
+                      'Inter',
+                      color: _countryController.text.isEmpty
+                          ? Colors.grey
+                          : Colors.black,
+
+                      fontWeight: FontWeight.w400,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              );
             },
           ),
           sizedBoxH20(),
