@@ -93,9 +93,12 @@ class BusinessLoginController {
         await prefs.setString('user', jsonEncode(data['user']));
 
         final user = LoginModelApi.fromLogin(data['user']);
+
         UserSession.instance.value = user;
 
-        return true; // 👈 only report success
+        fetchUserProfile();
+
+        return true;
       }
       if (context.mounted) {
         showAppSnackBar(context, data['message'] ?? 'Login failed');
@@ -103,6 +106,44 @@ class BusinessLoginController {
 
       return false;
     } catch (_) {
+      return false;
+    }
+  }
+
+  /// ---------------- FETCH FULL PROFILE ----------------
+  Future<bool> fetchUserProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      final token = prefs.getString('auth_token');
+
+      if (token == null) return false;
+
+      final response = await http.get(
+        Uri.parse('$webUri/owner/profile'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        final user = LoginModelApi.fromLogin(data['user']);
+
+        // ✅ Update session
+        UserSession.instance.value = user;
+
+        // ✅ Save full profile
+        await prefs.setString('user', jsonEncode(data['user']));
+
+        return true;
+      }
+
+      return false;
+    } catch (e) {
+      debugPrint("FETCH PROFILE ERROR: $e");
       return false;
     }
   }
