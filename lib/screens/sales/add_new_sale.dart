@@ -75,7 +75,7 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   Map<String, ProductModelApi> _productByName = {};
   Map<String, dynamic>? _customerAccount;
-  Map<String, dynamic>? _selectedCustomer;
+  Map<String, dynamic>? selectedCustomer;
 
   String? errorMessage;
   String _paymentStatus = 'Paid';
@@ -124,7 +124,7 @@ class _AddNewSaleState extends State<AddNewSale> {
 
   void _applySelectedCustomer(Map<String, dynamic> customer) async {
     setState(() {
-      _selectedCustomer = customer;
+      selectedCustomer = customer;
       _selectedCustomerId = customer['_id'];
 
       _customerNameController.text = customer['name'] ?? '';
@@ -934,9 +934,9 @@ class _AddNewSaleState extends State<AddNewSale> {
         final Map<String, String>? bankDetails =
             (_user?.bankName != null && _user?.bankAccountNumber != null)
             ? {
-                'bankName': _user!.bankName,
+                'bankName': _user?.bankName ?? '',
                 'bankBranch': _user?.bankBranch ?? '',
-                'accountNumber': _user!.bankAccountNumber,
+                'accountNumber': _user?.bankAccountNumber ?? '',
                 'ifscCode': _user?.ifsCode ?? '',
               }
             : null;

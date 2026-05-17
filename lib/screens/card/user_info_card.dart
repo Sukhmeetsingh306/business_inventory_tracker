@@ -1,11 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:business_inventory_app/utils/fonts/google_fonts_utils.dart';
 import 'package:business_inventory_app/utils/theme/color/color_theme.dart';
 
-import '../../api/controllers/login_controllers_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../session/user_session.dart';
 
@@ -26,8 +23,8 @@ class UserInfoCard extends StatefulWidget {
 class _UserInfoCardState extends State<UserInfoCard> {
   bool showDetails = false;
 
-  final BusinessLoginController _loginUserControllers =
-      BusinessLoginController();
+  // final BusinessLoginController _loginUserControllers =
+  //     BusinessLoginController();
 
   @override
   void initState() {
@@ -133,7 +130,7 @@ class _UserInfoCardState extends State<UserInfoCard> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8.0),
               child: googleInterText(
-                user.companyDescription,
+                user.companyDescription ?? '',
                 fontSize: 14,
                 color: Colors.white70,
               ),

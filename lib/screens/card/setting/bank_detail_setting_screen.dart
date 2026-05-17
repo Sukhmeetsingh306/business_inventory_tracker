@@ -154,18 +154,18 @@ class BankDetailsScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        buildDetailRow('Bank Name', user.bankName, Icons.account_balance),
+        buildDetailRow('Bank Name', user.bankName ?? '', Icons.account_balance),
         const Divider(height: 24),
         buildDetailRow(
           'Account Number',
-          user.bankAccountNumber,
+          user.bankAccountNumber ?? '',
           Icons.account_box,
         ),
         const Divider(height: 24),
 
-        buildDetailRow('Branch', user.bankBranch, Icons.card_membership),
+        buildDetailRow('Branch', user.bankBranch ?? '', Icons.card_membership),
         const Divider(height: 24),
-        buildDetailRow('IFSC Code', user.ifsCode, Icons.code),
+        buildDetailRow('IFSC Code', user.ifsCode ?? '', Icons.code),
         const Divider(height: 24),
       ],
     );
