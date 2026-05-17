@@ -70,7 +70,7 @@ routerRegister.post("/owner/register", async (req, res) => {
     }
 
     // 🔐 HASH PASSWORD
-    const salt = await bcrypt.genSalt(15);
+    const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
     const normalizeCompanyType =
@@ -121,35 +121,86 @@ routerRegister.post("/owner/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password)
-      return res.status(400).json({ message: "Email and password required" });
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Email and password required",
+      });
+    }
 
-    const user = await UserRegistration.findOne({ email });
-    if (!user)
-      return res.status(400).json({ message: "Invalid email or password" });
+    const user = await UserRegistration.findOne({ email }).lean();
+
+    if (!user) {
+      return res.status(400).json({
+        message: "Invalid email or password",
+      });
+    }
 
     const match = await bcrypt.compare(password, user.password);
-    if (!match)
-      return res.status(400).json({ message: "Invalid email or password" });
+
+    if (!match) {
+      return res.status(400).json({
+        message: "Invalid email or password",
+      });
+    }
 
     const token = jwt.sign(
-      { id: user._id, email: user.email, roles: user.roles },
+      {
+        id: user._id,
+        email: user.email,
+        roles: user.roles,
+      },
       process.env.JWT_SECRET,
       { expiresIn: "3h" }
     );
 
-    const { password: _, ...safeUser } = user._doc;
-
     return res.status(200).json({
       message: "Login successful",
       token,
-      user: safeUser,
+      user: {
+        id: user._id,
+        email: user.email,
+        companyName: user.companyName,
+        roles: user.roles,
+      },
     });
   } catch (error) {
     console.error("LOGIN ERROR:", error);
-    return res.status(500).json({ message: "Internal server error" });
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
   }
 });
+
+routerRegister.get(
+  "/owner/profile",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const userId = req.user.id;
+
+      const user = await UserRegistration.findById(userId)
+        .select("-password")
+        .lean();
+
+      if (!user) {
+        return res.status(404).json({
+          message: "User not found",
+        });
+      }
+
+      return res.status(200).json({
+        user,
+      });
+    } catch (error) {
+      console.error("PROFILE FETCH ERROR:", error);
+
+      return res.status(500).json({
+        message: "Internal server error",
+      });
+    }
+  }
+);
 
 routerRegister.put(
   "/owner/update-profile",
@@ -270,7 +321,7 @@ routerRegister.post("/owner/verify-email-otp", async (req, res) => {
 routerRegister.post("/owner/forgot-password/send-otp", async (req, res) => {
   const { email } = req.body;
 
-  const user = await UserRegistration.findOne({ email });
+  const user = await UserRegistration.findOne({ email }).lean();
   if (!user) return res.status(404).json({ message: "Account not found" });
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -299,7 +350,7 @@ routerRegister.post("/owner/forgot-password/reset", async (req, res) => {
   if (!otpRecord)
     return res.status(400).json({ message: "OTP verification required" });
 
-  const salt = await bcrypt.genSalt(15);
+  const salt = await bcrypt.genSalt(10);
   const hashedPassword = await bcrypt.hash(newPassword, salt);
 
   await UserRegistration.findOneAndUpdate(
