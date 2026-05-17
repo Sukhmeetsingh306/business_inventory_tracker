@@ -132,13 +132,15 @@ Widget buildSaleCard({
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: getPaymentStatusColor(
-                  sale.paymentStatus,
-                ).withOpacity(0.1),
+                  sale.status == "Cancelled" ? "Cancelled" : sale.paymentStatus,
+                ).withAlpha(26),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 Icons.receipt,
-                color: getPaymentStatusColor(sale.paymentStatus),
+                color: getPaymentStatusColor(
+                  sale.status == "Cancelled" ? "Cancelled" : sale.paymentStatus,
+                ),
               ),
             ),
 
@@ -188,15 +190,23 @@ Widget buildSaleCard({
                   ),
                   decoration: BoxDecoration(
                     color: getPaymentStatusColor(
-                      sale.paymentStatus,
-                    ).withOpacity(0.1),
+                      sale.status == "Cancelled"
+                          ? "Cancelled"
+                          : sale.paymentStatus,
+                    ).withAlpha(26),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: getPaymentStatusColor(sale.paymentStatus),
+                      color: getPaymentStatusColor(
+                        sale.status == "Cancelled"
+                            ? "Cancelled"
+                            : sale.paymentStatus,
+                      ),
                     ),
                   ),
                   child: googleInterText(
-                    sale.paymentStatus,
+                    sale.status == "Cancelled"
+                        ? "Cancelled"
+                        : sale.paymentStatus,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: getPaymentStatusColor(sale.paymentStatus),
@@ -216,9 +226,11 @@ Color getPaymentStatusColor(String paymentStatus) {
     case 'Paid':
       return Colors.green;
     case 'Unpaid':
-      return Colors.red;
+      return const Color.fromARGB(218, 243, 84, 73);
     case 'Partial':
       return Colors.orange;
+    case 'Cancelled':
+      return ColorTheme.color.deleteColor;
     default:
       return Colors.grey;
   }
@@ -256,13 +268,15 @@ Widget buildRecentSaleCard(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: getPaymentStatusColor(
-                  sale.paymentStatus,
-                ).withOpacity(0.1),
+                  sale.status == "Cancelled" ? "Cancelled" : sale.paymentStatus,
+                ).withAlpha(26),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 Icons.receipt,
-                color: getPaymentStatusColor(sale.paymentStatus),
+                color: getPaymentStatusColor(
+                  sale.status == "Cancelled" ? "Cancelled" : sale.paymentStatus,
+                ),
               ),
             ),
 
@@ -312,18 +326,30 @@ Widget buildRecentSaleCard(
                   ),
                   decoration: BoxDecoration(
                     color: getPaymentStatusColor(
-                      sale.paymentStatus,
-                    ).withOpacity(0.1),
+                      sale.status == "Cancelled"
+                          ? "Cancelled"
+                          : sale.paymentStatus,
+                    ).withAlpha(26),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: getPaymentStatusColor(sale.paymentStatus),
+                      color: getPaymentStatusColor(
+                        sale.status == "Cancelled"
+                            ? "Cancelled"
+                            : sale.paymentStatus,
+                      ),
                     ),
                   ),
                   child: googleInterText(
-                    sale.paymentStatus,
+                    sale.status == "Cancelled"
+                        ? "Cancelled"
+                        : sale.paymentStatus,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: getPaymentStatusColor(sale.paymentStatus),
+                    color: getPaymentStatusColor(
+                      sale.status == "Cancelled"
+                          ? "Cancelled"
+                          : sale.paymentStatus,
+                    ),
                   ),
                 ),
               ],

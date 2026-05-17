@@ -1,3 +1,4 @@
+import 'package:business_inventory_app/screens/sales/add_new_sale.dart';
 import 'package:business_inventory_app/utils/form/appTextButton_form.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
 import 'package:flutter/foundation.dart';
@@ -13,8 +14,14 @@ import '../../api/model/sale_return_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
+import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
+import 'payment/view/customer_credit_full_screen.dart';
+import 'payment/view/customer_payment_full_screen.dart';
+import 'payment/view/customer_return_full_screen.dart';
+import 'payment/view/customer_sales_full_screen.dart';
 import 'payment/invoice/settlement_invoice_preview_screen.dart';
 import 'payment/settlement_screen.dart';
 import 'return_invoice/return_invoice_preview_screen.dart';
@@ -42,42 +49,85 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       CustomerControllersApi();
   final SalesControllersApi _salesControllersApi = SalesControllersApi();
 
+  LoginModelApi? _user;
+
   Map<String, dynamic>? _customerAccount;
 
   bool _loading = true;
   bool _isExpanded = false;
-  bool _isTabInitialized = false;
+  bool isTabInitialized = false;
+  bool isRefreshing = false;
+  bool _isBodyRefreshing = false;
+
+  String? errorMessage;
 
   late TabController _tabController;
+
+  int _previousTabIndex = 0;
 
   @override
   void initState() {
     super.initState();
 
     _tabController = TabController(length: 4, vsync: this);
+    _previousTabIndex = _tabController.index;
 
     _tabController.addListener(() {
-      if (mounted) setState(() {});
+      final currentIndex = _tabController.index;
+      if (currentIndex != _previousTabIndex) {
+        _previousTabIndex = currentIndex;
+        setState(() {});
+      }
     });
 
-    _isTabInitialized = true;
+    isTabInitialized = true;
+    _loadCustomerData();
+  }
 
-    _loadCustomerAccount();
+  Future<void> _loadCustomerData() async {
+    _user = UserSession.instance.value;
+    await _loadCustomerAccount();
   }
 
   Future<void> _loadCustomerAccount() async {
-    final account = await _customerControllerApi.getCustomerAccount(
-      context: context,
-      customerId: widget.customerId,
-      webUri: webUri,
-    );
+    try {
+      // INITIAL LOAD
+      if (_customerAccount == null) {
+        setState(() {
+          _loading = true;
+          errorMessage = null;
+        });
+      }
+      // REFRESH ONLY
+      else {
+        setState(() {
+          _isBodyRefreshing = true;
+        });
+      }
 
-    //debugPrint("Customer account response: $account");
+      final account = await _customerControllerApi.getCustomerAccount(
+        context: context,
+        customerId: widget.customerId,
+        webUri: webUri,
+      );
 
-    setState(() {
-      _customerAccount = account;
-      _loading = false;
-    });
+      if (!mounted) return;
+
+      setState(() {
+        _customerAccount = account;
+        _loading = false;
+        isRefreshing = false;
+        _isBodyRefreshing = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        isRefreshing = false;
+        _isBodyRefreshing = false;
+        errorMessage = e.toString();
+      });
+    }
   }
 
   String _formatDate(dynamic dateValue) {
@@ -131,12 +181,6 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         ],
       ),
     );
-  }
-
-  /// 🔹 OPEN EDIT CUSTOMER
-  void _openEditCustomer(Map<String, dynamic> customer) async {
-    debugPrint("Edit customer: ${customer["_id"]}");
-    // Add your navigation or modal logic here
   }
 
   String? _buildAddress(Map<String, dynamic> customer) {
@@ -460,8 +504,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       return _buildEmptySalesState(isLargeScreen);
     }
 
-    /// 🔥 Convert full list once
     final List<SaleModelApi> recentSales = sales
+        .take(10)
         .map<SaleModelApi>((sale) => SaleModelApi.fromJson(sale))
         .toList();
 
@@ -475,22 +519,67 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         Container(
           width: double.infinity,
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: buildStatCardDetail(
-            'Total Invoices',
-            '${recentSales.length}',
-            Icons.receipt_long,
-            ColorTheme.color.warehouseBackgroundColor,
-            isLarge: true,
-            showBadge: false,
+          child: GestureDetector(
+            onTap: _customerAccount == null
+                ? null
+                : () {
+                    context.push(
+                      CustomerSalesFullScreen.routeName(
+                        _user!.companyName,
+                        widget.customerId,
+                      ),
+                      extra: {
+                        "user": _user,
+                        "customerName":
+                            _customerAccount?["customer"]?["name"] ??
+                            "Customer",
+                      },
+                    );
+                  },
+            child: buildStatCardDetail(
+              'Total Invoices',
+              '${recentSales.length}',
+              Icons.receipt_long,
+              ColorTheme.color.warehouseBackgroundColor,
+              isLarge: true,
+              showBadge: false,
+            ),
           ),
         ),
 
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: googleInterText(
-            'Sales',
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              googleInterText(
+                'Sales',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+              TextButton(
+                onPressed: _customerAccount == null
+                    ? null
+                    : () {
+                        context.push(
+                          CustomerSalesFullScreen.routeName(
+                            _user!.companyName,
+                            widget.customerId,
+                          ),
+                          extra: {
+                            "user": _user,
+                            "customerName":
+                                _customerAccount?["name"] ?? "Customer",
+                          },
+                        );
+                      },
+                child: googleInterText(
+                  "View All →",
+                  fontSize: 14,
+                  color: ColorTheme.color.warehouseBackgroundColor,
+                ),
+              ),
+            ],
           ),
         ),
 
@@ -566,10 +655,11 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       return _buildEmptyReturnsState(isLargeScreen);
     }
 
+    final recentReturns = returns.take(10).toList();
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
       physics: const BouncingScrollPhysics(),
-      itemCount: returns.length + 1, // 🔥 +1 for header
+      itemCount: recentReturns.length + 1,
       itemBuilder: (context, index) {
         /// 🔹 HEADER (scrolls with list ✅)
         if (index == 0) {
@@ -578,19 +668,66 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildStatCardDetail(
-                  'Total Returns',
-                  '${returns.length}',
-                  Icons.keyboard_return,
-                  Colors.orange.shade600,
-                  isLarge: true,
-                  showBadge: false,
+                GestureDetector(
+                  onTap: () {
+                    context.push(
+                      CustomerReturnsFullScreen.routeName(
+                        _user!.companyName,
+                        widget.customerId,
+                      ),
+                      extra: {
+                        "user": _user,
+                        "customerName": _customerAccount?["customer"]?["name"],
+                        "returns": _customerAccount?["returns"], // ✅ ADD THIS
+                      },
+                    );
+                  },
+                  child: buildStatCardDetail(
+                    'Total Returns',
+                    '${returns.length}',
+                    Icons.keyboard_return,
+                    ColorTheme.color.returnColor,
+                    isLarge: true,
+                    showBadge: false,
+                  ),
                 ),
                 sizedBoxH5(),
-                googleInterText(
-                  'Returns',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                Padding(
+                  padding: EdgeInsetsGeometry.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      googleInterText(
+                        'Returns',
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      TextButton(
+                        onPressed: _customerAccount == null
+                            ? null
+                            : () {
+                                context.push(
+                                  CustomerReturnsFullScreen.routeName(
+                                    _user!.companyName,
+                                    widget.customerId,
+                                  ),
+                                  extra: {
+                                    "user": _user,
+                                    "customerName":
+                                        _customerAccount?["customer"]?["name"],
+                                    "returns":
+                                        _customerAccount?["returns"], // ✅ ADD THIS
+                                  },
+                                );
+                              },
+                        child: googleInterText(
+                          "View All →",
+                          fontSize: 14,
+                          color: ColorTheme.color.returnColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -598,7 +735,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
         }
 
         /// 🔹 RETURN ITEMS
-        final item = returns[index - 1];
+        final item = recentReturns[index - 1];
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -791,12 +928,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       return _buildEmptyCreditsState(isLargeScreen);
     }
 
+    final recentCredits = credits.take(10).toList();
+
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      itemCount: credits.length + 1, // +1 for header
+      itemCount: recentCredits.length + 1, // +1 for header
       itemBuilder: (context, index) {
         if (index == 0) {
           return Container(
@@ -804,26 +943,69 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildStatCardDetail(
-                  'Store Credit Logs',
-                  '${credits.length}',
-                  Icons.account_balance_wallet,
-                  Colors.purple.shade600,
-                  isLarge: true,
-                  showBadge: false,
+                InkWell(
+                  onTap: () {
+                    context.push(
+                      CustomerCreditsFullScreen.routeName(
+                        _user!.companyName,
+                        widget.customerId,
+                      ),
+                      extra: {
+                        "user": _user,
+                        "customerName": _customerAccount?["customer"]?["name"],
+                      },
+                    );
+                  },
+                  child: buildStatCardDetail(
+                    'Store Credit Logs',
+                    '${credits.length}',
+                    Icons.account_balance_wallet,
+                    ColorTheme.color.creditColor,
+                    isLarge: true,
+                    showBadge: false,
+                  ),
                 ),
                 sizedBoxH5(),
-                googleInterText(
-                  'Credit History',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                Padding(
+                  padding: EdgeInsetsGeometry.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      googleInterText(
+                        'Credit History',
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      TextButton(
+                        onPressed: _customerAccount == null
+                            ? null
+                            : () {
+                                context.push(
+                                  CustomerCreditsFullScreen.routeName(
+                                    _user!.companyName,
+                                    widget.customerId,
+                                  ),
+                                  extra: {
+                                    "user": _user,
+                                    "customerName": _customerAccount?["name"],
+                                  },
+                                );
+                              },
+                        child: googleInterText(
+                          "View All →",
+                          fontSize: 14,
+                          color: ColorTheme.color.creditColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           );
         }
 
-        final credit = credits[index - 1];
+        final credit = recentCredits[index - 1];
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: _buildCreditTile(credit, isLargeScreen),
@@ -982,12 +1164,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       return _buildEmptyPaymentsState(isLargeScreen);
     }
 
+    final recentPayments = payments.take(10).toList();
+
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      itemCount: payments.length + 1, // +1 for header
+      itemCount: recentPayments.length + 1, // +1 for header
       itemBuilder: (context, index) {
         if (index == 0) {
           return Container(
@@ -995,26 +1179,67 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildStatCardDetail(
-                  'Total Payments Received',
-                  '${payments.length}',
-                  Icons.payments,
-                  Colors.teal.shade600,
-                  isLarge: true,
-                  showBadge: false,
+                InkWell(
+                  onTap: () {
+                    context.push(
+                      CustomerPaymentsFullScreen.routeName(
+                        _user!.companyName,
+                        widget.customerId,
+                      ),
+                      extra: {
+                        "user": _user,
+                        "customerName": _customerAccount?["name"],
+                      },
+                    );
+                  },
+                  child: buildStatCardDetail(
+                    'Total Payments Received',
+                    '${payments.length}',
+                    Icons.payments,
+                    ColorTheme.color.paymentColor,
+                    isLarge: true,
+                    showBadge: false,
+                  ),
                 ),
                 sizedBoxH5(),
-                googleInterText(
-                  'Payment History',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                Padding(
+                  padding: EdgeInsetsGeometry.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      googleInterText(
+                        'Payment History',
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          context.push(
+                            CustomerPaymentsFullScreen.routeName(
+                              _user!.companyName,
+                              widget.customerId,
+                            ),
+                            extra: {
+                              "user": _user,
+                              "customerName": _customerAccount?["name"],
+                            },
+                          );
+                        },
+                        child: googleInterText(
+                          "View All →",
+                          fontSize: 14,
+                          color: ColorTheme.color.paymentColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           );
         }
 
-        final payment = payments[index - 1];
+        final payment = recentPayments[index - 1];
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: _buildPaymentTile(payment, isLargeScreen),
@@ -1024,19 +1249,25 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
   }
 
   void _openSettlementReceipt(Map<String, dynamic> payment) {
+    final transactionType = payment["transactionType"];
+    final isRefund = transactionType == "refund";
+    final isStoreCredit = transactionType == "store_credit";
+
     final settlementData = {
       "customer": _customerAccount!["customer"],
       "amount": (payment["totalAmount"] ?? 0).toDouble(),
       "paymentMethod": payment["paymentMethod"] ?? "N/A",
-
-      "type": payment["transactionType"] == "refund"
+      "type": isRefund
           ? "Pay Customer"
+          : isStoreCredit
+          ? "Store Credit Used"
           : "Receive Payment",
-
       "date": payment["createdAt"] ?? DateTime.now().toString(),
-
       "remainingDue": payment["remainingDueAfter"] ?? 0,
       "remainingCredit": payment["remainingCreditAfter"] ?? 0,
+      "transactionType": transactionType,
+      "referenceType": payment["referenceType"],
+      "notes": payment["notes"] ?? "",
     };
 
     context.push(
@@ -1056,11 +1287,63 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     final method =
         payment["paymentMethod"]?.toString().toUpperCase() ?? "UNKNOWN";
 
-    /// 🔥 Correct detection using referenceType
+    final transactionType = payment["transactionType"];
     final referenceType = payment["referenceType"];
 
-    final isSale = referenceType == "Sale";
-    final isReturn = referenceType == "SaleReturn";
+    final isRefund = transactionType == "refund";
+
+    final isCreditUsed =
+        transactionType == "store_credit" && referenceType == "credit_used";
+
+    final isCreditAdded =
+        transactionType == "store_credit" && referenceType == "credit_added";
+    final isDueAdded = transactionType == "due" && referenceType == "due_added";
+
+    final tileColor = isCreditUsed || isCreditAdded
+        ? Colors.deepPurple
+        : isRefund
+        ? Colors.red
+        : isDueAdded
+        ? Colors.orange
+        : Colors.teal;
+
+    final tileIcon = isCreditUsed || isCreditAdded
+        ? Icons.account_balance_wallet_outlined
+        : isRefund
+        ? Icons.undo
+        : isDueAdded
+        ? Icons.add_card
+        : Icons.payments_outlined;
+
+    final title = isCreditUsed
+        ? "Store Credit Used"
+        : isCreditAdded
+        ? "Store Credit Added"
+        : isRefund
+        ? "Refund Refunded"
+        : isDueAdded
+        ? "Due Added"
+        : "Payment Received";
+
+    final badge = isCreditUsed
+        ? "CREDIT USED"
+        : isCreditAdded
+        ? "CREDIT ADDED"
+        : isRefund
+        ? "REFUND"
+        : isDueAdded
+        ? "DUE ADDED"
+        : "PAYMENT";
+
+    final statusText = isCreditUsed
+        ? "Credit Used"
+        : isCreditAdded
+        ? "Credit Added"
+        : isRefund
+        ? "Refunded"
+        : isDueAdded
+        ? "Due Increased"
+        : "Received";
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -1079,13 +1362,10 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: (isSale ? Colors.teal : Colors.red).withOpacity(0.1),
+                  color: tileColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  isSale ? Icons.payments_outlined : Icons.undo,
-                  color: isSale ? Colors.teal.shade600 : Colors.red.shade600,
-                ),
+                child: Icon(tileIcon, color: tileColor.shade600),
               ),
               const SizedBox(width: 16),
 
@@ -1095,7 +1375,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     googleInterText(
-                      isSale ? 'Payment Received' : 'Refund Refunded',
+                      title,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1130,17 +1410,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: (isSale ? Colors.teal : Colors.red)
-                                .withOpacity(0.1),
+                            color: tileColor.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: googleInterText(
-                            isSale ? "SALE" : "RETURN",
+                            badge,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: isSale
-                                ? Colors.teal.shade700
-                                : Colors.red.shade700,
+                            color: tileColor.shade700,
                           ),
                         ),
 
@@ -1164,7 +1441,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                     '₹${amount.toStringAsFixed(2)}',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: !isSale ? Colors.red.shade700 : Colors.teal.shade700,
+                    color: tileColor.shade700,
                   ),
                   const SizedBox(height: 4),
 
@@ -1174,23 +1451,15 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: (!isSale ? Colors.red : Colors.teal).withOpacity(
-                        0.1,
-                      ),
+                      color: tileColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: !isSale
-                            ? Colors.red.shade600
-                            : Colors.teal.shade600,
-                      ),
+                      border: Border.all(color: tileColor.shade600),
                     ),
                     child: googleInterText(
-                      !isSale ? "Refunded" : "Received",
+                      statusText,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: !isSale
-                          ? Colors.red.shade700
-                          : Colors.teal.shade700,
+                      color: tileColor.shade700,
                     ),
                   ),
                 ],
@@ -1283,38 +1552,95 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
     num totalCredit,
     bool isLargeScreen,
   ) {
-    return Column(
-      children: [
-        _buildCustomerHeader(customer, totalDue, totalCredit),
-        Divider(height: 1),
-        Expanded(
-          child: SizedBox.expand(
-            child: TabBarView(
-              controller: _tabController,
-              physics: kIsWeb
-                  ? NeverScrollableScrollPhysics()
-                  : BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-              children: [
-                _salesTab(isLargeScreen),
-                _returnsTab(isLargeScreen),
-                _creditTab(isLargeScreen),
-                _paymentsTab(isLargeScreen),
-              ],
+    return RefreshIndicator(
+      onRefresh: _loadCustomerAccount,
+      color: ColorTheme.color.warehouseBackgroundColor,
+      child: Column(
+        children: [
+          _buildCustomerHeader(customer, totalDue, totalCredit),
+          Divider(height: 1),
+          Expanded(
+            child: SizedBox.expand(
+              child: TabBarView(
+                controller: _tabController,
+                physics: kIsWeb
+                    ? NeverScrollableScrollPhysics()
+                    : BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                children: [
+                  _salesTab(isLargeScreen),
+                  _returnsTab(isLargeScreen),
+                  _creditTab(isLargeScreen),
+                  _paymentsTab(isLargeScreen),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     final isLargeScreen = MediaQuery.of(context).size.width > 900;
 
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: const Color.fromRGBO(2, 70, 166, 1),
+          elevation: 6,
+          centerTitle: true,
+          iconTheme: const IconThemeData(color: Colors.white),
+          title: googleInterText(
+            "Customer",
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 24,
+          ),
+          bottom: TabBar(
+            controller: _tabController,
+            indicatorColor: Colors.white,
+            indicatorWeight: 3.0,
+            labelColor: Colors.white,
+            unselectedLabelColor: const Color.fromARGB(255, 208, 208, 211),
+            tabs: const [
+              Tab(text: "Sales"),
+              Tab(text: "Returns"),
+              Tab(text: "Credit"),
+              Tab(text: "Payments"),
+            ],
+          ),
+        ),
+
+        body: const SkeletonScreen(
+          itemCount: 5,
+          showHeader: true,
+          showTopSummary: true,
+        ),
+      );
     }
 
     if (_customerAccount == null) {
@@ -1343,6 +1669,15 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
           fontWeight: FontWeight.w700,
           fontSize: 24,
         ),
+        actions: [
+          IconButton(
+            tooltip: "Refresh",
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: () async {
+              await _loadCustomerAccount();
+            },
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white, // Keeps the selection line sharp
@@ -1384,12 +1719,13 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                   horizontal: 24,
                   vertical: 4,
                 ),
-                child: _buildWeb(
-                  customer,
-                  totalDue,
-                  totalCredit,
-                  isLargeScreen,
-                ),
+                child: _isBodyRefreshing
+                    ? const SkeletonScreen(
+                        itemCount: 5,
+                        showHeader: true,
+                        showTopSummary: true,
+                      )
+                    : _buildWeb(customer, totalDue, totalCredit, isLargeScreen),
               ),
             );
           }
@@ -1409,7 +1745,13 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
               }
               return false;
             },
-            child: _buildMobile(customer, totalDue, totalCredit, isLargeScreen),
+            child: _isBodyRefreshing
+                ? const SkeletonScreen(
+                    itemCount: 5,
+                    showHeader: true,
+                    showTopSummary: true,
+                  )
+                : _buildMobile(customer, totalDue, totalCredit, isLargeScreen),
           );
         },
       ),
@@ -1419,8 +1761,20 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
       floatingActionButton: () {
         switch (_tabController.index) {
           case 0:
+            if (_customerAccount!["sales"].isEmpty) return null;
             return FloatingActionButton.extended(
-              onPressed: () {},
+              key: const ValueKey('fab_create_sale'),
+              onPressed: () {
+                final customer = _customerAccount!["customer"];
+                final route = AddNewSale.routeName(_user!.companyName);
+                final extraData = {"user": widget.user, "customer": customer};
+
+                if (kIsWeb) {
+                  context.go(route, extra: extraData);
+                } else {
+                  context.push(route, extra: extraData);
+                }
+              },
               backgroundColor: ColorTheme.color.warehouseBackgroundColor,
               icon: const Icon(Icons.add, color: Colors.white),
               label: googleInterText(
@@ -1432,6 +1786,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
 
           case 3:
             return FloatingActionButton.extended(
+              key: const ValueKey('fab_settle'),
               onPressed: () async {
                 final route = SettlementScreen.routeName(
                   widget.user.companyName,

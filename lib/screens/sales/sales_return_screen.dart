@@ -729,25 +729,14 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
           webUri: webUri,
         );
 
-        if (kIsWeb) {
-          context.go(
-            '/${widget.user.companyName}/returns/return-preview/${result.id}',
-            extra: {
-              "returnData": result,
-              "saleData": updatedSale,
-              "user": widget.user,
-            },
-          );
-        } else {
-          context.push(
-            '/${widget.user.companyName}/returns/return-preview/${result.id}',
-            extra: {
-              "returnData": result,
-              "saleData": updatedSale,
-              "user": widget.user,
-            },
-          );
-        }
+        context.push(
+          '/${widget.user.companyName}/returns/return-preview/${result.id}',
+          extra: {
+            "returnData": result,
+            "saleData": updatedSale,
+            "user": widget.user,
+          },
+        );
       }
     } catch (e) {
       showAppSnackBar(context, "Return failed: $e");

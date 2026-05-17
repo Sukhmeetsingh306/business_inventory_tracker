@@ -135,7 +135,7 @@ class CompanyDetailsScreen extends StatelessWidget {
                 const Divider(height: 24),
                 buildDetailRow(
                   'Description',
-                  user.companyDescription,
+                  user.companyDescription ?? '',
                   Icons.description,
                 ),
                 const Divider(height: 24),

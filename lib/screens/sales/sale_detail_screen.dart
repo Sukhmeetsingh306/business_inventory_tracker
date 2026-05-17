@@ -12,6 +12,7 @@ import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 import 'edit_sale_screen.dart'; //   Add this import
 import 'invoice/invoice_pdf.dart';
 import 'invoice/invoice_preview_screen.dart';
@@ -32,17 +33,31 @@ class SaleDetailScreen extends StatefulWidget {
 }
 
 class _SaleDetailScreenState extends State<SaleDetailScreen> {
-  //   Use late to hold the current sale
+  LoginModelApi? _user;
   late SaleModelApi _currentSale;
+
+  bool? isRefreshing;
+  String? errorMessage;
 
   @override
   void initState() {
     super.initState();
+    _user = widget.user;
+    _loadSale();
+  }
+
+  Future<void> _loadSale() async {
+    _user = UserSession.instance.value;
     _currentSale = widget.sale;
+    _refreshSale();
   }
 
   Future<void> _refreshSale() async {
-    // Optional: Fetch latest data from server
+    setState(() {
+      isRefreshing = true;
+      errorMessage = null;
+    });
+
     try {
       final freshSale = await SalesControllersApi().fetchSaleById(
         context: context,
@@ -50,12 +65,33 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
         webUri: webUri,
       );
 
-      if (freshSale != null && mounted) {
+      if (!mounted) return;
+
+      if (freshSale != null) {
         setState(() {
           _currentSale = freshSale;
+          isRefreshing = false;
+        });
+      } else {
+        setState(() {
+          isRefreshing = false;
         });
       }
     } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isRefreshing = false;
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
       debugPrint('Error refreshing sale: $e');
     }
   }
@@ -469,6 +505,14 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               isGrandTotal: true,
             ),
 
+            /// 🔥 CREDIT USED (ADD THIS)
+            if ((_currentSale.storeCreditUsed) > 0)
+              _buildTotalRow(
+                'Credit Used',
+                _currentSale.storeCreditUsed,
+                color: Colors.blue.shade700,
+              ),
+
             /// Returned Amount
             if (_currentSale.totalReturnedAmount > 0)
               _buildTotalRow(
@@ -502,7 +546,6 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
             ),
           ],
         ),
-
         SizedBox(height: 16),
 
         // Payment Info Card
@@ -629,6 +672,27 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          Future.microtask(() {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isLargeScreen = constraints.maxWidth > 900;

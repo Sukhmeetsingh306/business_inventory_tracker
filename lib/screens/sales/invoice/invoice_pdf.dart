@@ -44,38 +44,83 @@ class InvoicePdfGenerator {
     final pdf = pw.Document();
 
     pdf.addPage(
-      pw.Page(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: pw.EdgeInsets.all(20),
-        build: (pw.Context context) {
+        margin: const pw.EdgeInsets.all(20),
+
+        /// ✅ HEADER ON EVERY PAGE
+        header: (context) {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               _buildHeader(sale),
-              pw.SizedBox(height: 15),
-              //  _textAppear(sale),
-              // pw.SizedBox(height: 20),
-              _buildBusinessDetails(sale),
-              pw.Divider(thickness: 1.5),
-              pw.SizedBox(height: 10),
-              _buildInvoiceDetailsRow(sale),
-              pw.SizedBox(height: 15),
-              _buildDetailsTable(sale),
-              pw.SizedBox(height: 15),
-              _buildItemsTable(sale),
-              pw.SizedBox(height: 15),
-              _buildTotals(sale),
-              pw.SizedBox(height: 15),
-              // _buildTaxSummary(sale),
-              // pw.SizedBox(height: 15),
-              _buildAmountInWords(sale),
-              pw.SizedBox(height: 15),
-              if (sale.bankDetails != null) _buildBankDetails(sale),
-              pw.SizedBox(height: 15),
-              _buildTermsAndAuthority(sale),
+              pw.SizedBox(height: 8),
+              pw.Divider(thickness: 1),
             ],
           );
         },
+
+        /// ✅ FOOTER ON EVERY PAGE
+        footer: (context) {
+          return pw.Column(
+            children: [
+              pw.Divider(),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    'Invoice from Inventory Manager',
+                    style: _getTextStyle(fontSize: 8, color: PdfColors.grey700),
+                  ),
+                  pw.Text(
+                    'Page ${context.pageNumber} of ${context.pagesCount}',
+                    style: _getTextStyle(fontSize: 8),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+
+        /// ✅ BODY (AUTO SPLIT)
+        build: (context) => [
+          _buildBusinessDetails(sale),
+          pw.SizedBox(height: 10),
+
+          _buildInvoiceDetailsRow(sale),
+          pw.SizedBox(height: 15),
+
+          _buildDetailsTable(sale),
+          pw.SizedBox(height: 15),
+
+          /// 🔥 IMPORTANT: TABLE SPLITS AUTOMATICALLY
+          _buildItemsTable(sale),
+
+          pw.SizedBox(height: 15),
+
+          /// 🔥 KEEP THESE AFTER TABLE → WILL GO TO LAST PAGE
+          _buildTotals(sale),
+          pw.SizedBox(height: 10),
+
+          _buildAmountInWords(sale),
+          pw.SizedBox(height: 10),
+
+          if (sale.bankDetails != null) _buildBankDetails(sale),
+
+          pw.SizedBox(height: 15),
+
+          /// ✅ SIGNATURE ONLY ON LAST PAGE
+          _buildTermsAndAuthority(sale),
+
+          pw.SizedBox(height: 10),
+
+          pw.Center(
+            child: pw.Text(
+              'Thank you for your business',
+              style: _getTextStyle(fontSize: 10),
+            ),
+          ),
+        ],
       ),
     );
 
@@ -379,14 +424,14 @@ class InvoicePdfGenerator {
       columnWidths: {
         0: pw.FixedColumnWidth(30),
         1: pw.FlexColumnWidth(3),
-        2: pw.FixedColumnWidth(40),
-        3: pw.FixedColumnWidth(40),
-        4: pw.FixedColumnWidth(50),
-        5: pw.FixedColumnWidth(35),
-        6: pw.FixedColumnWidth(50),
-        7: pw.FixedColumnWidth(35),
-        8: pw.FixedColumnWidth(50),
-        9: pw.FixedColumnWidth(60),
+        2: pw.FixedColumnWidth(47),
+        3: pw.FixedColumnWidth(50),
+        4: pw.FixedColumnWidth(55),
+        5: pw.FixedColumnWidth(40),
+        6: pw.FixedColumnWidth(55),
+        7: pw.FixedColumnWidth(40),
+        8: pw.FixedColumnWidth(55),
+        9: pw.FixedColumnWidth(70),
       },
       children: [
         pw.TableRow(

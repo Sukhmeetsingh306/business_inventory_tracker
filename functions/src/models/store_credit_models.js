@@ -34,7 +34,8 @@ const storeCreditSchema = new mongoose.Schema(
   originalSale: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Sale",
-    required: true
+    required: false,   
+    default: null
   },
   returnId: {
     type: mongoose.Schema.Types.ObjectId,

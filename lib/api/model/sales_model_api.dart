@@ -19,6 +19,7 @@ class SaleItemModelApi {
   final double amount;
   final String productId;
   final double returnedQuantity;
+  final double storeCreditUsed;
 
   SaleItemModelApi({
     required this.srNo,
@@ -37,6 +38,7 @@ class SaleItemModelApi {
     required this.amount,
     required this.returnedQuantity,
     required this.productId,
+    this.storeCreditUsed = 0.0,
   });
 
   factory SaleItemModelApi.fromJson(Map<String, dynamic> json) {
@@ -59,6 +61,7 @@ class SaleItemModelApi {
       productId: json['productId'] is Map
           ? json['productId']['_id'] ?? ''
           : json['productId'] ?? '',
+      storeCreditUsed: (json['storeCreditUsed'] ?? 0).toDouble(),
     );
   }
 
@@ -80,6 +83,7 @@ class SaleItemModelApi {
       'amount': amount,
       'returnedQuantity': returnedQuantity,
       'productId': productId,
+      'storeCreditUsed': storeCreditUsed,
     };
   }
 }
@@ -131,6 +135,7 @@ class SaleModelApi {
   final DateTime? cancelledAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final double storeCreditUsed;
 
   SaleModelApi({
     this.id,
@@ -179,6 +184,7 @@ class SaleModelApi {
     this.cancelReason,
     this.createdAt,
     this.updatedAt,
+    this.storeCreditUsed = 0.0,
   });
 
   factory SaleModelApi.fromJson(Map<String, dynamic> json) {
@@ -250,6 +256,7 @@ class SaleModelApi {
         updatedAt: json['updatedAt'] != null
             ? DateTime.parse(json['updatedAt'])
             : null,
+        storeCreditUsed: (json['storeCreditUsed'] ?? 0).toDouble(),
       );
     } catch (e) {
       debugPrint('❌ Error parsing sale: $e');
@@ -342,6 +349,7 @@ class SaleModelApi {
     double? totalGST,
     double? grandTotal,
     double? totalQuantity,
+    double? storeCreditUsed,
 
     String? amountInWords,
 
@@ -402,6 +410,7 @@ class SaleModelApi {
       totalGST: totalGST ?? this.totalGST,
       grandTotal: grandTotal ?? this.grandTotal,
       totalQuantity: totalQuantity ?? this.totalQuantity,
+      storeCreditUsed: storeCreditUsed ?? this.storeCreditUsed,
 
       amountInWords: amountInWords ?? this.amountInWords,
 

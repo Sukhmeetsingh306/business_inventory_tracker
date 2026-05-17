@@ -94,10 +94,18 @@ export const createSale = async (req, res) => {
       bankDetails,
       paymentDetails,
       businessDetails,
+      useCreditAmount = 0
     } = req.body;
 
+    // =========================
+    // BASIC VALIDATION
+    // =========================
     if (!items || items.length === 0) {
       throw new Error("At least one product is required");
+    }
+
+    if (Number(useCreditAmount) < 0) {
+      throw new Error("Invalid credit amount");
     }
 
     let totalQuantity = 0;
@@ -111,12 +119,12 @@ export const createSale = async (req, res) => {
 
     if (customerId) {
       customer = await Customer.findById(customerId).session(session);
-
-      if (!customer) {
-        throw new Error("Customer not found");
-      }
+      if (!customer) throw new Error("Customer not found");
     }
 
+    // =========================
+    // PRODUCT PROCESSING
+    // =========================
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const product = await Product.findById(item.productId).session(session);
@@ -125,23 +133,22 @@ export const createSale = async (req, res) => {
         throw new Error(`Product with ID ${item.productId} not found`);
       }
 
-      const quantity = parseFloat(item.quantity);
+      const quantity = Number(item.quantity);
 
-      if (isNaN(quantity) || quantity <= 0) {
-        throw new Error(
-          `Invalid quantity for ${product.name}: ${item.quantity}`
-        );
+      if (!quantity || quantity <= 0) {
+        throw new Error(`Invalid quantity for ${product.name}`);
       }
 
-      const availableStock = parseFloat(product.stock);
+      const availableStock = Number(product.stock);
+
       if (availableStock < quantity) {
         throw new Error(
-          `Insufficient stock for ${product.name}. Available: ${availableStock} ${product.unit}, Required: ${quantity} ${product.unit}`
+          `Insufficient stock for ${product.name}. Available: ${availableStock}, Required: ${quantity}`
         );
       }
 
       const sellingPrice =
-        parseFloat(item.sellingPrice) || parseFloat(product.price);
+        Number(item.sellingPrice) || Number(product.price);
 
       const costAmount = quantity * sellingPrice;
       const cgstAmount = (costAmount * product.cgst) / 100;
@@ -154,16 +161,16 @@ export const createSale = async (req, res) => {
         description: item.description || product.name,
         hsnSacCode: product.code,
         size: item.size || "",
-        quantity: parseFloat(quantity.toFixed(2)),
+        quantity: Number(quantity.toFixed(2)),
         unit: product.unit,
-        costRate: parseFloat(sellingPrice.toFixed(2)),
-        costAmount: parseFloat(costAmount.toFixed(2)),
+        costRate: Number(sellingPrice.toFixed(2)),
+        costAmount: Number(costAmount.toFixed(2)),
         sgstRate: product.sgst,
-        sgstAmount: parseFloat(sgstAmount.toFixed(2)),
+        sgstAmount: Number(sgstAmount.toFixed(2)),
         cgstRate: product.cgst,
-        cgstAmount: parseFloat(cgstAmount.toFixed(2)),
-        totalGst: parseFloat(totalGstForItem.toFixed(2)),
-        amount: parseFloat(itemTotal.toFixed(2)),
+        cgstAmount: Number(cgstAmount.toFixed(2)),
+        totalGst: Number(totalGstForItem.toFixed(2)),
+        amount: Number(itemTotal.toFixed(2)),
         productId: product._id,
       });
 
@@ -173,19 +180,85 @@ export const createSale = async (req, res) => {
       totalSGST += sgstAmount;
       totalGST += totalGstForItem;
 
-      product.stock = parseFloat((product.stock - quantity).toFixed(2));
+      product.stock = Number((product.stock - quantity).toFixed(2));
       await product.save({ session });
     }
 
     const grandTotal = subtotal + totalGST;
-    const paid = Number(paymentDetails?.paidAmount) || 0;
-    const due = Math.max(grandTotal - paid, 0);
 
+    // =========================
+    // STORE CREDIT LOGIC
+    // =========================
+    let availableCredit = 0;
+    let credits = [];
+
+    if (customerId) {
+      credits = await StoreCredit.find({
+        customerId,
+        remainingAmount: { $gt: 0 }
+      }).session(session);
+
+      availableCredit = credits.reduce(
+        (sum, c) => sum + Number(c.remainingAmount),
+        0
+      );
+    }
+
+    const safeRequestedCredit = Number(useCreditAmount) || 0;
+
+    const creditToUse = Math.min(
+      safeRequestedCredit,
+      availableCredit,
+      grandTotal
+    );
+
+    const remainingAfterCredit = grandTotal - creditToUse;
+
+    // =========================
+    // PAYMENT CALCULATION
+    // =========================
+    const paid = Number(paymentDetails?.paidAmount) || 0;
+
+    if (paid < 0) {
+      throw new Error("Invalid paid amount");
+    }
+
+    const due = Math.max(remainingAfterCredit - paid, 0);
+
+    // =========================
+    // CREDIT DEDUCTION (FIFO)
+    // =========================
+    let remainingToDeduct = creditToUse;
+
+    const creditReferences = [];
+
+    for (const credit of credits) {
+      if (remainingToDeduct <= 0) break;
+
+      const deduction = Math.min(
+        credit.remainingAmount,
+        remainingToDeduct
+      );
+
+      credit.remainingAmount -= deduction;
+      remainingToDeduct -= deduction;
+
+      creditReferences.push({
+        creditId: credit._id,
+        amountUsed: deduction
+      });
+
+      await credit.save({ session });
+    }
+
+    // =========================
+    // USER + BUSINESS INFO
+    // =========================
     const taxableAmount = processedItems.reduce(
       (sum, item) => sum + item.costAmount,
       0
     );
-
+    
     const userId = req.user?.id || null;
 
     let businessState = "";
@@ -194,7 +267,7 @@ export const createSale = async (req, res) => {
 
     if (userId) {
       const user = await UserRegistration.findById(userId);
-      if (user && user.addressComponents && user.addressComponents.state) {
+      if (user?.addressComponents?.state) {
         businessState = user.addressComponents.state;
         placeOfSupply = getPlaceOfSupplyFromState(businessState);
       }
@@ -206,11 +279,14 @@ export const createSale = async (req, res) => {
     const safeBusinessName =
       businessDetails?.name?.trim() || "YOUR BUSINESS";
 
+    // =========================
+    // CREATE SALE
+    // =========================
     const sale = new Sale({
       businessName: safeBusinessName,
       businessAddress: businessDetails?.address || "",
-      businessState: businessState,
-      businessDescription: businessDescription,
+      businessState,
+      businessDescription,
       gstin: businessDetails?.gstin || "",
 
       billedTo,
@@ -234,12 +310,12 @@ export const createSale = async (req, res) => {
 
       items: processedItems,
 
-      subtotal: parseFloat(subtotal.toFixed(2)),
-      totalCGST: parseFloat(totalCGST.toFixed(2)),
-      totalSGST: parseFloat(totalSGST.toFixed(2)),
-      totalGST: parseFloat(totalGST.toFixed(2)),
-      grandTotal: parseFloat(grandTotal.toFixed(2)),
-      totalQuantity: parseFloat(totalQuantity.toFixed(2)),
+      subtotal: Number(subtotal.toFixed(2)),
+      totalCGST: Number(totalCGST.toFixed(2)),
+      totalSGST: Number(totalSGST.toFixed(2)),
+      totalGST: Number(totalGST.toFixed(2)),
+      grandTotal: Number(grandTotal.toFixed(2)),
+      totalQuantity: Number(totalQuantity.toFixed(2)),
 
       taxSummary: {
         hsnSac: processedItems[0]?.hsnSacCode,
@@ -268,9 +344,17 @@ export const createSale = async (req, res) => {
         "Subject to 'India' Jurisdiction only.",
       ],
 
-      paymentStatus: paymentDetails?.status || "Paid",
+      paymentStatus:
+        paid === 0 && creditToUse === 0
+          ? "Unpaid"
+          : paid + creditToUse >= grandTotal
+          ? "Paid"
+          : "Partial",
+
       paidAmount: paid,
       dueAmount: due,
+      storeCreditUsed: creditToUse,
+
       paymentMethod: paymentDetails?.method || "Cash",
       paymentDate: paymentDetails?.date || null,
 
@@ -282,6 +366,10 @@ export const createSale = async (req, res) => {
     });
 
     await sale.save({ session });
+
+    // =========================
+    // PAYMENT ENTRY
+    // =========================
     if (customer && paid > 0) {
       await Payment.create(
         [
@@ -291,11 +379,8 @@ export const createSale = async (req, res) => {
             customerPhone: customer.phone,
             totalAmount: paid,
             paymentMethod: paymentDetails?.method || "Cash",
-
-            // 🔥 VERY IMPORTANT
-            referenceType: "Sale",
+            referenceType: "payment",
             referenceId: sale._id,
-
             allocations: [
               {
                 saleId: sale._id,
@@ -303,21 +388,53 @@ export const createSale = async (req, res) => {
                 amountAllocated: paid,
               },
             ],
-
             createdBy: userId,
           },
         ],
         { session }
       );
     }
+    /// 🔥 STORE CREDIT PAYMENT ENTRY
+    if (customer && creditToUse > 0) {
+      await Payment.create(
+        [
+          {
+            customerId: customer._id,
+            customerName: customer.name,
+            customerPhone: customer.phone,
+            totalAmount: creditToUse,
+            transactionType: "store_credit",
+            paymentMethod: "STORE_CREDIT",
+            referenceType: "credit_used",
+            referenceId: sale._id,
+            allocations: [
+              {
+                saleId: sale._id,
+                invoiceNo: sale.invoiceNo,
+                amountAllocated: creditToUse,
+              },
+            ],
+            notes:
+                "Store credit used for sale payment",
+            remainingDueAfter: due,
+            remainingCreditAfter:
+                availableCredit - creditToUse,
+            createdBy: userId,
+          },
+        ],
+        { session }
+      );
+    }
+
     await session.commitTransaction();
     session.endSession();
 
     res.status(201).json({
       success: true,
-      message: "Sale created successfully and inventory updated",
+      message: "Sale created successfully with credit support",
       data: sale,
     });
+
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
@@ -857,6 +974,11 @@ export const updateSale = async (req, res) => {
 
     const totalGST = totalCGST + totalSGST;
     const grandTotal = subtotal + totalGST;
+
+    const taxableAmount = processedItems.reduce(
+      (sum, item) => sum + item.costAmount,
+      0
+    );
 
     // Calculate payment details
     let paidAmount = existingSale.paidAmount;
@@ -1473,7 +1595,7 @@ export const createSaleReturn = async (req, res) => {
           paymentMethod: refundMethod,
           transactionType: "refund",
           referenceId: saleReturn._id,
-          referenceType: "SaleReturn",
+          referenceType: "refund",
           createdBy: req.user.id
         }],
         { session }
@@ -1504,7 +1626,7 @@ export const createSaleReturn = async (req, res) => {
           paymentMethod: "STORE_CREDIT",
           transactionType: "store_credit",
           referenceId: saleReturn._id,
-          referenceType: "SaleReturn",
+          referenceType: "credit_added",
           createdBy: req.user.id
         }],
         { session }

@@ -4,11 +4,14 @@ import 'package:business_inventory_app/utils/code/build_code.dart';
 import 'package:business_inventory_app/utils/code/sales_fun_code.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../session/user_session.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/sales_model_api.dart';
 import '../../../globals_variables.dart';
 import '../../../utils/code/reuseable_sale_code.dart';
+import '../../../utils/code/screen/skeleton_screen.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
 import '../../../utils/theme/color/color_theme.dart';
@@ -45,6 +48,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
   bool _hasMore = true;
   bool _isRequestRunning = false;
+  bool _isLoadingMore = false;
 
   int _page = 1;
   final int _limit = 20;
@@ -52,6 +56,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
   String _statusFilter = "All";
   String _paymentFilter = "All";
   String _searchQuery = "";
+  String? errorMessage;
 
   @override
   void initState() {
@@ -103,9 +108,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
       }).toList();
     }
 
-    setState(() {
-      _filteredSales = filtered;
-    });
+    _filteredSales = filtered;
   }
 
   void _onScroll() {
@@ -131,6 +134,14 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
     _isRequestRunning = true;
 
+    if (mounted) {
+      setState(() {
+        if (_sales.isNotEmpty) {
+          _isLoadingMore = true;
+        }
+      });
+    }
+
     try {
       final newSales = await _salesController.fetchSales(
         context: context,
@@ -143,21 +154,44 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
       final uniqueSales = newSales.where((sale) {
         final id = sale.id;
+
         if (id == null) return false;
+
         if (_loadedSaleIds.contains(id)) return false;
+
         _loadedSaleIds.add(id);
+
         return true;
       }).toList();
+
       setState(() {
         _sales.addAll(uniqueSales);
+
         _applyFilters();
+
         if (newSales.length < _limit) {
           _hasMore = false;
         }
+
         _page++;
       });
     } catch (e) {
       debugPrint("Load sales error: $e");
+
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = false;
+      });
     }
 
     _isRequestRunning = false;
@@ -167,18 +201,18 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
     setState(() => _isLoading = true);
 
     try {
-      // Fetch summary
       final summary = await _salesController.fetchSalesSummary(
         context: context,
         webUri: webUri,
       );
 
-      // Fetch recent sales
       final recentSales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
         limit: 10,
       );
+
+      if (!mounted) return;
 
       setState(() {
         _summary = summary;
@@ -187,11 +221,29 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
       });
     } catch (e) {
       debugPrint('Error loading dashboard: $e');
-      setState(() => _isLoading = false);
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
   }
 
   Widget _buildSalesList() {
+    if (_isLoading && _filteredSales.isEmpty) {
+      return const SkeletonScreen(
+        itemCount: 8,
+        showHeader: false,
+        showTopSummary: false,
+      );
+    }
+
     if (_filteredSales.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(40),
@@ -201,18 +253,33 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
     return ListView.builder(
       controller: _scrollController,
-
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-
-      itemCount: _filteredSales.length,
+      physics: const BouncingScrollPhysics(),
+      itemCount: _filteredSales.length + 1,
 
       itemBuilder: (context, index) {
+        if (index == _filteredSales.length) {
+          if (_isLoadingMore) {
+            return const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          return const SizedBox(height: 40);
+        }
+
         final sale = _filteredSales[index];
 
         return buildSaleCard(context: context, sale: sale, user: widget.user);
       },
     );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _showFilterSheet() {
@@ -303,13 +370,31 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: SalesNotifier.notifier,
-      builder: (_, value, ___) {
-        if (value != lastNotifiedValue) {
-          lastNotifiedValue = value;
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
-        return _buildBody();
+
+        return ValueListenableBuilder(
+          valueListenable: SalesNotifier.notifier,
+          builder: (_, value, ___) {
+            if (value != lastNotifiedValue) {
+              lastNotifiedValue = value;
+            }
+
+            return _buildBody();
+          },
+        );
       },
     );
   }
@@ -330,18 +415,23 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
         centerTitle: true,
         actions: [
           IconButton(
+            tooltip: "Refresh",
+            icon: const Icon(Icons.refresh),
+            onPressed: _initialLoad,
+          ),
+          IconButton(
             icon: const Icon(Icons.filter_list),
             onPressed: _showFilterSheet,
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? buildDashboardSkeleton()
           : LayoutBuilder(
               builder: (context, constraints) {
                 final bool isLargeScreen = constraints.maxWidth > 970;
                 return RefreshIndicator(
-                  onRefresh: _loadDashboardData,
+                  onRefresh: _initialLoad,
                   child: isLargeScreen
                       ? _buildWeb(isLargeScreen)
                       : _buildMobile(isLargeScreen),
@@ -401,9 +491,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
                   },
                 ),
                 const SizedBox(height: 10),
-                Expanded(
-                  child: SingleChildScrollView(child: _buildSalesList()),
-                ),
+                Expanded(child: _buildSalesList()),
               ],
             ),
           ),
@@ -440,7 +528,7 @@ class _TotalSalesSummaryState extends State<TotalSalesSummary> {
             },
           ),
           const SizedBox(height: 10),
-          Expanded(child: SingleChildScrollView(child: _buildSalesList())),
+          Expanded(child: _buildSalesList()),
         ],
       ),
     );

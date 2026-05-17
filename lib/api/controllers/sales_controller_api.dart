@@ -7,6 +7,10 @@ import 'package:http/http.dart' as http;
 import '../../utils/code/text_code.dart';
 import '../model/sale_return_model_api.dart';
 import '../model/sales_model_api.dart';
+import 'session_controller_api.dart';
+
+Future<void> Function(BuildContext context) handleSessionExpired =
+    SessionControllerApi().handleSessionExpired;
 
 class SalesControllersApi {
   // Create Sale
@@ -26,19 +30,26 @@ class SalesControllersApi {
     String? reverseCharge,
     String? authorizedSignatory,
     String? notes,
+    double? useCreditAmount,
     required String webUri,
   }) async {
     try {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final requestBody = {
         'billedTo': billedTo,
         'items': items,
         'customerDetails': customerDetails,
         'businessDetails': businessDetails,
+
         if (customerId != null) 'customerId': customerId,
         if (shippingDetails != null) 'shippingDetails': shippingDetails,
         if (bankDetails != null) 'bankDetails': bankDetails,
@@ -48,6 +59,8 @@ class SalesControllersApi {
         if (authorizedSignatory != null)
           'authorizedSignatory': authorizedSignatory,
         if (notes != null) 'notes': notes,
+
+        if (useCreditAmount != null) 'useCreditAmount': useCreditAmount,
       };
 
       debugPrint('Creating sale with ${items.length} items');
@@ -66,6 +79,13 @@ class SalesControllersApi {
           .timeout(const Duration(seconds: 15));
 
       final responseData = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 201 && responseData['success'] == true) {
         debugPrint(
@@ -118,8 +138,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
-
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       // Build query parameters
       final Map<String, String> queryParams = {
         'page': page.toString(),
@@ -147,7 +171,12 @@ class SalesControllersApi {
             },
           )
           .timeout(const Duration(seconds: 10));
-
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
 
@@ -186,7 +215,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final response = await http
           .get(
@@ -198,12 +232,36 @@ class SalesControllersApi {
           )
           .timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-
-        if (responseData['success'] == true) {
-          return SaleModelApi.fromJson(responseData['data']);
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
         }
+      }
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        // print("FETCH SALE RESPONSE: $data");
+
+        if (data is List) {
+          if (data.isEmpty) return null;
+
+          return SaleModelApi.fromJson(data.first);
+        }
+
+        if (data is Map<String, dynamic>) {
+          /// if wrapped response
+          if (data.containsKey("data")) {
+            return SaleModelApi.fromJson(data["data"]);
+          }
+
+          return SaleModelApi.fromJson(data);
+        }
+        return null;
+        //if (responseData['success'] == true) {
+        //return SaleModelApi.fromJson(responseData['data']);
+        //}
       }
 
       return null;
@@ -224,8 +282,11 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) {
-        throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
       }
 
       /// Build query params safely
@@ -252,6 +313,14 @@ class SalesControllersApi {
             },
           )
           .timeout(const Duration(seconds: 15));
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
+
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = jsonDecode(response.body);
 
@@ -299,8 +368,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
-
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
       final requestBody = {
         'paidAmount': paidAmount,
         'paymentMethod': paymentMethod,
@@ -319,6 +392,13 @@ class SalesControllersApi {
           .timeout(const Duration(seconds: 10));
 
       final responseData = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         if (context.mounted) {
@@ -354,7 +434,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final url = '$webUri/sales/$saleId/cancel';
 
@@ -369,6 +454,13 @@ class SalesControllersApi {
       );
 
       final responseData = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         if (context.mounted) {
@@ -410,7 +502,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final requestBody = {
         'items': items,
@@ -433,6 +530,13 @@ class SalesControllersApi {
           .timeout(const Duration(seconds: 15));
 
       final responseData = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         // debugPrint(
@@ -477,7 +581,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final requestBody = {'status': status};
 
@@ -493,6 +602,13 @@ class SalesControllersApi {
           .timeout(const Duration(seconds: 10));
 
       final responseData = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         if (context.mounted) {
@@ -535,7 +651,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final requestBody = <String, dynamic>{};
 
@@ -560,6 +681,13 @@ class SalesControllersApi {
           .timeout(const Duration(seconds: 10));
 
       final responseData = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         //debugPrint('Sale partially updated successfully');
@@ -598,7 +726,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final response = await http
           .delete(
@@ -611,6 +744,13 @@ class SalesControllersApi {
           .timeout(const Duration(seconds: 10));
 
       final responseData = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && responseData['success'] == true) {
         if (context.mounted) {
@@ -651,7 +791,12 @@ class SalesControllersApi {
       final SharedPreferences pref = await SharedPreferences.getInstance();
       final String? token = pref.getString('auth_token');
 
-      if (token == null) throw Exception('User not authenticated');
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       final requestBody = {
         "items": items,
@@ -674,6 +819,13 @@ class SalesControllersApi {
           .timeout(const Duration(seconds: 15));
 
       final responseData = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 201 && responseData['success'] == true) {
         if (context.mounted) {
@@ -711,6 +863,13 @@ class SalesControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString('auth_token');
 
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
+
       final response = await http.get(
         Uri.parse('$webUri/sales/$saleId/returns'),
         headers: {
@@ -720,6 +879,13 @@ class SalesControllersApi {
       );
 
       final data = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && data['success']) {
         return (data['data'] as List)
@@ -743,6 +909,13 @@ class SalesControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString('auth_token');
 
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
+
       final response = await http.get(
         Uri.parse('$webUri/customers/$customerId/returns'),
         headers: {
@@ -752,6 +925,13 @@ class SalesControllersApi {
       );
 
       final data = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && data['success']) {
         return (data['data'] as List)
@@ -775,6 +955,13 @@ class SalesControllersApi {
       final pref = await SharedPreferences.getInstance();
       final token = pref.getString('auth_token');
 
+      if (context.mounted) {
+        if (token == null) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
+
       final response = await http.get(
         Uri.parse('$webUri/returns/$returnId'),
         headers: {
@@ -784,6 +971,13 @@ class SalesControllersApi {
       );
 
       final data = jsonDecode(response.body);
+
+      if (context.mounted) {
+        if (response.statusCode == 401 || response.body.startsWith('<')) {
+          await handleSessionExpired(context);
+          throw Exception('SESSION_EXPIRED');
+        }
+      }
 
       if (response.statusCode == 200 && data['success']) {
         return SaleReturnModelApi.fromJson(data['data']);

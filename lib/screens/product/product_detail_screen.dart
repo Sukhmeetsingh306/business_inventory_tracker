@@ -12,6 +12,7 @@ import '../../api/model/product_model_api.dart';
 import '../../globals_variables.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 import 'edit_product_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -34,7 +35,8 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  late ProductModelApi _product;
+  ProductModelApi? _product;
+  LoginModelApi? _user;
 
   // Track editable current stock and unit to dynamically update pricing
   double currentStock = 0.0;
@@ -49,15 +51,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final TextEditingController _mgController = TextEditingController(text: '0');
 
   bool _loading = false;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
+    _user = widget.user;
     _product = widget.product;
 
     // Initialize stock & unit
-    currentStock = _product.stock;
-    currentUnit = _product.unit;
+    currentStock = _product!.stock;
+    currentUnit = _product!.unit;
 
     _productControllersApi = ProductControllersApi();
 
@@ -82,21 +86,48 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (widget.product.id.isNotEmpty) {
         _product = widget.product;
       } else {
-        _fetchProduct();
+        _loadUserAndProducts();
       }
     }
   }
 
+  Future<void> _loadUserAndProducts() async {
+    // Get user from session
+    _user = UserSession.instance.value;
+    _fetchProduct();
+  }
+
   Future<void> _fetchProduct() async {
-    setState(() => _loading = true);
-    final p = await _productControllersApi.fetchProductById(
-      context,
-      widget.product.id,
-    );
-    if (mounted && p != null) {
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final product = await _productControllersApi.fetchProductById(
+        context,
+        widget.product.id,
+      );
+
+      if (!mounted) return;
+
       setState(() {
-        _product = p;
+        _product = product;
         _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _loading = false;
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
+
+      setState(() {
+        _errorMessage = e.toString();
       });
     }
   }
@@ -131,7 +162,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           children: [
             BarcodeWidget(
               barcode: Barcode.code128(),
-              data: '${_product.code}|${_product.name}',
+              data: '${_product!.code}|${_product!.name}',
               width: 260,
               height: 100,
               drawText: true,
@@ -154,7 +185,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 child: AppTextButton(
                   buttonText: 'Print',
                   onPressed: () async {
-                    await _printBarcodeAndBill(_product);
+                    await _printBarcodeAndBill(_product!);
 
                     if (!mounted) return;
                     Navigator.of(context).pop();
@@ -205,11 +236,32 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          Future.microtask(() {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     bool isLowStock;
-    if (_product.unit == 'pieces') {
-      isLowStock = _product.stock < 10;
+    if (_product!.unit == 'pieces') {
+      isLowStock = _product!.stock < 10;
     } else {
-      isLowStock = _product.stock < 2.0; // below 2 kg
+      isLowStock = _product!.stock < 2.0; // below 2 kg
     }
 
     // Weight formatting
@@ -229,10 +281,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       formattedWeight = parts.join(' ');
     }
 
-    double totalStockPrice = (_product.price * currentStock);
+    double totalStockPrice = (_product!.price * currentStock);
     double totalCgstAmount = totalStockPrice * (cgst / 100);
     double totalSgstAmount = totalStockPrice * (sgst / 100);
-    double purchaseCost = _product.purchaseCost;
+    double purchaseCost = _product!.purchaseCost;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -243,7 +295,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           appBar: AppBar(
             backgroundColor: ColorTheme.color.warehouseBackgroundColor,
             title: googleInterText(
-              _product.name,
+              _product!.name,
               color: ColorTheme.color.textWhiteColor,
               fontWeight: FontWeight.w700,
               fontSize: 20,
@@ -259,7 +311,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 onPressed: () {
                   final path = EditProductScreen.routeName(
                     widget.user.companyName,
-                    _product.id,
+                    _product!.id,
                   );
 
                   if (kIsWeb) {
@@ -267,7 +319,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   } else {
                     context.push(
                       path,
-                      extra: {'user': widget.user, 'product': _product},
+                      extra: {'user': widget.user, 'product': _product!},
                     );
                   }
                 },
@@ -370,21 +422,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         googleInterText(
-          'Product: ${_product.name}',
+          'Product: ${_product!.name}',
           fontSize: 16,
           fontWeight: FontWeight.bold,
         ),
-        googleInterText('Code: ${_product.code}', fontSize: 14),
+        googleInterText('Code: ${_product!.code}', fontSize: 14),
         googleInterText(
-          'Qty: ${_product.stock} ${_product.unit}',
+          'Qty: ${_product!.stock} ${_product!.unit}',
           fontSize: 14,
         ),
         googleInterText(
-          'Price (with GST): ₹${_product.priceWithGst.toStringAsFixed(2)}',
+          'Price (with GST): ₹${_product!.priceWithGst.toStringAsFixed(2)}',
           fontSize: 15,
           fontWeight: FontWeight.bold,
         ),
-        googleInterText('Company: ${_product.companyName}', fontSize: 13),
+        googleInterText('Company: ${_product!.companyName}', fontSize: 13),
       ],
     );
   }
@@ -422,7 +474,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             child: Center(
               child: googleInterText(
-                _product.name.isNotEmpty ? _product.name[0].toUpperCase() : 'P',
+                _product!.name.isNotEmpty
+                    ? _product!.name[0].toUpperCase()
+                    : 'P',
                 fontSize: isLargeScreen ? 76 : 48,
                 fontWeight: FontWeight.bold,
                 color: ColorTheme.color.warehouseBackgroundColor,
@@ -431,7 +485,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
           SizedBox(height: isLargeScreen ? 26 : 16),
           googleInterText(
-            _product.name,
+            _product!.name,
             fontSize: 24,
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -445,7 +499,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              _product.type,
+              _product!.type,
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 14,
@@ -473,25 +527,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               fontWeight: FontWeight.bold,
             ),
             const SizedBox(height: 16),
-            _buildDetailRow('Product Code', _product.code, Icons.qr_code),
+            _buildDetailRow('Product Code', _product!.code, Icons.qr_code),
             const Divider(height: 24),
             _buildDetailRow(
               'Description',
-              _product.description,
+              _product!.description,
               Icons.description,
             ),
             const Divider(height: 24),
             _buildDetailRow(
               'Company Name',
-              _product.companyName,
+              _product!.companyName,
               Icons.apartment_sharp,
             ),
-            if (_product.shelfCode != null &&
-                _product.shelfCode!.isNotEmpty) ...[
+            if (_product!.shelfCode != null &&
+                _product!.shelfCode!.isNotEmpty) ...[
               const Divider(height: 24),
               _buildDetailRow(
                 'Shelf Location',
-                _product.shelfCode!,
+                _product!.shelfCode!,
                 Icons.location_on,
               ),
             ],
@@ -537,7 +591,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ],
                 ),
                 googleInterText(
-                  '₹${_product.purchaseCost.toStringAsFixed(2)}',
+                  '₹${_product!.purchaseCost.toStringAsFixed(2)}',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -550,17 +604,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildPricingCard() {
-    final bool includesGst = _product.isPriceIncludingGst;
+    final bool includesGst = _product!.isPriceIncludingGst;
 
     final double basePrice = includesGst
-        ? (_product.totalGst > 0
-              ? _product.price / (1 + _product.totalGst / 100)
-              : _product.price)
-        : _product.price;
+        ? (_product!.totalGst > 0
+              ? _product!.price / (1 + _product!.totalGst / 100)
+              : _product!.price)
+        : _product!.price;
 
     final double finalPrice = includesGst
-        ? _product.price
-        : _product.price + (_product.price * _product.totalGst / 100);
+        ? _product!.price
+        : _product!.price + (_product!.price * _product!.totalGst / 100);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -607,17 +661,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
 
             // GST Breakdown (conditional)
-            if (_product.totalGst > 0) ...[
+            if (_product!.totalGst > 0) ...[
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'CGST (${_product.cgst.toStringAsFixed(1)}%)',
+                    'CGST (${_product!.cgst.toStringAsFixed(1)}%)',
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                   ),
                   Text(
-                    '₹${(basePrice * _product.cgst / 100).toStringAsFixed(2)}',
+                    '₹${(basePrice * _product!.cgst / 100).toStringAsFixed(2)}',
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
                   ),
                 ],
@@ -627,11 +681,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'SGST (${_product.sgst.toStringAsFixed(1)}%)',
+                    'SGST (${_product!.sgst.toStringAsFixed(1)}%)',
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                   ),
                   Text(
-                    '₹${(basePrice * _product.sgst / 100).toStringAsFixed(2)}',
+                    '₹${(basePrice * _product!.sgst / 100).toStringAsFixed(2)}',
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
                   ),
                 ],
@@ -725,9 +779,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                         const SizedBox(height: 4),
                         Visibility(
-                          visible: _product.unit == 'pieces',
+                          visible: _product!.unit == 'pieces',
                           child: googleInterText(
-                            '${_product.stock.toStringAsFixed(_product.stock % 1 == 0 ? 0 : 2)} pieces',
+                            '${_product!.stock.toStringAsFixed(_product!.stock % 1 == 0 ? 0 : 2)} pieces',
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                             color: isLowStock
@@ -737,9 +791,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                         Visibility(
                           visible:
-                              _product.unit == 'kg' ||
-                              _product.unit == 'g' ||
-                              _product.unit == 'mg',
+                              _product!.unit == 'kg' ||
+                              _product!.unit == 'g' ||
+                              _product!.unit == 'mg',
                           child: googleInterText(
                             formattedWeight,
                             fontSize: 24,
@@ -762,25 +816,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildStockTotalAmountCard() {
-    final bool includesGst = _product.isPriceIncludingGst;
+    final bool includesGst = _product!.isPriceIncludingGst;
 
     // Unit prices
     final double baseUnit = includesGst
-        ? (_product.totalGst > 0
-              ? _product.price / (1 + _product.totalGst / 100)
-              : _product.price)
-        : _product.price;
+        ? (_product!.totalGst > 0
+              ? _product!.price / (1 + _product!.totalGst / 100)
+              : _product!.price)
+        : _product!.price;
 
     final double finalUnit = includesGst
-        ? _product.price
-        : _product.price + (_product.price * _product.totalGst / 100);
+        ? _product!.price
+        : _product!.price + (_product!.price * _product!.totalGst / 100);
 
     // Totals for stock
     final double totalBase = baseUnit * currentStock;
     final double totalFinal = finalUnit * currentStock;
 
-    final double totalCgst = totalBase * (_product.cgst / 100);
-    final double totalSgst = totalBase * (_product.sgst / 100);
+    final double totalCgst = totalBase * (_product!.cgst / 100);
+    final double totalSgst = totalBase * (_product!.sgst / 100);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -809,12 +863,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ],
             ),
 
-            if (_product.totalGst > 0) ...[
+            if (_product!.totalGst > 0) ...[
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Total CGST (${_product.cgst}%)'),
+                  Text('Total CGST (${_product!.cgst}%)'),
                   Text('₹${totalCgst.toStringAsFixed(2)}'),
                 ],
               ),
@@ -822,7 +876,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Total SGST (${_product.sgst}%)'),
+                  Text('Total SGST (${_product!.sgst}%)'),
                   Text('₹${totalSgst.toStringAsFixed(2)}'),
                 ],
               ),
@@ -876,9 +930,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               fontWeight: FontWeight.bold,
             ),
             const SizedBox(height: 16),
-            _buildInfoChip('Product ID', _product.id, Icons.fingerprint),
+            _buildInfoChip('Product ID', _product!.id, Icons.fingerprint),
             const SizedBox(height: 12),
-            _buildInfoChip('Unit Type', _product.unit, Icons.straighten),
+            _buildInfoChip('Unit Type', _product!.unit, Icons.straighten),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.only(bottom: 8.0), // adjust as needed
@@ -977,7 +1031,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: googleInterText('Delete Product?'),
         content: Text(
-          'Are you sure you want to delete "${_product.name}"? This action cannot be undone.',
+          'Are you sure you want to delete "${_product!.name}"? This action cannot be undone.',
         ),
         actions: [
           Row(
@@ -1019,7 +1073,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     try {
       await _productControllersApi.deleteProduct(
         context: context,
-        productId: _product.id,
+        productId: _product!.id,
         webUri: webUri,
       );
 

@@ -204,7 +204,7 @@ export const receiveCustomerPayment = async (req, res) => {
         allocations,
 
         transactionType: "payment",
-        referenceType: "Sale",
+        referenceType: "payment",
 
         /// 🔥 ADD THESE
         remainingDueAfter,
@@ -273,10 +273,33 @@ export const getCustomerAccount = async (req, res) => {
       createdBy: req.user.id
     }).sort({ createdAt: -1 });
 
-    const totalDue = sales.reduce(
+    const salesDue = sales.reduce(
       (sum, sale) => sum + (sale.dueAmount || 0),
       0
     );
+
+    const manualDue = payments
+      .filter(
+        (p) => p.transactionType === "due"
+      )
+      .reduce(
+        (sum, p) => sum + (p.totalAmount || 0),
+        0
+      );
+
+    const manualDuePayments = payments
+      .filter(
+        (p) =>
+          p.transactionType === "payment" &&
+          p.allocations?.length === 0
+      )
+      .reduce(
+        (sum, p) => sum + (p.totalAmount || 0),
+        0
+      );
+
+    const totalDue =
+      salesDue + manualDue - manualDuePayments;
 
     const totalCredit = credits.reduce(
       (sum, credit) => sum + (credit.remainingAmount || 0),
@@ -310,20 +333,88 @@ export const getCustomersList = async (req, res) => {
 
     const customerIds = customers.map(c => c._id);
 
-    // 🔹 Aggregate sales (due)
+        // 🔹 Aggregate sales due
     const salesAgg = await Sale.aggregate([
       {
         $match: {
           customerId: { $in: customerIds },
-          createdBy: new mongoose.Types.ObjectId(req.user.id)
-        }
+          createdBy: new mongoose.Types.ObjectId(
+            req.user.id
+          ),
+          status: "Confirmed",
+        },
       },
       {
         $group: {
           _id: "$customerId",
-          totalDue: { $sum: "$dueAmount" }
-        }
-      }
+
+          salesDue: {
+            $sum: "$dueAmount",
+          },
+        },
+      },
+    ]);
+
+    // 🔹 Aggregate manual due
+    const manualDueAgg =
+        await Payment.aggregate([
+          {
+            $match: {
+              customerId: {
+                $in: customerIds,
+              },
+
+              createdBy:
+                  new mongoose.Types.ObjectId(
+                    req.user.id
+                  ),
+
+              transactionType: "due",
+          },
+        },
+
+        {
+          $group: {
+            _id: "$customerId",
+
+            manualDue: {
+              $sum: "$totalAmount",
+            },
+          },
+        },
+      ]);
+
+// 🔹 Aggregate manual due payments
+    const manualPaymentAgg =
+    await Payment.aggregate([
+      {
+        $match: {
+          customerId: {
+            $in: customerIds,
+          },
+
+          createdBy:
+              new mongoose.Types.ObjectId(
+                req.user.id
+              ),
+
+          transactionType: "payment",
+
+          allocations: {
+            $size: 0,
+          },
+        },
+      },
+
+      {
+        $group: {
+          _id: "$customerId",
+
+          manualPaid: {
+            $sum: "$totalAmount",
+          },
+        },
+      },
     ]);
 
     // 🔹 Aggregate credits
@@ -342,10 +433,25 @@ export const getCustomersList = async (req, res) => {
       }
     ]);
 
-    // 🔹 Map for fast lookup
     const salesMap = {};
-    salesAgg.forEach(s => {
-      salesMap[s._id.toString()] = s.totalDue;
+    salesAgg.forEach((s) => {
+      salesMap[s._id.toString()] = {
+        salesDue: s.salesDue || 0,
+      };
+    });
+
+    const manualDueMap = {};
+
+    manualDueAgg.forEach((d) => {
+      manualDueMap[d._id.toString()] =
+          d.manualDue || 0;
+    });
+
+    const manualPaymentMap = {};
+
+    manualPaymentAgg.forEach((p) => {
+      manualPaymentMap[p._id.toString()] =
+          p.manualPaid || 0;
     });
 
     const creditMap = {};
@@ -355,7 +461,22 @@ export const getCustomersList = async (req, res) => {
 
     // 🔹 Final response
     const result = customers.map(c => {
-      const totalDue = salesMap[c._id.toString()] || 0;
+      const salesData =
+          salesMap[c._id.toString()] || {};
+
+      const salesDue =
+          salesData.salesDue || 0;
+
+      const manualDue =
+          manualDueMap[c._id.toString()] || 0;
+
+      const manualPaid =
+          manualPaymentMap[c._id.toString()] || 0;
+
+      const totalDue =
+          salesDue +
+          manualDue -
+              manualPaid;
       const totalCredit = creditMap[c._id.toString()] || 0;
 
       return {
@@ -589,65 +710,119 @@ export const fetchCustomerReturnsById = async (req, res) => {
 
 export const addCustomerDue = async (req, res) => {
   const session = await mongoose.startSession();
+
   session.startTransaction();
 
   try {
-    const { id } = req.params; // ✅ use param, not body
-    const { amount } = req.body;
-
+    const { id } = req.params;
+    const { amount, paymentMethod } = req.body;
     const amountNum = Number(amount);
-    if (!amountNum || amountNum <= 0) throw new Error("Invalid amount");
 
-    const customer = await Customer.findById(id).session(session);
-    if (!customer) throw new Error("Customer not found");
+    if (!amountNum || amountNum <= 0) {
+      throw new Error("Invalid amount");
+    }
 
-    // create due via sale
-    await Sale.create([{
-      customerId: customer._id,
-      billedTo: customer.name,
-      totalAmount: amountNum,
-      paidAmount: 0,
-      dueAmount: amountNum,
-      paymentStatus: "Unpaid",
-      status: "Confirmed",
-      createdBy: req.user.id,
-    }], { session });
+    const customer = await Customer.findById(id)
+      .session(session);
 
-    const totalDue = await Sale.aggregate([
+    if (!customer) {
+      throw new Error("Customer not found");
+    }
+
+    // -----------------------------------------
+    // CALCULATE CURRENT TOTAL DUE
+    // -----------------------------------------
+
+    const totalDueAgg = await Payment.aggregate([
       {
         $match: {
           customerId: customer._id,
-          createdBy: new mongoose.Types.ObjectId(req.user.id),
-          status: "Confirmed"
-        }
+          createdBy: new mongoose.Types.ObjectId(
+            req.user.id
+          ),
+        },
       },
-      { $group: { _id: null, total: { $sum: "$dueAmount" } } }
+
+      {
+        $group: {
+          _id: null,
+          totalDue: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: [
+                    "$transactionType",
+                    "due",
+                  ],
+                },
+                "$totalAmount",
+                0,
+              ],
+            },
+          },
+
+          totalPaid: {
+            $sum: {
+              $cond: [
+                {
+                  $eq: [
+                    "$transactionType",
+                    "payment",
+                  ],
+                },
+                "$totalAmount",
+                0,
+              ],
+            },
+          },
+        },
+      },
     ]).session(session);
 
-    const remainingDueAfter = totalDue[0]?.total || 0;
+    const currentDue =
+      (totalDueAgg[0]?.totalDue || 0) -
+      (totalDueAgg[0]?.totalPaid || 0);
 
-    const payment = await Payment.create([{
-      customerId: customer._id,
-      customerName: customer.name,        // ✅ FIX
-      customerPhone: customer.phone,      // ✅ FIX
+    const remainingDueAfter =
+      currentDue + amountNum;
 
-      totalAmount: amountNum,
-      transactionType: "due_added",
-      referenceType: "Manual",
+    // -----------------------------------------
+    // CREATE DUE LEDGER ENTRY
+    // -----------------------------------------
 
-      remainingDueAfter,
-      remainingCreditAfter: 0,
-
-      createdBy: req.user.id
-    }], { session });
+    const payment = await Payment.create(
+      [
+        {
+          customerId: customer._id,
+          customerName: customer.name,
+          customerPhone: customer.phone,
+          totalAmount: amountNum,
+          paymentMethod:
+            paymentMethod || "Cash",
+          transactionType: "due",
+          referenceType: "due_added",
+          remainingDueAfter,
+          remainingCreditAfter: 0,
+          notes: "Manual due added",
+          createdBy: req.user.id,
+        },
+      ],
+      { session }
+    );
 
     await session.commitTransaction();
 
-    res.json({ success: true, payment, remainingDueAfter });
-
+    return res.json({
+      success: true,
+      payment,
+      remainingDueAfter,
+    });
   } catch (error) {
     await session.abortTransaction();
-    res.status(400).json({ success: false, message: error.message });
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
   } finally {
     session.endSession();
   }
@@ -659,7 +834,7 @@ export const addCustomerCredit = async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { amount } = req.body;
+    const { amount, paymentMethod } = req.body;
 
     const amountNum = Number(amount);
     if (!amountNum || amountNum <= 0) throw new Error("Invalid amount");
@@ -669,8 +844,11 @@ export const addCustomerCredit = async (req, res) => {
 
     await StoreCredit.create([{
       customerId: customer._id,
-      amount: amountNum,
+
+      creditAmount: amountNum,        
       remainingAmount: amountNum,
+
+      originalSale: null,
       createdBy: req.user.id
     }], { session });
 
@@ -692,9 +870,11 @@ export const addCustomerCredit = async (req, res) => {
       customerPhone: customer.phone,
 
       totalAmount: amountNum,
-      transactionType: "credit_added",
-      referenceType: "Manual",
 
+      transactionType: "store_credit",
+      referenceType: "credit_added",   // or make "Manual" allowed in schema
+      paymentMethod: paymentMethod || "STORE_CREDIT",
+      
       remainingDueAfter: 0,
       remainingCreditAfter,
 
@@ -710,5 +890,535 @@ export const addCustomerCredit = async (req, res) => {
     res.status(400).json({ success: false, message: error.message });
   } finally {
     session.endSession();
+  }
+};
+
+// controllers/customer_sales_paginated.js
+
+export const getCustomerSalesPaginated = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      page = 1,
+      limit = 15,
+      search = "",
+      status,
+      paymentStatus,
+      startDate,
+      endDate
+    } = req.query;
+
+    const query = {
+      customerId: id,
+      createdBy: req.user.id
+    };
+
+    if (paymentStatus && paymentStatus !== "All") {
+      query.paymentStatus = paymentStatus;
+      query.status = { $ne: "Cancelled" }; // ✅ exclude cancelled
+    }
+
+    if (status === "Cancelled") {
+      query.status = "Cancelled";
+    }
+
+    if (paymentStatus && paymentStatus !== "All") {
+      query.paymentStatus = paymentStatus;
+    }
+
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      query.$or = [
+        { invoiceNo: searchRegex },
+        { customerName: searchRegex },
+        { billedTo: searchRegex },
+        { grandTotal: isNaN(search) ? undefined : Number(search) },
+      ].filter(Boolean);
+    }
+
+    /// 📅 DATE FILTER
+    if (startDate || endDate) {
+      query.createdAt = {};
+
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999); // include full day
+        query.createdAt.$lte = end;
+      }
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    /// 🔥 MAIN QUERY
+    const sales = await Sale.find(query)
+      .select(
+        "invoiceNo billedTo customerName grandTotal dueAmount paymentStatus status invoiceDate totalQuantity items createdAt"
+      ) // ✅ lightweight response
+      .sort({ createdAt: -1 }) // latest → oldest
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean(); // ✅ faster
+
+    const total = await Sale.countDocuments(query);
+
+    res.json({
+      success: true,
+      data: sales,
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        hasMore: pageNum * limitNum < total
+      }
+    });
+
+  } catch (error) {
+    console.error("Pagination error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+export const getCustomerReturnsPaginated = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      page = 1,
+      limit = 15,
+      search = "",
+      startDate,
+      endDate,
+      returnType // optional (Full / Partial etc.)
+    } = req.query;
+
+    const query = {
+      customerId: new mongoose.Types.ObjectId(id),
+      createdBy: new mongoose.Types.ObjectId(req.user.id),
+    };
+
+    /// 🔍 SEARCH FILTER
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      query.$or = [
+        { returnInvoiceNo: searchRegex },
+        { originalInvoiceNo: searchRegex },
+        { customerName: searchRegex },
+        {
+          totalReturnAmount: isNaN(search)
+            ? undefined
+            : Number(search),
+        },
+      ].filter(Boolean);
+    }
+
+    /// 📅 DATE FILTER (day / month / year supported)
+    if (startDate || endDate) {
+      query.createdAt = {};
+
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        query.createdAt.$lte = end;
+      }
+    }
+
+    /// 🔥 OPTIONAL RETURN TYPE FILTER
+    if (returnType && returnType !== "All") {
+      query.returnType = returnType;
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    // console.log("🔍 QUERY:", query);
+
+    const totalAmountAgg = await SaleReturn.aggregate([
+      {
+        $match: {
+          customerId: new mongoose.Types.ObjectId(id),
+          createdBy: new mongoose.Types.ObjectId(req.user.id),
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalAmount: {
+            $sum: { $toDouble: "$totalReturnAmount" },
+          },
+        },
+      },
+    ]);
+
+    // console.log("🧮 AGG RESULT:", totalAmountAgg);
+
+    const totalAmount = totalAmountAgg[0]?.totalAmount || 0;
+
+    // console.log("💰 FINAL TOTAL:", totalAmount);
+    /// 🚀 MAIN QUERY
+    const returns = await SaleReturn.find(query)
+      .select(`
+        returnInvoiceNo
+        originalSale
+        originalInvoiceNo
+        customerName
+        totalReturnAmount
+        refundType
+        refundMethod
+        refundStatus
+        adjustedAgainstDue
+        refundAmount
+        storeCreditCreated
+        reason
+        items
+        businessName
+        businessAddress
+        gstin
+        customerPhone
+        customerEmail
+        customerAddress
+        customerGSTIN
+        createdAt
+      `)
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean();
+
+    const total = await SaleReturn.countDocuments(query);
+
+    res.json({
+      success: true,
+      data: returns,
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        hasMore: pageNum * limitNum < total,
+      },
+      totalReturnAmount: totalAmount
+    });
+  } catch (error) {
+    console.error("Returns Pagination error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+export const getCustomerCreditsPaginated = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      page = 1,
+      limit = 15,
+      search = "",
+      startDate,
+      endDate,
+      status,
+    } = req.query;
+
+    const query = {
+      customerId: new mongoose.Types.ObjectId(id),
+      createdBy: new mongoose.Types.ObjectId(req.user.id),
+    };
+
+    /// 🔍 SEARCH
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      query.$or = [
+        { note: searchRegex },
+        { type: searchRegex },
+        { reference: searchRegex },
+        {
+          creditAmount: isNaN(search)
+              ? undefined
+              : Number(search),
+        },
+      ].filter(Boolean);
+    }
+
+    /// 📅 DATE FILTER
+    if (startDate || endDate) {
+      query.createdAt = {};
+
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+
+        query.createdAt.$lte = end;
+      }
+    }
+
+    /// 🔥 STATUS FILTER
+    if (status === "Used") {
+      query.remainingAmount = { $lte: 0 };
+    }
+
+    if (status === "Remaining") {
+      query.remainingAmount = { $gt: 0 };
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    /// 🔥 FETCH CREDITS
+    const credits = await StoreCredit.find(query)
+      .populate("originalSale", "invoiceNo")
+      .populate("returnId", "returnInvoiceNo")
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean();
+
+    const total = await StoreCredit.countDocuments(query);
+
+    /// 🔥 ANALYTICS
+    const analyticsAgg = await StoreCredit.aggregate([
+      {
+        $match: {
+          customerId: new mongoose.Types.ObjectId(id),
+          createdBy: new mongoose.Types.ObjectId(req.user.id),
+        },
+      },
+      {
+        $group: {
+          _id: null,
+
+          totalCreditAmount: {
+            $sum: "$creditAmount",
+          },
+
+          totalRemainingAmount: {
+            $sum: "$remainingAmount",
+          },
+        },
+      },
+    ]);
+
+    const analytics = analyticsAgg[0] || {};
+
+    const totalCreditAmount =
+        analytics.totalCreditAmount || 0;
+
+    const totalRemainingAmount =
+        analytics.totalRemainingAmount || 0;
+
+    const totalUsedAmount =
+        totalCreditAmount - totalRemainingAmount;
+
+    res.json({
+      success: true,
+
+      data: credits,
+
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        hasMore: pageNum * limitNum < total,
+      },
+
+      analytics: {
+        totalCreditAmount,
+        totalRemainingAmount,
+        totalUsedAmount,
+      },
+    });
+  } catch (error) {
+    console.error(
+      "Customer credits pagination error:",
+      error
+    );
+
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+export const getCustomerPaymentsPaginated = async (
+  req,
+  res
+) => {
+  try {
+    const { id } = req.params;
+
+    const {
+      page = 1,
+      limit = 15,
+      search = "",
+      startDate,
+      endDate,
+      type,
+    } = req.query;
+
+    const query = {
+      customerId: new mongoose.Types.ObjectId(id),
+      createdBy: new mongoose.Types.ObjectId(req.user.id),
+    };
+
+    /// 🔍 SEARCH
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      query.$or = [
+        { paymentMethod: searchRegex },
+        { referenceType: searchRegex },
+        { transactionType: searchRegex },
+        {
+          totalAmount: isNaN(search)
+              ? undefined
+              : Number(search),
+        },
+      ].filter(Boolean);
+    }
+
+    /// 📅 DATE FILTER
+    if (startDate || endDate) {
+      query.createdAt = {};
+
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+
+      if (endDate) {
+        const end = new Date(endDate);
+
+        end.setHours(23, 59, 59, 999);
+
+        query.createdAt.$lte = end;
+      }
+    }
+
+    /// 🔥 TYPE FILTER
+    if (type === "Received") {
+      query.referenceType = "Sale";
+    }
+
+    if (type === "Refunded") {
+      query.referenceType = "SaleReturn";
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    /// 🔥 FETCH PAYMENTS
+    const payments = await Payment.find(query)
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean();
+
+    const total =
+        await Payment.countDocuments(query);
+
+    /// 🔥 ANALYTICS
+    const analyticsAgg =
+        await Payment.aggregate([
+          {
+            $match: query,
+          },
+
+          {
+            $group: {
+              _id: null,
+
+              totalReceivedAmount: {
+                $sum: {
+                  $cond: [
+                    {
+                      $eq: [
+                        "$referenceType",
+                        "Sale",
+                      ],
+                    },
+                    "$totalAmount",
+                    0,
+                  ],
+                },
+              },
+
+              totalRefundedAmount: {
+                $sum: {
+                  $cond: [
+                    {
+                      "$eq": [
+                        "$referenceType",
+                        "SaleReturn",
+                      ],
+                    },
+                    "$totalAmount",
+                    0,
+                  ],
+                },
+              },
+            },
+          },
+        ]);
+
+    const analytics =
+        analyticsAgg[0] || {};
+
+    const totalReceivedAmount =
+        analytics.totalReceivedAmount || 0;
+
+    const totalRefundedAmount =
+        analytics.totalRefundedAmount || 0;
+
+    const netSettlementAmount =
+        totalReceivedAmount -
+        totalRefundedAmount;
+
+    res.json({
+      success: true,
+
+      data: payments,
+
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        hasMore:
+            pageNum * limitNum < total,
+      },
+
+      analytics: {
+        totalReceivedAmount,
+        totalRefundedAmount,
+        netSettlementAmount,
+      },
+    });
+  } catch (error) {
+    console.error(
+      "Customer payments pagination error:",
+      error
+    );
+
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };

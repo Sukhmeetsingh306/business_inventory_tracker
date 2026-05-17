@@ -5,14 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../api/controllers/login_controllers_api.dart';
 import '../api/controllers/product_controllers_api.dart';
 import '../api/model/login_model_api.dart';
 import '../api/model/product_model_api.dart';
+import '../utils/code/screen/skeleton_screen.dart';
 import '../utils/fonts/google_fonts_utils.dart';
 import '../utils/space_widget_utils.dart';
 import '../utils/theme/color/color_theme.dart';
-import 'inventory/invnetory_value_screen.dart';
+import 'inventory/inventory_value_screen.dart';
 import 'product/product_screen.dart';
 import 'sales/add_new_sale.dart';
 import 'session/user_session.dart';
@@ -32,10 +32,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   LoginModelApi? _user;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
-  final BusinessLoginController _loginUserControllers =
-      BusinessLoginController();
 
   bool _isLoading = false;
+  bool _isRefreshing = false;
+
   String? _errorMessage;
 
   // Computed getters
@@ -93,25 +93,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_user == null || _products.isNotEmpty) return;
 
     setState(() {
-      _isLoading = true;
+      if (_products.isEmpty) {
+        _isLoading = true;
+      } else {
+        _isRefreshing = true;
+      }
+      _errorMessage = null;
     });
 
     try {
       final products = await _productControllerApi.fetchProducts(context);
 
-      if (mounted) {
-        setState(() {
-          _products = products;
-          _isLoading = false;
-        });
-      }
+      if (!mounted) return;
+
+      setState(() {
+        _products = products;
+        _isLoading = false;
+        _isRefreshing = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = e.toString();
-          _isLoading = false;
-        });
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _isRefreshing = false;
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
       }
+
+      setState(() {
+        _errorMessage = e.toString();
+      });
     }
   }
 
@@ -121,6 +135,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       valueListenable: UserSession.instance,
       builder: (context, user, _) {
         if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
@@ -132,37 +152,130 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Center _buildErrorView() {
+    final isSessionExpired =
+        _errorMessage?.contains("Session expired") ?? false;
+
+    final Color accentColor = isSessionExpired
+        ? Colors.orange.shade700
+        : Colors.red.shade700;
+
+    final IconData iconData = isSessionExpired
+        ? Icons.lock_outline_rounded
+        : Icons.error_outline_rounded;
+
+    final String title = isSessionExpired
+        ? 'Session Expired'
+        : 'Unable to load data';
+
+    final String subtitle = isSessionExpired
+        ? 'Your session has expired. Please login again to continue accessing the dashboard.'
+        : (_errorMessage?.isNotEmpty == true
+              ? _errorMessage!
+              : 'Something went wrong while loading the data. Please try again.');
+
+    final String buttonText = isSessionExpired ? 'Login Again' : 'Retry';
+
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.error_outline, size: 64, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(
-            'Error loading data',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Text(
-              _errorMessage!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: accentColor.withAlpha(26)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(10),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 74,
+                  height: 74,
+                  decoration: BoxDecoration(
+                    color: accentColor.withAlpha(26),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(iconData, size: 36, color: accentColor),
+                ),
+
+                const SizedBox(height: 20),
+
+                googleInterText(
+                  title,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 10),
+
+                googleInterText(
+                  subtitle,
+                  fontSize: 14,
+                  color: Colors.grey.shade600,
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      if (isSessionExpired) {
+                        context.go('/login-user');
+                      } else {
+                        _loadProducts();
+                      }
+                    },
+                    icon: Icon(
+                      isSessionExpired
+                          ? Icons.login_rounded
+                          : Icons.refresh_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    label: googleInterText(
+                      buttonText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accentColor,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+
+                if (!isSessionExpired) ...[
+                  const SizedBox(height: 12),
+                  googleInterText(
+                    'Check your connection or try again in a moment.',
+                    fontSize: 12,
+                    color: Colors.grey.shade500,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: _loadProducts,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -639,41 +752,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildMainBody() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          bool isLargeScreen = constraints.maxWidth > 900;
-          bool isLargeScreenWeb = constraints.maxWidth > 450;
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              bool isLargeScreen = constraints.maxWidth > 900;
+              bool isLargeScreenWeb = constraints.maxWidth > 450;
 
-          return isLargeScreen
-              ? SingleChildScrollView(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(context).viewInsets.bottom,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1600),
-                    child: Column(
-                      children: [
-                        _buildMainBodyWeb(isLargeScreen, isLargeScreenWeb),
-                        sizedBoxH20(),
-                      ],
-                    ),
-                  ),
-                )
-              : SafeArea(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.of(context).viewInsets.bottom,
-                    ),
-                    child: _buildMainBodyMobile(
-                      isLargeScreen,
-                      isLargeScreenWeb,
-                    ),
-                  ),
-                );
-        },
-      ),
+              return isLargeScreen
+                  ? SingleChildScrollView(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.of(context).viewInsets.bottom,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1600),
+                        child: Column(
+                          children: [
+                            _buildMainBodyWeb(isLargeScreen, isLargeScreenWeb),
+                            sizedBoxH20(),
+                          ],
+                        ),
+                      ),
+                    )
+                  : SafeArea(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                        ),
+                        child: _buildMainBodyMobile(
+                          isLargeScreen,
+                          isLargeScreenWeb,
+                        ),
+                      ),
+                    );
+            },
+          ),
+        ),
+
+        /// REFRESH OVERLAY
+        if (_isRefreshing)
+          Positioned.fill(
+            child: Container(
+              color: Colors.white,
+              child: const SkeletonScreen(
+                itemCount: 5,
+                showHeader: true,
+                showTopSummary: true,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -705,7 +835,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonScreen(
+              itemCount: 6,
+              showHeader: true,
+              showTopSummary: true,
+            )
           : _errorMessage != null
           ? _buildErrorView()
           : _buildMainBody(),
@@ -773,11 +907,17 @@ class TotalValueCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            googleTextSands(
-              'Total Value (with GST)',
-              color: Colors.white70,
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                googleTextSands(
+                  'Total Value (with GST)',
+                  color: Colors.white70,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                ),
+                const Icon(Icons.inventory_2_outlined, color: Colors.white70),
+              ],
             ),
             const SizedBox(height: 12),
             Row(

@@ -10,8 +10,10 @@ import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../utils/code/sales_fun_code.dart';
+import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 import 'add_new_sale.dart';
 import 'invoice/invoice_pdf.dart';
 import 'sale_dashboard_screen.dart';
@@ -52,6 +54,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
   bool _showSearchBar = false;
   bool _isRequestRunning = false;
   bool _isInitialLoading = true;
+  bool _isLoadingMore = false;
 
   final Set<String> _loadedSaleIds = {};
 
@@ -69,7 +72,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
     _user = widget.user;
     _scrollController.addListener(_onScroll);
-    _initialLoad();
+    _loadData();
   }
 
   @override
@@ -90,6 +93,11 @@ class _SalesListScreenState extends State<SalesListScreen> {
     }
   }
 
+  Future<void> _loadData() async {
+    _user = UserSession.instance.value;
+    _initialLoad();
+  }
+
   Future<void> _initialLoad() async {
     setState(() {
       _isInitialLoading = true;
@@ -97,10 +105,14 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
     _page = 1;
     _hasMore = true;
-    _loadedSaleIds.clear();
-    _sales.clear();
 
-    await Future.wait([_loadSales(), _loadSummary()]);
+    _loadedSaleIds.clear();
+
+    _sales.clear();
+    _filteredSales.clear();
+
+    await _loadSummary();
+    await _loadSales();
 
     if (mounted) {
       setState(() {
@@ -164,9 +176,11 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
     _isRequestRunning = true;
 
-    if (_page == 1) {
-      setState(() => _isInitialLoading = true);
-    } else {}
+    if (mounted && _sales.isNotEmpty) {
+      setState(() {
+        _isLoadingMore = true;
+      });
+    }
 
     try {
       final newSales = await _salesController.fetchSales(
@@ -182,35 +196,42 @@ class _SalesListScreenState extends State<SalesListScreen> {
 
       if (!mounted) return;
 
-      /// Remove duplicates
       final uniqueSales = newSales.where((sale) {
         final id = sale.id;
+
         if (id == null) return false;
+
         if (_loadedSaleIds.contains(id)) {
           return false;
         }
+
         _loadedSaleIds.add(id);
+
         return true;
       }).toList();
 
       setState(() {
         _sales.addAll(uniqueSales);
 
-        _filteredSales = List.from(_sales);
+        _syncFilteredSales();
 
         if (newSales.length < _limit) {
           _hasMore = false;
         }
 
         _page++;
-
-        _isInitialLoading = false;
       });
     } catch (e) {
       debugPrint("Pagination error: $e");
-    } finally {
-      _isRequestRunning = false;
     }
+
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = false;
+      });
+    }
+
+    _isRequestRunning = false;
   }
 
   void _filterSales(String query) {
@@ -260,13 +281,38 @@ class _SalesListScreenState extends State<SalesListScreen> {
   Future<void> _refresh() async {
     _page = 1;
     _hasMore = true;
+
     _loadedSaleIds.clear();
+
+    _sales.clear();
+    _filteredSales.clear();
 
     await _initialLoad();
   }
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent();
+      },
+    );
+  }
+
+  Widget _buildMainContent() {
     return ValueListenableBuilder<int>(
       valueListenable: SalesNotifier.notifier,
       builder: (context, value, child) {
@@ -305,14 +351,11 @@ class _SalesListScreenState extends State<SalesListScreen> {
             icon: const Icon(Icons.filter_list),
             onPressed: _showFilterDialog,
           ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => _loadSales(),
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _refresh),
         ],
       ),
       body: _isInitialLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? buildDashboardSkeleton()
           : LayoutBuilder(
               builder: (context, constraints) {
                 final bool isLargeScreen = constraints.maxWidth > 970;
@@ -549,10 +592,6 @@ class _SalesListScreenState extends State<SalesListScreen> {
     );
   }
 
-  int get _totalSalesCount {
-    return _summary?['totalSales'] ?? _sales.length;
-  }
-
   Widget _buildSalesListWithSearch() {
     final bool isFiltering =
         _searchController.text.isNotEmpty ||
@@ -662,10 +701,14 @@ class _SalesListScreenState extends State<SalesListScreen> {
                   itemCount: _filteredSales.length + (_hasMore ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index == _filteredSales.length) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
+                      if (_isLoadingMore) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+
+                      return const SizedBox(height: 40);
                     }
 
                     final sale = _filteredSales[index];
@@ -922,7 +965,9 @@ class _SalesListScreenState extends State<SalesListScreen> {
                               ),
                             ),
                             child: googleInterText(
-                              sale.paymentStatus,
+                              sale.status == "Cancelled"
+                                  ? "Cancelled"
+                                  : sale.paymentStatus,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: _getPaymentStatusColor(sale.paymentStatus),
@@ -1111,7 +1156,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                               });
 
                               Navigator.pop(context);
-                              _loadSales();
+                              _refresh();
                             },
                           ),
                         ),
@@ -1133,7 +1178,7 @@ class _SalesListScreenState extends State<SalesListScreen> {
                           _filterPaymentStatus = tempPaymentStatus;
                         });
                         Navigator.pop(context);
-                        _loadSales();
+                        _refresh();
                       },
                     ),
                   ],

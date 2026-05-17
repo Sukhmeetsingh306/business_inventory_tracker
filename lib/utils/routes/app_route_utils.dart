@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/controllers/product_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
+import '../../api/model/sale_return_model_api.dart';
 import '../../api/model/sales_model_api.dart';
 import '../../globals_variables.dart';
 import '../../screens/auth/forget_password/forget_password_screen.dart';
@@ -34,6 +35,11 @@ import '../../screens/card/setting/tax_detail_setting_screen.dart';
 import '../../screens/customer/create_customer_screen.dart';
 import '../../screens/customer/customer_account_screen.dart';
 import '../../screens/customer/customer_list_screen.dart';
+import '../../screens/customer/payment/view/customer_credit_full_screen.dart';
+import '../../screens/customer/payment/view/customer_payment_full_screen.dart';
+import '../../screens/customer/payment/view/customer_return_full_screen.dart';
+import '../../screens/customer/payment/view/customer_sales_full_screen.dart';
+import '../../screens/customer/customer_sales_loader_screen.dart';
 import '../../screens/customer/edit_customer_screen.dart';
 import '../../screens/customer/payment/invoice/settlement_invoice_preview_screen.dart';
 import '../../screens/customer/payment/settlement_loader_screen.dart';
@@ -41,7 +47,7 @@ import '../../screens/customer/payment/settlement_screen.dart';
 import '../../screens/customer/return_invoice/return_invoice_preview_screen.dart';
 import '../../screens/customer/return_invoice/return_loader_screen.dart';
 import '../../screens/dashboard_screen.dart';
-import '../../screens/inventory/invnetory_value_screen.dart';
+import '../../screens/inventory/inventory_value_screen.dart';
 import '../../screens/product/add_new_product.dart';
 import '../../screens/product/edit_product_screen.dart';
 import '../../screens/product/product_screen.dart';
@@ -53,6 +59,7 @@ import '../../screens/sales/sale_detail_screen.dart';
 import '../../screens/sales/sale_list_screen.dart';
 import '../../screens/sales/sales_return_screen.dart';
 import '../../screens/sales/summary/total_sales_summary.dart';
+import '../../screens/session/user_session.dart';
 
 LoginModelApi? _parseUser(dynamic raw) {
   if (raw is LoginModelApi) return raw;
@@ -117,6 +124,22 @@ LoginModelApi? resolveUser(dynamic extra) {
 
   if (extra is Map<String, dynamic>) {
     return LoginModelApi.fromLogin(extra);
+  }
+
+  return null;
+}
+
+LoginModelApi? parseUser(dynamic raw) {
+  if (raw is LoginModelApi) return raw;
+
+  if (raw is String) {
+    try {
+      return LoginModelApi.fromLogin(jsonDecode(raw));
+    } catch (_) {}
+  }
+
+  if (raw is Map<String, dynamic>) {
+    return LoginModelApi.fromLogin(raw);
   }
 
   return null;
@@ -1117,19 +1140,30 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          LoginModelApi user;
+          LoginModelApi? user;
 
           if (extra is LoginModelApi) {
-            /// Mobile
             user = extra;
           } else if (extra is Map<String, dynamic>) {
-            /// Web Map → String → Model
             user = LoginModelApi.fromJson(jsonEncode(extra));
           } else if (extra is String) {
-            /// Web String → Model
             user = LoginModelApi.fromJson(extra);
           } else {
-            throw Exception("Invalid user data type: ${extra.runtimeType}");
+            /// Fallback from session
+            user = UserSession.instance.value;
+          }
+
+          /// Final safety check
+          if (user == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.go('/login-user');
+              }
+            });
+
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
 
           return TotalSalesSummary(user: user);
@@ -1141,19 +1175,30 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          LoginModelApi user;
+          LoginModelApi? user;
 
           if (extra is LoginModelApi) {
-            /// Mobile
             user = extra;
           } else if (extra is Map<String, dynamic>) {
-            /// Web Map → String → Model
             user = LoginModelApi.fromJson(jsonEncode(extra));
           } else if (extra is String) {
-            /// Web String → Model
             user = LoginModelApi.fromJson(extra);
           } else {
-            throw Exception("Invalid user data type: ${extra.runtimeType}");
+            /// Fallback from session
+            user = UserSession.instance.value;
+          }
+
+          /// Final safety check
+          if (user == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.go('/login-user');
+              }
+            });
+
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
 
           return ItemSoldSummary(user: user);
@@ -1165,19 +1210,30 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          LoginModelApi user;
+          LoginModelApi? user;
 
           if (extra is LoginModelApi) {
-            /// Mobile
             user = extra;
           } else if (extra is Map<String, dynamic>) {
-            /// Web Map → String → Model
             user = LoginModelApi.fromJson(jsonEncode(extra));
           } else if (extra is String) {
-            /// Web String → Model
             user = LoginModelApi.fromJson(extra);
           } else {
-            throw Exception("Invalid user data type: ${extra.runtimeType}");
+            /// Fallback from session
+            user = UserSession.instance.value;
+          }
+
+          /// Final safety check
+          if (user == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.go('/login-user');
+              }
+            });
+
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
 
           return AmountDueSummary(user: user);
@@ -1189,19 +1245,30 @@ class AppRoutes {
         builder: (context, state) {
           final extra = state.extra;
 
-          LoginModelApi user;
+          LoginModelApi? user;
 
           if (extra is LoginModelApi) {
-            /// Mobile
             user = extra;
           } else if (extra is Map<String, dynamic>) {
-            /// Web Map → String → Model
             user = LoginModelApi.fromJson(jsonEncode(extra));
           } else if (extra is String) {
-            /// Web String → Model
             user = LoginModelApi.fromJson(extra);
           } else {
-            throw Exception("Invalid user data type: ${extra.runtimeType}");
+            /// Fallback from session
+            user = UserSession.instance.value;
+          }
+
+          /// Final safety check
+          if (user == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.go('/login-user');
+              }
+            });
+
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
 
           return TotalRevenueSummary(user: user);
@@ -1406,16 +1473,14 @@ class AppRoutes {
           final returnId = state.pathParameters['returnId']!;
           final extra = state.extra;
 
-          /// ✅ CASE 1: Normal navigation
           if (extra is Map<String, dynamic>) {
             return ReturnInvoicePreviewScreen(
-              returnData: extra['returnData'],
-              saleData: extra['saleData'],
+              returnData: extra['returnData'] as SaleReturnModelApi,
+              saleData: extra['saleData'] as SaleModelApi?,
               user: extra['user'],
             );
           }
 
-          /// 🔁 CASE 2: Web refresh / deep link
           return ReturnInvoiceLoaderScreen(returnId: returnId);
         },
       ),
@@ -1482,6 +1547,110 @@ class AppRoutes {
           return SettlementInvoicePreviewScreen(
             settlement: extra["settlement"],
             user: extra["user"],
+          );
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/sales",
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+          final extra = state.extra as Map<String, dynamic>?;
+
+          if (extra != null) {
+            final rawUser = extra["user"];
+            final rawSale = extra["sale"];
+            final customerName = extra["customerName"] as String?;
+
+            final user = resolveUser(rawUser);
+
+            SaleModelApi? sale;
+
+            if (rawSale is SaleModelApi) {
+              sale = rawSale;
+            } else if (rawSale is Map<String, dynamic>) {
+              sale = SaleModelApi.fromJson(rawSale);
+            }
+
+            if (user != null) {
+              return CustomerSalesFullScreen(
+                customerId: customerId,
+                user: user,
+                sale: sale,
+                customerName: customerName,
+              );
+            }
+          }
+
+          return CustomerSalesLoaderScreen(customerId: customerId);
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/returns",
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+          final extra = state.extra as Map<String, dynamic>?;
+
+          final user = resolveUser(extra?["user"]);
+          final returns = extra?["returns"] as List?;
+          final customerName = extra?["customerName"] as String?;
+
+          if (user != null) {
+            return CustomerReturnsFullScreen(
+              customerId: customerId,
+              user: user,
+              customerName: customerName,
+              initialReturns: returns, // ✅ pass here
+            );
+          }
+
+          return const Scaffold(body: Center(child: Text("Loading...")));
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/credits",
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+
+          final extra = state.extra as Map<String, dynamic>?;
+
+          final user = resolveUser(extra?["user"]);
+
+          final customerName = extra?["customerName"] as String?;
+
+          if (user != null) {
+            return CustomerCreditsFullScreen(
+              customerId: customerId,
+              user: user,
+              customerName: customerName,
+            );
+          }
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        },
+      ),
+      GoRoute(
+        path: "/:companyName/customers/:customerId/payments",
+        builder: (context, state) {
+          final customerId = state.pathParameters['customerId']!;
+
+          final extra = state.extra as Map<String, dynamic>?;
+
+          final user = resolveUser(extra?["user"]);
+
+          final customerName = extra?["customerName"] as String?;
+
+          if (user != null) {
+            return CustomerPaymentsFullScreen(
+              customerId: customerId,
+              user: user,
+              customerName: customerName,
+            );
+          }
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
           );
         },
       ),

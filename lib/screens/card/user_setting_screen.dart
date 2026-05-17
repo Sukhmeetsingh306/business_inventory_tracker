@@ -87,7 +87,7 @@ class UserSettingsScreen extends StatelessWidget {
         _sectionCard(
           context,
           title: 'Bank Details',
-          subtitle: user.bankName,
+          subtitle: user.bankName ?? '',
           icon: Icons.account_balance_outlined,
           onTap: () {
             if (kIsWeb) {
@@ -314,7 +314,7 @@ Widget buildHeroSection(LoginModelApi? _user, {bool isLargeScreen = false}) {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                companyType,
+                companyType ?? '',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: isLargeScreen ? 16 : 14,

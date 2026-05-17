@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../api/controllers/product_controllers_api.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
 import 'package:go_router/go_router.dart';
@@ -123,51 +124,31 @@ class _SettlementScreenState extends State<SettlementScreen> {
 
   Future<void> _submit() async {
     final amount = double.tryParse(_amountController.text) ?? 0;
-    double updatedDue = widget.totalDue;
-    double updatedCredit = widget.totalCredit;
 
-    if (_selectedType == "Receive Payment") {
-      updatedDue -= amount;
-    } else if (_selectedType == "Pay Customer") {
-      updatedCredit -= amount;
-    } else if (_selectedType == "Add Due") {
-      updatedDue += amount;
-    } else if (_selectedType == "Add Credit") {
-      updatedCredit += amount;
-    }
-
-    if (updatedDue < 0) updatedDue = 0;
-    if (updatedCredit < 0) updatedCredit = 0;
-
-    if (remaining < 0) {
-      _showError("Remaining amount cannot be negative");
-      return;
-    }
     if (amount <= 0) {
       _showError("Enter valid amount");
       return;
     }
 
-    if (_selectedType == "Receive Payment" &&
-        (double.tryParse(_amountController.text) ?? 0) -
-                (double.tryParse(_discountController.text) ?? 0) >
-            widget.totalDue) {
-      _showError("Remaining amount cannot be Greater than Total Due");
+    if (remaining < 0) {
+      _showError("Remaining amount cannot be negative");
       return;
     }
 
-    if (_selectedType == "Pay Customer" &&
-        (double.tryParse(_amountController.text) ?? 0) > widget.totalCredit) {
-      _showError("Remaining amount cannot be Greater than Total Credit");
-      return;
-    }
     setState(() {
       _isSubmitting = true;
     });
 
     try {
-      final SharedPreferences pref = await SharedPreferences.getInstance();
+      final pref = await SharedPreferences.getInstance();
       final token = pref.getString('auth_token');
+
+      if (token == null) {
+        if (context.mounted) {
+          await handleSessionExpired(context);
+        }
+        return;
+      }
 
       FocusScope.of(context).unfocus();
 
@@ -175,13 +156,42 @@ class _SettlementScreenState extends State<SettlementScreen> {
           ? widget.customer["_id"]["\$oid"]
           : widget.customer["_id"];
 
-      final url = _selectedType == "Receive Payment"
-          ? "${widget.webUri}/customers/$customerId/payments"
-          : _selectedType == "Pay Customer"
-          ? "${widget.webUri}/customers/$customerId/pay-credit"
-          : _selectedType == "Add Due"
-          ? "${widget.webUri}/customers/$customerId/add-due"
-          : "${widget.webUri}/customers/$customerId/add-credit";
+      String url = "";
+      Map<String, dynamic> body = {};
+
+      switch (_selectedType) {
+        case "Receive Payment":
+          url = "${widget.webUri}/customers/$customerId/payments";
+          body = {
+            "customerId": customerId,
+            "amount": amount,
+            "paymentMethod": _paymentMethod,
+          };
+          break;
+
+        case "Pay Customer":
+          url = "${widget.webUri}/customers/$customerId/pay-credit";
+          body = {
+            "customerId": customerId,
+            "amount": amount,
+            "paymentMethod": _paymentMethod,
+          };
+          break;
+
+        case "Add Due":
+          url = "${widget.webUri}/customers/$customerId/add-due";
+          body = {"amount": amount, "paymentMethod": _paymentMethod};
+          break;
+
+        case "Add Credit":
+          url = "${widget.webUri}/customers/$customerId/add-credit";
+          body = {"amount": amount, "paymentMethod": "STORE_CREDIT"};
+          break;
+
+        default:
+          _showError("Invalid action");
+          return;
+      }
 
       final response = await http.post(
         Uri.parse(url),
@@ -189,11 +199,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
           "Content-Type": "application/json",
           "Authorization": "Bearer $token",
         },
-        body: jsonEncode({
-          "customerId": customerId,
-          "amount": amount,
-          "paymentMethod": _paymentMethod,
-        }),
+        body: jsonEncode(body),
       );
 
       debugPrint("STATUS: ${response.statusCode}");
@@ -205,19 +211,23 @@ class _SettlementScreenState extends State<SettlementScreen> {
         data = jsonDecode(response.body);
       } catch (e) {
         _showError("Invalid server response");
-        debugPrint("RAW RESPONSE: ${response.body}");
         return;
       }
-      if (data["success"]) {
+
+      if (response.statusCode == 401) {
+        if (context.mounted) {
+          await handleSessionExpired(context);
+        }
+        return;
+      }
+
+      if (data["success"] == true) {
         final settlementData = {
           "customer": widget.customer,
           "amount": amount,
           "paymentMethod": _paymentMethod,
           "type": _selectedType,
           "date": DateTime.now().toString(),
-
-          "remainingDue": updatedDue,
-          "remainingCredit": updatedCredit,
         };
 
         final result = await context.push(
@@ -236,7 +246,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
           context.pop(true);
         }
       } else {
-        _showError("Something went wrong");
+        _showError(data["message"] ?? "Something went wrong");
       }
     } catch (e) {
       _showError(e.toString());

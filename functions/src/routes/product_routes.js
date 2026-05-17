@@ -7,7 +7,7 @@ import { isLowStock } from "../utils/product_utils.js";
 const productRouter = express.Router();
 
 productRouter.use((req, res, next) => {
-  console.log("📌 productRouter HIT:", req.originalUrl);
+  //console.log("📌 productRouter HIT:", req.originalUrl);
   next();
 });
 
@@ -126,21 +126,101 @@ productRouter.get(
 );
 
 productRouter.get("/", authMiddleware, async (req, res) => {
-  try {
-    console.log("📦 Fetching products for user:", req.user.id);
-
+  try { 
+    // console.log(
+    //   "📦 Fetching paginated products for user:",
+    //   req.user.id,
+    // );
     const userId = req.user.id;
-    const products = await Product.find({ createdBy: userId }).sort({
-      createdAt: -1,
-    });
+    const page =
+      parseInt(req.query.page) || 1;
+    const limit =
+      parseInt(req.query.limit) || 15;
+    const search =
+      (req.query.search || "").trim();
+    const skip =
+      (page - 1) * limit;
 
-    // console.log(`✅ Found ${products.length} products`);
-    // console.log("Products:", JSON.stringify(products, null, 2));
+    /// SEARCH FILTER
+    const searchFilter = search
+      ? {
+          $or: [
+            {
+              name: {
+                $regex: search,
+                $options: "i",
+              },
+            },
+            {
+              code: {
+                $regex: search,
+                $options: "i",
+              },
+            },
+            {
+              type: {
+                $regex: search,
+                $options: "i",
+              },
+            },
+          ],
+        }
+      : {};
+
+    const query = {
+      createdBy: userId,
+      ...searchFilter,
+    };
+
+    /// FETCH PRODUCTS
+    const products =
+      await Product.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit);
+
+    /// TOTAL COUNT
+    const total =
+      await Product.countDocuments(query);
+
+    res.json({
+      products,
+      total,
+      currentPage: page,
+      totalPages:
+        Math.ceil(total / limit),
+      hasMore:
+        skip + products.length < total,
+    });
+  } catch (err) {
+    console.error(
+      "❌ Error fetching products:",
+      err,
+    );
+
+    res.status(500).json({
+      message:
+        "Internal server error",
+    });
+  }
+});
+
+productRouter.get("/all", authMiddleware, async (req, res) => {
+  try {
+
+    const products = await Product.find({
+      createdBy: req.user.id,
+    }).sort({ createdAt: -1 });
 
     res.json(products);
+
   } catch (err) {
-    console.error("❌ Error fetching products:", err);
-    res.status(500).json({ message: "Internal server error" });
+
+    console.error(err);
+
+    res.status(500).json({
+      message: "Internal server error",
+    });
   }
 });
 

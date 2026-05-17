@@ -1,10 +1,10 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../../../api/model/sale_return_model_api.dart';
-import '../../../api/model/sales_model_api.dart';
-import '../../../utils/fonts/google_fonts_utils.dart';
-import '../../../utils/theme/color/color_theme.dart';
-import '../../../utils/routes/navigation_routes.dart';
+import '../../../../api/model/sale_return_model_api.dart';
+import '../../../../api/model/sales_model_api.dart';
+import '../../../../utils/fonts/google_fonts_utils.dart';
+import '../../../../utils/theme/color/color_theme.dart';
+import '../../../../utils/routes/navigation_routes.dart';
 import 'return_invoice_printer.dart';
 
 class ReturnInvoicePreviewScreen extends StatelessWidget {
@@ -51,6 +51,10 @@ class ReturnInvoicePreviewScreen extends StatelessWidget {
 
     terms.add("Goods once returned cannot be re-issued.");
     terms.add("This is a system-generated return invoice.");
+
+    // print("RETURN ITEMS: ${returnData.items}");
+    // print("RETURN ITEMS LENGTH: ${returnData.items.length}");
+    // print("RETURN AMOUNT: ${returnData.totalReturnAmount}");
 
     return terms;
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:business_inventory_app/api/model/login_model_api.dart';
@@ -9,9 +10,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../api/controllers/product_controllers_api.dart';
 import '../../api/model/product_model_api.dart';
+import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
+import '../session/user_session.dart';
 
 enum ProductFilter { all, stockPieces, stockKg, outOfStock }
 
@@ -32,18 +35,29 @@ class ProductScreen extends StatefulWidget {
 }
 
 class _ProductScreenState extends State<ProductScreen> {
-  late LoginModelApi _user;
+  LoginModelApi? _user;
 
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   final TextEditingController _searchController = TextEditingController();
-  List<ProductModelApi> _products = [];
+  final ScrollController _scrollController = ScrollController();
   List<ProductModelApi> _filteredProducts = [];
+  List<ProductModelApi> _products = [];
 
+  Timer? _debounce;
+
+  int _page = 1;
+  final int _limit = 15;
+
+  bool _isFetchingMore = false;
+  bool _hasMore = true;
+  bool _isBodyRefreshing = false;
   bool _isLoading = false;
   bool _showSearchBar = false;
+  bool isRefreshingFromAppBar = false;
 
   String? _errorMessage;
   String _selectedFilter = 'None';
+  String _searchQuery = "";
 
   late final ProductFilter _dashboardFilter;
 
@@ -51,10 +65,15 @@ class _ProductScreenState extends State<ProductScreen> {
   void initState() {
     super.initState();
     _user = widget.user;
-    _filteredProducts = List.from(_products);
-
     _dashboardFilter = widget.initialFilter;
-    _loadProducts();
+    _loadUserAndProducts();
+    _scrollController.addListener(_onScroll);
+  }
+
+  Future<void> _loadUserAndProducts() async {
+    _user = UserSession.instance.value;
+
+    await _loadProducts();
   }
 
   void _applyInitialFilter() {
@@ -85,49 +104,131 @@ class _ProductScreenState extends State<ProductScreen> {
     }
   }
 
-  Future<void> _loadProducts() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  Future<void> _loadProducts({bool isRefresh = false}) async {
+    if (_isFetchingMore || _isLoading) {
+      return;
+    }
 
-    try {
-      // debugPrint('🔄 Loading products...');
-      final products = await _productControllerApi.fetchProducts(context);
-      // debugPrint('   Loaded ${products.length} products');
-
+    if (isRefresh) {
       if (mounted) {
         setState(() {
-          _products = products;
-          _filteredProducts = products;
-          _isLoading = false;
-          _applyInitialFilter();
+          if (_products.isNotEmpty) {
+            _isBodyRefreshing = true;
+          }
+          _page = 1;
+          if (_scrollController.hasClients) {
+            _scrollController.jumpTo(0);
+          }
+          _hasMore = true;
+          _errorMessage = null;
         });
       }
-    } catch (e) {
-      // debugPrint('❌ Error loading products: $e');
+    } else {
+      if (!_hasMore) return;
+
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString();
+          /// FIRST LOAD
+          if (_products.isEmpty) {
+            _isLoading = true;
+          }
+          /// PAGINATION LOADER
+          else {
+            _isFetchingMore = true;
+          }
+
+          _errorMessage = null;
+        });
+      }
+    }
+
+    try {
+      final result = await _productControllerApi.fetchProductsPaginated(
+        context: context,
+        page: _page,
+        limit: _limit,
+        search: _searchQuery,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        /// REFRESH REPLACES DATA
+        if (isRefresh) {
+          _products = result.products;
+        }
+        /// PAGINATION APPENDS
+        else {
+          _products.addAll(result.products);
+        }
+
+        /// APPLY FILTERS
+        _filteredProducts = _products;
+        _applyInitialFilter();
+
+        /// PAGINATION STATE
+        _hasMore = result.hasMore;
+
+        /// NEXT PAGE
+        if (result.products.isNotEmpty) {
+          _page++;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        /// DON'T SHOW FETCH_FAILED
+        _errorMessage = e.toString().replaceAll('Exception:', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
           _isLoading = false;
+
+          _isFetchingMore = false;
+
+          _isBodyRefreshing = false;
+
+          isRefreshingFromAppBar = false;
         });
       }
     }
   }
 
-  void _filterProducts(String query) {
-    final searchLower = query.toLowerCase();
-    setState(() {
-      if (query.isEmpty) {
-        _filteredProducts = _products;
-      } else {
-        _filteredProducts = _products.where((product) {
-          return product.name.toLowerCase().contains(searchLower) ||
-              product.code.toLowerCase().contains(searchLower) ||
-              product.type.toLowerCase().contains(searchLower);
-        }).toList();
+  void _onSearchChanged(String value) {
+    final trimmed = value.trim();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+      if (_searchQuery != trimmed) {
+        _searchQuery = trimmed;
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+        _loadProducts(isRefresh: true);
       }
     });
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (!_isFetchingMore && !_isLoading && _hasMore) {
+        _loadProducts();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _showFilterSheet() {
@@ -155,7 +256,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   TextButton(
                     onPressed: () {
                       setState(() {
-                        _filteredProducts = List.from(_products);
+                        _filteredProducts = _products;
                         _selectedFilter = "None";
                       });
                       Navigator.pop(context);
@@ -428,7 +529,8 @@ class _ProductScreenState extends State<ProductScreen> {
         children: [
           Expanded(
             child: googleInterText(
-              '${_filteredProducts.length} Products Found',
+              // '${_filteredProducts.length}
+              'Products',
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
@@ -453,11 +555,7 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Determine screen size for responsiveness
-    final isLargeScreen = MediaQuery.of(context).size.width > 900;
-
+  Widget _buildMainContent(bool isLargeScreen) {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
@@ -475,43 +573,47 @@ class _ProductScreenState extends State<ProductScreen> {
           IconButton(
             icon: const Icon(Icons.refresh, color: Colors.white),
             tooltip: 'Refresh',
-            onPressed: _loadProducts,
+            onPressed: () => _loadProducts(isRefresh: true),
           ),
           IconButton(
             icon: const Icon(Icons.add, color: Colors.white),
             tooltip: 'Add Product',
             onPressed: () {
               if (kIsWeb) {
-                context.go(AddNewProduct.routeName(_user.companyName));
+                context.go(AddNewProduct.routeName(_user!.companyName));
               } else {
                 context
-                    .push(AddNewProduct.routeName(_user.companyName))
-                    .then((_) => _loadProducts());
+                    .push(AddNewProduct.routeName(_user!.companyName))
+                    .then((_) => _loadProducts(isRefresh: true));
               }
             },
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildTopBar(),
-          Expanded(
-            child: isLargeScreen
-                ? Row(
-                    children: [
-                      Expanded(flex: 3, child: _buildLeftSummaryPanel()),
-                      Expanded(
-                        flex: 7,
-                        child: _buildBody(), // Call universal body
-                      ),
-                    ],
-                  )
-                : _buildBody(), // Call universal body
-          ),
-        ],
-      ),
-
-      /// 🔥 RESPONSIVE FLOATING ACTION BUTTON POSITION
+      body: _isLoading && _products.isEmpty
+          ? const SkeletonScreen(
+              itemCount: 6,
+              showHeader: true,
+              showTopSummary: true,
+            )
+          : Column(
+              children: [
+                _buildTopBar(),
+                Expanded(
+                  child: isLargeScreen
+                      ? Row(
+                          children: [
+                            Expanded(flex: 3, child: _buildLeftSummaryPanel()),
+                            Expanded(
+                              flex: 7,
+                              child: _buildBody(), // Call universal body
+                            ),
+                          ],
+                        )
+                      : _buildBody(), // Call universal body
+                ),
+              ],
+            ),
       floatingActionButtonLocation: isLargeScreen
           ? FloatingActionButtonLocation.startFloat
           : FloatingActionButtonLocation.endFloat,
@@ -519,11 +621,11 @@ class _ProductScreenState extends State<ProductScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           if (kIsWeb) {
-            context.go(AddNewProduct.routeName(_user.companyName));
+            context.go(AddNewProduct.routeName(_user!.companyName));
           } else {
             context
-                .push(AddNewProduct.routeName(_user.companyName))
-                .then((_) => _loadProducts());
+                .push(AddNewProduct.routeName(_user!.companyName))
+                .then((_) => _loadProducts(isRefresh: true));
           }
         },
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
@@ -537,17 +639,103 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
-  Widget _buildBody() {
-    if (_isLoading) {
-      return Center(
+  Widget _buildLoader() {
+    if (_products.isEmpty && !_isFetchingMore) {
+      return const SizedBox.shrink();
+    }
+
+    if (!_hasMore) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Center(
+          child: Column(
+            children: [
+              Icon(
+                Icons.inventory_2_rounded,
+                color: Colors.green.shade600,
+                size: 24,
+              ),
+
+              const SizedBox(height: 8),
+
+              googleInterText(
+                'All products loaded',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade700,
+              ),
+
+              const SizedBox(height: 4),
+
+              googleInterText(
+                '${_products.length} products available',
+                fontSize: 12,
+                color: Colors.grey.shade500,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            googleInterTextLato('Loading products...', fontSize: 18),
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: ColorTheme.color.warehouseBackgroundColor,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            googleInterText(
+              'Loading more products...',
+              fontSize: 13,
+              color: Colors.grey.shade600,
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Determine screen size for responsiveness
+    final isLargeScreen = MediaQuery.of(context).size.width > 900;
+
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          Future.microtask(() {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
+
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        _user = user;
+        return _buildMainContent(isLargeScreen);
+      },
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading && _products.isEmpty) {
+      return const SkeletonScreen(
+        itemCount: 6,
+        showHeader: false,
+        showTopSummary: false,
       );
     }
 
@@ -577,7 +765,7 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: _loadProducts,
+              onPressed: () => _loadProducts(isRefresh: true),
               icon: const Icon(Icons.refresh),
               label: googleInterText('Retry', fontSize: 16),
             ),
@@ -612,11 +800,11 @@ class _ProductScreenState extends State<ProductScreen> {
             ElevatedButton.icon(
               onPressed: () {
                 if (kIsWeb) {
-                  context.go(AddNewProduct.routeName(_user.companyName));
+                  context.go(AddNewProduct.routeName(_user!.companyName));
                 } else {
                   context
-                      .push(AddNewProduct.routeName(_user.companyName))
-                      .then((_) => _loadProducts());
+                      .push(AddNewProduct.routeName(_user!.companyName))
+                      .then((_) => _loadProducts(isRefresh: true));
                 }
               },
               icon: const Icon(Icons.add),
@@ -635,55 +823,83 @@ class _ProductScreenState extends State<ProductScreen> {
       );
     }
 
-    return Column(
+    return Stack(
       children: [
-        /// 🔥 UNIVERSAL ANIMATED SEARCH BAR
-        AnimatedCrossFade(
-          duration: const Duration(milliseconds: 300),
-          crossFadeState: _showSearchBar
-              ? CrossFadeState.showFirst
-              : CrossFadeState.showSecond,
-          firstChild: Container(
-            padding: const EdgeInsets.all(12),
-            color: Colors.white,
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'Search product by name, code, or type...',
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () {
-                    _searchController.clear();
-                    _filterProducts('');
-                    setState(() => _showSearchBar = false);
-                  },
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+        Column(
+          children: [
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 300),
+              crossFadeState: _showSearchBar
+                  ? CrossFadeState.showFirst
+                  : CrossFadeState.showSecond,
+              firstChild: Container(
+                padding: const EdgeInsets.all(12),
+                color: Colors.white,
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: 'Search product by name, code, or type...',
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {
+                          _searchQuery = "";
+                          _filteredProducts = _products;
+                          _showSearchBar = false;
+                        });
+                      },
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onChanged: _onSearchChanged,
                 ),
               ),
-              onChanged: _filterProducts,
+              secondChild: const SizedBox(
+                width: double.infinity,
+              ), // Maintains width during animation
             ),
-          ),
-          secondChild: const SizedBox(
-            width: double.infinity,
-          ), // Maintains width during animation
-        ),
 
-        /// 🔥 LIST
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _loadProducts,
-            child: ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: _filteredProducts.length,
-              itemBuilder: (context, index) {
-                return _buildProductCard(_filteredProducts[index]);
-              },
+            /// 🔥 LIST
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () => _loadProducts(isRefresh: true),
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  controller: _scrollController,
+                  cacheExtent: 1200,
+                  physics: const AlwaysScrollableScrollPhysics(),
+
+                  addAutomaticKeepAlives: false,
+                  addRepaintBoundaries: true,
+                  addSemanticIndexes: false,
+
+                  itemCount: _filteredProducts.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == _filteredProducts.length) {
+                      return _buildLoader();
+                    }
+                    return _buildProductCard(_filteredProducts[index]);
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_isBodyRefreshing)
+          Positioned.fill(
+            child: Container(
+              color: Colors.white.withAlpha(217),
+              child: const SkeletonScreen(
+                itemCount: 5,
+                showHeader: false,
+                showTopSummary: false,
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -756,23 +972,23 @@ class _ProductScreenState extends State<ProductScreen> {
       child: InkWell(
         onTap: () {
           //debugPrint('Navigating to product detail: ${product.name}');
-          final data = {'user': _user, 'product': product};
+          //final data = {'user': _user!, 'product': product};
 
           if (kIsWeb) {
             context.go(
-              ProductDetailScreen.routeName(_user.companyName, product.id),
+              ProductDetailScreen.routeName(_user!.companyName, product.id),
               extra: {
-                'user': jsonEncode(_user.toJson()),
+                'user': jsonEncode(_user!.toJson()),
                 'product': jsonEncode(product.toJson()),
               },
             );
           } else {
             context
                 .push(
-                  ProductDetailScreen.routeName(_user.companyName, product.id),
-                  extra: {'user': _user, 'product': product},
+                  ProductDetailScreen.routeName(_user!.companyName, product.id),
+                  extra: {'user': _user!, 'product': product},
                 )
-                .then((_) => _loadProducts());
+                .then((_) => _loadProducts(isRefresh: true));
           }
         },
 

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../session/user_session.dart';
+import '../../../utils/code/screen/skeleton_screen.dart';
 import '../../../api/controllers/product_controllers_api.dart';
 import '../../../api/controllers/sales_controller_api.dart';
 import '../../../api/model/login_model_api.dart';
@@ -33,6 +35,9 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
   ProductModelApi? _product;
 
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _isRequestRunning = false;
+  bool _hasMore = true;
 
   /// Product → Total Quantity Map
   Map<String, dynamic>? _summary;
@@ -43,9 +48,18 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
   Map<String, List<ProductSaleDetail>> _filteredProductInvoiceDetails = {};
   Map<String, ProductModelApi> _productDetails = {};
 
-  List<SaleModelApi> _recentSales = [];
+  List<SaleModelApi> recentSalesS = [];
 
   String _searchQuery = "";
+  String? errorMessage;
+
+  final ScrollController _scrollController = ScrollController();
+
+  final Set<String> _loadedSaleIds = {};
+
+  int _page = 1;
+  final int _limit = 20;
+
   double get purchaseCost => _product?.purchaseCost ?? 0;
   double get cgstAmount => purchaseCost * (_product?.cgst ?? 0) / 100;
   double get sgstAmount => purchaseCost * (_product?.sgst ?? 0) / 100;
@@ -55,57 +69,141 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
   @override
   void initState() {
     super.initState();
-    _loadSales();
-    _loadDashboardData();
+
+    _scrollController.addListener(_onScroll);
+
+    _initialLoad();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      _loadSales();
+    }
+  }
+
+  Future<void> _initialLoad() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    _page = 1;
+    _hasMore = true;
+
+    _loadedSaleIds.clear();
+
+    _productTotals.clear();
+    _filteredProductTotals.clear();
+
+    _productInvoiceDetails.clear();
+    _filteredProductInvoiceDetails.clear();
+
+    await _loadDashboardData();
+    await _loadSales();
+
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   Future<void> _loadDashboardData() async {
-    setState(() => _isLoading = true);
-
     try {
-      // Fetch summary
       final summary = await _salesController.fetchSalesSummary(
         context: context,
         webUri: webUri,
       );
 
-      // Fetch recent sales
-      final recentSales = await _salesController.fetchSales(
-        context: context,
-        webUri: webUri,
-        limit: 10,
-      );
+      if (!mounted) return;
 
       setState(() {
-        _summary = summary;
-        _recentSales = recentSales;
-        _isLoading = false;
+        _summary = {"totalQuantitySold": summary?["totalQuantitySold"] ?? 0};
       });
     } catch (e) {
       debugPrint('Error loading dashboard: $e');
-      setState(() => _isLoading = false);
+
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
   }
 
   Future<void> _loadSales() async {
-    setState(() => _isLoading = true);
+    if (_isRequestRunning || !_hasMore) return;
+
+    _isRequestRunning = true;
+
+    if (mounted) {
+      setState(() {
+        if (_productTotals.isNotEmpty) {
+          _isLoadingMore = true;
+        }
+      });
+    }
 
     try {
       final sales = await _salesController.fetchSales(
         context: context,
         webUri: webUri,
-        limit: 1000,
+        page: _page,
+        limit: _limit,
       );
 
-      _calculateTotals(sales);
+      if (!mounted) return;
 
-      setState(() {
-        _isLoading = false;
-      });
+      final filteredSales = sales.where((sale) {
+        final id = sale.id;
+
+        if (id == null) return false;
+
+        if (_loadedSaleIds.contains(id)) return false;
+
+        _loadedSaleIds.add(id);
+
+        return sale.status != "Cancelled";
+      }).toList();
+
+      await _calculateTotals(filteredSales);
+
+      if (mounted) {
+        setState(() {
+          if (sales.length < _limit) {
+            _hasMore = false;
+          }
+
+          _page++;
+        });
+      }
     } catch (e) {
       debugPrint("Error loading sales: $e");
-      setState(() => _isLoading = false);
+
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+      });
+
+      if (e.toString().contains('SESSION_EXPIRED')) {
+        return;
+      }
     }
+
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = false;
+      });
+    }
+
+    _isRequestRunning = false;
   }
 
   void _applySearchFilter(String query) {
@@ -171,9 +269,9 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
       }
     }
 
-    _productTotals = totals;
-    _productUnits = units;
-    _productInvoiceDetails = invoiceMap;
+    _productTotals.addAll(totals);
+    _productUnits.addAll(units);
+    _productInvoiceDetails.addAll(invoiceMap);
 
     await _fetchProductDetails(productIds);
 
@@ -273,6 +371,15 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
   }
 
   Widget _list() {
+    if (_isLoading && _filteredProductTotals.isEmpty) {
+      return const Expanded(
+        child: SkeletonScreen(
+          itemCount: 8,
+          showHeader: false,
+          showTopSummary: false,
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -296,8 +403,18 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.all(5),
-            itemCount: _filteredProductTotals.length,
+            itemCount: _filteredProductTotals.length + 1,
             itemBuilder: (context, index) {
+              if (index == _filteredProductTotals.length) {
+                if (_isLoadingMore) {
+                  return const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+
+                return const SizedBox(height: 40);
+              }
               final productId = _filteredProductTotals.keys.elementAt(index);
               final totalQty = _filteredProductTotals[productId]!;
               final invoiceList = _filteredProductInvoiceDetails[productId]!;
@@ -480,67 +597,102 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
     );
   }
 
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final bool isLargeScreen = constraints.maxWidth > 970;
+
+          return RefreshIndicator(
+            onRefresh: _initialLoad,
+            child: buildNoItemsSoldUI(
+              isLargeScreen,
+              onPressed: () {
+                if (kIsWeb) {
+                  context.go(
+                    '/${widget.user.companyName}/sales/add-sale',
+                    extra: {'user': widget.user},
+                  );
+                } else {
+                  context.push(
+                    '/${widget.user.companyName}/sales/add-sale',
+                    extra: {'user': widget.user},
+                  );
+                }
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: googleInterText(
-          "Items Sold Summary",
-          color: Colors.white,
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-        backgroundColor: ColorTheme.color.warehouseBackgroundColor,
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
+    return ValueListenableBuilder<LoginModelApi?>(
+      valueListenable: UserSession.instance,
+      builder: (context, user, _) {
+        if (user == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.go('/login-user');
+            }
+          });
 
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _productTotals.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final bool isLargeScreen = constraints.maxWidth > 970;
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      /* your refresh logic */
-                    },
-                    child: buildNoItemsSoldUI(
-                      isLargeScreen,
-                      onPressed: () {
-                        if (kIsWeb) {
-                          context.go(
-                            '/${widget.user.companyName}/sales/add-sale',
-                            extra: {'user': widget.user},
-                          );
-                        } else {
-                          context.push(
-                            '/${widget.user.companyName}/sales/add-sale',
-                            extra: {'user': widget.user},
-                          );
-                        }
-                      },
-                    ), // Pass the flag here
-                  );
-                },
-              ),
-            )
-          : Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final bool isLargeScreen = constraints.maxWidth > 970;
-                  return RefreshIndicator(
-                    onRefresh: _loadDashboardData,
-                    child: isLargeScreen
-                        ? _buildWeb(isLargeScreen)
-                        : _buildMobile(isLargeScreen),
-                  );
-                },
-              ),
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        return Scaffold(
+          appBar: AppBar(
+            title: googleInterText(
+              "Items Sold Summary",
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
             ),
+            backgroundColor: ColorTheme.color.warehouseBackgroundColor,
+            iconTheme: const IconThemeData(color: Colors.white),
+            actions: [
+              IconButton(
+                tooltip: "Refresh",
+                onPressed: _initialLoad,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+
+          body: _isLoading
+              ? buildDashboardSkeleton()
+              : _productTotals.isEmpty
+              ? _buildEmptyState()
+              : Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool isLargeScreen = constraints.maxWidth > 970;
+
+                      return RefreshIndicator(
+                        onRefresh: _initialLoad,
+                        child: isLargeScreen
+                            ? _buildWeb(isLargeScreen)
+                            : _buildMobile(isLargeScreen),
+                      );
+                    },
+                  ),
+                ),
+        );
+      },
     );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 }
 
