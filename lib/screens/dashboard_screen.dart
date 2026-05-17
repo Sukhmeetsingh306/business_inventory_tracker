@@ -90,7 +90,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadProducts() async {
-    if (_user == null) return;
+    if (_user == null || _products.isNotEmpty) return;
 
     setState(() {
       if (_products.isEmpty) {
