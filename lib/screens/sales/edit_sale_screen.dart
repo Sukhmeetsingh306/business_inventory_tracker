@@ -80,6 +80,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
   double _totalGST = 0.0;
   double _grandTotal = 0.0;
   double _totalQuantity = 0.0;
+  double _originalGrandTotal = 0.0;
 
   @override
   void initState() {
@@ -129,6 +130,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     _paymentStatus = widget.sale.paymentStatus;
     _paymentMethod = widget.sale.paymentMethod ?? 'Cash';
     _paidAmountController.text = widget.sale.paidAmount.toString();
+    _originalGrandTotal = widget.sale.grandTotal;
 
     _selectedItems = widget.sale.items.map<Map<String, dynamic>>((item) {
       // Try to find the product in available products
@@ -790,7 +792,407 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       return;
     }
 
-    setState(() => _isUpdatingSale = true);
+    final difference = (_grandTotal - _originalGrandTotal);
+
+    String? adjustmentType;
+
+    String? adjustmentPaymentMethod;
+
+    // =========================================================
+    // HANDLE INVOICE INCREASE
+    // =========================================================
+
+    if (difference > 0.01) {
+      final result = await showModalBottomSheet<Map<String, String>>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) {
+          return Container(
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 50,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.orange.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.trending_up_rounded,
+                        color: Colors.orange.shade700,
+                        size: 28,
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            googleInterText(
+                              "Invoice Increased",
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+
+                            const SizedBox(height: 4),
+
+                            googleInterText(
+                              "Invoice increased by ₹${difference.toStringAsFixed(2)}",
+                              fontSize: 13,
+                              color: Colors.grey.shade700,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                googleInterText(
+                  "How would you like to handle the additional amount?",
+                  fontSize: 15,
+                  textAlign: TextAlign.center,
+                  color: Colors.grey.shade700,
+                ),
+
+                const SizedBox(height: 20),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.pop(context, {"type": "due"});
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.orange.shade50,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.orange.shade200),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.warning_amber_rounded,
+                                color: Colors.orange.shade700,
+                                size: 32,
+                              ),
+
+                              const SizedBox(height: 10),
+
+                              googleInterText(
+                                "Add To Due",
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+
+                              const SizedBox(height: 4),
+
+                              googleInterText(
+                                "Customer will pay later",
+                                fontSize: 11,
+                                textAlign: TextAlign.center,
+                                color: Colors.grey.shade600,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.pop(context, {
+                            "type": "payment",
+                            "method": _paymentMethod,
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade50,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.green.shade200),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.payments_rounded,
+                                color: Colors.green.shade700,
+                                size: 32,
+                              ),
+
+                              const SizedBox(height: 10),
+
+                              googleInterText(
+                                "Receive Payment",
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+
+                              const SizedBox(height: 4),
+
+                              googleInterText(
+                                "Customer paid now",
+                                fontSize: 11,
+                                textAlign: TextAlign.center,
+                                color: Colors.grey.shade600,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+              ],
+            ),
+          );
+        },
+      );
+
+      if (result == null) {
+        return;
+      }
+
+      adjustmentType = result["type"];
+
+      adjustmentPaymentMethod = result["method"];
+    }
+    // =========================================================
+    // HANDLE INVOICE REDUCTION
+    // =========================================================
+    else if (difference < -0.01) {
+      final refundAmount = difference.abs();
+
+      final result = await showModalBottomSheet<Map<String, String>>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) {
+          return Container(
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 50,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.trending_down_rounded,
+                        color: Colors.red.shade700,
+                        size: 28,
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            googleInterText(
+                              "Invoice Reduced",
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+
+                            const SizedBox(height: 4),
+
+                            googleInterText(
+                              "Invoice reduced by ₹${refundAmount.toStringAsFixed(2)}",
+                              fontSize: 13,
+                              color: Colors.grey.shade700,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                googleInterText(
+                  "How would you like to handle the reduced amount?",
+                  fontSize: 15,
+                  textAlign: TextAlign.center,
+                  color: Colors.grey.shade700,
+                ),
+
+                const SizedBox(height: 20),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.pop(context, {
+                            "type": "refund",
+                            "method": _paymentMethod,
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.red.shade200),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.undo_rounded,
+                                color: Colors.red.shade700,
+                                size: 32,
+                              ),
+
+                              const SizedBox(height: 10),
+
+                              googleInterText(
+                                "Refund Customer",
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+
+                              const SizedBox(height: 4),
+
+                              googleInterText(
+                                "Return money now",
+                                fontSize: 11,
+                                textAlign: TextAlign.center,
+                                color: Colors.grey.shade600,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.pop(context, {"type": "store_credit"});
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.deepPurple.shade50,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Colors.deepPurple.shade200,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.account_balance_wallet_rounded,
+                                color: Colors.deepPurple.shade700,
+                                size: 32,
+                              ),
+
+                              const SizedBox(height: 10),
+
+                              googleInterText(
+                                "Add Store Credit",
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+
+                              const SizedBox(height: 4),
+
+                              googleInterText(
+                                "Customer can use later",
+                                fontSize: 11,
+                                textAlign: TextAlign.center,
+                                color: Colors.grey.shade600,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+              ],
+            ),
+          );
+        },
+      );
+
+      if (result == null) {
+        return;
+      }
+
+      adjustmentType = result["type"];
+
+      adjustmentPaymentMethod = result["method"];
+    }
+
+    // =========================================================
+    // CONTINUE OLD FLOW
+    // =========================================================
+
+    setState(() {
+      _isUpdatingSale = true;
+    });
 
     try {
       final items = _selectedItems
@@ -809,8 +1211,6 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       final customerDetails = {
         'name': name,
         'billedTo': name,
-
-        /// 🔥 IMPORTANT FIX
         'phone': '+91${_customerPhoneController.text.trim()}',
         'email': _customerEmailController.text.trim(),
         'address': _customerAddressController.text.trim(),
@@ -838,16 +1238,43 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         customerDetails: customerDetails,
         paymentDetails: paymentDetails,
         notes: _notesController.text.trim(),
+
+        // NEW
+        adjustmentType: adjustmentType,
+
+        adjustmentPaymentMethod: adjustmentPaymentMethod,
+
         webUri: webUri,
       );
 
       if (!mounted) return;
 
       if (updatedSale != null) {
-        /// notify globally
+        // NOTIFY
         SalesNotifier.notify();
 
-        /// return updated sale safely
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.green,
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+
+                const SizedBox(width: 10),
+
+                Expanded(
+                  child: googleInterText(
+                    'Sale updated successfully',
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
         Navigator.of(context).pop(updatedSale);
       }
     } catch (e) {
@@ -855,16 +1282,20 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Update failed'), backgroundColor: Colors.red),
+          const SnackBar(
+            content: Text('Update failed'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
       if (mounted) {
-        setState(() => _isUpdatingSale = false);
+        setState(() {
+          _isUpdatingSale = false;
+        });
       }
     }
   }
-
   // Add this method to your screen (sale_detail_screen.dart or sales_list_screen.dart)
 
   Future<void> _deleteSaleWithConfirmation(
