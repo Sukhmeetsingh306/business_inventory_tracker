@@ -652,7 +652,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                flex: 5,
+                flex: 6,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -671,7 +671,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 color: Colors.grey.shade400,
               ),
 
-              Expanded(flex: 5, child: navigationCards()),
+              Expanded(flex: 4, child: navigationCards()),
             ],
           ),
         );
@@ -694,15 +694,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Expanded(child: _cardStockPieces()),
                   const SizedBox(width: 16),
                   Expanded(child: _cardStockKg()),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  SizedBox(
-                    width: (constraints.maxWidth / 3) - 12,
-                    child: _cardOutOfStock(),
-                  ),
+                  const SizedBox(width: 16),
+                  Expanded(child: _cardOutOfStock()),
                 ],
               ),
             ],
@@ -869,13 +862,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       padding: EdgeInsets.only(
                         bottom: MediaQuery.of(context).viewInsets.bottom,
                       ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1600),
-                        child: Column(
-                          children: [
-                            _buildMainBodyWeb(isLargeScreen, isLargeScreenWeb),
-                            sizedBoxH20(),
-                          ],
+                      child: Center(
+                        // ✅ ADD THIS
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth > 1900
+                                ? 1850
+                                : constraints.maxWidth > 1600
+                                ? 1700
+                                : 1500,
+                          ),
+                          child: Column(
+                            children: [
+                              _buildMainBodyWeb(
+                                isLargeScreen,
+                                isLargeScreenWeb,
+                              ),
+                              sizedBoxH20(),
+                            ],
+                          ),
                         ),
                       ),
                     )
