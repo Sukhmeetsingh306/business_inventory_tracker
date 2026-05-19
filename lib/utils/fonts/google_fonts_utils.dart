@@ -12,6 +12,7 @@ Text googleInterText(
   double? letterSpacing,
   int? maxLines,
   TextOverflow? overflow,
+  bool? softWrap,
 }) {
   return Text(
     text,
@@ -25,6 +26,7 @@ Text googleInterText(
     ),
     maxLines: maxLines,
     overflow: overflow,
+    softWrap: softWrap,
   );
 }
 
