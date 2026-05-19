@@ -880,13 +880,17 @@ export const getRecentSales = async (req, res) => {
   }
 };
 
-export const updateSale = async (req, res) => {
-  const session = await mongoose.startSession();
+export const updateSale = async (
+  req,
+  res
+) => {
+
+  const session =
+    await mongoose.startSession();
 
   session.startTransaction();
 
   try {
-    const { id } = req.params;
 
     const {
       items,
@@ -894,17 +898,15 @@ export const updateSale = async (req, res) => {
       paymentDetails,
       notes,
 
-      // NEW
-      adjustmentType, // "refund" | "store_credit" | "due"
+      adjustmentType,
       adjustmentPaymentMethod,
     } = req.body;
 
-    // ------------------------------------------------
-    // FIND EXISTING SALE
-    // ------------------------------------------------
-
-    const existingSale = await Sale.findById(id)
-      .session(session);
+    const existingSale =
+      await Sale.findOne({
+        _id: req.params.id,
+        createdBy: req.user.id,
+      }).session(session);
 
     if (!existingSale) {
       await session.abortTransaction();
@@ -915,277 +917,230 @@ export const updateSale = async (req, res) => {
       });
     }
 
-    // ------------------------------------------------
-    // AUTHORIZATION
-    // ------------------------------------------------
-
-    if (
-      existingSale.createdBy.toString() !==
-      req.user.id
-    ) {
-      await session.abortTransaction();
-
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized",
-      });
-    }
-
-    // ------------------------------------------------
-    // STORE OLD VALUES
-    // ------------------------------------------------
-
-    const oldGrandTotal =
-      Number(existingSale.grandTotal) || 0;
-
-    const oldPaidAmount =
-      Number(existingSale.paidAmount) || 0;
-
-    const oldDueAmount =
-      Number(existingSale.dueAmount) || 0;
-
-    // ------------------------------------------------
+    // =====================================================
     // RESTORE OLD STOCK
-    // ------------------------------------------------
+    // =====================================================
 
-    for (const oldItem of existingSale.items) {
+    for (const item of existingSale.items) {
+
       await Product.findByIdAndUpdate(
-        oldItem.productId,
+        item.productId,
         {
           $inc: {
-            stock: oldItem.quantity,
+            stock:
+              Number(item.quantity),
           },
         },
         { session }
       );
     }
 
-    // ------------------------------------------------
+    // =====================================================
     // PROCESS NEW ITEMS
-    // ------------------------------------------------
+    // =====================================================
 
     let subtotal = 0;
     let totalCGST = 0;
     let totalSGST = 0;
+    let totalGST = 0;
     let totalQuantity = 0;
 
-    const processedItems = await Promise.all(
-      items.map(async (item, index) => {
+    const processedItems = [];
 
-        const product =
-          await Product.findById(
-            item.productId
-          ).session(session);
+    for (const item of items) {
 
-        if (!product) {
-          throw new Error(
-            `Product not found: ${item.productId}`
-          );
-        }
+      const product =
+        await Product.findById(
+          item.productId
+        ).session(session);
 
-        if (product.stock < item.quantity) {
-          throw new Error(
-            `Insufficient stock for ${product.name}`
-          );
-        }
-
-        // DEDUCT NEW STOCK
-
-        await Product.findByIdAndUpdate(
-          item.productId,
-          {
-            $inc: {
-              stock: -item.quantity,
-            },
-          },
-          { session }
-        );
-
-        const costRate =
-          item.sellingPrice || product.price;
-
-        const costAmount =
-          item.quantity * costRate;
-
-        const cgstAmount =
-          (costAmount * product.cgst) / 100;
-
-        const sgstAmount =
-          (costAmount * product.sgst) / 100;
-
-        const totalGst =
-          cgstAmount + sgstAmount;
-
-        subtotal += costAmount;
-        totalCGST += cgstAmount;
-        totalSGST += sgstAmount;
-        totalQuantity += item.quantity;
-
-        return {
-          srNo: index + 1,
-          productId: product._id,
-          description:
-            item.description || product.name,
-          hsnSacCode:
-            product.hsnSacCode || product.code,
-          quantity: item.quantity,
-          unit: product.unit,
-          costRate,
-          costAmount,
-          cgstRate: product.cgst,
-          cgstAmount,
-          sgstRate: product.sgst,
-          sgstAmount,
-          totalGst,
-          amount:
-            costAmount + totalGst,
-        };
-      })
-    );
-
-    // ------------------------------------------------
-    // TOTALS
-    // ------------------------------------------------
-
-    const totalGST =
-      totalCGST + totalSGST;
-    const grandTotal =
-      subtotal + totalGST;
-
-    // ------------------------------------------------
-    // DIFFERENCE
-    // ------------------------------------------------
-
-    const difference =
-      Number(
-        (grandTotal - oldGrandTotal)
-          .toFixed(2)
-      );
-
-    // ------------------------------------------------
-    // DEFAULT VALUES
-    // ------------------------------------------------
-
-    let paidAmount = oldPaidAmount;
-    let dueAmount = oldDueAmount;
-    let paymentStatus =
-      existingSale.paymentStatus;
-
-    // ------------------------------------------------
-    // INVOICE INCREASED
-    // ------------------------------------------------
-
-    if (difference > 0) {
-      // ADD TO DUE
-      if (adjustmentType === "due") {
-        dueAmount += difference;
-        await Payment.create(
-          [
-            {
-              customerId:
-                existingSale.customerId,
-              customerName:
-                existingSale.customerName,
-              customerPhone:
-                existingSale.customerPhone,
-              totalAmount: difference,
-              paymentMethod:
-                adjustmentPaymentMethod
-                  ? adjustmentPaymentMethod
-                    .charAt(0)
-                    .toUpperCase() +
-                  adjustmentPaymentMethod
-                    .slice(1)
-                    .toLowerCase()
-                  : "Cash",
-              transactionType: "due",
-              referenceType:
-                "sale_edit_due",
-              referenceId:
-                existingSale._id,
-              notes:
-                "Invoice amount increased",
-              remainingDueAfter:
-                dueAmount,
-              remainingCreditAfter: 0,
-              createdBy: req.user.id,
-            },
-          ],
-          { session }
+      if (!product) {
+        throw new Error(
+          "Product not found"
         );
       }
 
-      // CUSTOMER PAID IMMEDIATELY
-      else if (
-        adjustmentType === "payment"
+      const quantity =
+        Number(item.quantity);
+
+      if (
+        product.stock < quantity
       ) {
-        paidAmount =
-          Number(oldPaidAmount) +
-          Number(difference);
-        dueAmount = Math.max(
-          grandTotal - paidAmount,
-          0
+        throw new Error(
+          `${product.productName} stock is insufficient`
         );
-        paymentStatus =
-          dueAmount <= 0
-            ? "Paid"
-            : "Partial";
-        
-        await Payment.create(
-          [
-            {
-              customerId:
-                existingSale.customerId,
+      }
 
-              customerName:
-                existingSale.customerName,
+      // REDUCE NEW STOCK
+      await Product.findByIdAndUpdate(
+        item.productId,
+        {
+          $inc: {
+            stock: -quantity,
+          },
+        },
+        { session }
+      );
 
-              customerPhone:
-                existingSale.customerPhone,
+      const sellingPrice =
+        Number(item.sellingPrice);
 
-              totalAmount: difference,
+      const itemSubtotal =
+        sellingPrice * quantity;
 
-              paymentMethod:
-                adjustmentPaymentMethod
-                  ? adjustmentPaymentMethod
-                    .charAt(0)
-                    .toUpperCase() +
-                  adjustmentPaymentMethod
-                    .slice(1)
-                    .toLowerCase()
-                  : "Cash",
+      const gstRate =
+        Number(product.gstRate || 0);
 
-              transactionType:
-                "payment",
+      const gstAmount =
+        (itemSubtotal * gstRate) / 100;
 
-              referenceType:
-                "sale_edit_payment",
+      const cgst =
+        gstAmount / 2;
 
-              referenceId:
-                existingSale._id,
+      const sgst =
+        gstAmount / 2;
 
-              notes:
-                "Invoice increased and paid",
+      subtotal += itemSubtotal;
+      totalCGST += cgst;
+      totalSGST += sgst;
+      totalGST += gstAmount;
+      totalQuantity += quantity;
 
-              remainingDueAfter: 0,
+      processedItems.push({
 
-              remainingCreditAfter: 0,
+        srNo:
+          processedItems.length + 1,
 
-              createdBy: req.user.id,
-            },
-          ],
-          { session }
-        );
-      }// CUSTOMER USED STORE CREDIT
-      else if (
-        adjustmentType === "store_credit"
+        productId:
+          product._id,
+
+        productName:
+          product.productName,
+
+        hsnCode:
+          product.hsnCode,
+
+        quantity,
+
+        // =====================================
+        // SELLING
+        // =====================================
+
+        sellingPrice,
+
+        amount:
+          itemSubtotal,
+
+        subtotal:
+          itemSubtotal,
+
+        total:
+          itemSubtotal + gstAmount,
+
+        // =====================================
+        // GST
+        // =====================================
+
+        gstRate,
+
+        totalGst:
+          gstAmount,
+
+        gstAmount,
+
+        cgstAmount:
+          cgst,
+
+        sgstAmount:
+          sgst,
+
+        cgst,
+
+        sgst,
+
+        // =====================================
+        // COSTING
+        // =====================================
+
+        costRate:
+          Number(
+            product.purchasePrice || 0
+          ),
+
+        costAmount:
+          Number(
+            product.purchasePrice || 0
+          ) * quantity,
+
+        purchasePrice:
+          Number(
+            product.purchasePrice || 0
+          ),
+
+        // =====================================
+        // EXTRA
+        // =====================================
+
+        description:
+          item.description || "",
+      });
+    }
+
+    // =====================================================
+    // TOTALS
+    // =====================================================
+
+    const grandTotal =
+      subtotal + totalGST;
+
+    const oldGrandTotal =
+      Number(
+        existingSale.grandTotal
+      );
+
+    const difference =
+      grandTotal -
+      oldGrandTotal;
+
+    // =====================================================
+    // OLD VALUES
+    // =====================================================
+
+    const oldPaidAmount =
+      Number(
+        existingSale.paidAmount || 0
+      );
+
+    let paidAmount =
+      oldPaidAmount;
+
+    let storeCreditUsed =
+      Number(
+        existingSale.storeCreditUsed || 0
+      );
+
+    let paymentStatus =
+      existingSale.paymentStatus;
+
+    // =====================================================
+    // INVOICE INCREASE
+    // =====================================================
+
+    if (difference > 0) {
+
+      // ===================================================
+      // ADD TO DUE
+      // ===================================================
+
+      if (
+        adjustmentType === "due"
       ) {
 
-        let remainingCreditToUse =
+        let remainingDifference =
           Number(difference);
 
         // =========================================
-        // DEDUCT CUSTOMER STORE CREDITS
+        // USE AVAILABLE STORE CREDIT
         // =========================================
 
         const credits =
@@ -1193,50 +1148,61 @@ export const updateSale = async (req, res) => {
             customerId:
               existingSale.customerId,
 
-            createdBy: req.user.id,
+            createdBy:
+              req.user.id,
 
-            remainingAmount: { $gt: 0 },
+            remainingAmount: {
+              $gt: 0,
+            },
           })
-            .sort({ createdAt: 1 })
+            .sort({
+              createdAt: 1,
+            })
             .session(session);
 
         for (const credit of credits) {
 
-          if (remainingCreditToUse <= 0)
-            break;
+          if (
+            remainingDifference <= 0
+          ) break;
 
-          const usable = Math.min(
-            credit.remainingAmount,
-            remainingCreditToUse
-          );
+          const usable =
+            Math.min(
+              credit.remainingAmount,
+              remainingDifference
+            );
 
-          credit.remainingAmount -= usable;
+          credit.remainingAmount -=
+            usable;
 
-          await credit.save({ session });
+          await credit.save({
+            session,
+          });
 
-          remainingCreditToUse -= usable;
+          remainingDifference -=
+            usable;
         }
 
+        const creditUsed =
+          Number(difference) -
+          Number(
+            remainingDifference
+          );
+
         // =========================================
-        // UPDATE SALE PAYMENT STATUS
+        // UPDATE SALE
         // =========================================
 
-        paidAmount =
-          Number(oldPaidAmount) +
-          Number(difference);
-
-        dueAmount = Math.max(
-          grandTotal - paidAmount,
-          0
-        );
+        storeCreditUsed +=
+          creditUsed;
 
         paymentStatus =
-          dueAmount <= 0
-            ? "Paid"
-            : "Partial";
+          remainingDifference > 0
+            ? "Partial"
+            : "Paid";
 
         // =========================================
-        // CALCULATE REMAINING CREDIT
+        // REMAINING CREDIT
         // =========================================
 
         const totalCreditAfter =
@@ -1258,32 +1224,352 @@ export const updateSale = async (req, res) => {
                 _id: null,
 
                 total: {
-                  $sum: "$remainingAmount",
+                  $sum:
+                    "$remainingAmount",
                 },
               },
             },
           ]).session(session);
 
         const remainingCreditAfter =
-          totalCreditAfter[0]?.total || 0;
+          totalCreditAfter[0]
+            ?.total || 0;
 
         // =========================================
-        // CREATE LEDGER ENTRY
+        // CREATE DUE ENTRY
         // =========================================
+
+        if (
+          remainingDifference > 0
+        ) {
+
+          await Payment.create(
+            [
+              {
+                customerId:
+                  existingSale.customerId,
+
+                customerName:
+                  existingSale.customerName,
+
+                customerPhone:
+                  existingSale.customerPhone,
+
+                totalAmount:
+                  remainingDifference,
+
+                paymentMethod:
+                  adjustmentPaymentMethod
+                    ? adjustmentPaymentMethod
+                        .charAt(0)
+                        .toUpperCase() +
+                      adjustmentPaymentMethod
+                        .slice(1)
+                        .toLowerCase()
+                    : "Cash",
+
+                transactionType:
+                  "due",
+
+                referenceType:
+                  "sale_edit_due",
+
+                referenceId:
+                  existingSale._id,
+
+                notes:
+                  "Invoice increased",
+
+                remainingDueAfter:
+                  remainingDifference,
+
+                remainingCreditAfter,
+
+                createdBy:
+                  req.user.id,
+              },
+            ],
+            { session }
+          );
+        }
+      }
+
+      // ===================================================
+      // RECEIVE PAYMENT
+      // ===================================================
+
+      else if (
+        adjustmentType ===
+        "payment"
+      ) {
+
+        let remainingPayment =
+          Number(difference);
+
+        // =========================================
+        // USE STORE CREDIT FIRST
+        // =========================================
+
+        const credits =
+          await StoreCredit.find({
+            customerId:
+              existingSale.customerId,
+
+            createdBy:
+              req.user.id,
+
+            remainingAmount: {
+              $gt: 0,
+            },
+          })
+            .sort({
+              createdAt: 1,
+            })
+            .session(session);
+
+        for (const credit of credits) {
+
+          if (
+            remainingPayment <= 0
+          ) break;
+
+          const usable =
+            Math.min(
+              credit.remainingAmount,
+              remainingPayment
+            );
+
+          credit.remainingAmount -=
+            usable;
+
+          await credit.save({
+            session,
+          });
+
+          remainingPayment -=
+            usable;
+        }
+
+        const creditUsed =
+          Number(difference) -
+          Number(
+            remainingPayment
+          );
+
+        // =========================================
+        // UPDATE SALE
+        // =========================================
+
+        storeCreditUsed +=
+          creditUsed;
+
+        paidAmount =
+          Number(
+            oldPaidAmount
+          ) +
+          Number(
+            remainingPayment
+          );
+
+        paymentStatus = "Paid";
+
+        // =========================================
+        // REMAINING CREDIT
+        // =========================================
+
+        const totalCreditAfter =
+          await StoreCredit.aggregate([
+            {
+              $match: {
+                customerId:
+                  existingSale.customerId,
+
+                createdBy:
+                  new mongoose.Types.ObjectId(
+                    req.user.id
+                  ),
+              },
+            },
+
+            {
+              $group: {
+                _id: null,
+
+                total: {
+                  $sum:
+                    "$remainingAmount",
+                },
+              },
+            },
+          ]).session(session);
+
+        const remainingCreditAfter =
+          totalCreditAfter[0]
+            ?.total || 0;
+
+        // =========================================
+        // CREATE PAYMENT ENTRY
+        // =========================================
+
+        if (
+          remainingPayment > 0
+        ) {
+
+          await Payment.create(
+            [
+              {
+                invoiceNo:
+  existingSale.invoiceNo,
+                customerId:
+                  existingSale.customerId,
+
+                customerName:
+                  existingSale.customerName,
+
+                customerPhone:
+                  existingSale.customerPhone,
+
+                totalAmount:
+                  remainingPayment,
+
+                paymentMethod:
+                  adjustmentPaymentMethod
+                    ? adjustmentPaymentMethod
+                        .charAt(0)
+                        .toUpperCase() +
+                      adjustmentPaymentMethod
+                        .slice(1)
+                        .toLowerCase()
+                    : "Cash",
+
+                transactionType:
+                  "payment",
+
+                referenceType:
+                  "sale_edit_payment",
+
+                referenceId:
+                  existingSale._id,
+
+                notes:
+                  "Invoice increased and paid",
+
+                remainingDueAfter: 0,
+
+                remainingCreditAfter,
+
+                createdBy:
+                  req.user.id,
+              },
+            ],
+            { session }
+          );
+        }
+      }
+
+      // ===================================================
+      // FULL STORE CREDIT
+      // ===================================================
+
+      else if (
+        adjustmentType ===
+        "store_credit"
+      ) {
+
+        let remainingCreditToUse =
+          Number(difference);
+
+        const credits =
+          await StoreCredit.find({
+            customerId:
+              existingSale.customerId,
+
+            createdBy:
+              req.user.id,
+
+            remainingAmount: {
+              $gt: 0,
+            },
+          })
+            .sort({
+              createdAt: 1,
+            })
+            .session(session);
+
+        for (const credit of credits) {
+
+          if (
+            remainingCreditToUse <= 0
+          ) break;
+
+          const usable =
+            Math.min(
+              credit.remainingAmount,
+              remainingCreditToUse
+            );
+
+          credit.remainingAmount -=
+            usable;
+
+          await credit.save({
+            session,
+          });
+
+          remainingCreditToUse -=
+            usable;
+        }
+
+        storeCreditUsed +=
+          Number(difference);
+
+        paymentStatus = "Paid";
+
+        const totalCreditAfter =
+          await StoreCredit.aggregate([
+            {
+              $match: {
+                customerId:
+                  existingSale.customerId,
+
+                createdBy:
+                  new mongoose.Types.ObjectId(
+                    req.user.id
+                  ),
+              },
+            },
+
+            {
+              $group: {
+                _id: null,
+
+                total: {
+                  $sum:
+                    "$remainingAmount",
+                },
+              },
+            },
+          ]).session(session);
+
+        const remainingCreditAfter =
+          totalCreditAfter[0]
+            ?.total || 0;
 
         await Payment.create(
           [
             {
+            
               customerId:
                 existingSale.customerId,
-
+  invoiceNo:
+  existingSale.invoiceNo,
               customerName:
                 existingSale.customerName,
 
               customerPhone:
                 existingSale.customerPhone,
 
-              totalAmount: difference,
+              totalAmount:
+                difference,
 
               paymentMethod:
                 "STORE_CREDIT",
@@ -1298,10 +1584,9 @@ export const updateSale = async (req, res) => {
                 existingSale._id,
 
               notes:
-                "Invoice increased and adjusted using store credit",
+                "Invoice adjusted using store credit",
 
-              remainingDueAfter:
-                dueAmount,
+              remainingDueAfter: 0,
 
               remainingCreditAfter,
 
@@ -1314,52 +1599,87 @@ export const updateSale = async (req, res) => {
       }
     }
 
+    // =====================================================
+    // INVOICE REDUCED
+    // =====================================================
+
     else if (difference < 0) {
+
       const refundAmount =
         Math.abs(difference);
 
+      // =========================================
       // REFUND CUSTOMER
+      // =========================================
 
       if (
-        adjustmentType === "refund"
+        adjustmentType ===
+        "refund"
       ) {
-        paidAmount -= refundAmount;
+
+        paidAmount =
+          Math.max(
+            0,
+            Number(
+              oldPaidAmount
+            ) - refundAmount
+          );
+
+        paymentStatus =
+          paidAmount <= 0
+            ? "Unpaid"
+            : "Partial";
+
         await Payment.create(
           [
             {
+             
               customerId:
                 existingSale.customerId,
+ invoiceNo:
+  existingSale.invoiceNo,
               customerName:
                 existingSale.customerName,
+
               customerPhone:
                 existingSale.customerPhone,
-              totalAmount: refundAmount,
+
+              totalAmount:
+                refundAmount,
+
               paymentMethod:
                 adjustmentPaymentMethod
                   ? adjustmentPaymentMethod
-                    .charAt(0)
-                    .toUpperCase() +
-                  adjustmentPaymentMethod
-                    .slice(1)
-                    .toLowerCase()
+                      .charAt(0)
+                      .toUpperCase() +
+                    adjustmentPaymentMethod
+                      .slice(1)
+                      .toLowerCase()
                   : "Cash",
+
               transactionType:
                 "refund",
+
               referenceType:
                 "sale_edit_refund",
+
               referenceId:
                 existingSale._id,
+
               notes:
-                "Invoice reduced refund",
-              remainingDueAfter:
-                dueAmount,
-              remainingCreditAfter: 0,
-              createdBy: req.user.id,
+                "Invoice reduced and refunded",
+
+              createdBy:
+                req.user.id,
             },
           ],
           { session }
         );
       }
+
+      // =========================================
+      // STORE CREDIT
+      // =========================================
 
       else if (
         adjustmentType ===
@@ -1371,16 +1691,16 @@ export const updateSale = async (req, res) => {
             {
               customerId:
                 existingSale.customerId,
-              customerName:
-                existingSale.customerName,
-              customerPhone:
-                existingSale.customerPhone,
-              creditAmount:
+
+              amount:
                 refundAmount,
+
               remainingAmount:
                 refundAmount,
-              originalSale:
-                existingSale._id,
+
+              reason:
+                "Sale edit adjustment",
+
               createdBy:
                 req.user.id,
             },
@@ -1393,26 +1713,33 @@ export const updateSale = async (req, res) => {
             {
               customerId:
                 existingSale.customerId,
+              invoiceNo:
+  existingSale.invoiceNo,
+
               customerName:
                 existingSale.customerName,
+
               customerPhone:
                 existingSale.customerPhone,
+
               totalAmount:
                 refundAmount,
+
               paymentMethod:
                 "STORE_CREDIT",
+
               transactionType:
                 "store_credit",
+
               referenceType:
                 "sale_edit_credit",
+
               referenceId:
                 existingSale._id,
+
               notes:
-                "Invoice reduced credit added",
-              remainingDueAfter:
-                dueAmount,
-              remainingCreditAfter:
-                refundAmount,
+                "Invoice reduced and converted to store credit",
+
               createdBy:
                 req.user.id,
             },
@@ -1422,83 +1749,117 @@ export const updateSale = async (req, res) => {
       }
     }
 
-    if (adjustmentType !== "payment") {
-      dueAmount = Math.max(
-        grandTotal - paidAmount,
-        0
-      );
-      if (dueAmount <= 0) {
-        paymentStatus = "Paid";
-      } else if (paidAmount <= 0) {
-        paymentStatus = "Unpaid";
-      } else {
-        paymentStatus = "Partial";
-      }
-    }
+    // =====================================================
+    // UPDATE SALE
+    // =====================================================
+
+    existingSale.items =
+      processedItems;
+
+    existingSale.customerName =
+      customerDetails.name;
+
+    existingSale.billedTo =
+      customerDetails.name;
+
+    existingSale.customerPhone =
+      customerDetails.phone;
+
+    existingSale.customerEmail =
+      customerDetails.email;
+
+    existingSale.customerAddress =
+      customerDetails.address;
+
+    existingSale.customerGSTIN =
+      customerDetails.gstin;
+
+    existingSale.subtotal =
+      subtotal;
+
+    existingSale.totalCGST =
+      totalCGST;
+
+    existingSale.totalSGST =
+      totalSGST;
+
+    existingSale.totalGST =
+      totalGST;
+
+    existingSale.grandTotal =
+      grandTotal;
+
+    existingSale.totalQuantity =
+      totalQuantity;
+
+    existingSale.paidAmount =
+      paidAmount;
+
+    existingSale.storeCreditUsed =
+      storeCreditUsed;
+
+    existingSale.paymentStatus =
+      paymentStatus;
+
+    existingSale.paymentMethod =
+      paymentDetails?.method ||
+      existingSale.paymentMethod;
+
+    existingSale.notes =
+      notes !== undefined
+        ? notes
+        : existingSale.notes;
+
+    existingSale.updatedAt =
+      new Date();
+
+    existingSale.updatedBy =
+      req.user.id;
+
+    // IMPORTANT
+    // PRE SAVE HOOK CALCULATES:
+    // dueAmount
+    // netSale
+    // etc
+
+    await existingSale.save({
+      session,
+    });
 
     const updatedSale =
-      await Sale.findByIdAndUpdate(
-        id,
-        {
-          items: processedItems,
-          customerName:
-            customerDetails.name,
-          billedTo:
-            customerDetails.name,
-          customerPhone:
-            customerDetails.phone,
-          customerEmail:
-            customerDetails.email,
-          customerAddress:
-            customerDetails.address,
-          customerGSTIN:
-            customerDetails.gstin,
-          subtotal,
-          totalCGST,
-          totalSGST,
-          totalGST,
-          grandTotal,
-          totalQuantity,
-          paidAmount,
-          dueAmount,
-          paymentStatus,
-          paymentMethod:
-            paymentDetails?.method ||
-            existingSale.paymentMethod,
+      await Sale.findById(
+        existingSale._id
+      ).populate(
+        "items.productId"
+      );
 
-          notes:
-            notes !== undefined
-              ? notes
-              : existingSale.notes,
-          updatedAt: new Date(),
-          updatedBy: req.user.id,
-        },
-        {
-          new: true,
-          session,
-        }
-      ).populate("items.productId");
-    
     await session.commitTransaction();
-    return res.json({
+
+    res.status(200).json({
       success: true,
       message:
         "Sale updated successfully",
-      difference,
-      data: updatedSale,
+      sale: updatedSale,
     });
+
   } catch (error) {
+
     await session.abortTransaction();
+
     console.error(
       "Update sale error:",
       error
     );
 
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
-      message: error.message,
+      message:
+        error.message ||
+        "Failed to update sale",
     });
+
   } finally {
+
     session.endSession();
   }
 };
