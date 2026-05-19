@@ -482,6 +482,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                       name,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
                     ),
                   ),
 
@@ -489,8 +492,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
+                      const SizedBox(height: 12),
                       googleInterText(
-                        "₹${netBalance.abs().toStringAsFixed(2)}",
+                        "₹ ${netBalance.abs().toStringAsFixed(2)}",
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: balanceColor,
