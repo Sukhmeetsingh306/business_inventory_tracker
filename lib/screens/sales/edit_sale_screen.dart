@@ -14,6 +14,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../api/controllers/customer_controllers_api.dart';
 import '../../api/controllers/sales_controller_api.dart';
 import '../../api/model/login_model_api.dart';
 import '../../utils/code/build_code.dart';
@@ -56,7 +57,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
       TextEditingController();
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _paidAmountController = TextEditingController();
-
+  final TextEditingController _creditController = TextEditingController();
   // API Controllers
   final ProductControllersApi _productControllerApi = ProductControllersApi();
   final SalesControllersApi _salesControllerApi = SalesControllersApi();
@@ -68,6 +69,7 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
   List<ProductModelApi> _availableProducts = [];
   List<Map<String, dynamic>> _selectedItems = [];
   Map<String, ProductModelApi> _productByName = {};
+  Map<String, dynamic>? _customerAccount;
 
   String _paymentStatus = 'Unpaid';
   String _paymentMethod = 'Cash';
@@ -81,6 +83,21 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
   double _grandTotal = 0.0;
   double _totalQuantity = 0.0;
   double _originalGrandTotal = 0.0;
+  double _useCredit = 0.0;
+
+  double get _difference => (_grandTotal - _originalGrandTotal);
+
+  double get _availableCredit =>
+      (_customerAccount?['totalCredit'] ?? 0).toDouble();
+
+  double get _remainingAfterCredit {
+    final remaining = _difference - _useCredit;
+    return remaining.clamp(0.0, double.infinity);
+  }
+
+  bool get _hasRemainingCredit {
+    return (_availableCredit - _useCredit) > 0.01;
+  }
 
   @override
   void initState() {
@@ -117,6 +134,53 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     }
   }
 
+  Future<void> _loadCustomerAccount() async {
+    try {
+      final account = await CustomerControllersApi().getCustomerAccount(
+        context: context,
+        customerId: widget.sale.customerId!,
+        webUri: webUri,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _customerAccount = account;
+      });
+    } catch (e) {
+      debugPrint("Customer account error: $e");
+    }
+  }
+
+  void _syncEditCredit() {
+    final available = _availableCredit;
+
+    double useCredit = _useCredit;
+
+    if (useCredit > available) {
+      useCredit = available;
+    }
+
+    if (useCredit > _difference) {
+      useCredit = _difference;
+    }
+
+    final remaining = (_difference - useCredit).clamp(0.0, double.infinity);
+
+    setState(() {
+      _useCredit = useCredit;
+
+      if ((available - useCredit) > 0.01) {
+        // force fully paid
+        _paymentStatus = 'Paid';
+      }
+
+      _paidAmountController.text = remaining.toStringAsFixed(2);
+
+      _creditController.text = useCredit.toStringAsFixed(2);
+    });
+  }
+
   void _loadExistingSaleData() {
     _customerNameController.text = widget.sale.billedTo;
     _customerPhoneController.text =
@@ -125,6 +189,8 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     _customerAddressController.text = widget.sale.customerAddress ?? '';
     _customerGSTINController.text = widget.sale.customerGSTIN ?? '';
     _notesController.text = widget.sale.notes ?? '';
+
+    _loadCustomerAccount();
 
     // Load payment details
     _paymentStatus = widget.sale.paymentStatus;
@@ -779,6 +845,61 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     });
   }
 
+  Widget _buildInfoRow(String label, String value, Color color) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        googleInterText(label, fontSize: 13, color: Colors.grey.shade700),
+
+        googleInterText(
+          value,
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+          color: color,
+        ),
+      ],
+    );
+  }
+
+  Future<String?> _showPaymentMethodSheet() async {
+    return await showModalBottomSheet<String>(
+      context: context,
+
+      builder: (context) {
+        final methods = ["Cash", "Card", "UPI", "Bank"];
+
+        return Container(
+          padding: const EdgeInsets.all(20),
+
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              googleInterText(
+                "Select Payment Method",
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+
+              const SizedBox(height: 20),
+
+              ...methods.map(
+                (method) => ListTile(
+                  leading: const Icon(Icons.payments_outlined),
+
+                  title: Text(method),
+
+                  onTap: () {
+                    Navigator.pop(context, method);
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _updateSale() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -803,6 +924,19 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
     // =========================================================
 
     if (difference > 0.01) {
+      final availableCredit = (_customerAccount?['totalCredit'] ?? 0)
+          .toDouble();
+
+      final usableCredit = difference > availableCredit
+          ? availableCredit
+          : difference;
+
+      final remainingAmount = (difference - usableCredit).clamp(
+        0.0,
+        double.infinity,
+      );
+
+      final hasUnusedCredit = (availableCredit - usableCredit) > 0.01;
       final result = await showModalBottomSheet<Map<String, String>>(
         context: context,
         isScrollControlled: true,
@@ -828,47 +962,192 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
 
                 const SizedBox(height: 20),
 
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.shade50,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.orange.shade200),
+                const SizedBox(height: 20),
+
+                // =====================================================
+                // FULLY COVERED BY STORE CREDIT
+                // =====================================================
+                if (remainingAmount <= 0.01) ...[
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.green.shade200),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: Colors.green.shade700,
+                          size: 38,
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        googleInterText(
+                          "Fully Covered By Store Credit",
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green.shade700,
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        googleInterText(
+                          "₹${usableCredit.toStringAsFixed(2)} will be adjusted from customer credit balance.",
+                          fontSize: 13,
+                          textAlign: TextAlign.center,
+                          color: Colors.grey.shade700,
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.pop(context, {"type": "store_credit"});
+                            },
+
+                            icon: const Icon(Icons.check),
+
+                            label: const Text("Use Store Credit"),
+
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green.shade700,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Row(
+                ]
+                // =====================================================
+                // PAYMENT STILL REQUIRED
+                // =====================================================
+                else ...[
+                  googleInterText(
+                    "How would you like to handle the remaining ₹${remainingAmount.toStringAsFixed(2)} ?",
+                    fontSize: 15,
+                    textAlign: TextAlign.center,
+                    color: Colors.grey.shade700,
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  Row(
                     children: [
-                      Icon(
-                        Icons.trending_up_rounded,
-                        color: Colors.orange.shade700,
-                        size: 28,
+                      Expanded(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+
+                          onTap: () {
+                            Navigator.pop(context, {"type": "due"});
+                          },
+
+                          child: Container(
+                            padding: const EdgeInsets.all(18),
+
+                            decoration: BoxDecoration(
+                              color: Colors.orange.shade50,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.orange.shade200),
+                            ),
+
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  color: Colors.orange.shade700,
+                                  size: 32,
+                                ),
+
+                                const SizedBox(height: 10),
+
+                                googleInterText(
+                                  "Add To Due",
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+
+                                const SizedBox(height: 4),
+
+                                googleInterText(
+                                  "Customer will pay later",
+                                  fontSize: 11,
+                                  textAlign: TextAlign.center,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
 
                       const SizedBox(width: 12),
 
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            googleInterText(
-                              "Invoice Increased",
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+
+                          onTap: () async {
+                            final method = await _showPaymentMethodSheet();
+
+                            if (method == null) return;
+
+                            Navigator.pop(context, {
+                              "type": "payment",
+                              "method": method,
+                            });
+                          },
+
+                          child: Container(
+                            padding: const EdgeInsets.all(18),
+
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.green.shade200),
                             ),
 
-                            const SizedBox(height: 4),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.payments_rounded,
+                                  color: Colors.green.shade700,
+                                  size: 32,
+                                ),
 
-                            googleInterText(
-                              "Invoice increased by ₹${difference.toStringAsFixed(2)}",
-                              fontSize: 13,
-                              color: Colors.grey.shade700,
+                                const SizedBox(height: 10),
+
+                                googleInterText(
+                                  "Receive Payment",
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+
+                                const SizedBox(height: 4),
+
+                                googleInterText(
+                                  "Collect remaining amount",
+                                  fontSize: 11,
+                                  textAlign: TextAlign.center,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-
+                ],
                 const SizedBox(height: 24),
 
                 googleInterText(
@@ -1217,16 +1496,16 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         'gstin': _customerGSTINController.text.trim(),
       };
 
-      double paidAmount = 0;
+      double paidAmount = widget.sale.paidAmount;
 
-      if (_paymentStatus == 'Paid') {
-        paidAmount = _grandTotal;
-      } else if (_paymentStatus == 'Partial') {
-        paidAmount = double.tryParse(_paidAmountController.text) ?? 0;
+      if (difference > 0 && adjustmentType == "payment") {
+        paidAmount += difference;
       }
 
       final paymentDetails = {
-        'status': _paymentStatus,
+        'status': difference > 0 && adjustmentType == "due"
+            ? "Partial"
+            : "Paid",
         'paidAmount': paidAmount,
         'method': _paymentMethod,
       };
@@ -1818,184 +2097,149 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
 
         // Payment Section
         // Payment Section
-        textFieldHighLight('Payment Information'),
+        // Payment Adjustment Info
+        textFieldHighLight('Payment Adjustment'),
         sizedBoxH15(),
 
-        Row(
-          children: [
-            Expanded(
-              child: buildDropdownField(
-                name: 'Payment',
-                hintText: 'Payment',
-                value: _paymentStatus,
-                items: const ['Paid', 'Partial', 'Unpaid'],
-                onChanged: (value) {
-                  setState(() {
-                    _paymentStatus = value!;
-                  });
-                },
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: buildDropdownField(
-                name: 'Method',
-                hintText: 'Method',
-                value: _paymentMethod,
-                items: const ['Cash', 'Card', 'UPI', 'Bank'],
-                onChanged: (value) {
-                  setState(() {
-                    _paymentMethod = value!;
-                  });
-                },
-              ),
-            ),
-          ],
-        ),
-        sizedBoxH15(),
-
-        // Conditionally show Amount Paid field
-        if (_paymentStatus == 'Partial') ...[
-          textFieldHighLight('Amount Paid'),
-          Focus(
-            onFocusChange: (hasFocus) {
-              if (hasFocus) {
-                final text = _paidAmountController.text.trim();
-                if (text == '0' || text == '0.0' || text == '0.00') {
-                  _paidAmountController.clear();
-                }
-              }
-            },
-            child: textFormField(
-              _paidAmountController,
-              prefixIcon: const Icon(Icons.currency_rupee),
-              hintText: 'Enter partial amount',
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: (value) {
-                final entered = double.tryParse(value) ?? 0.0;
-
-                if (entered > _grandTotal) {
-                  _paidAmountController.text = _grandTotal.toStringAsFixed(2);
-                  _paidAmountController.selection = TextSelection.fromPosition(
-                    TextPosition(offset: _paidAmountController.text.length),
-                  );
-                }
-
-                setState(() {});
-              },
-              (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter amount paid';
-                }
-                final amount = double.tryParse(value);
-                if (amount == null) return 'Invalid amount';
-                if (amount > _grandTotal) {
-                  return 'Cannot exceed grand total (₹${_grandTotal.toStringAsFixed(2)})';
-                }
-                if (amount <= 0) return 'Amount must be greater than 0';
-                return null;
-              },
-            ),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.blue.shade50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.blue.shade200),
           ),
-          sizedBoxH15(),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, color: Colors.blue.shade700, size: 22),
 
-          Builder(
-            builder: (_) {
-              final paid = double.tryParse(_paidAmountController.text) ?? 0.0;
-              final balance = (_grandTotal - paid).clamp(0.0, _grandTotal);
+              const SizedBox(width: 10),
 
-              return Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange.shade200),
-                ),
-                child: Row(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.info_outline,
-                      color: Colors.orange.shade700,
-                      size: 20,
+                    googleInterText(
+                      "Edit Sale Payment Handling",
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue.shade700,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Balance due: ₹${balance.toStringAsFixed(2)}',
-                        style: TextStyle(
-                          color: Colors.orange.shade700,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+
+                    const SizedBox(height: 6),
+
+                    googleInterText(
+                      "Payment adjustments will be handled automatically during update based on invoice changes.",
+                      fontSize: 13,
+                      color: Colors.blue.shade700,
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    if (_difference > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.orange.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.trending_up_rounded,
+                              size: 18,
+                              color: Colors.orange.shade700,
+                            ),
+
+                            const SizedBox(width: 8),
+
+                            Expanded(
+                              child: googleInterText(
+                                "Invoice increased by ₹${_difference.toStringAsFixed(2)}",
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.orange.shade700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
+
+                    if (_difference < 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.red.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.trending_down_rounded,
+                              size: 18,
+                              color: Colors.red.shade700,
+                            ),
+
+                            const SizedBox(width: 8),
+
+                            Expanded(
+                              child: googleInterText(
+                                "Invoice reduced by ₹${_difference.abs().toStringAsFixed(2)}",
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.red.shade700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    if (_difference.abs() <= 0.01)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.green.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline,
+                              size: 18,
+                              color: Colors.green.shade700,
+                            ),
+
+                            const SizedBox(width: 8),
+
+                            Expanded(
+                              child: googleInterText(
+                                "No payment adjustment required",
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.green.shade700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
-              );
-            },
+              ),
+            ],
           ),
-        ],
-
-        if (_paymentStatus == 'Paid')
-          Container(
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.green.shade50,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.green.shade200),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.check_circle,
-                  color: Colors.green.shade700,
-                  size: 20,
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Full payment of ₹${_grandTotal.toStringAsFixed(2)} will be recorded',
-                    style: TextStyle(
-                      color: Colors.green.shade700,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (_paymentStatus == 'Unpaid')
-          Container(
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.orange.shade50,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.orange.shade200),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  color: Colors.orange.shade700,
-                  size: 20,
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'No payment recorded. Full amount (₹${_grandTotal.toStringAsFixed(2)}) will be due',
-                    style: TextStyle(
-                      color: Colors.orange.shade700,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        ),
 
         sizedBoxH15(),
 
@@ -2014,24 +2258,24 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
         // Action Buttons
         Row(
           children: [
-            Expanded(
-              child: buttonWithIcon(
-                "Cancel Bill",
-                Icon(Icons.cancel_rounded),
-                gradientColors: ColorTheme.color.cancelButtonColor,
-                onPressed: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go(
-                      '/${_user!.companyName}/sales/edit/${widget.sale.id}',
-                      extra: {'user': _user!, 'sale': widget.sale},
-                    );
-                  }
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
+            // Expanded(
+            //   child: buttonWithIcon(
+            //     "Cancel Bill",
+            //     Icon(Icons.cancel_rounded),
+            //     gradientColors: ColorTheme.color.cancelButtonColor,
+            //     onPressed: () {
+            //       if (context.canPop()) {
+            //         context.pop();
+            //       } else {
+            //         context.go(
+            //           '/${_user!.companyName}/sales/edit/${widget.sale.id}',
+            //           extra: {'user': _user!, 'sale': widget.sale},
+            //         );
+            //       }
+            //     },
+            //   ),
+            // ),
+            // const SizedBox(width: 12),
             Expanded(
               child: AppTextButton(
                 buttonText: _isUpdatingSale ? 'Updating...' : 'Update Sale',

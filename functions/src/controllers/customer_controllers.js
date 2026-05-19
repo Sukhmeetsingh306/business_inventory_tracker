@@ -287,10 +287,11 @@ export const getCustomerAccount = async (req, res) => {
         0
       );
 
-    const manualDuePayments = payments
+      const manualDuePayments = payments
       .filter(
         (p) =>
           p.transactionType === "payment" &&
+          p.referenceType === "payment" &&
           p.allocations?.length === 0
       )
       .reduce(
@@ -397,12 +398,11 @@ export const getCustomersList = async (req, res) => {
               new mongoose.Types.ObjectId(
                 req.user.id
               ),
-
           transactionType: "payment",
-
+          referenceType: "payment",
           allocations: {
             $size: 0,
-          },
+          }
         },
       },
 

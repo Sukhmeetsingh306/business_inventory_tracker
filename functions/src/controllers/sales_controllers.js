@@ -1119,15 +1119,18 @@ export const updateSale = async (req, res) => {
       else if (
         adjustmentType === "payment"
       ) {
-
-        // CUSTOMER PAID EXTRA IMMEDIATELY
-
-        paidAmount = grandTotal;
-
-        dueAmount = 0;
-
-        paymentStatus = "Paid";
-
+        paidAmount =
+          Number(oldPaidAmount) +
+          Number(difference);
+        dueAmount = Math.max(
+          grandTotal - paidAmount,
+          0
+        );
+        paymentStatus =
+          dueAmount <= 0
+            ? "Paid"
+            : "Partial";
+        
         await Payment.create(
           [
             {
@@ -1285,11 +1288,12 @@ export const updateSale = async (req, res) => {
     }
 
     if (adjustmentType !== "payment") {
-      dueAmount =
-        grandTotal - paidAmount;
+      dueAmount = Math.max(
+        grandTotal - paidAmount,
+        0
+      );
       if (dueAmount <= 0) {
         paymentStatus = "Paid";
-        dueAmount = 0;
       } else if (paidAmount <= 0) {
         paymentStatus = "Unpaid";
       } else {
