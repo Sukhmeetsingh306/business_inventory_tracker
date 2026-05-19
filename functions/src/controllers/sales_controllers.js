@@ -1176,6 +1176,141 @@ export const updateSale = async (req, res) => {
           ],
           { session }
         );
+      }// CUSTOMER USED STORE CREDIT
+      else if (
+        adjustmentType === "store_credit"
+      ) {
+
+        let remainingCreditToUse =
+          Number(difference);
+
+        // =========================================
+        // DEDUCT CUSTOMER STORE CREDITS
+        // =========================================
+
+        const credits =
+          await StoreCredit.find({
+            customerId:
+              existingSale.customerId,
+
+            createdBy: req.user.id,
+
+            remainingAmount: { $gt: 0 },
+          })
+            .sort({ createdAt: 1 })
+            .session(session);
+
+        for (const credit of credits) {
+
+          if (remainingCreditToUse <= 0)
+            break;
+
+          const usable = Math.min(
+            credit.remainingAmount,
+            remainingCreditToUse
+          );
+
+          credit.remainingAmount -= usable;
+
+          await credit.save({ session });
+
+          remainingCreditToUse -= usable;
+        }
+
+        // =========================================
+        // UPDATE SALE PAYMENT STATUS
+        // =========================================
+
+        paidAmount =
+          Number(oldPaidAmount) +
+          Number(difference);
+
+        dueAmount = Math.max(
+          grandTotal - paidAmount,
+          0
+        );
+
+        paymentStatus =
+          dueAmount <= 0
+            ? "Paid"
+            : "Partial";
+
+        // =========================================
+        // CALCULATE REMAINING CREDIT
+        // =========================================
+
+        const totalCreditAfter =
+          await StoreCredit.aggregate([
+            {
+              $match: {
+                customerId:
+                  existingSale.customerId,
+
+                createdBy:
+                  new mongoose.Types.ObjectId(
+                    req.user.id
+                  ),
+              },
+            },
+
+            {
+              $group: {
+                _id: null,
+
+                total: {
+                  $sum: "$remainingAmount",
+                },
+              },
+            },
+          ]).session(session);
+
+        const remainingCreditAfter =
+          totalCreditAfter[0]?.total || 0;
+
+        // =========================================
+        // CREATE LEDGER ENTRY
+        // =========================================
+
+        await Payment.create(
+          [
+            {
+              customerId:
+                existingSale.customerId,
+
+              customerName:
+                existingSale.customerName,
+
+              customerPhone:
+                existingSale.customerPhone,
+
+              totalAmount: difference,
+
+              paymentMethod:
+                "STORE_CREDIT",
+
+              transactionType:
+                "store_credit",
+
+              referenceType:
+                "sale_edit_credit",
+
+              referenceId:
+                existingSale._id,
+
+              notes:
+                "Invoice increased and adjusted using store credit",
+
+              remainingDueAfter:
+                dueAmount,
+
+              remainingCreditAfter,
+
+              createdBy:
+                req.user.id,
+            },
+          ],
+          { session }
+        );
       }
     }
 
