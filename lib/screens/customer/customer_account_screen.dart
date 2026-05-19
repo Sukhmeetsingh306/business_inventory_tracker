@@ -273,6 +273,9 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                     children: [
                       Text(
                         customer["name"] ?? "",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -281,18 +284,21 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                       const SizedBox(height: 4),
                       Text(
                         customer["phone"] ?? "",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.grey.shade600),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 12),
 
                 /// NET BALANCE
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      "₹${netBalance.abs().toStringAsFixed(2)}",
+                      "₹ ${netBalance.abs().toStringAsFixed(2)}",
                       style: TextStyle(
                         color: isDue ? Colors.red : Colors.green,
                         fontWeight: FontWeight.bold,
@@ -643,7 +649,21 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
 
         SizedBox(height: 32),
 
-        buttonWithIcon('Create First Sale', Icon(Icons.add), onPressed: () {}),
+        buttonWithIcon(
+          'Create First Sale',
+          Icon(Icons.add),
+          onPressed: () {
+            final customer = _customerAccount!["customer"];
+            final route = AddNewSale.routeName(_user!.companyName);
+            final extraData = {"user": widget.user, "customer": customer};
+
+            if (kIsWeb) {
+              context.go(route, extra: extraData);
+            } else {
+              context.push(route, extra: extraData);
+            }
+          },
+        ),
       ],
     );
   }
