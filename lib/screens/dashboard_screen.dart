@@ -129,6 +129,109 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void _showComingSoonDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            // Match your existing 900px large screen cutoff breakpoint
+            final isLargeScreen = constraints.maxWidth > 900;
+
+            return Dialog(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              elevation: isLargeScreen ? 12 : 6,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(isLargeScreen ? 28 : 24),
+              ),
+              child: Container(
+                // Max width ensures it looks locked-in on desktop/web views
+                constraints: BoxConstraints(
+                  maxWidth: isLargeScreen ? 460 : 380,
+                ),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isLargeScreen ? 32 : 20,
+                  vertical: isLargeScreen ? 36 : 24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Dynamic Size Illustration Circle
+                    Container(
+                      width: isLargeScreen ? 80 : 64,
+                      height: isLargeScreen ? 80 : 64,
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.construction_rounded,
+                        color: Colors.orange.shade800,
+                        size: isLargeScreen ? 38 : 30,
+                      ),
+                    ),
+                    SizedBox(height: isLargeScreen ? 24 : 16),
+
+                    // Header Text
+                    Text(
+                      'Employees Coming Soon',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: isLargeScreen ? 22 : 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade900,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    SizedBox(height: isLargeScreen ? 14 : 10),
+
+                    // Description Body
+                    Text(
+                      'We are currently developing this feature to give you a better and smoother experience. It will be available in a future update.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: isLargeScreen ? 15 : 14,
+                        height: 1.6,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    SizedBox(height: isLargeScreen ? 32 : 24),
+
+                    // Action Button
+                    SizedBox(
+                      width: double.infinity,
+                      height: isLargeScreen ? 52 : 48,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green.shade600,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          'Got it',
+                          style: TextStyle(
+                            fontSize: isLargeScreen ? 16 : 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<LoginModelApi?>(
@@ -434,7 +537,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _manage(
               'Employees',
               icon: const Icon(Icons.group_outlined, color: Colors.green),
-              onTap: () {},
+              onTap: () => _showComingSoonDialog(),
             ),
             const Divider(thickness: 1.2),
             _manage(
