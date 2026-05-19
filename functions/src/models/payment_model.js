@@ -45,18 +45,41 @@ const paymentSchema = new mongoose.Schema(
 
   paymentMethod: {
     type: String,
-    enum: ["Cash", "Card", "UPI", "Bank", "STORE_CREDIT"],
+    enum: [
+      "Cash",
+      "Card",
+      "UPI",
+      "Bank",
+      "STORE_CREDIT",
+
+      // UPPERCASE SUPPORT
+      "CASH",
+      "CARD",
+      "BANK",
+    ],
     required: true
   },
 
   referenceType: {
-    type: String,
-      enum: [
+  type: String,
+
+    enum: [
+      // OLD TYPES
       "payment",
       "refund",
       "credit_added",
       "credit_used",
       "due_added",
+      // NEW SALE EDIT TYPES
+      "sale_edit_due",
+      "sale_edit_payment",
+      "sale_edit_refund",
+      "sale_edit_credit",
+      // OPTIONAL FUTURE TYPES
+      "sale_created",
+      "sale_deleted",
+      "sale_return",
+
     ],
   },
 
