@@ -727,7 +727,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               ),
 
               IconButton(
-                icon: Icon(Icons.share),
+                icon: Icon(Icons.downloading_outlined),
                 tooltip: 'Share Invoice',
                 onPressed: () async {
                   try {
