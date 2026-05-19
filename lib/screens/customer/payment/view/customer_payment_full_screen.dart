@@ -477,14 +477,28 @@ class _CustomerPaymentsFullScreenState
 
     if (transactionType == "refund") {
       settlementType = "Pay Customer";
-    } else if (transactionType == "store_credit" &&
+    }
+    // EXISTING CREDIT TYPES
+    else if (transactionType == "store_credit" &&
         referenceType == "credit_added") {
       settlementType = "Credit Added";
     } else if (transactionType == "store_credit" &&
         referenceType == "credit_used") {
       settlementType = "Credit Used";
-    } else if (transactionType == "due" && referenceType == "due_added") {
+    }
+    // EXISTING DUE
+    else if (transactionType == "due" && referenceType == "due_added") {
       settlementType = "Due Added";
+    }
+    // NEW SALE EDIT TYPES
+    else if (referenceType == "sale_edit_due") {
+      settlementType = "Invoice Increased";
+    } else if (referenceType == "sale_edit_payment") {
+      settlementType = "Invoice Increased Paid";
+    } else if (referenceType == "sale_edit_refund") {
+      settlementType = "Invoice Refund";
+    } else if (referenceType == "sale_edit_credit") {
+      settlementType = "Invoice Credit Added";
     }
     final settlementData = {
       "customer": customer["customer"],
@@ -878,20 +892,29 @@ class _CustomerPaymentsFullScreenState
         payment["paymentMethod"]?.toString().toUpperCase() ?? "UNKNOWN";
 
     final transactionType = payment["transactionType"];
-
     final referenceType = payment["referenceType"];
-
-    final isRefund = transactionType == "refund";
-
+    final isSaleEditDue = referenceType == "sale_edit_due";
+    final isSaleEditPayment = referenceType == "sale_edit_payment";
+    final isSaleEditRefund = referenceType == "sale_edit_refund";
+    final isSaleEditCredit = referenceType == "sale_edit_credit";
+    final isRefund = transactionType == "refund" || isSaleEditRefund;
     final isCreditUsed =
         transactionType == "store_credit" && referenceType == "credit_used";
-
     final isCreditAdded =
         transactionType == "store_credit" && referenceType == "credit_added";
+    final isDueAdded =
+        (transactionType == "due" && referenceType == "due_added") ||
+        isSaleEditDue;
 
-    final isDueAdded = transactionType == "due" && referenceType == "due_added";
-
-    final tileColor = isCreditUsed || isCreditAdded
+    final tileColor = isSaleEditCredit
+        ? Colors.deepPurple
+        : isSaleEditRefund
+        ? Colors.red
+        : isSaleEditDue
+        ? Colors.orange
+        : isSaleEditPayment
+        ? Colors.green
+        : isCreditUsed || isCreditAdded
         ? Colors.deepPurple
         : isRefund
         ? Colors.red
@@ -899,7 +922,15 @@ class _CustomerPaymentsFullScreenState
         ? Colors.orange
         : Colors.teal;
 
-    final tileIcon = isCreditUsed || isCreditAdded
+    final tileIcon = isSaleEditCredit
+        ? Icons.account_balance_wallet_outlined
+        : isSaleEditRefund
+        ? Icons.undo_rounded
+        : isSaleEditDue
+        ? Icons.trending_up_rounded
+        : isSaleEditPayment
+        ? Icons.payments_rounded
+        : isCreditUsed || isCreditAdded
         ? Icons.account_balance_wallet_outlined
         : isRefund
         ? Icons.undo
@@ -907,7 +938,15 @@ class _CustomerPaymentsFullScreenState
         ? Icons.add_card
         : Icons.payments_outlined;
 
-    final title = isCreditUsed
+    final title = isSaleEditDue
+        ? "Invoice Increased"
+        : isSaleEditPayment
+        ? "Invoice Increased Paid"
+        : isSaleEditRefund
+        ? "Invoice Refund"
+        : isSaleEditCredit
+        ? "Invoice Credit Added"
+        : isCreditUsed
         ? "Store Credit Used"
         : isCreditAdded
         ? "Store Credit Added"
@@ -917,7 +956,15 @@ class _CustomerPaymentsFullScreenState
         ? "Due Added"
         : "Payment Received";
 
-    final badge = isCreditUsed
+    final badge = isSaleEditDue
+        ? "EDIT DUE"
+        : isSaleEditPayment
+        ? "EDIT PAYMENT"
+        : isSaleEditRefund
+        ? "EDIT REFUND"
+        : isSaleEditCredit
+        ? "EDIT CREDIT"
+        : isCreditUsed
         ? "CREDIT USED"
         : isCreditAdded
         ? "CREDIT ADDED"
@@ -927,7 +974,15 @@ class _CustomerPaymentsFullScreenState
         ? "DUE ADDED"
         : "PAYMENT";
 
-    final statusText = isCreditUsed
+    final statusText = isSaleEditDue
+        ? "Due Increased"
+        : isSaleEditPayment
+        ? "Paid"
+        : isSaleEditRefund
+        ? "Refunded"
+        : isSaleEditCredit
+        ? "Credit Added"
+        : isCreditUsed
         ? "Credit Used"
         : isCreditAdded
         ? "Credit Added"
@@ -953,7 +1008,7 @@ class _CustomerPaymentsFullScreenState
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: tileColor.withOpacity(0.1),
+                  color: tileColor.withAlpha(26),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(tileIcon, color: tileColor.shade600),
@@ -1004,7 +1059,7 @@ class _CustomerPaymentsFullScreenState
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: tileColor.withOpacity(0.1),
+                            color: tileColor.withAlpha(26),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: googleInterText(
@@ -1045,7 +1100,7 @@ class _CustomerPaymentsFullScreenState
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: tileColor.withOpacity(0.1),
+                      color: tileColor.withAlpha(26),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: tileColor.shade600),
                     ),
