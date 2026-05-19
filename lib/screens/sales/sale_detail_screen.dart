@@ -265,8 +265,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                   },
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(flex: 5, child: editButtonSaleInvoice()),
+              // const SizedBox(width: 10),
+              // Expanded(flex: 5, child: editButtonSaleInvoice()),
             ],
           ),
         ],
@@ -727,7 +727,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
               ),
 
               IconButton(
-                icon: Icon(Icons.share),
+                icon: Icon(Icons.downloading_outlined),
                 tooltip: 'Share Invoice',
                 onPressed: () async {
                   try {

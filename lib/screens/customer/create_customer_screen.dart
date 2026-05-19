@@ -109,6 +109,16 @@ class _CreateCustomerScreenState extends State<CreateCustomerScreen> {
           );
 
           Navigator.pop(context, result); // ✅ return created customer
+          if (Navigator.canPop(context)) {
+            Navigator.pop(context, result);
+          } else {
+            _clearForm();
+            showAppSnackBar(
+              context,
+              "Customer created successfully",
+              backgroundColor: Colors.green,
+            );
+          }
         }
       }
     } catch (e) {
@@ -131,7 +141,14 @@ class _CreateCustomerScreenState extends State<CreateCustomerScreen> {
       _mailController.clear();
       _customerAddressController.clear();
       _customerGSTINController.clear();
+      _panController.clear();
       _notesController.clear();
+
+      _streetController.clear();
+      _cityController.clear();
+      _stateController.clear();
+      _postalCodeController.clear();
+      _countryController.clear();
     });
   }
 
