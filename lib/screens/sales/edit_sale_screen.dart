@@ -1032,13 +1032,63 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                 // PAYMENT STILL REQUIRED
                 // =====================================================
                 else ...[
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.blue.shade200),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.account_balance_wallet_rounded,
+                              color: Colors.blue.shade700,
+                              size: 26,
+                            ),
+
+                            const SizedBox(width: 10),
+
+                            Expanded(
+                              child: googleInterText(
+                                "Store Credit Will Be Used",
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue.shade700,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        _buildInfoRow(
+                          "Credit Used",
+                          "₹${usableCredit.toStringAsFixed(2)}",
+                          Colors.green,
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        _buildInfoRow(
+                          "Remaining Amount",
+                          "₹${remainingAmount.toStringAsFixed(2)}",
+                          Colors.orange,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
                   googleInterText(
-                    "How would you like to handle the remaining ₹${remainingAmount.toStringAsFixed(2)} ?",
+                    "How would you like to handle the remaining amount?",
                     fontSize: 15,
                     textAlign: TextAlign.center,
                     color: Colors.grey.shade700,
                   ),
-
                   const SizedBox(height: 20),
 
                   Row(
@@ -1148,111 +1198,6 @@ class _EditSaleScreenState extends State<EditSaleScreen> {
                     ],
                   ),
                 ],
-                const SizedBox(height: 24),
-
-                googleInterText(
-                  "How would you like to handle the additional amount?",
-                  fontSize: 15,
-                  textAlign: TextAlign.center,
-                  color: Colors.grey.shade700,
-                ),
-
-                const SizedBox(height: 20),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          Navigator.pop(context, {"type": "due"});
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: Colors.orange.shade50,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.orange.shade200),
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.warning_amber_rounded,
-                                color: Colors.orange.shade700,
-                                size: 32,
-                              ),
-
-                              const SizedBox(height: 10),
-
-                              googleInterText(
-                                "Add To Due",
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
-
-                              const SizedBox(height: 4),
-
-                              googleInterText(
-                                "Customer will pay later",
-                                fontSize: 11,
-                                textAlign: TextAlign.center,
-                                color: Colors.grey.shade600,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(width: 12),
-
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          Navigator.pop(context, {
-                            "type": "payment",
-                            "method": _paymentMethod,
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.green.shade200),
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.payments_rounded,
-                                color: Colors.green.shade700,
-                                size: 32,
-                              ),
-
-                              const SizedBox(height: 10),
-
-                              googleInterText(
-                                "Receive Payment",
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
-
-                              const SizedBox(height: 4),
-
-                              googleInterText(
-                                "Customer paid now",
-                                fontSize: 11,
-                                textAlign: TextAlign.center,
-                                color: Colors.grey.shade600,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
 
                 const SizedBox(height: 16),
               ],
