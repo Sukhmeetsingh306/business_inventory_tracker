@@ -63,9 +63,9 @@ class SalesControllersApi {
         if (useCreditAmount != null) 'useCreditAmount': useCreditAmount,
       };
 
-      debugPrint('Creating sale with ${items.length} items');
-      debugPrint('Business PAN: ${businessDetails['panNumber']}');
-      debugPrint('Business Phones: ${businessDetails['companyNumber']}');
+      // debugPrint('Creating sale with ${items.length} items');
+      // debugPrint('Business PAN: ${businessDetails['panNumber']}');
+      // debugPrint('Business Phones: ${businessDetails['companyNumber']}');
 
       final response = await http
           .post(
@@ -88,9 +88,9 @@ class SalesControllersApi {
       }
 
       if (response.statusCode == 201 && responseData['success'] == true) {
-        debugPrint(
-          'Sale created successfully: ${responseData['data']['invoiceNo']}',
-        );
+        // debugPrint(
+        //   'Sale created successfully: ${responseData['data']['invoiceNo']}',
+        // );
 
         if (context.mounted) {
           showAppSnackBar(
@@ -496,6 +496,8 @@ class SalesControllersApi {
     required Map<String, String> customerDetails,
     Map<String, dynamic>? paymentDetails,
     String? notes,
+    String? adjustmentType,
+    String? adjustmentPaymentMethod,
     required String webUri,
   }) async {
     try {
@@ -514,6 +516,9 @@ class SalesControllersApi {
         'customerDetails': customerDetails,
         if (paymentDetails != null) 'paymentDetails': paymentDetails,
         if (notes != null) 'notes': notes,
+        if (adjustmentType != null) 'adjustmentType': adjustmentType,
+        if (adjustmentPaymentMethod != null)
+          'adjustmentPaymentMethod': adjustmentPaymentMethod,
       };
 
       //  debugPrint('Updating sale $saleId with ${items.length} items');
