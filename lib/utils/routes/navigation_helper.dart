@@ -8,7 +8,11 @@ class NavigationHelper {
 
     final width = MediaQuery.of(context).size.width;
 
-    return width >= 1200;
+    // Detect touch devices
+    final hasTouch = MediaQuery.of(context).size.shortestSide < 900;
+
+    // Only true desktop
+    return width >= 1200 && !hasTouch;
   }
 
   static Future<T?> navigate<T>(
