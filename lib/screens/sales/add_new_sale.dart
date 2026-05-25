@@ -21,6 +21,7 @@ import '../../utils/code/scanner/product_scanner_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/smart_email_field.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../customer/create_customer_screen.dart';
 import '../product/weight/weight_input_field.dart';
@@ -983,17 +984,11 @@ class _AddNewSaleState extends State<AddNewSale> {
             ),
           );
 
-          if (kIsWeb) {
-            context.go(
-              InvoicePreviewScreen.routeName(_user!.companyName),
-              extra: {'user': _user!, 'sale': sale},
-            );
-          } else {
-            context.push(
-              InvoicePreviewScreen.routeName(_user!.companyName),
-              extra: {'user': _user!, 'sale': sale},
-            );
-          }
+          NavigationHelper.navigate(
+            context,
+            InvoicePreviewScreen.routeName(_user!.companyName),
+            extra: {'user': _user!, 'sale': sale},
+          );
         }
       } catch (e) {
         debugPrint('Create sale error: $e');
@@ -1214,17 +1209,11 @@ class _AddNewSaleState extends State<AddNewSale> {
       },
       () async {
         Navigator.pop(context);
-        if (kIsWeb) {
-          context.go(
-            CreateCustomerScreen.routeName(widget.user.companyName),
-            extra: widget.user,
-          );
-        } else {
-          context.push(
-            CreateCustomerScreen.routeName(widget.user.companyName),
-            extra: widget.user,
-          );
-        }
+        NavigationHelper.navigate(
+          context,
+          CreateCustomerScreen.routeName(widget.user.companyName),
+          extra: widget.user,
+        );
         _loadCustomers();
       },
     );

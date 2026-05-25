@@ -11,6 +11,7 @@ import '../../api/model/login_model_api.dart';
 import '../../api/model/product_model_api.dart';
 import '../../globals_variables.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 import 'edit_product_screen.dart';
@@ -313,9 +314,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     widget.user.companyName,
                     _product!.id,
                   );
-
-                  if (kIsWeb) {
-                    context.replace(path);
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.replace(
+                      path,
+                      extra: {'user': widget.user, 'product': _product!},
+                    );
                   } else {
                     context.push(
                       path,

@@ -1,14 +1,13 @@
 import 'package:business_inventory_app/screens/card/user_info_card.dart';
 import 'package:business_inventory_app/screens/card/user_setting_screen.dart';
 import 'package:business_inventory_app/utils/form/textForm_form.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../api/controllers/login_controllers_api.dart';
 import '../../../api/model/login_model_api.dart';
 import '../../../utils/fonts/google_fonts_utils.dart';
 import '../../../utils/form/appTextButton_form.dart';
+import '../../../utils/routes/navigation_helper.dart';
 import '../../../utils/theme/color/color_theme.dart';
 import '../../session/user_session.dart';
 
@@ -93,17 +92,11 @@ class AccountSettingScreen extends StatelessWidget {
             InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () {
-                if (kIsWeb) {
-                  context.go(
-                    UserInfoCard.routeName(user.companyName),
-                    extra: user,
-                  );
-                } else {
-                  context.push(
-                    UserInfoCard.routeName(user.companyName),
-                    extra: user,
-                  );
-                }
+                NavigationHelper.navigate(
+                  context,
+                  UserInfoCard.routeName(user.companyName),
+                  extra: user,
+                );
               },
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

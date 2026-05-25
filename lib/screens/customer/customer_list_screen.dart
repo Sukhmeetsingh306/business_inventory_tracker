@@ -11,6 +11,7 @@ import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 import 'create_customer_screen.dart';
@@ -426,26 +427,17 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () async {
-          if (kIsWeb) {
-            context.go(
-              CustomerAccountScreen.routeName(
-                widget.user.companyName,
-                customer["_id"],
-              ),
-              extra: widget.user,
-            );
-          } else {
-            final result = await context.push(
-              CustomerAccountScreen.routeName(
-                widget.user.companyName,
-                customer["_id"],
-              ),
-              extra: widget.user,
-            );
+          final result = await NavigationHelper.navigate(
+            context,
+            CustomerAccountScreen.routeName(
+              widget.user.companyName,
+              customer["_id"],
+            ),
+            extra: widget.user,
+          );
 
-            if (result == true) {
-              _loadCustomers(); // 🔥 refresh list
-            }
+          if (result == true) {
+            _loadCustomers();
           }
         },
         borderRadius: BorderRadius.circular(12),
@@ -1212,18 +1204,15 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                 'Add Customer',
                 Icon(Icons.add),
                 onPressed: () async {
-                  if (kIsWeb) {
-                    context.go(
-                      CreateCustomerScreen.routeName(widget.user.companyName),
-                      extra: widget.user,
-                    );
-                  } else {
-                    context.push(
-                      CreateCustomerScreen.routeName(widget.user.companyName),
-                      extra: widget.user,
-                    );
+                  final result = await NavigationHelper.navigate(
+                    context,
+                    CreateCustomerScreen.routeName(widget.user.companyName),
+                    extra: widget.user,
+                  );
+
+                  if (result == true) {
+                    _loadCustomers();
                   }
-                  _loadCustomers();
                 },
                 buttonWidth: isLargeScreen ? 300 : double.infinity,
               ),
@@ -1351,18 +1340,15 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             icon: const Icon(Icons.add, color: Colors.white),
             tooltip: 'Add Customer',
             onPressed: () async {
-              if (kIsWeb) {
-                context.go(
-                  CreateCustomerScreen.routeName(widget.user.companyName),
-                  extra: widget.user,
-                );
-              } else {
-                context.push(
-                  CreateCustomerScreen.routeName(widget.user.companyName),
-                  extra: widget.user,
-                );
+              final result = await NavigationHelper.navigate(
+                context,
+                CreateCustomerScreen.routeName(widget.user.companyName),
+                extra: widget.user,
+              );
+
+              if (result == true) {
+                _loadCustomers();
               }
-              _loadCustomers();
             },
           ),
         ],
@@ -1395,18 +1381,15 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ? null
           : FloatingActionButton.extended(
               onPressed: () async {
-                if (kIsWeb) {
-                  context.go(
-                    CreateCustomerScreen.routeName(widget.user.companyName),
-                    extra: widget.user,
-                  );
-                } else {
-                  context.push(
-                    CreateCustomerScreen.routeName(widget.user.companyName),
-                    extra: widget.user,
-                  );
+                final result = await NavigationHelper.navigate(
+                  context,
+                  CreateCustomerScreen.routeName(widget.user.companyName),
+                  extra: widget.user,
+                );
+
+                if (result == true) {
+                  _loadCustomers();
                 }
-                _loadCustomers();
               },
               backgroundColor: ColorTheme.color.warehouseBackgroundColor,
               icon: const Icon(Icons.add, color: Colors.white),

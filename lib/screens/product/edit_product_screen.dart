@@ -14,6 +14,7 @@ import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/drop_down_button_form.dart';
 import '../../utils/form/textForm_form.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 import 'gst_fields.dart';
@@ -277,7 +278,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
         if (mounted) {
           setState(() => _isLoading = false);
 
-          if (kIsWeb) {
+          if (NavigationHelper.isDesktopWeb(context)) {
             context.replace(
               ProductDetailScreen.routeName(
                 widget.user.companyName,
@@ -285,7 +286,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
               ),
             );
           } else {
-            Navigator.pop(context, true);
+            context.pop(true);
           }
         }
       } catch (error) {

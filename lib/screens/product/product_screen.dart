@@ -13,6 +13,7 @@ import '../../api/model/product_model_api.dart';
 import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/code/text_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 
@@ -578,13 +579,14 @@ class _ProductScreenState extends State<ProductScreen> {
           IconButton(
             icon: const Icon(Icons.add, color: Colors.white),
             tooltip: 'Add Product',
-            onPressed: () {
-              if (kIsWeb) {
-                context.go(AddNewProduct.routeName(_user!.companyName));
-              } else {
-                context
-                    .push(AddNewProduct.routeName(_user!.companyName))
-                    .then((_) => _loadProducts(isRefresh: true));
+            onPressed: () async {
+              final result = await NavigationHelper.navigate(
+                context,
+                AddNewProduct.routeName(_user!.companyName),
+              );
+
+              if (result == true) {
+                _loadProducts(isRefresh: true);
               }
             },
           ),
@@ -619,13 +621,14 @@ class _ProductScreenState extends State<ProductScreen> {
           : FloatingActionButtonLocation.endFloat,
 
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          if (kIsWeb) {
-            context.go(AddNewProduct.routeName(_user!.companyName));
-          } else {
-            context
-                .push(AddNewProduct.routeName(_user!.companyName))
-                .then((_) => _loadProducts(isRefresh: true));
+        onPressed: () async {
+          final result = await NavigationHelper.navigate(
+            context,
+            AddNewProduct.routeName(_user!.companyName),
+          );
+
+          if (result == true) {
+            _loadProducts(isRefresh: true);
           }
         },
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
@@ -798,13 +801,14 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: () {
-                if (kIsWeb) {
-                  context.go(AddNewProduct.routeName(_user!.companyName));
-                } else {
-                  context
-                      .push(AddNewProduct.routeName(_user!.companyName))
-                      .then((_) => _loadProducts(isRefresh: true));
+              onPressed: () async {
+                final result = await NavigationHelper.navigate(
+                  context,
+                  AddNewProduct.routeName(_user!.companyName),
+                );
+
+                if (result == true) {
+                  _loadProducts(isRefresh: true);
                 }
               },
               icon: const Icon(Icons.add),
@@ -970,25 +974,20 @@ class _ProductScreenState extends State<ProductScreen> {
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
-        onTap: () {
+        onTap: () async {
           //debugPrint('Navigating to product detail: ${product.name}');
           //final data = {'user': _user!, 'product': product};
+          final result = await NavigationHelper.navigate(
+            context,
+            ProductDetailScreen.routeName(_user!.companyName, product.id),
+            extra: {
+              'user': jsonEncode(_user!.toJson()),
+              'product': jsonEncode(product.toJson()),
+            },
+          );
 
-          if (kIsWeb) {
-            context.go(
-              ProductDetailScreen.routeName(_user!.companyName, product.id),
-              extra: {
-                'user': jsonEncode(_user!.toJson()),
-                'product': jsonEncode(product.toJson()),
-              },
-            );
-          } else {
-            context
-                .push(
-                  ProductDetailScreen.routeName(_user!.companyName, product.id),
-                  extra: {'user': _user!, 'product': product},
-                )
-                .then((_) => _loadProducts(isRefresh: true));
+          if (result == true) {
+            _loadProducts(isRefresh: true);
           }
         },
 

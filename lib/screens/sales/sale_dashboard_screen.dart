@@ -15,6 +15,7 @@ import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 import 'report/sale_export_preview_screen.dart';
@@ -262,16 +263,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
             final items = [
               GestureDetector(
                 onTap: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/sales-Detail/${_user!.companyName}/total-sales-detail',
-                      extra: _user!.toJson(),
-                    );
+                  final path =
+                      '/sales-Detail/${_user!.companyName}/total-sales-detail';
+
+                  final extra = NavigationHelper.isDesktopWeb(context)
+                      ? _user!.toJson()
+                      : _user!;
+
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.go(path, extra: extra);
                   } else {
-                    context.push(
-                      '/sales-Detail/${_user!.companyName}/total-sales-detail',
-                      extra: _user!,
-                    );
+                    context.push(path, extra: extra);
                   }
                 },
                 child: buildStatCard(
@@ -283,16 +285,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
               ),
               InkWell(
                 onTap: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/sales-Detail/${_user!.companyName}/total-revenue-summary',
-                      extra: _user!.toJson(),
-                    );
+                  final path =
+                      '/sales-Detail/${_user!.companyName}/total-revenue-summary';
+
+                  final extra = NavigationHelper.isDesktopWeb(context)
+                      ? _user!.toJson()
+                      : _user!;
+
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.go(path, extra: extra);
                   } else {
-                    context.push(
-                      '/sales-Detail/${_user!.companyName}/total-revenue-summary',
-                      extra: _user!,
-                    );
+                    context.push(path, extra: extra);
                   }
                 },
                 child: buildStatCard(
@@ -304,16 +307,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
               ),
               InkWell(
                 onTap: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/sales-Detail/${_user!.companyName}/amount-due-summary',
-                      extra: _user!.toJson(),
-                    );
+                  final path =
+                      '/sales-Detail/${_user!.companyName}/amount-due-summary';
+
+                  final extra = NavigationHelper.isDesktopWeb(context)
+                      ? _user!.toJson()
+                      : _user!;
+
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.go(path, extra: extra);
                   } else {
-                    context.push(
-                      '/sales-Detail/${_user!.companyName}/amount-due-summary',
-                      extra: _user!,
-                    );
+                    context.push(path, extra: extra);
                   }
                 },
                 child: buildStatCard(
@@ -325,16 +329,17 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
               ),
               InkWell(
                 onTap: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/sales-Detail/${_user!.companyName}/total-sold-detail',
-                      extra: _user!.toJson(),
-                    );
+                  final path =
+                      '/sales-Detail/${_user!.companyName}/total-sold-detail';
+
+                  final extra = NavigationHelper.isDesktopWeb(context)
+                      ? _user!.toJson()
+                      : _user!;
+
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.go(path, extra: extra);
                   } else {
-                    context.push(
-                      '/sales-Detail/${_user!.companyName}/total-sold-detail',
-                      extra: _user!,
-                    );
+                    context.push(path, extra: extra);
                   }
                 },
                 child: buildStatCard(
@@ -371,17 +376,11 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 Icons.add_circle_outline,
                 Colors.green,
                 () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/${_user!.companyName}/sales/add-sale',
-                      extra: {'user': _user!},
-                    );
-                  } else {
-                    context.push(
-                      '/${_user!.companyName}/sales/add-sale',
-                      extra: {'user': _user!},
-                    );
-                  }
+                  NavigationHelper.navigate(
+                    context,
+                    '/${_user!.companyName}/sales/add-sale',
+                    extra: {'user': _user!},
+                  );
                 },
               ),
             ),
@@ -392,17 +391,11 @@ class _SalesDashboardScreenState extends State<SalesDashboardScreen> {
                 Icons.list_alt,
                 Colors.blue,
                 () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/${_user!.companyName}/sales/list',
-                      extra: {'user': _user!, 'summary': _summary},
-                    );
-                  } else {
-                    context.push(
-                      '/${_user!.companyName}/sales/list',
-                      extra: {'user': _user!},
-                    );
-                  }
+                  NavigationHelper.navigate(
+                    context,
+                    '/${_user!.companyName}/sales/list',
+                    extra: {'user': _user!, 'summary': _summary},
+                  );
                 },
               ),
             ),

@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../api/controllers/customer_controllers_api.dart';
 import '../../../../api/model/login_model_api.dart';
@@ -11,6 +9,7 @@ import '../../../../globals_variables.dart';
 import '../../../../utils/code/screen/skeleton_screen.dart';
 import '../../../../utils/code/screen/stats_screen_code.dart';
 import '../../../../utils/fonts/google_fonts_utils.dart';
+import '../../../../utils/routes/navigation_helper.dart';
 import '../../../../utils/theme/color/color_theme.dart';
 
 class CustomerSalesFullScreen extends StatefulWidget {
@@ -566,11 +565,10 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
               setState(() => _showSearchBar = !_showSearchBar);
             },
           ),
-          if (kIsWeb)
+          if (NavigationHelper.isDesktopWeb(context))
             IconButton(
               tooltip: "Refresh",
               onPressed: _refreshScreen,
-
               icon: _isRefreshingFromAppBar
                   ? const SizedBox(
                       width: 20,
@@ -1170,18 +1168,11 @@ class _CustomerSalesFullScreenState extends State<CustomerSalesFullScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          if (kIsWeb) {
-            context.go(
-              '/${widget.user.companyName}/sales/${sale.id}',
-              extra: {'user': widget.user, 'sale': sale},
-            );
-          } else {
-            context.push(
-              '/${widget.user.companyName}/sales/${sale.id}',
-              extra: {'user': widget.user, 'sale': sale},
-            );
-          }
-          ;
+          NavigationHelper.navigate(
+            context,
+            '/${widget.user.companyName}/sales/${sale.id}',
+            extra: {'user': widget.user, 'sale': sale},
+          );
         },
         child: Padding(
           padding: const EdgeInsets.all(16),

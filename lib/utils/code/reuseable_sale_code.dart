@@ -41,17 +41,10 @@ class RecentSalesWidget extends StatelessWidget {
               if (recentSales.isNotEmpty)
                 TextButton(
                   onPressed: () {
-                    if (kIsWeb) {
-                      context.go(
-                        '/${user.companyName}/sales/list',
-                        extra: {'user': user},
-                      );
-                    } else {
-                      context.push(
-                        '/${user.companyName}/sales/list',
-                        extra: {'user': user},
-                      );
-                    }
+                    context.push(
+                      '/${user.companyName}/sales/list',
+                      extra: {'user': user},
+                    );
                   },
                   child: const Text("View All"),
                 ),
@@ -111,17 +104,10 @@ Widget buildSaleCard({
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     child: InkWell(
       onTap: () {
-        if (kIsWeb) {
-          context.go(
-            '/${user.companyName}/sales/${sale.id}',
-            extra: {'user': user, 'sale': sale},
-          );
-        } else {
-          context.push(
-            '/${user.companyName}/sales/${sale.id}',
-            extra: {'user': user, 'sale': sale},
-          );
-        }
+        context.push(
+          '/${user.companyName}/sales/${sale.id}',
+          extra: {'user': user, 'sale': sale},
+        );
       },
       borderRadius: BorderRadius.circular(12),
       child: Padding(
@@ -247,17 +233,10 @@ Widget buildRecentSaleCard(
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     child: InkWell(
       onTap: () {
-        if (kIsWeb) {
-          context.go(
-            '/${user.companyName}/sales/${sale.id}',
-            extra: {'user': user, 'sale': sale},
-          );
-        } else {
-          context.push(
-            '/${user.companyName}/sales/${sale.id}',
-            extra: {'user': user, 'sale': sale},
-          );
-        }
+        context.push(
+          '/${user.companyName}/sales/${sale.id}',
+          extra: {'user': user, 'sale': sale},
+        );
       },
       borderRadius: BorderRadius.circular(12),
       child: Padding(

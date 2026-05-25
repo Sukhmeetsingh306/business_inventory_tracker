@@ -1,11 +1,10 @@
 import 'package:business_inventory_app/screens/card/setting/bank_detail_setting_screen.dart';
 import 'package:business_inventory_app/utils/space_widget_utils.dart';
-import 'package:go_router/go_router.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/model/login_model_api.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 
 import '../session/user_session.dart';
@@ -58,11 +57,10 @@ class UserSettingsScreen extends StatelessWidget {
           subtitle: user.email,
           icon: Icons.business_outlined,
           onTap: () {
-            if (kIsWeb) {
-              context.go(CompanyDetailsScreen.routeName(user.companyName));
-            } else {
-              context.push(CompanyDetailsScreen.routeName(user.companyName));
-            }
+            NavigationHelper.navigate(
+              context,
+              CompanyDetailsScreen.routeName(user.companyName),
+            );
           },
         ),
         _sectionCard(
@@ -71,17 +69,11 @@ class UserSettingsScreen extends StatelessWidget {
           subtitle: 'PAN & GST information',
           icon: Icons.receipt_long_outlined,
           onTap: () {
-            if (kIsWeb) {
-              context.go(
-                TaxDetailsScreen.routeName(user.companyName),
-                extra: user,
-              );
-            } else {
-              context.push(
-                TaxDetailsScreen.routeName(user.companyName),
-                extra: user,
-              );
-            }
+            NavigationHelper.navigate(
+              context,
+              TaxDetailsScreen.routeName(user.companyName),
+              extra: user,
+            );
           },
         ),
         _sectionCard(
@@ -90,17 +82,11 @@ class UserSettingsScreen extends StatelessWidget {
           subtitle: user.bankName ?? '',
           icon: Icons.account_balance_outlined,
           onTap: () {
-            if (kIsWeb) {
-              context.go(
-                BankDetailsScreen.routeName(user.companyName),
-                extra: user,
-              );
-            } else {
-              context.push(
-                BankDetailsScreen.routeName(user.companyName),
-                extra: user,
-              );
-            }
+            NavigationHelper.navigate(
+              context,
+              BankDetailsScreen.routeName(user.companyName),
+              extra: user,
+            );
           },
         ),
         _sectionCard(
@@ -109,11 +95,10 @@ class UserSettingsScreen extends StatelessWidget {
           subtitle: 'Preference & Info',
           icon: Icons.account_circle,
           onTap: () {
-            if (kIsWeb) {
-              context.go(AccountSettingScreen.routeName(user.companyName));
-            } else {
-              context.push(AccountSettingScreen.routeName(user.companyName));
-            }
+            NavigationHelper.navigate(
+              context,
+              AccountSettingScreen.routeName(user.companyName),
+            );
           },
         ),
       ],

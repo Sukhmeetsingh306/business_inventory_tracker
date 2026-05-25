@@ -12,6 +12,7 @@ import '../../api/model/sales_model_api.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 import 'add_new_sale.dart';
@@ -397,20 +398,13 @@ class _SalesListScreenState extends State<SalesListScreen> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          if (kIsWeb) {
-            context.go(
-              AddNewSale.routeName(widget.user.companyName),
-              extra: _user,
-            );
-          } else {
-            final result = await context.push(
-              AddNewSale.routeName(widget.user.companyName),
-              extra: _user,
-            );
+          final result = await context.push(
+            AddNewSale.routeName(widget.user.companyName),
+            extra: _user,
+          );
 
-            if (mounted && result == true) {
-              _loadSales();
-            }
+          if (mounted && result == true) {
+            _loadSales();
           }
         },
         backgroundColor: ColorTheme.color.warehouseBackgroundColor,
@@ -746,16 +740,13 @@ class _SalesListScreenState extends State<SalesListScreen> {
             final items = [
               GestureDetector(
                 onTap: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/sales-Detail/${widget.user.companyName}/total-sales-detail',
-                      extra: widget.user.toJson(),
-                    );
+                  final path =
+                      '/sales-Detail/${widget.user.companyName}/total-sales-detail';
+
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.go(path, extra: widget.user.toJson());
                   } else {
-                    context.push(
-                      '/sales-Detail/${widget.user.companyName}/total-sales-detail',
-                      extra: widget.user,
-                    );
+                    context.push(path, extra: widget.user);
                   }
                 },
                 child: buildStatCard(
@@ -767,16 +758,13 @@ class _SalesListScreenState extends State<SalesListScreen> {
               ),
               InkWell(
                 onTap: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary',
-                      extra: widget.user.toJson(),
-                    );
+                  final path =
+                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary';
+
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.go(path, extra: widget.user.toJson());
                   } else {
-                    context.push(
-                      '/sales-Detail/${widget.user.companyName}/total-revenue-summary',
-                      extra: widget.user,
-                    );
+                    context.push(path, extra: widget.user);
                   }
                 },
                 child: buildStatCard(
@@ -788,18 +776,16 @@ class _SalesListScreenState extends State<SalesListScreen> {
               ),
               InkWell(
                 onTap: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/sales-Detail/${widget.user.companyName}/amount-due-summary',
-                      extra: widget.user.toJson(),
-                    );
+                  final path =
+                      '/sales-Detail/${widget.user.companyName}/amount-due-summary';
+
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.go(path, extra: widget.user.toJson());
                   } else {
-                    context.push(
-                      '/sales-Detail/${widget.user.companyName}/amount-due-summary',
-                      extra: widget.user,
-                    );
+                    context.push(path, extra: widget.user);
                   }
                 },
+
                 child: buildStatCard(
                   'Amount Due',
                   '₹${(summaryData['totalDue'] ?? 0).toStringAsFixed(2)}',
@@ -809,18 +795,16 @@ class _SalesListScreenState extends State<SalesListScreen> {
               ),
               InkWell(
                 onTap: () {
-                  if (kIsWeb) {
-                    context.go(
-                      '/sales-Detail/${widget.user.companyName}/total-sold-detail',
-                      extra: widget.user.toJson(),
-                    );
+                  final path =
+                      '/sales-Detail/${widget.user.companyName}/total-sold-detail';
+
+                  if (NavigationHelper.isDesktopWeb(context)) {
+                    context.go(path, extra: widget.user.toJson());
                   } else {
-                    context.push(
-                      '/sales-Detail/${widget.user.companyName}/total-sold-detail',
-                      extra: widget.user,
-                    );
+                    context.push(path, extra: widget.user);
                   }
                 },
+
                 child: buildStatCard(
                   'Items Sold',
                   '${(summaryData['totalQuantitySold'] ?? 0).toStringAsFixed(0)}',
@@ -846,10 +830,11 @@ class _SalesListScreenState extends State<SalesListScreen> {
         onTap: () {
           final path = '/${widget.user.companyName}/sales/${sale.id}';
 
-          if (kIsWeb) {
-            // Do NOT pass objects on web
+          if (NavigationHelper.isDesktopWeb(context)) {
+            // Desktop web → URL-safe navigation
             context.go(path);
           } else {
+            // Mobile/tablet/app → stack navigation
             context.push(path, extra: {'user': widget.user, 'sale': sale});
           }
         },

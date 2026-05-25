@@ -16,6 +16,7 @@ import '../../globals_variables.dart';
 import '../../utils/code/reuseable_sale_code.dart';
 import '../../utils/code/screen/skeleton_screen.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 import 'payment/view/customer_credit_full_screen.dart';
@@ -380,26 +381,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                       ),
                       child: TextButton.icon(
                         onPressed: () async {
-                          if (kIsWeb) {
-                            context.go(
-                              "/${widget.user.companyName}/customers/edit/${widget.customerId}",
-                              extra: {
-                                "user": widget.user,
-                                "customer": customer,
-                              },
-                            );
-                          } else {
-                            final result = await context.push(
-                              "/${widget.user.companyName}/customers/edit/${widget.customerId}",
-                              extra: {
-                                "user": widget.user,
-                                "customer": customer,
-                              },
-                            );
+                          final result = await NavigationHelper.navigate(
+                            context,
+                            "/${widget.user.companyName}/customers/edit/${widget.customerId}",
+                            extra: {"user": widget.user, "customer": customer},
+                          );
 
-                            if (result == true) {
-                              _loadCustomerAccount();
-                            }
+                          if (result == true) {
+                            _loadCustomerAccount();
                           }
                         },
                         label: Text(
@@ -656,12 +645,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
             final customer = _customerAccount!["customer"];
             final route = AddNewSale.routeName(_user!.companyName);
             final extraData = {"user": widget.user, "customer": customer};
-
-            if (kIsWeb) {
-              context.go(route, extra: extraData);
-            } else {
-              context.push(route, extra: extraData);
-            }
+            NavigationHelper.navigate(context, route, extra: extraData);
           },
         ),
       ],
@@ -1583,11 +1567,9 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
             child: SizedBox.expand(
               child: TabBarView(
                 controller: _tabController,
-                physics: kIsWeb
-                    ? NeverScrollableScrollPhysics()
-                    : BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
-                      ),
+                physics: NavigationHelper.isDesktopWeb(context)
+                    ? const NeverScrollableScrollPhysics()
+                    : const ClampingScrollPhysics(),
                 children: [
                   _salesTab(isLargeScreen),
                   _returnsTab(isLargeScreen),
@@ -1788,12 +1770,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                 final customer = _customerAccount!["customer"];
                 final route = AddNewSale.routeName(_user!.companyName);
                 final extraData = {"user": widget.user, "customer": customer};
-
-                if (kIsWeb) {
-                  context.go(route, extra: extraData);
-                } else {
-                  context.push(route, extra: extraData);
-                }
+                NavigationHelper.navigate(context, route, extra: extraData);
               },
               backgroundColor: ColorTheme.color.warehouseBackgroundColor,
               icon: const Icon(Icons.add, color: Colors.white),
@@ -1821,14 +1798,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen>
                   "webUri": webUri,
                 };
 
-                if (kIsWeb) {
-                  context.go(route, extra: extraData);
-                } else {
-                  final result = await context.push(route, extra: extraData);
+                final result = await NavigationHelper.navigate(
+                  context,
+                  route,
+                  extra: extraData,
+                );
 
-                  if (result == true) {
-                    _loadCustomerAccount();
-                  }
+                if (result == true) {
+                  _loadCustomerAccount();
                 }
               },
               backgroundColor: ColorTheme.color.warehouseBackgroundColor,
