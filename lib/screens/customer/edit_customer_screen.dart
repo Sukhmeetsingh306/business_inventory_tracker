@@ -12,6 +12,7 @@ import '../../utils/form/appTextButton_form.dart';
 import '../../utils/form/smart_email_field.dart';
 import '../../utils/form/textForm_form.dart';
 import '../../utils/routes/app_route_utils.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/space_widget_utils.dart';
 import '../../utils/theme/color/color_theme.dart';
 
@@ -436,7 +437,7 @@ class _EditCustomerScreenState extends State<EditCustomerScreen> {
         /// Action Buttons
         Row(
           children: [
-            if (!kIsWeb)
+            if (!NavigationHelper.isDesktopWeb(context))
               Expanded(
                 child: AppTextButton(
                   buttonText: 'Cancel',
@@ -444,7 +445,8 @@ class _EditCustomerScreenState extends State<EditCustomerScreen> {
                   gradientColors: ColorTheme.color.cancelButtonColor,
                 ),
               ),
-            const SizedBox(width: (kIsWeb) ? 0 : 8),
+
+            SizedBox(width: NavigationHelper.isDesktopWeb(context) ? 0 : 8),
 
             Expanded(
               child: AppTextButton(

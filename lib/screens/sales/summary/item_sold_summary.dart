@@ -609,17 +609,10 @@ class _ItemSoldSummaryState extends State<ItemSoldSummary> {
             child: buildNoItemsSoldUI(
               isLargeScreen,
               onPressed: () {
-                if (kIsWeb) {
-                  context.go(
-                    '/${widget.user.companyName}/sales/add-sale',
-                    extra: {'user': widget.user},
-                  );
-                } else {
-                  context.push(
-                    '/${widget.user.companyName}/sales/add-sale',
-                    extra: {'user': widget.user},
-                  );
-                }
+                context.push(
+                  '/${widget.user.companyName}/sales/add-sale',
+                  extra: {'user': widget.user},
+                );
               },
             ),
           );

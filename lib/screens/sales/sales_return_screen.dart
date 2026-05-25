@@ -1018,19 +1018,16 @@ class _SalesReturnScreenState extends State<SalesReturnScreen> {
         await _checkCustomerAccount();
       },
       () async {
-        Navigator.pop(context);
-        if (kIsWeb) {
-          context.go(
-            CreateCustomerScreen.routeName(widget.user.companyName),
-            extra: widget.user,
-          );
-        } else {
-          context.push(
-            CreateCustomerScreen.routeName(widget.user.companyName),
-            extra: widget.user,
-          );
+        context.pop();
+
+        final result = await context.push(
+          CreateCustomerScreen.routeName(widget.user.companyName),
+          extra: widget.user,
+        );
+
+        if (result == true) {
+          _loadCustomers();
         }
-        _loadCustomers();
       },
     );
   }

@@ -11,6 +11,7 @@ import '../../globals_variables.dart';
 import '../../utils/code/sales_fun_code.dart';
 import '../../utils/fonts/google_fonts_utils.dart';
 import '../../utils/form/appTextButton_form.dart';
+import '../../utils/routes/navigation_helper.dart';
 import '../../utils/theme/color/color_theme.dart';
 import '../session/user_session.dart';
 import 'edit_sale_screen.dart'; //   Add this import
@@ -237,26 +238,21 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                     ColorTheme.color.warehouseBackgroundColor,
                   ],
                   onPressed: () async {
-                    Navigator.pop(context);
+                    context.pop();
 
-                    if (kIsWeb) {
-                      context.go(
-                        SalesReturnScreen.routeName(
-                          widget.user.companyName,
-                          _currentSale.id!,
-                        ),
-                        extra: {'user': widget.user, 'sale': _currentSale},
-                      );
+                    final path = SalesReturnScreen.routeName(
+                      widget.user.companyName,
+                      _currentSale.id!,
+                    );
+
+                    final extra = {'user': widget.user, 'sale': _currentSale};
+
+                    if (NavigationHelper.isDesktopWeb(context)) {
+                      context.go(path, extra: extra);
 
                       await _refreshSale();
                     } else {
-                      final result = await context.push(
-                        SalesReturnScreen.routeName(
-                          widget.user.companyName,
-                          _currentSale.id!,
-                        ),
-                        extra: {'user': widget.user, 'sale': _currentSale},
-                      );
+                      final result = await context.push(path, extra: extra);
 
                       if (result == true) {
                         await _refreshSale();
