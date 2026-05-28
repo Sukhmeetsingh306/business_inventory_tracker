@@ -166,17 +166,19 @@ class AppRoutes {
       ),
       GoRoute(
         path: '/registration/company-info',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
-          return CompanyAuthInfoScreen(
-            email: extra?['email'] ?? '',
-            password: extra?['password'] ?? '',
+          return NoTransitionPage(
+            child: CompanyAuthInfoScreen(
+              email: extra?['email'] ?? '',
+              password: extra?['password'] ?? '',
+            ),
           );
         },
       ),
       GoRoute(
         path: '/registration/company-info/bank-tax-info',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
 
           List<String> companyNumbers = [];
@@ -189,12 +191,14 @@ class AppRoutes {
             }
           }
 
-          return BankTaxInfoScreen(
-            companyName: extra?['companyName'] ?? '',
-            companyDescription: extra?['companyDescription'] ?? '',
-            companyNumber: companyNumbers,
-            email: extra?['email'] ?? '',
-            password: extra?['password'] ?? '',
+          return NoTransitionPage(
+            child: BankTaxInfoScreen(
+              companyName: extra?['companyName'] ?? '',
+              companyDescription: extra?['companyDescription'] ?? '',
+              companyNumber: companyNumbers,
+              email: extra?['email'] ?? '',
+              password: extra?['password'] ?? '',
+            ),
           );
         },
       ),
@@ -202,25 +206,27 @@ class AppRoutes {
       GoRoute(
         path: CompanyAddressScreen.routePath,
         name: CompanyAddressScreen.routeName,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra as Map<String, dynamic>;
 
-          return CompanyAddressScreen(
-            email: extra['email'] as String,
-            password: extra['password'] as String,
-            companyName: extra['companyName'] as String,
-            companyDescription: extra['companyDescription'] as String,
+          return NoTransitionPage(
+            child: CompanyAddressScreen(
+              email: extra['email'] as String,
+              password: extra['password'] as String,
+              companyName: extra['companyName'] as String,
+              companyDescription: extra['companyDescription'] as String,
 
-            // 🔧 Important fix for Web
-            companyNumber: (extra['companyNumber'] as List).cast<String>(),
+              // 🔧 Important fix for Web
+              companyNumber: (extra['companyNumber'] as List).cast<String>(),
 
-            bankName: extra['bankName'] as String,
-            bankAccountNumber: extra['bankAccountNumber'] as String,
-            ifsCode: extra['ifsCode'] as String,
-            companyType: extra['companyType'] as String,
-            gstNumber: extra['gstNumber'] as String?,
-            bankBranch: extra['bankBranch'] as String,
-            panNumber: extra['panNumber'] as String?,
+              bankName: extra['bankName'] as String,
+              bankAccountNumber: extra['bankAccountNumber'] as String,
+              ifsCode: extra['ifsCode'] as String,
+              companyType: extra['companyType'] as String,
+              gstNumber: extra['gstNumber'] as String?,
+              bankBranch: extra['bankBranch'] as String,
+              panNumber: extra['panNumber'] as String?,
+            ),
           );
         },
       ),
@@ -232,9 +238,9 @@ class AppRoutes {
 
       GoRoute(
         path: '/reset-password',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final email = state.extra as String;
-          return ResetPasswordScreen(email: email);
+          return NoTransitionPage(child: ResetPasswordScreen(email: email));
         },
       ),
 
@@ -294,10 +300,12 @@ class AppRoutes {
 
       GoRoute(
         path: '/:company/product/add-product',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           // 1. If state.extra is already LoginModelApi, use it
           if (state.extra is LoginModelApi) {
-            return AddNewProduct(user: state.extra as LoginModelApi);
+            return NoTransitionPage(
+              child: AddNewProduct(user: state.extra as LoginModelApi),
+            );
           }
 
           // 2. If state.extra is a String (JSON), decode it
@@ -305,9 +313,9 @@ class AppRoutes {
             try {
               final decoded = jsonDecode(state.extra as String);
               final user = LoginModelApi.fromLogin(decoded);
-              return AddNewProduct(user: user);
+              return NoTransitionPage(child: AddNewProduct(user: user));
             } catch (e) {
-              print('Failed to decode user from state.extra: $e');
+              debugPrint('Failed to decode user from state.extra: $e');
             }
           }
 
@@ -326,30 +334,32 @@ class AppRoutes {
             }
           }
 
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (!snapshot.hasData || snapshot.data == null) {
-                return const Scaffold(
-                  body: Center(
-                    child: Text('User not found. Please login again'),
-                  ),
-                );
-              }
-              return AddNewProduct(user: snapshot.data!);
-            },
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (!snapshot.hasData || snapshot.data == null) {
+                  return const Scaffold(
+                    body: Center(
+                      child: Text('User not found. Please login again'),
+                    ),
+                  );
+                }
+                return AddNewProduct(user: snapshot.data!);
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: '/:company/product',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
 
           final LoginModelApi? user = extra?['user'] as LoginModelApi?;
@@ -358,78 +368,89 @@ class AppRoutes {
 
           // ✅ Case 1: Navigation from dashboard (extra exists)
           if (user != null) {
-            return ProductScreen(user: user, initialFilter: initialFilter);
+            return NoTransitionPage(
+              child: ProductScreen(user: user, initialFilter: initialFilter),
+            );
           }
 
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-              return ProductScreen(
-                user: snapshot.data!,
-                initialFilter: ProductFilter.all, // default
-              );
-            },
+                return ProductScreen(
+                  user: snapshot.data!,
+                  initialFilter: ProductFilter.all, // default
+                );
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: '/:company/product/:productId',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final productId = state.pathParameters['productId']!;
 
-          // If coming from in-app navigation
-          if (state.extra is Map) {
-            final data = state.extra as Map;
-            final user = _parseUser(data['user']);
-            final product = _parseProduct(data['product']);
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                // If coming from in-app navigation
+                if (state.extra is Map) {
+                  final data = state.extra as Map;
 
-            if (user != null && product != null) {
-              return ProductDetailScreen(user: user, product: product);
-            }
-          }
+                  final user = _parseUser(data['user']);
+                  final product = _parseProduct(data['product']);
 
-          // Web refresh / back-forward fallback
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, userSnap) {
-              if (!userSnap.hasData) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
-
-              return FutureBuilder<ProductModelApi?>(
-                future: ProductControllersApi().fetchProductById(
-                  context,
-                  productId,
-                ),
-                builder: (context, productSnap) {
-                  if (!productSnap.hasData) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
+                  if (user != null && product != null) {
+                    return ProductDetailScreen(user: user, product: product);
                   }
+                }
 
-                  return ProductDetailScreen(
-                    user: userSnap.data!,
-                    product: productSnap.data!,
-                  );
-                },
-              );
-            },
+                // Web refresh / back-forward fallback
+                return FutureBuilder<LoginModelApi?>(
+                  future: loadUserFromPref(),
+                  builder: (context, userSnap) {
+                    if (!userSnap.hasData) {
+                      return const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    return FutureBuilder<ProductModelApi?>(
+                      future: ProductControllersApi().fetchProductById(
+                        context,
+                        productId,
+                      ),
+                      builder: (context, productSnap) {
+                        if (!productSnap.hasData) {
+                          return const Scaffold(
+                            body: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+
+                        return ProductDetailScreen(
+                          user: userSnap.data!,
+                          product: productSnap.data!,
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
           );
         },
       ),
       GoRoute(
         path: '/:company/product/:productId/edit',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final productId = state.pathParameters['productId'];
 
           LoginModelApi? user = _parseUser(
@@ -441,54 +462,60 @@ class AppRoutes {
 
           // If both are already present, return directly
           if (user != null && product != null) {
-            return EditProductScreen(user: user, product: product);
+            return NoTransitionPage(
+              child: EditProductScreen(user: user, product: product),
+            );
           }
 
           // Otherwise fetch safely
-          return FutureBuilder<Map<String, dynamic>?>(
-            future: () async {
-              final pref = await SharedPreferences.getInstance();
-              final userJson = pref.getString('user');
-              if (userJson == null) return null;
+          return NoTransitionPage(
+            child: FutureBuilder<Map<String, dynamic>?>(
+              future: () async {
+                final pref = await SharedPreferences.getInstance();
+                final userJson = pref.getString('user');
+                if (userJson == null) return null;
 
-              final decodedUser = LoginModelApi.fromLogin(jsonDecode(userJson));
-
-              // fetch product by id
-              final controller = ProductControllersApi();
-              final fetched = await controller.fetchProductById(
-                context,
-                productId!,
-              );
-
-              if (fetched == null) return null;
-
-              return {'user': decodedUser, 'product': fetched};
-            }(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
+                final decodedUser = LoginModelApi.fromLogin(
+                  jsonDecode(userJson),
                 );
-              }
 
-              if (!snapshot.hasData || snapshot.data == null) {
-                return const Scaffold(
-                  body: Center(child: Text('Product not found')),
+                // fetch product by id
+                final controller = ProductControllersApi();
+                final fetched = await controller.fetchProductById(
+                  context,
+                  productId!,
                 );
-              }
 
-              return EditProductScreen(
-                user: snapshot.data!['user'],
-                product: snapshot.data!['product'],
-              );
-            },
+                if (fetched == null) return null;
+
+                return {'user': decodedUser, 'product': fetched};
+              }(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+
+                if (!snapshot.hasData || snapshot.data == null) {
+                  return const Scaffold(
+                    body: Center(child: Text('Product not found')),
+                  );
+                }
+
+                return EditProductScreen(
+                  user: snapshot.data!['user'],
+                  product: snapshot.data!['product'],
+                );
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: '/:company/company-stock-value',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra;
 
           // 1. If extra is Map with user and optional products
@@ -496,7 +523,9 @@ class AppRoutes {
             final user = extra['user'] as LoginModelApi?;
             final products = extra['products'] as List<ProductModelApi>? ?? [];
             if (user != null) {
-              return InventoryValueScreen(user: user, products: products);
+              return NoTransitionPage(
+                child: InventoryValueScreen(user: user, products: products),
+              );
             }
           }
 
@@ -505,7 +534,9 @@ class AppRoutes {
             final user = extra['user'] as LoginModelApi?;
             final products = extra['products'] as List<ProductModelApi>? ?? [];
             if (user != null) {
-              return InventoryValueScreen(user: user, products: products);
+              return NoTransitionPage(
+                child: InventoryValueScreen(user: user, products: products),
+              );
             }
           }
 
@@ -530,38 +561,40 @@ class AppRoutes {
             return [];
           }
 
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshotUser) {
-              if (snapshotUser.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (!snapshotUser.hasData || snapshotUser.data == null) {
-                return const Scaffold(
-                  body: Center(
-                    child: Text('User not found. Please login again'),
-                  ),
-                );
-              }
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshotUser) {
+                if (snapshotUser.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (!snapshotUser.hasData || snapshotUser.data == null) {
+                  return const Scaffold(
+                    body: Center(
+                      child: Text('User not found. Please login again'),
+                    ),
+                  );
+                }
 
-              final user = snapshotUser.data!;
+                final user = snapshotUser.data!;
 
-              return FutureBuilder<List<ProductModelApi>>(
-                future: fetchProducts(),
-                builder: (context, snapshotProducts) {
-                  if (snapshotProducts.connectionState ==
-                      ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  final products = snapshotProducts.data ?? [];
-                  return InventoryValueScreen(user: user, products: products);
-                },
-              );
-            },
+                return FutureBuilder<List<ProductModelApi>>(
+                  future: fetchProducts(),
+                  builder: (context, snapshotProducts) {
+                    if (snapshotProducts.connectionState ==
+                        ConnectionState.waiting) {
+                      return const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    final products = snapshotProducts.data ?? [];
+                    return InventoryValueScreen(user: user, products: products);
+                  },
+                );
+              },
+            ),
           );
         },
       ),
@@ -569,7 +602,7 @@ class AppRoutes {
       // 1. Add New Sale Route
       GoRoute(
         path: '/:company/sales/add-sale',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra;
 
           LoginModelApi? user;
@@ -591,7 +624,7 @@ class AppRoutes {
           }
 
           if (user != null) {
-            return AddNewSale(user: user);
+            return NoTransitionPage(child: AddNewSale(user: user));
           }
 
           // Fallback: load from SharedPreferences
@@ -607,23 +640,25 @@ class AppRoutes {
             }
           }
 
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (!snapshot.hasData || snapshot.data == null) {
-                return const Scaffold(
-                  body: Center(
-                    child: Text('User not found. Please login again'),
-                  ),
-                );
-              }
-              return AddNewSale(user: snapshot.data!);
-            },
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (!snapshot.hasData || snapshot.data == null) {
+                  return const Scaffold(
+                    body: Center(
+                      child: Text('User not found. Please login again'),
+                    ),
+                  );
+                }
+                return AddNewSale(user: snapshot.data!);
+              },
+            ),
           );
         },
       ),
@@ -631,12 +666,14 @@ class AppRoutes {
       // 2. Sales List Route
       GoRoute(
         path: '/:company/sales/list',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra;
 
           // If extra is LoginModelApi directly
           if (extra is LoginModelApi) {
-            return SalesListScreen(user: extra, sales: []);
+            return NoTransitionPage(
+              child: SalesListScreen(user: extra, sales: []),
+            );
           }
 
           // If extra is Map
@@ -663,10 +700,12 @@ class AppRoutes {
               final sales = extra['sales'] as List<SaleModelApi>? ?? [];
 
               if (user != null) {
-                return SalesListScreen(
-                  user: user,
-                  summary: summary,
-                  sales: sales,
+                return NoTransitionPage(
+                  child: SalesListScreen(
+                    user: user,
+                    summary: summary,
+                    sales: sales,
+                  ),
                 );
               }
             } catch (e) {
@@ -687,28 +726,30 @@ class AppRoutes {
             }
           }
 
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshotUser) {
-              if (snapshotUser.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (!snapshotUser.hasData || snapshotUser.data == null) {
-                return const Scaffold(
-                  body: Center(
-                    child: Text('User not found. Please login again'),
-                  ),
-                );
-              }
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshotUser) {
+                if (snapshotUser.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (!snapshotUser.hasData || snapshotUser.data == null) {
+                  return const Scaffold(
+                    body: Center(
+                      child: Text('User not found. Please login again'),
+                    ),
+                  );
+                }
 
-              return SalesListScreen(
-                user: snapshotUser.data!,
-                summary: null, // no summary in fallback
-                sales: const [],
-              );
-            },
+                return SalesListScreen(
+                  user: snapshotUser.data!,
+                  summary: null, // no summary in fallback
+                  sales: const [],
+                );
+              },
+            ),
           );
         },
       ),
@@ -716,7 +757,8 @@ class AppRoutes {
       // 3. Sale Detail Route
       GoRoute(
         path: '/:company/sales/:saleId',
-        builder: (context, state) {
+
+        pageBuilder: (context, state) {
           final saleId = state.pathParameters['saleId'];
           final extra = state.extra;
 
@@ -747,7 +789,9 @@ class AppRoutes {
 
           /// If both exist → return immediately
           if (user != null && sale != null) {
-            return SaleDetailScreen(user: user, sale: sale);
+            return NoTransitionPage(
+              child: SaleDetailScreen(user: user, sale: sale),
+            );
           }
 
           /// Otherwise load from storage + API
@@ -778,44 +822,46 @@ class AppRoutes {
             }
           }
 
-          return FutureBuilder<Map<String, dynamic>?>(
-            future: loadUserAndSale(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
+          return NoTransitionPage(
+            child: FutureBuilder<Map<String, dynamic>?>(
+              future: loadUserAndSale(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-              if (!snapshot.hasData) {
-                return const Scaffold(
-                  body: Center(child: Text("Failed to load sale")),
-                );
-              }
+                if (!snapshot.hasData) {
+                  return const Scaffold(
+                    body: Center(child: Text("Failed to load sale")),
+                  );
+                }
 
-              final data = snapshot.data!;
+                final data = snapshot.data!;
 
-              return SaleDetailScreen(user: data['user'], sale: data['sale']);
-            },
+                return SaleDetailScreen(user: data['user'], sale: data['sale']);
+              },
+            ),
           );
         },
       ),
       // Add this route to your GoRouter configuration
       GoRoute(
         path: '/sales-Detail/:company',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra;
 
           // If extra is user directly
           if (extra is LoginModelApi) {
-            return SalesDashboardScreen(user: extra);
+            return NoTransitionPage(child: SalesDashboardScreen(user: extra));
           }
 
           // If extra is Map with user
           if (extra is Map) {
             final user = extra['user'] as LoginModelApi?;
             if (user != null) {
-              return SalesDashboardScreen(user: user);
+              return NoTransitionPage(child: SalesDashboardScreen(user: user));
             }
           }
 
@@ -833,78 +879,86 @@ class AppRoutes {
             }
           }
 
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (!snapshot.hasData || snapshot.data == null) {
-                return const Scaffold(
-                  body: Center(
-                    child: Text('User not found. Please login again'),
-                  ),
-                );
-              }
-              return SalesDashboardScreen(user: snapshot.data!);
-            },
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (!snapshot.hasData || snapshot.data == null) {
+                  return const Scaffold(
+                    body: Center(
+                      child: Text('User not found. Please login again'),
+                    ),
+                  );
+                }
+                return SalesDashboardScreen(user: snapshot.data!);
+              },
+            ),
           );
         },
       ),
       GoRoute(
         path: '/:company/sales/invoice-preview',
-        builder: (context, state) {
-          final extra = state.extra;
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final extra = state.extra;
 
-          LoginModelApi? user;
-          SaleModelApi? sale;
+                LoginModelApi? user;
+                SaleModelApi? sale;
 
-          Map<String, dynamic>? data;
+                Map<String, dynamic>? data;
 
-          if (extra is Map<String, dynamic>) {
-            data = extra;
-          } else if (extra is String) {
-            data = jsonDecode(extra) as Map<String, dynamic>;
-          }
+                if (extra is Map<String, dynamic>) {
+                  data = extra;
+                } else if (extra is String) {
+                  data = jsonDecode(extra) as Map<String, dynamic>;
+                }
 
-          if (data != null) {
-            final rawUser = data['user'];
-            final rawSale = data['sale'];
+                if (data != null) {
+                  final rawUser = data['user'];
+                  final rawSale = data['sale'];
 
-            // USER
-            if (rawUser is LoginModelApi) {
-              user = rawUser;
-            } else if (rawUser is Map<String, dynamic>) {
-              user = LoginModelApi.fromLogin(rawUser);
-            } else if (rawUser is String) {
-              user = LoginModelApi.fromJson(rawUser);
-            }
+                  // USER
+                  if (rawUser is LoginModelApi) {
+                    user = rawUser;
+                  } else if (rawUser is Map<String, dynamic>) {
+                    user = LoginModelApi.fromLogin(rawUser);
+                  } else if (rawUser is String) {
+                    user = LoginModelApi.fromJson(rawUser);
+                  }
 
-            // SALE
-            if (rawSale is SaleModelApi) {
-              sale = rawSale;
-            } else if (rawSale is Map<String, dynamic>) {
-              sale = SaleModelApi.fromJson(rawSale);
-            } else if (rawSale is String) {
-              sale = SaleModelApi.fromJsonString(rawSale);
-            }
-          }
+                  // SALE
+                  if (rawSale is SaleModelApi) {
+                    sale = rawSale;
+                  } else if (rawSale is Map<String, dynamic>) {
+                    sale = SaleModelApi.fromJson(rawSale);
+                  } else if (rawSale is String) {
+                    sale = SaleModelApi.fromJsonString(rawSale);
+                  }
+                }
 
-          if (user == null || sale == null) {
-            return const Scaffold(
-              body: Center(child: Text('Invalid navigation state')),
-            );
-          }
+                if (user == null || sale == null) {
+                  return const Scaffold(
+                    body: Center(child: Text('Invalid navigation state')),
+                  );
+                }
 
-          return InvoicePreviewScreen(user: user, sale: sale);
+                return InvoicePreviewScreen(user: user, sale: sale);
+              },
+            ),
+          );
         },
       ),
 
       GoRoute(
         path: '/:company/sales/edit/:saleId',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final saleId = state.pathParameters['saleId'];
           final extra = state.extra;
 
@@ -935,7 +989,9 @@ class AppRoutes {
 
           /// If both exist → return immediately
           if (user != null && sale != null) {
-            return EditSaleScreen(user: user, sale: sale);
+            return NoTransitionPage(
+              child: EditSaleScreen(user: user, sale: sale),
+            );
           }
 
           /// fallback loading (Web refresh safe)
@@ -966,318 +1022,377 @@ class AppRoutes {
             }
           }
 
-          return FutureBuilder<Map<String, dynamic>?>(
-            future: loadData(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
+          return NoTransitionPage(
+            child: FutureBuilder<Map<String, dynamic>?>(
+              future: loadData(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-              if (!snapshot.hasData) {
-                return const Scaffold(
-                  body: Center(child: Text("Failed to load sale")),
-                );
-              }
+                if (!snapshot.hasData) {
+                  return const Scaffold(
+                    body: Center(child: Text("Failed to load sale")),
+                  );
+                }
 
-              final data = snapshot.data!;
+                final data = snapshot.data!;
 
-              return EditSaleScreen(user: data['user'], sale: data['sale']);
-            },
+                return EditSaleScreen(user: data['user'], sale: data['sale']);
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: '/:company/sales/sales-report-preview',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra as Map<String, dynamic>;
           final user = extra['user'] as LoginModelApi;
           final sale = extra['sale'] as SaleModelApi;
 
-          return SalesExportPreviewScreen(user: user, salesData: [sale]);
+          return NoTransitionPage(
+            child: SalesExportPreviewScreen(user: user, salesData: [sale]),
+          );
         },
       ),
-
       GoRoute(
         path: '/:company/settings',
-        builder: (context, state) {
-          // 1. If state.extra is already LoginModelApi, use it
-          if (state.extra is LoginModelApi) {
-            return UserSettingsScreen();
-          }
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                // 1. If state.extra is already LoginModelApi
+                if (state.extra is LoginModelApi) {
+                  return UserSettingsScreen();
+                }
 
-          // 2. If state.extra is a String (JSON), decode it
-          if (state.extra is String) {
-            try {
-              final decoded = jsonDecode(state.extra as String);
-              final user = LoginModelApi.fromLogin(decoded);
-              return UserSettingsScreen();
-            } catch (e) {
-              print('Failed to decode user from state.extra: $e');
-            }
-          }
-          Future<LoginModelApi?> loadUserFromPref() async {
-            final pref = await SharedPreferences.getInstance();
-            final userJson = pref.getString('user');
-            if (userJson == null) return null;
+                // 2. If state.extra is String JSON
+                if (state.extra is String) {
+                  try {
+                    final decoded = jsonDecode(state.extra as String);
 
-            try {
-              final decodedUser = jsonDecode(userJson);
-              return LoginModelApi.fromLogin(decodedUser);
-            } catch (e) {
-              print('Failed to parse user from pref: $e');
-              return null;
-            }
-          }
+                    LoginModelApi.fromLogin(decoded);
 
-          // 3. If no extra is passed, try loading from SharedPreferences
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
+                    return UserSettingsScreen();
+                  } catch (e) {
+                    print('Failed to decode user from state.extra: $e');
+                  }
+                }
+
+                Future<LoginModelApi?> loadUserFromPref() async {
+                  final pref = await SharedPreferences.getInstance();
+
+                  final userJson = pref.getString('user');
+
+                  if (userJson == null) return null;
+
+                  try {
+                    final decodedUser = jsonDecode(userJson);
+
+                    return LoginModelApi.fromLogin(decodedUser);
+                  } catch (e) {
+                    print('Failed to parse user from pref: $e');
+                    return null;
+                  }
+                }
+
+                // 3. Fallback
+                return FutureBuilder<LoginModelApi?>(
+                  future: loadUserFromPref(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    if (!snapshot.hasData || snapshot.data == null) {
+                      return const Scaffold(
+                        body: Center(
+                          child: Text('User not found. Please login again'),
+                        ),
+                      );
+                    }
+
+                    return UserSettingsScreen();
+                  },
                 );
-              }
-              if (!snapshot.hasData || snapshot.data == null) {
-                return const Scaffold(
-                  body: Center(
-                    child: Text('User not found. Please login again'),
-                  ),
-                );
-              }
-              return UserSettingsScreen();
-            },
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: '/:company/settings/company-detail',
-        builder: (context, state) {
-          return CompanyDetailsScreen();
+        pageBuilder: (context, state) {
+          return NoTransitionPage(child: CompanyDetailsScreen());
         },
       ),
 
       GoRoute(
         path: '/:company/settings/company-detail/edit',
-        builder: (context, state) {
-          final user = resolveUser(state.extra);
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final user = resolveUser(state.extra);
 
-          if (user == null) {
-            return const Scaffold(
-              body: Center(child: Text('Invalid navigation state')),
-            );
-          }
+                if (user == null) {
+                  return const Scaffold(
+                    body: Center(child: Text('Invalid navigation state')),
+                  );
+                }
 
-          return EditCompanyDetailsScreen(user: user);
+                return EditCompanyDetailsScreen(user: user);
+              },
+            ),
+          );
         },
       ),
 
       GoRoute(
         path: '/:company/settings/tax-detail',
-        builder: (context, state) {
-          return TaxDetailsScreen();
+        pageBuilder: (context, state) {
+          return NoTransitionPage(child: TaxDetailsScreen());
         },
       ),
-
       GoRoute(
         path: '/:company/settings/tax-detail/edit',
-        builder: (context, state) {
-          final user = resolveUser(state.extra);
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final user = resolveUser(state.extra);
 
-          if (user == null) {
-            return const Scaffold(
-              body: Center(child: Text('Invalid navigation state')),
-            );
-          }
+                if (user == null) {
+                  return const Scaffold(
+                    body: Center(child: Text('Invalid navigation state')),
+                  );
+                }
 
-          return EditTaxDetailsScreen(user: user);
+                return EditTaxDetailsScreen(user: user);
+              },
+            ),
+          );
         },
       ),
 
       GoRoute(
         path: '/:company/settings/bank-detail',
-        builder: (context, state) {
-          return BankDetailsScreen();
+        pageBuilder: (context, state) {
+          return NoTransitionPage(child: BankDetailsScreen());
         },
       ),
 
       GoRoute(
         path: '/:company/settings/bank-detail/edit',
-        builder: (context, state) {
-          final user = resolveUser(state.extra);
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final user = resolveUser(state.extra);
 
-          if (user == null) {
-            return const Scaffold(
-              body: Center(child: Text('Invalid navigation state')),
-            );
-          }
+                if (user == null) {
+                  return const Scaffold(
+                    body: Center(child: Text('Invalid navigation state')),
+                  );
+                }
 
-          return EditBankDetailsScreen(user: user);
+                return EditBankDetailsScreen(user: user);
+              },
+            ),
+          );
         },
       ),
 
       GoRoute(
         path: '/:companyName/settings/account',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final companyName = state.pathParameters['companyName']!;
-          return AccountSettingScreen(companyName: companyName);
+          return NoTransitionPage(
+            child: AccountSettingScreen(companyName: companyName),
+          );
         },
       ),
       GoRoute(
         path: '/:companyName/info-card',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final user = resolveUser(state.extra);
-          return UserInfoCard(user: user);
+          return NoTransitionPage(child: UserInfoCard(user: user));
         },
       ),
 
       GoRoute(
         path: "/sales-Detail/:companyName/total-sales-detail",
-        builder: (context, state) {
-          final extra = state.extra;
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final extra = state.extra;
 
-          LoginModelApi? user;
+                LoginModelApi? user;
 
-          if (extra is LoginModelApi) {
-            user = extra;
-          } else if (extra is Map<String, dynamic>) {
-            user = LoginModelApi.fromJson(jsonEncode(extra));
-          } else if (extra is String) {
-            user = LoginModelApi.fromJson(extra);
-          } else {
-            /// Fallback from session
-            user = UserSession.instance.value;
-          }
+                if (extra is LoginModelApi) {
+                  user = extra;
+                } else if (extra is Map<String, dynamic>) {
+                  user = LoginModelApi.fromJson(jsonEncode(extra));
+                } else if (extra is String) {
+                  user = LoginModelApi.fromJson(extra);
+                } else {
+                  /// Fallback from session
+                  user = UserSession.instance.value;
+                }
 
-          /// Final safety check
-          if (user == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted) {
-                context.go('/login-user');
-              }
-            });
+                /// Final safety check
+                if (user == null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (context.mounted) {
+                      context.go('/login-user');
+                    }
+                  });
 
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-          return TotalSalesSummary(user: user);
+                return TotalSalesSummary(user: user);
+              },
+            ),
+          );
         },
       ),
 
       GoRoute(
         path: "/sales-Detail/:companyName/total-sold-detail",
-        builder: (context, state) {
-          final extra = state.extra;
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final extra = state.extra;
 
-          LoginModelApi? user;
+                LoginModelApi? user;
 
-          if (extra is LoginModelApi) {
-            user = extra;
-          } else if (extra is Map<String, dynamic>) {
-            user = LoginModelApi.fromJson(jsonEncode(extra));
-          } else if (extra is String) {
-            user = LoginModelApi.fromJson(extra);
-          } else {
-            /// Fallback from session
-            user = UserSession.instance.value;
-          }
+                if (extra is LoginModelApi) {
+                  user = extra;
+                } else if (extra is Map<String, dynamic>) {
+                  user = LoginModelApi.fromJson(jsonEncode(extra));
+                } else if (extra is String) {
+                  user = LoginModelApi.fromJson(extra);
+                } else {
+                  /// Fallback from session
+                  user = UserSession.instance.value;
+                }
 
-          /// Final safety check
-          if (user == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted) {
-                context.go('/login-user');
-              }
-            });
+                /// Final safety check
+                if (user == null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (context.mounted) {
+                      context.go('/login-user');
+                    }
+                  });
 
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-          return ItemSoldSummary(user: user);
+                return ItemSoldSummary(user: user);
+              },
+            ),
+          );
         },
       ),
 
       GoRoute(
         path: "/sales-Detail/:companyName/amount-due-summary",
-        builder: (context, state) {
-          final extra = state.extra;
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final extra = state.extra;
 
-          LoginModelApi? user;
+                LoginModelApi? user;
 
-          if (extra is LoginModelApi) {
-            user = extra;
-          } else if (extra is Map<String, dynamic>) {
-            user = LoginModelApi.fromJson(jsonEncode(extra));
-          } else if (extra is String) {
-            user = LoginModelApi.fromJson(extra);
-          } else {
-            /// Fallback from session
-            user = UserSession.instance.value;
-          }
+                if (extra is LoginModelApi) {
+                  user = extra;
+                } else if (extra is Map<String, dynamic>) {
+                  user = LoginModelApi.fromJson(jsonEncode(extra));
+                } else if (extra is String) {
+                  user = LoginModelApi.fromJson(extra);
+                } else {
+                  /// Fallback from session
+                  user = UserSession.instance.value;
+                }
 
-          /// Final safety check
-          if (user == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted) {
-                context.go('/login-user');
-              }
-            });
+                /// Final safety check
+                if (user == null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (context.mounted) {
+                      context.go('/login-user');
+                    }
+                  });
 
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-          return AmountDueSummary(user: user);
+                return AmountDueSummary(user: user);
+              },
+            ),
+          );
         },
       ),
 
       GoRoute(
         path: "/sales-Detail/:companyName/total-revenue-summary",
-        builder: (context, state) {
-          final extra = state.extra;
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final extra = state.extra;
+                LoginModelApi? user;
 
-          LoginModelApi? user;
+                if (extra is LoginModelApi) {
+                  user = extra;
+                } else if (extra is Map<String, dynamic>) {
+                  user = LoginModelApi.fromJson(jsonEncode(extra));
+                } else if (extra is String) {
+                  user = LoginModelApi.fromJson(extra);
+                } else {
+                  /// Fallback from session
+                  user = UserSession.instance.value;
+                }
 
-          if (extra is LoginModelApi) {
-            user = extra;
-          } else if (extra is Map<String, dynamic>) {
-            user = LoginModelApi.fromJson(jsonEncode(extra));
-          } else if (extra is String) {
-            user = LoginModelApi.fromJson(extra);
-          } else {
-            /// Fallback from session
-            user = UserSession.instance.value;
-          }
+                /// Final safety check
+                if (user == null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (context.mounted) {
+                      context.go('/login-user');
+                    }
+                  });
 
-          /// Final safety check
-          if (user == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted) {
-                context.go('/login-user');
-              }
-            });
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
-
-          return TotalRevenueSummary(user: user);
+                return TotalRevenueSummary(user: user);
+              },
+            ),
+          );
         },
       ),
 
       GoRoute(
         path: '/:company/sales/:saleId/sale-return',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final saleId = state.pathParameters['saleId'];
           final extra = state.extra;
 
@@ -1308,7 +1423,9 @@ class AppRoutes {
 
           /// If both exist → return immediately
           if (user != null && sale != null) {
-            return SalesReturnScreen(user: user, sale: sale);
+            return NoTransitionPage(
+              child: SalesReturnScreen(user: user, sale: sale),
+            );
           }
 
           /// Otherwise load from storage + API
@@ -1339,32 +1456,37 @@ class AppRoutes {
             }
           }
 
-          return FutureBuilder<Map<String, dynamic>?>(
-            future: loadUserAndSale(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
+          return NoTransitionPage(
+            child: FutureBuilder<Map<String, dynamic>?>(
+              future: loadUserAndSale(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+
+                if (!snapshot.hasData) {
+                  return const Scaffold(
+                    body: Center(child: Text("Failed to load sale")),
+                  );
+                }
+
+                final data = snapshot.data!;
+
+                return SalesReturnScreen(
+                  user: data['user'],
+                  sale: data['sale'],
                 );
-              }
-
-              if (!snapshot.hasData) {
-                return const Scaffold(
-                  body: Center(child: Text("Failed to load sale")),
-                );
-              }
-
-              final data = snapshot.data!;
-
-              return SalesReturnScreen(user: data['user'], sale: data['sale']);
-            },
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: CustomerListScreen.routeName(':companyName'),
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra;
 
           LoginModelApi? user;
@@ -1378,28 +1500,30 @@ class AppRoutes {
           }
 
           if (user != null) {
-            return CustomerListScreen(user: user);
+            return NoTransitionPage(child: CustomerListScreen(user: user));
           }
 
           /// 🔁 Web Refresh Fallback
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-              return CustomerListScreen(user: snapshot.data!);
-            },
+                return CustomerListScreen(user: snapshot.data!);
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: CreateCustomerScreen.routePath(':companyName'),
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra;
 
           LoginModelApi? user;
@@ -1411,28 +1535,30 @@ class AppRoutes {
           }
 
           if (user != null) {
-            return CreateCustomerScreen(user: user);
+            return NoTransitionPage(child: CreateCustomerScreen(user: user));
           }
 
           /// 🔁 Fallback
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-              return CreateCustomerScreen(user: snapshot.data!);
-            },
+                return CreateCustomerScreen(user: snapshot.data!);
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: "/:companyName/customers/:customerId",
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final customerId = state.pathParameters['customerId']!;
           final extra = state.extra;
 
@@ -1445,48 +1571,56 @@ class AppRoutes {
           }
 
           if (user != null) {
-            return CustomerAccountScreen(user: user, customerId: customerId);
+            return NoTransitionPage(
+              child: CustomerAccountScreen(user: user, customerId: customerId),
+            );
           }
 
           /// 🔁 Web Refresh Safe
-          return FutureBuilder<LoginModelApi?>(
-            future: loadUserFromPref(),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              }
+          return NoTransitionPage(
+            child: FutureBuilder<LoginModelApi?>(
+              future: loadUserFromPref(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-              return CustomerAccountScreen(
-                user: snapshot.data!,
-                customerId: customerId,
-              );
-            },
+                return CustomerAccountScreen(
+                  user: snapshot.data!,
+                  customerId: customerId,
+                );
+              },
+            ),
           );
         },
       ),
 
       GoRoute(
         path: "/:companyName/returns/return-preview/:returnId",
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final returnId = state.pathParameters['returnId']!;
           final extra = state.extra;
 
           if (extra is Map<String, dynamic>) {
-            return ReturnInvoicePreviewScreen(
-              returnData: extra['returnData'] as SaleReturnModelApi,
-              saleData: extra['saleData'] as SaleModelApi?,
-              user: extra['user'],
+            return NoTransitionPage(
+              child: ReturnInvoicePreviewScreen(
+                returnData: extra['returnData'] as SaleReturnModelApi,
+                saleData: extra['saleData'] as SaleModelApi?,
+                user: extra['user'],
+              ),
             );
           }
 
-          return ReturnInvoiceLoaderScreen(returnId: returnId);
+          return NoTransitionPage(
+            child: ReturnInvoiceLoaderScreen(returnId: returnId),
+          );
         },
       ),
       GoRoute(
         path: "/:companyName/customers/edit/:customerId",
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final customerId = state.pathParameters['customerId']!;
           final extra = state.extra as Map<String, dynamic>?;
 
@@ -1506,17 +1640,21 @@ class AppRoutes {
             }
 
             if (user != null) {
-              return EditCustomerScreen(user: user, customer: customer);
+              return NoTransitionPage(
+                child: EditCustomerScreen(user: user, customer: customer),
+              );
             }
           }
 
           /// 🔥 CASE 2: Web (go → no extra)
-          return EditCustomerLoaderScreen(customerId: customerId);
+          return NoTransitionPage(
+            child: EditCustomerLoaderScreen(customerId: customerId),
+          );
         },
       ),
       GoRoute(
         path: "/:companyName/customers/:customerId/settlement-and-payment",
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final customerId = state.pathParameters['customerId']!;
           final extra = state.extra as Map<String, dynamic>?;
 
@@ -1527,32 +1665,38 @@ class AppRoutes {
             final totalCredit = (extra["totalCredit"] ?? 0).toDouble();
             final webUri = extra["webUri"];
 
-            return SettlementScreen(
-              customer: customer,
-              totalDue: totalDue,
-              totalCredit: totalCredit,
-              webUri: webUri,
+            return NoTransitionPage(
+              child: SettlementScreen(
+                customer: customer,
+                totalDue: totalDue,
+                totalCredit: totalCredit,
+                webUri: webUri,
+              ),
             );
           }
 
           /// 🔥 CASE 2: Web (go → no extra)
-          return SettlementLoaderScreen(customerId: customerId);
+          return NoTransitionPage(
+            child: SettlementLoaderScreen(customerId: customerId),
+          );
         },
       ),
       GoRoute(
         path: "/:companyName/customers/:customerId/settlement-receipt",
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra as Map<String, dynamic>;
 
-          return SettlementInvoicePreviewScreen(
-            settlement: extra["settlement"],
-            user: extra["user"],
+          return NoTransitionPage(
+            child: SettlementInvoicePreviewScreen(
+              settlement: extra["settlement"],
+              user: extra["user"],
+            ),
           );
         },
       ),
       GoRoute(
         path: "/:companyName/customers/:customerId/sales",
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final customerId = state.pathParameters['customerId']!;
           final extra = state.extra as Map<String, dynamic>?;
 
@@ -1572,85 +1716,101 @@ class AppRoutes {
             }
 
             if (user != null) {
-              return CustomerSalesFullScreen(
-                customerId: customerId,
-                user: user,
-                sale: sale,
-                customerName: customerName,
+              return NoTransitionPage(
+                child: CustomerSalesFullScreen(
+                  customerId: customerId,
+                  user: user,
+                  sale: sale,
+                  customerName: customerName,
+                ),
               );
             }
           }
 
-          return CustomerSalesLoaderScreen(customerId: customerId);
-        },
-      ),
-      GoRoute(
-        path: "/:companyName/customers/:customerId/returns",
-        builder: (context, state) {
-          final customerId = state.pathParameters['customerId']!;
-          final extra = state.extra as Map<String, dynamic>?;
-
-          final user = resolveUser(extra?["user"]);
-          final returns = extra?["returns"] as List?;
-          final customerName = extra?["customerName"] as String?;
-
-          if (user != null) {
-            return CustomerReturnsFullScreen(
-              customerId: customerId,
-              user: user,
-              customerName: customerName,
-              initialReturns: returns, // ✅ pass here
-            );
-          }
-
-          return const Scaffold(body: Center(child: Text("Loading...")));
-        },
-      ),
-      GoRoute(
-        path: "/:companyName/customers/:customerId/credits",
-        builder: (context, state) {
-          final customerId = state.pathParameters['customerId']!;
-
-          final extra = state.extra as Map<String, dynamic>?;
-
-          final user = resolveUser(extra?["user"]);
-
-          final customerName = extra?["customerName"] as String?;
-
-          if (user != null) {
-            return CustomerCreditsFullScreen(
-              customerId: customerId,
-              user: user,
-              customerName: customerName,
-            );
-          }
-
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+          return NoTransitionPage(
+            child: CustomerSalesLoaderScreen(customerId: customerId),
           );
         },
       ),
       GoRoute(
+        path: "/:companyName/customers/:customerId/returns",
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final customerId = state.pathParameters['customerId']!;
+                final extra = state.extra as Map<String, dynamic>?;
+
+                final user = resolveUser(extra?["user"]);
+                final returns = extra?["returns"] as List?;
+                final customerName = extra?["customerName"] as String?;
+
+                if (user != null) {
+                  return CustomerReturnsFullScreen(
+                    customerId: customerId,
+                    user: user,
+                    customerName: customerName,
+                    initialReturns: returns,
+                  );
+                }
+
+                return const Scaffold(body: Center(child: Text("Loading...")));
+              },
+            ),
+          );
+        },
+      ),
+
+      GoRoute(
+        path: "/:companyName/customers/:customerId/credits",
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final customerId = state.pathParameters['customerId']!;
+                final extra = state.extra as Map<String, dynamic>?;
+                final user = resolveUser(extra?["user"]);
+                final customerName = extra?["customerName"] as String?;
+                if (user != null) {
+                  return CustomerCreditsFullScreen(
+                    customerId: customerId,
+                    user: user,
+                    customerName: customerName,
+                  );
+                }
+
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              },
+            ),
+          );
+        },
+      ),
+
+      GoRoute(
         path: "/:companyName/customers/:customerId/payments",
-        builder: (context, state) {
-          final customerId = state.pathParameters['customerId']!;
+        pageBuilder: (context, state) {
+          return NoTransitionPage(
+            child: Builder(
+              builder: (context) {
+                final customerId = state.pathParameters['customerId']!;
+                final extra = state.extra as Map<String, dynamic>?;
+                final user = resolveUser(extra?["user"]);
+                final customerName = extra?["customerName"] as String?;
+                if (user != null) {
+                  return CustomerPaymentsFullScreen(
+                    customerId: customerId,
+                    user: user,
+                    customerName: customerName,
+                  );
+                }
 
-          final extra = state.extra as Map<String, dynamic>?;
-
-          final user = resolveUser(extra?["user"]);
-
-          final customerName = extra?["customerName"] as String?;
-
-          if (user != null) {
-            return CustomerPaymentsFullScreen(
-              customerId: customerId,
-              user: user,
-              customerName: customerName,
-            );
-          }
-
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              },
+            ),
           );
         },
       ),
