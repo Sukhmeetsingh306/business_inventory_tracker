@@ -26,11 +26,9 @@ class BusinessInventoryApp extends StatelessWidget {
       // ✅ Important Fix
       builder: (context, child) {
         return ScrollConfiguration(
-          behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
-
+          behavior: const MaterialScrollBehavior(),
           child: ColoredBox(
             color: Colors.white,
-
             child: SafeArea(
               top: false,
               bottom: false,
@@ -53,36 +51,36 @@ class BusinessInventoryApp extends StatelessWidget {
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
 
-        pageTransitionsTheme: const PageTransitionsTheme(
-          builders: {
-            TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+        // pageTransitionsTheme: const PageTransitionsTheme(
+        //   builders: {
+        //     TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
 
-            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        //     TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
 
-            TargetPlatform.macOS: NoTransitionsBuilder(),
+        //     TargetPlatform.macOS: NoTransitionsBuilder(),
 
-            TargetPlatform.windows: NoTransitionsBuilder(),
+        //     TargetPlatform.windows: NoTransitionsBuilder(),
 
-            TargetPlatform.linux: NoTransitionsBuilder(),
-          },
-        ),
+        //     TargetPlatform.linux: NoTransitionsBuilder(),
+        //   },
+        // ),
       ),
     );
   }
 }
 
-/// Removes transitions on desktop/web
-class NoTransitionsBuilder extends PageTransitionsBuilder {
-  const NoTransitionsBuilder();
+// /// Removes transitions on desktop/web
+// class NoTransitionsBuilder extends PageTransitionsBuilder {
+//   const NoTransitionsBuilder();
 
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    return child;
-  }
-}
+//   @override
+//   Widget buildTransitions<T>(
+//     PageRoute<T> route,
+//     BuildContext context,
+//     Animation<double> animation,
+//     Animation<double> secondaryAnimation,
+//     Widget child,
+//   ) {
+//     return child;
+//   }
+// }
