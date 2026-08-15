@@ -6,11 +6,9 @@ class NavigationHelper {
   static bool isDesktopWeb(BuildContext context) {
     if (!kIsWeb) return false;
 
-    final width = MediaQuery.of(context).size.width;
+    final width = MediaQuery.sizeOf(context).width;
 
-    final hasTouch = MediaQuery.of(context).size.shortestSide < 900;
-
-    return width >= 1200 && !hasTouch;
+    return width >= 1000;
   }
 
   static Future<T?> navigate<T>(
@@ -20,9 +18,10 @@ class NavigationHelper {
   }) {
     if (isDesktopWeb(context)) {
       context.go(route, extra: extra);
+
       return Future.value(null);
-    } else {
-      return context.push<T>(route, extra: extra);
     }
+
+    return context.push<T>(route, extra: extra);
   }
 }
